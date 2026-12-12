@@ -5,7 +5,7 @@ Cada etapa só começa quando o portão da anterior é cumprido e aprovado pelo 
 | # | Etapa | Conteúdo | Portão | Situação |
 | --- | --- | --- | --- | --- |
 | 1 | Fundação | Repositório, fábrica de pacotes, assinatura e canal com atraso | Pacote assinado publicado | Concluída |
-| 2 | Kernel e instalador | Kernel SerraOS e LTS, sistema base, instalador testado em VM | Instalador conclui numa VM | Em andamento |
+| 2 | Kernel e instalador | Kernel SerraOS e LTS, sistema base, instalador testado em VM | Instalador conclui numa VM | Concluída, aguardando aprovação |
 | 3 | Instalação no PC de testes | Medição da CachyOS, Secure Boot, criptografia TPM, snapshots | Volta de snapshot pelo boot funciona | — |
 | 4 | Interface | Tema, ilhas, fontes, papéis de parede, login, Central de Aparência | Tema e fontes aprovados | — |
 | 5 | Trabalho | VPN, DataGrip, Notepad Next, ArtCraft, OneDrive, impressora | Um dia de trabalho completo | — |
@@ -29,7 +29,9 @@ Os dois últimos itens são testados automaticamente pelo workflow `verificacao.
 
 - [x] Fábrica compila só pacotes com versão nova
 - [x] Lista de módulos do PC (`lsmod`) enviada pelo Fernando
-- [ ] `linux-serraos` compilado: config do Arch + `serraos.config` + localmodconfig, Clang ThinLTO, `-march=znver3`
+- [x] `linux-serraos` compilado: config do Arch + `serraos.config` + localmodconfig, Clang ThinLTO, `-march=znver3` (pacote de 32 MB, ~80 min na fábrica)
 - [x] Pacotes base do SerraOS (configuração do pacman, canal com atraso, kernel reserva LTS) — receita pronta
-- [ ] ISO do instalador gerada pela fábrica (`iso.yml`, perfil releng + `serraos-instalar`)
-- [ ] Instalação automática numa VM e primeiro boot (portão) — `teste-vm.yml`
+- [x] ISO do instalador gerada pela fábrica (`iso.yml`, perfil releng + `serraos-instalar`)
+- [x] Instalação automática numa VM e primeiro boot (portão) — `teste-vm.yml`, 12/12/2026: `SERRAOS_BOOT_OK kernel=7.3.8-1-serraos raiz=/dev/mapper/raiz[/@] btrfs`
+
+Pendências menores para a Etapa 3: identidade do sistema (o boot ainda diz "Arch Linux"); Secure Boot, TPM e snapshots no menu.
