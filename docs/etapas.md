@@ -4,7 +4,7 @@ Cada etapa só começa quando o portão da anterior é cumprido e aprovado pelo 
 
 | # | Etapa | Conteúdo | Portão | Situação |
 | --- | --- | --- | --- | --- |
-| 1 | Fundação | Repositório, fábrica de pacotes, assinatura e canal com atraso | Pacote assinado publicado | Em andamento |
+| 1 | Fundação | Repositório, fábrica de pacotes, assinatura e canal com atraso | Pacote assinado publicado | Concluída, aguardando aprovação |
 | 2 | Kernel e instalador | Kernel SerraOS e LTS, sistema base, instalador testado em VM | Instalador conclui numa VM | — |
 | 3 | Instalação no PC de testes | Medição da CachyOS, Secure Boot, criptografia TPM, snapshots | Volta de snapshot pelo boot funciona | — |
 | 4 | Interface | Tema, ilhas, fontes, papéis de parede, login, Central de Aparência | Tema e fontes aprovados | — |
@@ -21,6 +21,6 @@ Os dois últimos itens são testados automaticamente pelo workflow `verificacao.
 - [x] Chave de assinatura gerada; pública no pacote `serraos-keyring` (fingerprint em `chaves/`)
 - [x] Parte privada cadastrada como segredo `SERRAOS_CHAVE_PRIVADA`
 - [x] Fábrica publica `serraos-teste` e `serraos-keyring` assinados no release `repo`
-- [ ] Canal guarda a foto diária dos índices do Arch
+- [x] Canal guarda a foto diária dos índices do Arch
 - [x] pacman instala `serraos-teste` verificando a assinatura (portão) — verificado num Arch limpo em 12/12/2026
-- [ ] pacman lê o índice de 7 dias atrás e baixa os pacotes dos espelhos normais
+- [x] pacman lê o índice da foto do canal e baixa os pacotes dos espelhos normais — verificado em 12/12/2026 (o atraso de 7 dias passa a valer quando houver 7 fotos)
