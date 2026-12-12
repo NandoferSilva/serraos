@@ -54,11 +54,19 @@ jobs:
       - name: Preparar disco e respostas
         if: env.PRONTO == '1'
         run: |
+          exec > >(tee -a preparo.log) 2>&1
+          set -x
+          ls /usr/share/OVMF/ || true
+          code=$(ls /usr/share/OVMF/OVMF_CODE_4M.fd /usr/share/OVMF/OVMF_CODE.fd 2>/dev/null | head -n1)
+          vars=$(ls /usr/share/OVMF/OVMF_VARS_4M.fd /usr/share/OVMF/OVMF_VARS.fd 2>/dev/null | head -n1)
+          test -n "$code" && test -n "$vars"
+          echo "OVMF_CODE=$code" >> "$GITHUB_ENV"
+          cp "$vars" vars.fd
           qemu-img create -f qcow2 disco.qcow2 40G
           dd if=/dev/zero of=respostas.img bs=1M count=8
-          mkfs.vfat -n SERRAOS_RESP respostas.img
+          /usr/sbin/mkfs.fat -n SERRAOS_RESP respostas.img
           mcopy -i respostas.img tests/respostas-teste.conf ::/respostas.conf
-          cp "$OVMF_VARS" vars.fd
+          mdir -i respostas.img ::/
 
       - name: Instalar (boot pelo pendrive virtual)
         if: env.PRONTO == '1'
@@ -93,7 +101,7 @@ jobs:
           gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
             gh release create "$tag" -R "$GITHUB_REPOSITORY" --prerelease --latest=false \
               --title "Diagnóstico da fábrica" --notes "Registros das últimas execuções."
-          for f in serial-instalacao.log serial-boot.log; do
+          for f in preparo.log serial-instalacao.log serial-boot.log; do
             [ -f "$f" ] && cp "$f" "teste-vm-$f"
           done
           ls teste-vm-*.log >/dev/null 2>&1 && gh release upload "$tag" -R "$GITHUB_REPOSITORY" --clobber teste-vm-*.log || true
