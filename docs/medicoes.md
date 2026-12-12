@@ -7,8 +7,10 @@ Ferramenta: `ferramentas/medir-referencia.sh`. Jogos: benchmark embutido, 3 roda
 
 | Jogo | Configuração |
 | --- | --- |
-| Forza Horizon 5 | 2560×1440 tela cheia; V-Sync off; quadros desbloqueados; resolução dinâmica off; FSR off; predefinição Alto |
-| Borderlands 3 | 2560×1440 tela cheia; V-Sync off; quadros ilimitados; DirectX 11; qualidade geral Alta |
+| Cyberpunk 2077 | Proton; opção de inicialização `%command% --launcher-skip`; 2560×1440 tela cheia; V-Sync off; limite de quadros off; predefinição Alto; ray tracing off; FSR/upscaling off; geração de quadros off; resolução dinâmica off |
+| Shadow of the Tomb Raider | Proton forçado (não a versão nativa Linux); DirectX 12; 2560×1440 tela cheia exclusiva; V-Sync off; predefinição Alto; FidelityFX/upscaling off; anotar também o FPS de CPU (jogo) |
+
+Forza Horizon 5 e Borderlands 3 (planejados antes) foram trocados: pedem 177 GB e 140 GB e não cabem no SSD de 256 GB do PC de testes.
 
 ## Sistema
 
@@ -29,7 +31,8 @@ Ferramenta: `ferramentas/medir-referencia.sh`. Jogos: benchmark embutido, 3 roda
 
 | Jogo | CachyOS | SerraOS |
 | --- | --- | --- |
-| Forza Horizon 5 | — | — |
-| Borderlands 3 | — | — |
+| Cyberpunk 2077 | — | — |
+| Shadow of the Tomb Raider (média) | — | — |
+| Shadow of the Tomb Raider (CPU jogo) | — | — |
 
 Observação: os 12,3 s de firmware são da BIOS (antes do sistema). Não dependem do sistema operacional.
