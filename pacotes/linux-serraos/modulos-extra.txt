@@ -1,0 +1,93 @@
+# Módulos que o kernel do SerraOS sempre mantém, além dos usados hoje no PC.
+# Um nome por linha. Garantem pendrives, discos externos, VPN, firewall,
+# Android, VMs e o teste do instalador em máquina virtual.
+
+# Disco, criptografia e sistema de arquivos
+nvme
+btrfs
+dm_mod
+dm_crypt
+loop
+overlay
+tpm_crb
+tpm_tis
+efivarfs
+vfat
+exfat
+ntfs3
+isofs
+udf
+squashfs
+
+# Pendrives, HDs externos, leitores
+usb_storage
+uas
+sd_mod
+sr_mod
+
+# Vídeo, áudio e entrada
+amdgpu
+snd_hda_intel
+snd_usb_audio
+usbhid
+hid_generic
+uinput
+joydev
+xpad
+i2c_dev
+uvcvideo
+
+# Rede, Bluetooth e celular via USB
+mt7921e
+btusb
+btmtk
+r8169
+cdc_ether
+rndis_host
+tun
+
+# VPN (openfortivpn usa PPP)
+ppp_generic
+ppp_async
+ppp_deflate
+ppp_mppe
+
+# Firewall (nftables)
+nf_tables
+nft_ct
+nft_chain_nat
+nft_fib_inet
+nft_fib_ipv4
+nft_fib_ipv6
+nft_reject_inet
+nft_masq
+nf_nat
+nf_conntrack
+nfnetlink
+
+# Contêineres e Android
+veth
+bridge
+br_netfilter
+
+# Máquinas virtuais (hospedeiro)
+kvm
+kvm_amd
+vfio_pci
+vfio_iommu_type1
+vhost_net
+macvtap
+
+# Rodar como convidado (teste do instalador em VM)
+virtio_pci
+virtio_blk
+virtio_scsi
+virtio_net
+virtio_gpu
+virtio_console
+virtio_rng
+
+# Sensores
+k10temp
+zram
+ntsync

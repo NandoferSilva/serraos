@@ -1,0 +1,112 @@
+# Kernel do SerraOS: base de configuração do Arch + ajustes do SerraOS,
+# só com os módulos do PC (localmodconfig), compilado com Clang ThinLTO para Zen 3.
+pkgbase=linux-serraos
+pkgver=7.3.8
+pkgrel=1
+pkgdesc='Kernel do SerraOS (Zen 3, ThinLTO, baixa latência)'
+url='https://github.com/NandoferSilva/serraos'
+arch=(x86_64)
+license=(GPL-2.0-only)
+makedepends=(bc cpio gettext libelf pahole perl python tar xz zstd clang llvm lld)
+options=(!debug !strip)
+_srcname=linux-${pkgver}
+_make=(make LLVM=1 LLVM_IAS=1)
+source=(
+  "https://cdn.kernel.org/pub/linux/kernel/v${pkgver%%.*}.x/${_srcname}.tar.xz"
+  "https://cdn.kernel.org/pub/linux/kernel/v${pkgver%%.*}.x/${_srcname}.tar.sign"
+  "config-arch::https://gitlab.archlinux.org/archlinux/packaging/packages/linux/-/raw/main/config"
+  serraos.config
+  modulos-pc.txt
+  modulos-extra.txt
+)
+validpgpkeys=(
+  ABAF11C65A2970B130ABE3C479BE3E4300411886  # Linus Torvalds
+  647F28654894E3BD457199BE38DBBDC86092693E  # Greg Kroah-Hartman
+)
+# O código do kernel é conferido pela assinatura PGP; a config do Arch muda a cada versão.
+sha256sums=(SKIP SKIP SKIP SKIP SKIP SKIP)
+
+export KBUILD_BUILD_HOST=serraos
+export KBUILD_BUILD_USER=$pkgbase
+export KBUILD_BUILD_TIMESTAMP="$(date -Ru${SOURCE_DATE_EPOCH:+d @$SOURCE_DATE_EPOCH})"
+
+_aplicar_serraos() {
+  scripts/kconfig/merge_config.sh -m .config ../serraos.config
+  "${_make[@]}" olddefconfig
+}
+
+prepare() {
+  cd $_srcname
+  echo "-$pkgrel" > localversion.10-pkgrel
+  echo "${pkgbase#linux}" > localversion.20-pkgname
+
+  cp ../config-arch .config
+  _aplicar_serraos
+
+  # Mantém só os módulos usados no PC de testes + a lista de garantidos
+  cat ../modulos-pc.txt ../modulos-extra.txt \
+    | awk 'NF && $1 !~ /^#/ && $1 != "Module" {print $1" 0 0"}' | sort -u > ../lsmod-serraos
+  yes '' | "${_make[@]}" LSMOD=../lsmod-serraos localmodconfig >/dev/null
+  _aplicar_serraos
+
+  "${_make[@]}" -s kernelrelease > version
+  echo "Kernel: $(<version)"
+  diff -u ../config-arch .config | grep -E '^[-+]CONFIG_(LTO|HZ|PREEMPT|SCHED_CLASS_EXT|NTSYNC|ANDROID_BINDER|X86_AMD_PSTATE)' || true
+}
+
+build() {
+  cd $_srcname
+  "${_make[@]}" KCFLAGS='-march=znver3 -mtune=znver3' all
+}
+
+_package() {
+  pkgdesc="$pkgdesc"
+  depends=(coreutils kmod initramfs)
+  optdepends=('linux-firmware: firmware da GPU, Wi-Fi e Bluetooth')
+  provides=(NTSYNC-MODULE KSMBD-MODULE)
+
+  cd $_srcname
+  local modulesdir="$pkgdir/usr/lib/modules/$(<version)"
+
+  install -Dm644 "$("${_make[@]}" -s image_name)" "$modulesdir/vmlinuz"
+  echo "$pkgbase" | install -Dm644 /dev/stdin "$modulesdir/pkgbase"
+
+  "${_make[@]}" INSTALL_MOD_PATH="$pkgdir/usr" INSTALL_MOD_STRIP=1 \
+    DEPMOD=/doesnt/exist modules_install
+  rm -f "$modulesdir"/build
+}
+
+_package-headers() {
+  pkgdesc="Cabeçalhos para compilar módulos para o $pkgbase"
+  depends=(pahole clang llvm lld)
+
+  cd $_srcname
+  local builddir="$pkgdir/usr/lib/modules/$(<version)/build"
+
+  install -Dt "$builddir" -m644 .config Makefile Module.symvers System.map localversion.* version vmlinux
+  install -Dt "$builddir/kernel" -m644 kernel/Makefile
+  install -Dt "$builddir/arch/x86" -m644 arch/x86/Makefile
+  cp -t "$builddir" -a scripts include
+  cp -t "$builddir/arch/x86" -a arch/x86/include
+  install -Dt "$builddir/arch/x86/kernel" -m644 arch/x86/kernel/asm-offsets.s
+  install -Dt "$builddir/tools/objtool" tools/objtool/objtool
+  [ -f tools/bpf/resolve_btfids/resolve_btfids ] && \
+    install -Dt "$builddir/tools/bpf/resolve_btfids" tools/bpf/resolve_btfids/resolve_btfids
+  install -Dt "$builddir/drivers/md" -m644 drivers/md/*.h
+  install -Dt "$builddir/net/mac80211" -m644 net/mac80211/*.h
+  find . -name 'Kconfig*' -exec install -Dm644 {} "$builddir/{}" \;
+
+  find -L "$builddir" -type l -delete
+  find "$builddir" -type f -name '*.o' -delete
+
+  mkdir -p "$pkgdir/usr/src"
+  ln -sr "$builddir" "$pkgdir/usr/src/$pkgbase"
+}
+
+pkgname=("$pkgbase" "$pkgbase-headers")
+for _p in "${pkgname[@]}"; do
+  eval "package_$_p() {
+    $(declare -f "_package${_p#$pkgbase}")
+    _package${_p#$pkgbase}
+  }"
+done

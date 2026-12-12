@@ -27,8 +27,8 @@ Os dois últimos itens são testados automaticamente pelo workflow `verificacao.
 
 ## Etapa 2 — Kernel e instalador
 
-- [ ] Fábrica compila só pacotes com versão nova
-- [ ] Lista de módulos do PC (`lsmod`) enviada pelo Fernando
+- [x] Fábrica compila só pacotes com versão nova
+- [x] Lista de módulos do PC (`lsmod`) enviada pelo Fernando
 - [ ] `linux-serraos` compilado: config do Arch + `serraos.config` + localmodconfig, Clang ThinLTO, `-march=znver3`
 - [ ] Pacotes base do SerraOS (configuração do pacman, canal com atraso, kernel reserva LTS)
 - [ ] ISO do instalador gerada pela fábrica

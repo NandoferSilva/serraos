@@ -1,0 +1,109 @@
+Module                  Size  Used by
+usblp                  28672  0
+uas                    32768  0
+usb_storage            90112  2 uas
+snd_seq_dummy          16384  0
+snd_hrtimer            16384  1
+rfcomm                110592  4
+qrtr                   53248  2
+algif_hash             20480  1
+algif_skcipher         12288  1
+af_alg                 32768  6 algif_hash,algif_skcipher
+bnep                   36864  2
+binfmt_misc            36864  1
+nls_iso8859_1          12288  2
+amd_atl                77824  1
+intel_rapl_msr         24576  0
+amdgpu              22847488  47
+intel_rapl_common      57344  1 intel_rapl_msr
+snd_hda_codec_alc662    20480  1
+edac_mce_amd           28672  0
+snd_hda_codec_realtek_lib    69632  1 snd_hda_codec_alc662
+snd_hda_codec_generic   131072  2 snd_hda_codec_alc662,snd_hda_codec_realtek_lib
+snd_hda_codec_atihdmi    24576  2
+snd_hda_codec_hdmi     65536  1 snd_hda_codec_atihdmi
+mt7921e                24576  0
+kvm_amd               270336  0
+snd_usb_audio         638976  2
+mt7921_common          98304  1 mt7921e
+snd_hda_intel          65536  3
+ee1004                 16384  0
+snd_usbmidi_lib        57344  1 snd_usb_audio
+amdxcp                 16384  1 amdgpu
+mt792x_lib             86016  2 mt7921e,mt7921_common
+snd_hda_codec         221184  6 snd_hda_codec_generic,snd_hda_codec_hdmi,snd_hda_intel,snd_hda_codec_alc662,snd_hda_codec_realtek_lib,snd_hda_codec_atihdmi
+snd_ump                49152  1 snd_usb_audio
+mt76_connac_lib       122880  3 mt792x_lib,mt7921e,mt7921_common
+kvm                  1585152  1 kvm_amd
+drm_panel_backlight_quirks    12288  1 amdgpu
+snd_seq_midi           24576  0
+gpu_sched              73728  1 amdgpu
+mt76                  192512  4 mt792x_lib,mt7921e,mt7921_common,mt76_connac_lib
+snd_hda_core          159744  7 snd_hda_codec_generic,snd_hda_codec_hdmi,snd_hda_intel,snd_hda_codec_alc662,snd_hda_codec,snd_hda_codec_realtek_lib,snd_hda_codec_atihdmi
+btusb                  81920  0
+drm_buddy              12288  1 amdgpu
+drm_ttm_helper         20480  1 amdgpu
+btmtk                  40960  1 btusb
+snd_intel_dspcfg       45056  1 snd_hda_intel
+snd_seq_midi_event     16384  1 snd_seq_midi
+irqbypass              16384  1 kvm
+ttm                   163840  2 amdgpu,drm_ttm_helper
+snd_intel_sdw_acpi     16384  1 snd_intel_dspcfg
+mac80211             2043904  4 mt792x_lib,mt76,mt7921_common,mt76_connac_lib
+btrtl                  36864  1 btusb
+drm_exec               16384  1 amdgpu
+rapl                   20480  0
+snd_rawmidi            57344  3 snd_seq_midi,snd_usbmidi_lib,snd_ump
+snd_hwdep              24576  2 snd_usb_audio,snd_hda_codec
+snd_seq               126976  9 snd_seq_midi,snd_seq_midi_event,snd_seq_dummy
+btbcm                  24576  1 btusb
+drm_suballoc_helper    24576  1 amdgpu
+btintel                77824  1 btusb
+drm_display_helper    323584  1 amdgpu
+r8169                 151552  0
+snd_pcm               212992  6 snd_hda_codec_hdmi,snd_hda_intel,snd_usb_audio,snd_hda_codec,snd_hda_core
+i2c_piix4              40960  0
+snd_seq_device         16384  4 snd_seq,snd_seq_midi,snd_ump,snd_rawmidi
+wmi_bmof               12288  0
+cfg80211             1667072  4 mt76,mac80211,mt7921_common,mt76_connac_lib
+cec                   106496  2 drm_display_helper,amdgpu
+k10temp                16384  0
+snd_timer              57344  3 snd_seq,snd_hrtimer,snd_pcm
+realtek                65536  1
+i2c_smbus              20480  1 i2c_piix4
+mc                     94208  1 snd_usb_audio
+phy_package            16384  1 realtek
+libarc4                12288  1 mac80211
+bluetooth            1155072  34 btrtl,btmtk,btintel,btbcm,bnep,btusb,rfcomm
+snd                   155648  25 snd_hda_codec_generic,snd_seq,snd_seq_device,snd_hda_codec_hdmi,snd_hwdep,snd_hda_intel,snd_usb_audio,snd_usbmidi_lib,snd_hda_codec,snd_timer,snd_hda_codec_realtek_lib,snd_ump,snd_pcm,snd_rawmidi
+rc_core                81920  1 cec
+i2c_algo_bit           20480  1 amdgpu
+soundcore              16384  1 snd
+gpio_amdpt             16384  0
+input_leds             12288  0
+joydev                 32768  0
+mac_hid                12288  0
+sch_fq_codel           28672  2
+efi_pstore             12288  0
+hid_logitech_hidpp     73728  0
+ahci                   57344  0
+libahci                61440  1 ahci
+nvme                   69632  2
+aesni_intel            94208  1
+gf128mul               16384  1 aesni_intel
+nvme_core             262144  3 nvme
+video                  81920  1 amdgpu
+nvme_keyring           20480  1 nvme_core
+nvme_auth              32768  1 nvme_core
+wmi                    36864  2 video,wmi_bmof
+ccp                   200704  1 kvm_amd
+hid_logitech_dj        40960  0
+hid_generic            12288  0
+usbhid                 86016  2 hid_logitech_dj,hid_logitech_hidpp
+hid                   290816  4 usbhid,hid_generic,hid_logitech_dj,hid_logitech_hidpp
+lp                     32768  0
+ppdev                  24576  0
+parport                81920  2 lp,ppdev
+msr                    12288  0
+dmi_sysfs              28672  0
+autofs4                61440  2
