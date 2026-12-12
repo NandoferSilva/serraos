@@ -4,8 +4,8 @@ Cada etapa só começa quando o portão da anterior é cumprido e aprovado pelo 
 
 | # | Etapa | Conteúdo | Portão | Situação |
 | --- | --- | --- | --- | --- |
-| 1 | Fundação | Repositório, fábrica de pacotes, assinatura e canal com atraso | Pacote assinado publicado | Concluída, aguardando aprovação |
-| 2 | Kernel e instalador | Kernel SerraOS e LTS, sistema base, instalador testado em VM | Instalador conclui numa VM | — |
+| 1 | Fundação | Repositório, fábrica de pacotes, assinatura e canal com atraso | Pacote assinado publicado | Concluída |
+| 2 | Kernel e instalador | Kernel SerraOS e LTS, sistema base, instalador testado em VM | Instalador conclui numa VM | Em andamento |
 | 3 | Instalação no PC de testes | Medição da CachyOS, Secure Boot, criptografia TPM, snapshots | Volta de snapshot pelo boot funciona | — |
 | 4 | Interface | Tema, ilhas, fontes, papéis de parede, login, Central de Aparência | Tema e fontes aprovados | — |
 | 5 | Trabalho | VPN, DataGrip, Notepad Next, ArtCraft, OneDrive, impressora | Um dia de trabalho completo | — |
@@ -24,3 +24,12 @@ Os dois últimos itens são testados automaticamente pelo workflow `verificacao.
 - [x] Canal guarda a foto diária dos índices do Arch
 - [x] pacman instala `serraos-teste` verificando a assinatura (portão) — verificado num Arch limpo em 12/12/2026
 - [x] pacman lê o índice da foto do canal e baixa os pacotes dos espelhos normais — verificado em 12/12/2026 (o atraso de 7 dias passa a valer quando houver 7 fotos)
+
+## Etapa 2 — Kernel e instalador
+
+- [ ] Fábrica compila só pacotes com versão nova
+- [ ] Lista de módulos do PC (`lsmod`) enviada pelo Fernando
+- [ ] `linux-serraos` compilado: config do Arch + `serraos.config` + localmodconfig, Clang ThinLTO, `-march=znver3`
+- [ ] Pacotes base do SerraOS (configuração do pacman, canal com atraso, kernel reserva LTS)
+- [ ] ISO do instalador gerada pela fábrica
+- [ ] Instalação automática numa VM e primeiro boot (portão)

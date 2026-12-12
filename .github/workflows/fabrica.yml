@@ -18,6 +18,7 @@ concurrency:
 jobs:
   construir:
     runs-on: ubuntu-latest
+    timeout-minutes: 350
     container: archlinux:base-devel
     env:
       REPO_NOME: serraos
@@ -25,7 +26,7 @@ jobs:
     steps:
       - name: Preparar o contêiner Arch
         run: |
-          pacman -Syu --noconfirm --needed git github-cli gnupg
+          pacman -Syu --noconfirm --needed git github-cli gnupg libarchive
           useradd -m construtor
           echo 'construtor ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/construtor
 
@@ -49,13 +50,36 @@ jobs:
           fi
           echo "CHAVE_ID=$id" >> "$GITHUB_ENV"
 
-      - name: Compilar e assinar os pacotes
+      - name: Ver o que já está publicado
         run: |
+          # Lista "nome-versão-revisão" de tudo que já está no repositório
+          gh release download repo -R "$GITHUB_REPOSITORY" -p "$REPO_NOME.db.tar.zst" -O - 2>/dev/null \
+            | bsdtar -tf - 2>/dev/null | sed -n 's#/desc$##p' > /tmp/publicados.txt || true
+          echo "Já publicados:"; cat /tmp/publicados.txt || true
+
+      - name: Compilar e assinar só o que mudou
+        run: |
+          set -euo pipefail
           chown -R construtor "$GITHUB_WORKSPACE"
           install -d -o construtor /saida
           for dir in pacotes/*/; do
             [ -f "$dir/PKGBUILD" ] || continue
-            echo "::group::Compilando $dir"
+            info=$(cd "$dir" && sudo -u construtor makepkg --printsrcinfo)
+            ver=$(awk -F' = ' '/^\tpkgver = /{print $2; exit}' <<<"$info")
+            rel=$(awk -F' = ' '/^\tpkgrel = /{print $2; exit}' <<<"$info")
+            ep=$(awk -F' = ' '/^\tepoch = /{print $2; exit}' <<<"$info")
+            nome=$(awk -F' = ' '/^pkgname = /{print $2; exit}' <<<"$info")
+            alvo="$nome-${ep:+$ep:}$ver-$rel"
+            if grep -qxF "$alvo" /tmp/publicados.txt; then
+              echo "$alvo já publicado, pulando."
+              continue
+            fi
+            # Chaves PGP de quem assina o código-fonte (ex.: kernel), via WKD/keyserver
+            for k in $(awk -F' = ' '/^\tvalidpgpkeys = /{print $2}' <<<"$info"); do
+              sudo -u construtor gpg --batch --keyserver hkps://keyserver.ubuntu.com --recv-keys "$k" \
+                || sudo -u construtor gpg --batch --keyserver hkps://keys.openpgp.org --recv-keys "$k"
+            done
+            echo "::group::Compilando $alvo"
             (cd "$dir" && sudo -u construtor env PKGDEST=/saida GPGKEY="$CHAVE_ID" \
               makepkg --syncdeps --noconfirm --cleanbuild --sign)
             echo "::endgroup::"
@@ -66,6 +90,12 @@ jobs:
         working-directory: /saida
         run: |
           set -euo pipefail
+          shopt -s nullglob
+          novos=(./*.pkg.tar.zst)
+          if [ ${#novos[@]} -eq 0 ]; then
+            echo "Nada novo para publicar."
+            exit 0
+          fi
           if ! gh release view repo -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release create repo -R "$GITHUB_REPOSITORY" --latest \
               --title "Repositório de pacotes do SerraOS" \
@@ -76,7 +106,7 @@ jobs:
             -p "$REPO_NOME.db.tar.zst" -p "$REPO_NOME.db.tar.zst.sig" \
             -p "$REPO_NOME.files.tar.zst" -p "$REPO_NOME.files.tar.zst.sig" || true
           chown construtor ./*
-          sudo -u construtor repo-add --sign --key "$CHAVE_ID" "$REPO_NOME.db.tar.zst" ./*.pkg.tar.zst
+          sudo -u construtor repo-add --sign --key "$CHAVE_ID" "$REPO_NOME.db.tar.zst" "${novos[@]}"
           # O GitHub não guarda links simbólicos: publica cópias com os nomes que o pacman procura
           for f in db files; do
             rm -f "$REPO_NOME.$f" "$REPO_NOME.$f.sig"
