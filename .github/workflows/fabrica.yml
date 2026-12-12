@@ -60,6 +60,7 @@ jobs:
       - name: Compilar e assinar só o que mudou
         run: |
           set -euo pipefail
+          exec > >(tee -a /tmp/fabrica.log) 2>&1
           chown -R construtor "$GITHUB_WORKSPACE"
           install -d -o construtor /saida
           for dir in pacotes/*/; do
@@ -114,3 +115,13 @@ jobs:
             cp "$REPO_NOME.$f.tar.zst.sig" "$REPO_NOME.$f.sig"
           done
           gh release upload repo -R "$GITHUB_REPOSITORY" --clobber ./*
+
+      - name: Publicar o diário da fábrica em caso de falha
+        if: failure()
+        run: |
+          tag="diagnostico"
+          gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create "$tag" -R "$GITHUB_REPOSITORY" --prerelease --latest=false \
+              --title "Diagnóstico da fábrica" --notes "Diário da última falha da fábrica."
+          cp /tmp/fabrica.log /tmp/fabrica-ultima-falha.log 2>/dev/null || echo "sem diário" > /tmp/fabrica-ultima-falha.log
+          gh release upload "$tag" -R "$GITHUB_REPOSITORY" --clobber /tmp/fabrica-ultima-falha.log
