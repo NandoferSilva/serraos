@@ -19,8 +19,8 @@ Os dois últimos itens são testados automaticamente pelo workflow `verificacao.
 - [x] Estrutura do repositório
 - [x] Repositório criado no GitHub
 - [x] Chave de assinatura gerada; pública no pacote `serraos-keyring` (fingerprint em `chaves/`)
-- [ ] Parte privada cadastrada como segredo `SERRAOS_CHAVE_PRIVADA`
-- [ ] Fábrica publica `serraos-teste` assinado no release `repo`
+- [x] Parte privada cadastrada como segredo `SERRAOS_CHAVE_PRIVADA`
+- [x] Fábrica publica `serraos-teste` e `serraos-keyring` assinados no release `repo`
 - [ ] Canal guarda a foto diária dos índices do Arch
-- [ ] pacman instala `serraos-teste` verificando a assinatura (portão)
+- [x] pacman instala `serraos-teste` verificando a assinatura (portão) — verificado num Arch limpo em 12/12/2026
 - [ ] pacman lê o índice de 7 dias atrás e baixa os pacotes dos espelhos normais
