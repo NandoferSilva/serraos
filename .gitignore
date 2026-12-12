@@ -1,0 +1,8 @@
+# Nunca versionar chaves privadas nem artefatos de compilação
+*.asc.priv
+*privada*
+chaves/*.key
+pacotes/*/src/
+pacotes/*/pkg/
+*.pkg.tar.zst
+*.pkg.tar.zst.sig

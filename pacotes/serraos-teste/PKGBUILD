@@ -1,0 +1,14 @@
+# Pacote de teste da fábrica: valida compilação, assinatura e publicação.
+pkgname=serraos-teste
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Pacote de teste da fábrica do SerraOS"
+arch=('any')
+url="https://github.com/"
+license=('GPL-3.0-or-later')
+
+package() {
+  install -d "$pkgdir/usr/share/serraos"
+  printf 'SerraOS: fábrica funcionando (versão %s-%s)\n' "$pkgver" "$pkgrel" \
+    > "$pkgdir/usr/share/serraos/teste.txt"
+}

@@ -1,0 +1,61 @@
+# Decisões do projeto
+
+Resumo das decisões tomadas no planejamento (dezembro de 2026). Qualquer sessão de trabalho no SerraOS começa lendo este arquivo.
+
+## Alvo
+
+| Componente | Modelo | Observação |
+| --- | --- | --- |
+| CPU | AMD Ryzen 5 5600GT (Zen 3) | Compilação `-march=znver3`; sem AVX-512 |
+| GPU | Radeon RX 7600, 8 GB | PCIe 3.0 ×8 (limite do CPU) |
+| Vídeo integrado | Radeon Vega | Desativado na BIOS |
+| Placa-mãe | MSI B550M PRO-VDH WIFI | CPPC e TPM 2.0 ativos |
+| RAM | 2×8 GB DDR4-3200 | Dual channel |
+| SSD | Samsung 980, 256 GB | Troca planejada |
+| Rede | MediaTek MT7922 (Wi-Fi/BT), Realtek RTL8111 | |
+| Áudio | Realtek ALC1220 | |
+| Monitor | Dell S2721DGF | 1440p 165 Hz via DisplayPort, FreeSync 48–165 Hz |
+| Periféricos | Logitech K270/M220, Corsair Virtuoso RGB Wireless, controle Xbox via Bluetooth, Epson L3210 | |
+
+## Kernel
+
+- Kernel próprio: `znver3`, LTO, só os drivers do hardware, 1000 Hz, preempção total, mitigations ligadas.
+- Kernel reserva: `linux-lts` oficial do Arch.
+- `sched_ext` com troca para `scx_lavd` em jogos; `amd-pstate` ativo; zram; `ntsync`; `binder` (Waydroid).
+- Resto do sistema: pacotes do Arch sem recompilar.
+
+## Sistema
+
+- Só UEFI. Limine com snapshots no menu; Secure Boot com chaves próprias + Microsoft; hash dos kernels conferido pelo Limine. Partição EFI de 4 GB.
+- Btrfs (zstd) com subvolumes: sistema (com snapshots), home, jogos, VMs (nocow), logs, cache. Sem snapshots da home.
+- LUKS2 com TPM, frase-senha e chave de recuperação.
+- systemd; firewall bloqueando entrada exceto IPP/mDNS na rede local.
+- CUPS + Avahi compartilhando a Epson L3210.
+- Plasma Login Manager.
+
+## Interface
+
+- Wayland, Mesa (RADV), decodificação de vídeo pela GPU.
+- Três ilhas flutuantes: clima (esquerda), dock com menu Iniciar (centro), sistema/relógio (direita).
+- Tema claro/escuro por horário, cor de destaque do papel de parede, desfoque translúcido, papéis de parede de natureza e montanhas em pares dia/noite.
+- Fontes: renderização estilo ClearType, fontes Microsoft e equivalentes métricos, Selawik no lugar da Segoe UI, Inter no sistema, Cascadia Code no terminal.
+- MangoHud escondido, alternado com Shift direito + F12.
+
+## Apps próprios (Qt 6 + QML/Kirigami, C++)
+
+WhatsApp, Conector VPN, Central do Sistema, Central de Aparência, Painel do OneDrive, Central de Jogos.
+
+## Apps de terceiros
+
+Chrome, DataGrip, Notepad Next, ArtCraft (Microsoft 365 web como plano B), Steam, Heroic, Spotify, Bitwarden, Waydroid com Google Play, QEMU/KVM (Karton ou virt-manager), ES-DE com emuladores, DuckStation (AppImage oficial), Haruna, Elisa. Sem loja de apps.
+
+## Fábrica e atualizações
+
+- Repositório público; nenhum dado pessoal.
+- Fábrica no GitHub Actions: compila, assina, testa em VM e publica.
+- Canal com atraso de 7 dias; a Central do Sistema avisa e o usuário decide quando aplicar.
+- Via rápida no mesmo dia para Chrome e correções de segurança.
+
+## Ajustes desde o planejamento
+
+- **Canal com atraso:** o Arch Linux Archive não é feito para uso diário e é lento. Em vez de usar o arquivo como espelho, a fábrica guarda uma foto diária só dos índices de pacotes (`core.db`, `extra.db`, `multilib.db`). O pacman lê o índice de 7 dias atrás e baixa os pacotes dos espelhos normais; o arquivo do Arch fica só como último recurso para versões que já saíram dos espelhos. A validar na Etapa 1.

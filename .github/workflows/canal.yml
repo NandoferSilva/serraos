@@ -1,0 +1,54 @@
+name: Canal de atualização
+
+# Todo dia guarda uma foto dos índices de pacotes do Arch (core, extra, multilib).
+# O SerraOS lê a foto de 7 dias atrás e baixa os pacotes dos espelhos normais.
+
+on:
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: canal
+  cancel-in-progress: false
+
+jobs:
+  foto:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ESPELHO: https://geo.mirror.pkgbuild.com
+      GUARDAR_DIAS: 15
+    steps:
+      - name: Tirar a foto dos índices do Arch
+        run: |
+          set -euo pipefail
+          data=$(date -u +%F)
+          mkdir foto && cd foto
+          for repo in core extra multilib; do
+            curl -fsSL --retry 3 -o "$repo.db" "$ESPELHO/$repo/os/x86_64/$repo.db"
+          done
+          sha256sum ./*.db > SHA256SUMS
+          tag="canal-$data"
+          if gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$tag" -R "$GITHUB_REPOSITORY" --clobber ./*
+          else
+            gh release create "$tag" -R "$GITHUB_REPOSITORY" --prerelease --latest=false \
+              --title "Foto do Arch em $data" \
+              --notes "Índices de pacotes do Arch em $data, usados pelo canal com atraso do SerraOS." \
+              ./*
+          fi
+
+      - name: Apagar fotos antigas
+        run: |
+          set -euo pipefail
+          limite=$(date -u -d "$GUARDAR_DIAS days ago" +%F)
+          gh release list -R "$GITHUB_REPOSITORY" --limit 200 --json tagName -q '.[].tagName' \
+            | grep '^canal-' | while read -r tag; do
+                if [[ "${tag#canal-}" < "$limite" ]]; then
+                  gh release delete "$tag" -R "$GITHUB_REPOSITORY" --yes --cleanup-tag
+                fi
+              done

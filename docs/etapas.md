@@ -1,0 +1,23 @@
+# Etapas de construção
+
+Cada etapa só começa quando o portão da anterior é cumprido e aprovado pelo Fernando.
+
+| # | Etapa | Conteúdo | Portão | Situação |
+| --- | --- | --- | --- | --- |
+| 1 | Fundação | Repositório, fábrica de pacotes, assinatura e canal com atraso | Pacote assinado publicado | Em andamento |
+| 2 | Kernel e instalador | Kernel SerraOS e LTS, sistema base, instalador testado em VM | Instalador conclui numa VM | — |
+| 3 | Instalação no PC de testes | Medição da CachyOS, Secure Boot, criptografia TPM, snapshots | Volta de snapshot pelo boot funciona | — |
+| 4 | Interface | Tema, ilhas, fontes, papéis de parede, login, Central de Aparência | Tema e fontes aprovados | — |
+| 5 | Trabalho | VPN, DataGrip, Notepad Next, ArtCraft, OneDrive, impressora | Um dia de trabalho completo | — |
+| 6 | Jogos e mídia | Steam, Proton, Central de Jogos, MangoHud, ES-DE, codecs | Benchmarks acima da CachyOS | — |
+| 7 | Extras | WhatsApp, Waydroid, VMs, widgets, Central do Sistema completa | Nenhuma pendência aberta | — |
+
+## Etapa 1 — Fundação
+
+- [x] Estrutura do repositório
+- [ ] Repositório criado no GitHub
+- [ ] Chave de assinatura gerada e cadastrada como segredo `SERRAOS_CHAVE_PRIVADA`
+- [ ] Fábrica publica `serraos-teste` assinado no release `repo`
+- [ ] Canal guarda a foto diária dos índices do Arch
+- [ ] pacman instala `serraos-teste` verificando a assinatura (portão)
+- [ ] pacman lê o índice de 7 dias atrás e baixa os pacotes dos espelhos normais

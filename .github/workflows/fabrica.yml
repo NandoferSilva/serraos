@@ -1,0 +1,81 @@
+name: Fábrica de pacotes
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'pacotes/**'
+      - '.github/workflows/fabrica.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fabrica
+  cancel-in-progress: false
+
+jobs:
+  construir:
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    env:
+      REPO_NOME: serraos
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Preparar o contêiner Arch
+        run: |
+          pacman -Syu --noconfirm --needed git github-cli gnupg
+          useradd -m construtor
+          echo 'construtor ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/construtor
+
+      - uses: actions/checkout@v4
+
+      - name: Importar a chave de assinatura
+        env:
+          CHAVE: ${{ secrets.SERRAOS_CHAVE_PRIVADA }}
+        run: |
+          test -n "$CHAVE" || { echo "Segredo SERRAOS_CHAVE_PRIVADA não cadastrado."; exit 1; }
+          install -d -o construtor -m 700 /tmp/chave
+          printf '%s\n' "$CHAVE" > /tmp/chave/privada.asc
+          chown construtor /tmp/chave/privada.asc
+          sudo -u construtor gpg --batch --import /tmp/chave/privada.asc
+          shred -u /tmp/chave/privada.asc
+          id=$(sudo -u construtor gpg --list-secret-keys --with-colons | awk -F: '/^fpr/ {print $10; exit}')
+          echo "CHAVE_ID=$id" >> "$GITHUB_ENV"
+
+      - name: Compilar e assinar os pacotes
+        run: |
+          chown -R construtor "$GITHUB_WORKSPACE"
+          install -d -o construtor /saida
+          for dir in pacotes/*/; do
+            [ -f "$dir/PKGBUILD" ] || continue
+            echo "::group::Compilando $dir"
+            (cd "$dir" && sudo -u construtor env PKGDEST=/saida GPGKEY="$CHAVE_ID" \
+              makepkg --syncdeps --noconfirm --cleanbuild --sign)
+            echo "::endgroup::"
+          done
+          ls -l /saida
+
+      - name: Publicar no release "repo"
+        working-directory: /saida
+        run: |
+          set -euo pipefail
+          if ! gh release view repo -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create repo -R "$GITHUB_REPOSITORY" --latest \
+              --title "Repositório de pacotes do SerraOS" \
+              --notes "Pacotes assinados pela fábrica. O SerraOS usa este endereço como repositório do pacman."
+          fi
+          # Índice atual, para acrescentar os pacotes novos sem perder os antigos
+          gh release download repo -R "$GITHUB_REPOSITORY" \
+            -p "$REPO_NOME.db.tar.zst" -p "$REPO_NOME.db.tar.zst.sig" \
+            -p "$REPO_NOME.files.tar.zst" -p "$REPO_NOME.files.tar.zst.sig" || true
+          chown construtor ./*
+          sudo -u construtor repo-add --sign --key "$CHAVE_ID" "$REPO_NOME.db.tar.zst" ./*.pkg.tar.zst
+          # O GitHub não guarda links simbólicos: publica cópias com os nomes que o pacman procura
+          for f in db files; do
+            rm -f "$REPO_NOME.$f" "$REPO_NOME.$f.sig"
+            cp "$REPO_NOME.$f.tar.zst" "$REPO_NOME.$f"
+            cp "$REPO_NOME.$f.tar.zst.sig" "$REPO_NOME.$f.sig"
+          done
+          gh release upload repo -R "$GITHUB_REPOSITORY" --clobber ./*
