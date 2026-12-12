@@ -3,6 +3,11 @@ name: Teste de instalação em VM
 # Portão da Etapa 2: o instalador conclui numa VM UEFI e o sistema instalado inicia.
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/teste-vm.yml'
+      - 'tests/**'
   workflow_run:
     workflows: ['ISO do instalador', 'Fábrica de pacotes']
     types: [completed]
