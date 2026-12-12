@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# Verificações dos boots do teste em VM (vai junto no disco de respostas).
+#
+# Boot 2 (primeiro do sistema instalado): Secure Boot ligado, Limine com hashes
+#   e assinado, snapshot entra no menu, TPM é matriculado e a chave em arquivo
+#   é retirada do initramfs.
+# Boot 3: o disco abriu só pelo TPM (sem chave e sem ninguém digitando).
+
+ESTADO=/var/lib/serraos-teste/etapa
+mkdir -p "${ESTADO%/*}"
+etapa=$(cat "$ESTADO" 2>/dev/null || echo 2)
+sb=$(od -An -t u1 /sys/firmware/efi/efivars/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c 2>/dev/null | awk '{print $NF}' | tail -n1)
+CHAVE=/etc/cryptsetup-keys.d/raiz.key
+
+secao() { printf '\n===== %s =====\n' "$*"; }
+
+if [[ $etapa == 2 ]]; then
+  echo "SERRAOS_BOOT_OK kernel=$(uname -r) raiz=$(findmnt -no SOURCE,FSTYPE /)"
+  echo "SERRAOS_SECUREBOOT=${sb:-?}"
+
+  secao "serraos-seguranca"
+  serraos-seguranca status || true
+
+  secao "limine.conf"
+  cat /boot/limine.conf
+  grep -Eq '#[0-9a-f]{128}' /boot/limine.conf && echo "SERRAOS_LIMINE_HASHES_OK"
+  sbctl verify --json /boot/EFI/limine/limine_x64.efi 2>/dev/null | grep -Eq '"is_signed":[[:space:]]*1' \
+    && echo "SERRAOS_LIMINE_ASSINADO_OK"
+
+  secao "snapshot"
+  snapper -c root create -d "Teste da VM" -u important=yes
+  sleep 20   # o limine-snapper-sync.service percebe o snapshot novo sozinho
+  limine-snapper-sync || true
+  snapper -c root list || true
+  awk '/Snapshots/,0' /boot/limine.conf | head -n 40
+  if grep -q 'Teste da VM\|@snapshots/' /boot/limine.conf; then
+    echo "SERRAOS_SNAPSHOT_MENU_OK"
+  fi
+
+  secao "TPM"
+  if serraos-seguranca tpm --chave-arquivo "$CHAVE"; then
+    # Daqui em diante, só o TPM abre o disco
+    sed -i "s|$CHAVE|none|" /etc/crypttab
+    sed -i '/^FILES=/d' /etc/mkinitcpio.conf.d/serraos.conf
+    shred -u "$CHAVE"
+    limine-mkinitcpio || true
+    cat /etc/crypttab
+    grep -Eq '#[0-9a-f]{128}' /boot/limine.conf && echo "SERRAOS_TPM_PRONTO"
+  fi
+  echo 3 > "$ESTADO"
+else
+  echo "SERRAOS_TPM_OK kernel=$(uname -r) secureboot=${sb:-?}"
+  serraos-seguranca status || true
+  echo 4 > "$ESTADO"
+fi
+sync
+systemctl poweroff

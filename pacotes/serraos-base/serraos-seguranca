@@ -1,0 +1,104 @@
+#!/usr/bin/env bash
+# serraos-seguranca — Secure Boot e TPM do SerraOS, passo a passo.
+#
+#   serraos-seguranca                 mostra o estado e o próximo passo
+#   serraos-seguranca chaves          grava as chaves do SerraOS (+ Microsoft) no firmware
+#                                     (o firmware precisa estar em "Setup Mode")
+#   serraos-seguranca tpm             faz o TPM abrir o disco sozinho (PCR 7)
+#                                     (o Secure Boot precisa estar LIGADO)
+#   serraos-seguranca tpm --chave-arquivo ARQ   idem, sem perguntar a frase (testes)
+
+set -euo pipefail
+
+EFI_GLOBAL=8be4df61-93ca-11d2-aa0d-00e098032b8c
+
+verde()    { printf '\033[1;32m%s\033[0m\n' "$*"; }
+amarelo()  { printf '\033[1;33m%s\033[0m\n' "$*"; }
+erro()     { printf '\033[1;31mERRO: %s\033[0m\n' "$*" >&2; exit 1; }
+
+[[ $EUID -eq 0 ]] || erro "rode com sudo: sudo serraos-seguranca ${*}"
+
+# Último byte de uma variável UEFI global (1 = ligado)
+efivar() {
+  local f="/sys/firmware/efi/efivars/$1-$EFI_GLOBAL"
+  [[ -r $f ]] || { echo "?"; return; }
+  od -An -t u1 "$f" | awk '{print $NF}' | tail -n1
+}
+
+secure_boot() { efivar SecureBoot; }
+setup_mode()  { efivar SetupMode; }
+
+dispositivo_luks() {
+  local dev
+  dev=$(cryptsetup status raiz 2>/dev/null | awk '$1 == "device:" {print $2}')
+  [[ -n $dev ]] || dev=$(blkid -t LABEL=SerraOS-cripto -o device 2>/dev/null | head -n1)
+  [[ -n $dev ]] || dev=$(blkid -t TYPE=crypto_LUKS -o device 2>/dev/null | head -n1)
+  echo "$dev"
+}
+
+tem_tpm_no_disco() {
+  cryptsetup luksDump "$1" 2>/dev/null | grep -q 'systemd-tpm2'
+}
+
+loader_assinado() {
+  sbctl verify --json /boot/EFI/limine/limine_x64.efi 2>/dev/null | grep -Eq '"is_signed":[[:space:]]*1'
+}
+
+status() {
+  local sb sm dev
+  sb=$(secure_boot); sm=$(setup_mode); dev=$(dispositivo_luks)
+  echo "Secure Boot ligado ........ $([[ $sb == 1 ]] && echo sim || echo não)"
+  echo "Firmware em Setup Mode .... $([[ $sm == 1 ]] && echo sim || echo não)"
+  echo "Chaves do SerraOS criadas . $([[ -f /var/lib/sbctl/keys/db/db.key ]] && echo sim || echo não)"
+  echo "Limine assinado ........... $(loader_assinado && echo sim || echo não)"
+  echo "TPM abre o disco .......... $([[ -n $dev ]] && tem_tpm_no_disco "$dev" && echo sim || echo não)"
+  echo
+  if [[ $sb == 1 ]]; then
+    if [[ -n $dev ]] && tem_tpm_no_disco "$dev"; then
+      verde "Tudo pronto: Secure Boot ligado e o TPM abre o disco."
+    else
+      amarelo "Próximo passo: sudo serraos-seguranca tpm"
+    fi
+  elif [[ $sm == 1 ]]; then
+    amarelo "Próximo passo: sudo serraos-seguranca chaves"
+  else
+    amarelo "Próximo passo: na BIOS, apague as chaves do Secure Boot (Setup Mode) e rode 'sudo serraos-seguranca chaves'."
+    amarelo "Se as chaves do SerraOS já foram gravadas, só falta ligar o Secure Boot na BIOS."
+  fi
+}
+
+chaves() {
+  [[ -f /var/lib/sbctl/keys/db/db.key ]] || sbctl create-keys
+  [[ $(setup_mode) == 1 ]] || erro "o firmware não está em Setup Mode. Na BIOS, apague as chaves do Secure Boot e tente de novo."
+  # -m: mantém os certificados da Microsoft (a placa de vídeo e o Windows dependem deles)
+  sbctl enroll-keys --microsoft
+  # Assina de novo tudo que o sbctl acompanha (o Limine selado entre eles)
+  limine-update || true
+  sbctl sign-all || true
+  verde "Chaves gravadas. Reinicie, entre na BIOS e LIGUE o Secure Boot."
+  echo "Depois, já no SerraOS: sudo serraos-seguranca tpm"
+}
+
+tpm() {
+  local chave_arquivo="" dev
+  if [[ ${1:-} == --chave-arquivo ]]; then
+    chave_arquivo=${2:?falta o arquivo}
+  fi
+  [[ $(secure_boot) == 1 ]] || erro "o Secure Boot está desligado. Ligue na BIOS antes, senão o TPM abriria o disco sem proteção."
+  [[ -e /dev/tpmrm0 ]] || erro "nenhum TPM encontrado (/dev/tpmrm0)."
+  dev=$(dispositivo_luks)
+  [[ -n $dev ]] || erro "não encontrei o disco criptografado."
+  local args=(--wipe-slot=tpm2 --tpm2-device=auto --tpm2-pcrs=7)
+  [[ -n $chave_arquivo ]] && args+=(--unlock-key-file="$chave_arquivo")
+  [[ -z $chave_arquivo ]] && echo "Digite a frase-senha do disco quando pedir."
+  systemd-cryptenroll "${args[@]}" "$dev"
+  verde "Pronto: nos próximos boots o TPM abre o disco sozinho."
+  echo "Se alguém mexer no Secure Boot ou nas chaves, ele volta a pedir a frase-senha."
+}
+
+case ${1:-status} in
+  status) status ;;
+  chaves) chaves ;;
+  tpm)    shift; tpm "$@" ;;
+  *)      erro "uso: serraos-seguranca [status|chaves|tpm]" ;;
+esac

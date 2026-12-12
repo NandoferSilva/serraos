@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Gancho pós-boot do SerraOS (roda depois de 90-limine-enroll-config):
+# copia o Limine já selado e assinado para o caminho padrão EFI/BOOT/BOOTX64.EFI.
+# Assim, se a BIOS perder a entrada "SerraOS", o PC ainda inicia pelo mesmo
+# Limine protegido, nunca por uma cópia sem selo (que permitiria editar o boot).
+esp=${ESP_PATH:-/boot}
+src="$esp/EFI/limine/limine_x64.efi"
+dst="$esp/EFI/BOOT/BOOTX64.EFI"
+if [[ -f $src ]] && ! cmp -s "$src" "$dst" 2>/dev/null; then
+  install -Dm644 "$src" "$dst" 2>/dev/null || echo "serraos: não consegui atualizar $dst" >&2
+fi
+exit 0

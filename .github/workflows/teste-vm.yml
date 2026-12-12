@@ -1,6 +1,8 @@
 name: Teste de instalação em VM
 
-# Portão da Etapa 2: o instalador conclui numa VM UEFI e o sistema instalado inicia.
+# Portões das Etapas 2 e 3: o instalador conclui numa VM UEFI (Secure Boot em Setup Mode
+# e TPM 2.0), o sistema inicia com Secure Boot ligado, o menu tem snapshots e o disco
+# passa a abrir só pelo TPM.
 
 on:
   push:
@@ -24,11 +26,9 @@ jobs:
   instalar:
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 120
     env:
       GH_TOKEN: ${{ github.token }}
-      OVMF_CODE: /usr/share/OVMF/OVMF_CODE_4M.fd
-      OVMF_VARS: /usr/share/OVMF/OVMF_VARS_4M.fd
     steps:
       - uses: actions/checkout@v4
 
@@ -41,13 +41,13 @@ jobs:
             || { echo "Kernel linux-serraos ainda não publicado."; pronto=0; }
           echo "PRONTO=$pronto" >> "$GITHUB_ENV"
 
-      - name: Ativar KVM e instalar o QEMU
+      - name: Ativar KVM e instalar o QEMU, OVMF e swtpm
         if: env.PRONTO == '1'
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-          sudo apt-get update -q && sudo apt-get install -yq qemu-system-x86 qemu-utils ovmf mtools dosfstools
-          ls -l /dev/kvm
+          sudo apt-get update -q && sudo apt-get install -yq qemu-system-x86 qemu-utils ovmf swtpm swtpm-tools mtools dosfstools
+          ls -l /dev/kvm /usr/share/OVMF/
           grep -m1 'model name' /proc/cpuinfo
 
       - name: Baixar a ISO
@@ -56,48 +56,52 @@ jobs:
           gh release download iso -R "$GITHUB_REPOSITORY" -p 'serraos-instalador.iso*'
           sha256sum -c serraos-instalador.iso.sha256
 
-      - name: Preparar disco e respostas
+      - name: Preparar disco, firmware (Setup Mode) e respostas
         if: env.PRONTO == '1'
         run: |
           exec > >(tee -a preparo.log) 2>&1
           set -x
-          ls /usr/share/OVMF/ || true
-          code=$(ls /usr/share/OVMF/OVMF_CODE_4M.fd /usr/share/OVMF/OVMF_CODE.fd 2>/dev/null | head -n1)
-          vars=$(ls /usr/share/OVMF/OVMF_VARS_4M.fd /usr/share/OVMF/OVMF_VARS.fd 2>/dev/null | head -n1)
-          test -n "$code" && test -n "$vars"
-          echo "OVMF_CODE=$code" >> "$GITHUB_ENV"
-          cp "$vars" vars.fd
+          # Firmware com Secure Boot e NVRAM vazia (sem chaves = Setup Mode), como a BIOS
+          # depois de "apagar as chaves do Secure Boot"
+          echo "OVMF_CODE=/usr/share/OVMF/OVMF_CODE_4M.secboot.fd" >> "$GITHUB_ENV"
+          test -f /usr/share/OVMF/OVMF_CODE_4M.secboot.fd
+          cp /usr/share/OVMF/OVMF_VARS_4M.fd vars.fd
           qemu-img create -f qcow2 disco.qcow2 40G
           dd if=/dev/zero of=respostas.img bs=1M count=8
           /usr/sbin/mkfs.fat -n SERRARESP respostas.img
           mcopy -i respostas.img tests/respostas-teste.conf ::/respostas.conf
+          mcopy -i respostas.img tests/serraos-teste-boot ::/serraos-teste-boot
           mdir -i respostas.img ::/
 
-      - name: Instalar (boot pelo pendrive virtual)
+      - name: Instalar (boot pelo pendrive virtual, firmware em Setup Mode)
         if: env.PRONTO == '1'
         run: |
-          timeout 60m qemu-system-x86_64 -enable-kvm -machine q35 -cpu host -smp 4 -m 6144 \
-            -drive if=pflash,format=raw,readonly=on,file="$OVMF_CODE" \
-            -drive if=pflash,format=raw,file=vars.fd \
-            -drive file=disco.qcow2,if=virtio,format=qcow2 \
+          tests/vm-qemu.sh serial-instalacao.log 60 \
             -drive file=respostas.img,if=virtio,format=raw \
-            -drive file=serraos-instalador.iso,media=cdrom,readonly=on \
-            -boot order=d -nic user,model=virtio-net-pci \
-            -display none -serial file:serial-instalacao.log -no-reboot || true
-          tail -n 60 serial-instalacao.log
+            -drive file=serraos-instalador.iso,media=cdrom,readonly=on -boot order=d
+          grep -a SERRAOS_CHAVES_GRAVADAS serial-instalacao.log || echo "::warning::chaves não gravadas no firmware"
           grep -q SERRAOS_INSTALACAO_OK serial-instalacao.log
 
-      - name: Primeiro boot do sistema instalado
+      - name: Boot 2 — Secure Boot, menu selado, snapshot e TPM
         if: env.PRONTO == '1'
         run: |
-          timeout 15m qemu-system-x86_64 -enable-kvm -machine q35 -cpu host -smp 4 -m 4096 \
-            -drive if=pflash,format=raw,readonly=on,file="$OVMF_CODE" \
-            -drive if=pflash,format=raw,file=vars.fd \
-            -drive file=disco.qcow2,if=virtio,format=qcow2 \
-            -nic user,model=virtio-net-pci \
-            -display none -serial file:serial-boot.log -no-reboot || true
-          tail -n 60 serial-boot.log
+          tests/vm-qemu.sh serial-boot.log 20
+          falta=0
+          for m in SERRAOS_BOOT_OK SERRAOS_SECUREBOOT=1 SERRAOS_LIMINE_HASHES_OK SERRAOS_LIMINE_ASSINADO_OK \
+                   SERRAOS_SNAPSHOT_MENU_OK SERRAOS_TPM_PRONTO; do
+            if grep -aq "$m" serial-boot.log; then echo "ok    $m"; else echo "FALTA $m"; falta=1; fi
+          done
           grep -a SERRAOS_BOOT_OK serial-boot.log
+          echo "FALTA2=$falta" >> "$GITHUB_ENV"
+          grep -aq SERRAOS_BOOT_OK serial-boot.log
+
+      - name: Boot 3 — o disco abre só pelo TPM
+        if: env.PRONTO == '1'
+        run: |
+          grep -aq SERRAOS_TPM_PRONTO serial-boot.log || { echo "TPM não foi preparado no boot 2; pulando."; exit 1; }
+          tests/vm-qemu.sh serial-boot3.log 10
+          grep -a SERRAOS_TPM_OK serial-boot3.log
+          test "$FALTA2" = 0 || { echo "Boot 2 teve verificações faltando (veja acima)."; exit 1; }
 
       - name: Publicar os registros do teste
         if: always() && env.PRONTO == '1'
@@ -106,7 +110,7 @@ jobs:
           gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
             gh release create "$tag" -R "$GITHUB_REPOSITORY" --prerelease --latest=false \
               --title "Diagnóstico da fábrica" --notes "Registros das últimas execuções."
-          for f in preparo.log serial-instalacao.log serial-boot.log; do
-            [ -f "$f" ] && cp "$f" "teste-vm-$f"
+          for f in preparo.log serial-instalacao.log serial-boot.log serial-boot3.log tpm/swtpm.log; do
+            [ -f "$f" ] && cp "$f" "teste-vm-${f##*/}"
           done
           ls teste-vm-*.log >/dev/null 2>&1 && gh release upload "$tag" -R "$GITHUB_REPOSITORY" --clobber teste-vm-*.log || true

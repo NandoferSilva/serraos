@@ -4,9 +4,11 @@
 #   serraos-instalar                      modo interativo (perguntas na tela)
 #   serraos-instalar --respostas ARQUIVO  modo automático (usado nos testes em VM)
 #
-# Etapa 2: disco, criptografia (frase-senha + chave de recuperação), Btrfs com
-# compartimentos, kernels SerraOS e LTS, Limine. Secure Boot, TPM e snapshots
-# no menu entram na Etapa 3.
+# Disco, criptografia (frase-senha + chave de recuperação), Btrfs com
+# compartimentos, kernels SerraOS e LTS, Limine selado (hash da configuração e
+# dos kernels), chaves de Secure Boot próprias (gravadas no firmware se ele
+# estiver em Setup Mode), snapshots no menu de boot. O TPM é ligado depois do
+# primeiro boot com Secure Boot ativo: sudo serraos-seguranca tpm
 
 set -euo pipefail
 
@@ -19,12 +21,13 @@ erro()   { printf '\n\033[1;31mERRO: %s\033[0m\n' "$*"; exit 1; }
 
 # ------------------------------------------------------------------ respostas
 DISCO="" USUARIO="" NOME_COMPLETO="" SENHA="" FRASE="" HOSTNAME_SERRA="serra"
-FUSO="America/Sao_Paulo" IDIOMA="pt_BR.UTF-8" TECLADO="br-abnt2" TESTE=0
+FUSO="America/Sao_Paulo" IDIOMA="pt_BR.UTF-8" TECLADO="br-abnt2" TESTE=0 RESPOSTAS_DIR=""
 
 if [[ ${1:-} == --respostas ]]; then
   [[ -f ${2:-} ]] || erro "Arquivo de respostas não encontrado: ${2:-}"
   # shellcheck disable=SC1090
   source "$2"
+  RESPOSTAS_DIR=$(dirname "$(realpath "$2")")
   AUTOMATICO=1
 else
   AUTOMATICO=0
@@ -132,13 +135,17 @@ install -Dm644 /etc/serraos/pacman.conf "$ALVO/etc/pacman.conf"
 install -Dm644 /etc/serraos/serraos-canal "$ALVO/etc/pacman.d/serraos-canal"
 PACOTES=(
   base serraos-base linux-serraos linux-lts linux-firmware amd-ucode
-  btrfs-progs cryptsetup limine efibootmgr sbctl
+  btrfs-progs cryptsetup tpm2-tss limine efibootmgr sbctl
+  snapper inotify-tools xxhash
   networkmanager sudo nano man-db bash-completion
 )
 pacstrap -K -C /etc/serraos/pacman.conf "$ALVO" "${PACOTES[@]}"
 # o pacstrap -K cria um chaveiro novo: confiar na chave da fábrica também
 arch-chroot "$ALVO" pacman-key --populate archlinux serraos
 genfstab -U "$ALVO" >> "$ALVO/etc/fstab"
+# Sem subvolid: depois de restaurar um snapshot o @ ganha outro número,
+# e o nome (subvol=/@) continua valendo.
+sed -i -E 's/,subvolid=[0-9]+//' "$ALVO/etc/fstab"
 
 # ------------------------------------------------------------------ configuração
 titulo "Configurando idioma, fuso, teclado e usuário"
@@ -159,52 +166,123 @@ chmod 440 "$ALVO/etc/sudoers.d/10-wheel"
 arch-chroot "$ALVO" systemctl enable NetworkManager systemd-timesyncd fstrim.timer
 
 # ------------------------------------------------------------------ boot
-titulo "Preparando a inicialização (initramfs)"
-cat > "$ALVO/etc/mkinitcpio.conf.d/serraos.conf" <<'EOF'
-HOOKS=(base systemd autodetect microcode modconf kms keyboard sd-vconsole block sd-encrypt filesystems fsck)
-EOF
+definir() {  # definir ARQUIVO CHAVE VALOR: troca (ou acrescenta) CHAVE=VALOR
+  local arq=$1 chave=$2 valor=$3
+  if grep -qE "^#?[[:space:]]*${chave}=" "$arq"; then
+    sed -i -E "s|^#?[[:space:]]*${chave}=.*|${chave}=${valor}|" "$arq"
+  else
+    echo "${chave}=${valor}" >> "$arq"
+  fi
+}
+
+titulo "Preparando a inicialização"
+arch-chroot "$ALVO" systemd-machine-id-setup
+
+# Disco criptografado: o initramfs abre pelo /etc/crypttab (x-initrd.attach).
+# tpm2-device=auto: depois de 'serraos-seguranca tpm' o TPM abre sozinho;
+# antes disso (ou se o Secure Boot mudar), pede a frase-senha.
+CHAVE_DISCO=none
 CMDLINE_EXTRA="quiet loglevel=3"
-LUKS_ARG="rd.luks.name=$UUID_LUKS=raiz rd.luks.options=discard"
+cat > "$ALVO/etc/mkinitcpio.conf.d/serraos.conf" <<'EOF'
+HOOKS=(base systemd autodetect microcode modconf kms keyboard sd-vconsole block sd-encrypt filesystems fsck sd-btrfs-overlayfs)
+EOF
 if [[ $TESTE -eq 1 ]]; then
   # Só nos testes em VM: chave em arquivo dentro do initramfs e saída pela serial
   install -d -m700 "$ALVO/etc/cryptsetup-keys.d"
   printf '%s' "$FRASE" > "$ALVO/etc/cryptsetup-keys.d/raiz.key"
   chmod 600 "$ALVO/etc/cryptsetup-keys.d/raiz.key"
-  echo "raiz UUID=$UUID_LUKS /etc/cryptsetup-keys.d/raiz.key luks,discard,x-initrd.attach" >> "$ALVO/etc/crypttab"
-  LUKS_ARG=""   # no teste quem abre o disco é o /etc/crypttab (x-initrd.attach)
+  CHAVE_DISCO=/etc/cryptsetup-keys.d/raiz.key
   echo 'FILES=(/etc/cryptsetup-keys.d/raiz.key)' >> "$ALVO/etc/mkinitcpio.conf.d/serraos.conf"
   CMDLINE_EXTRA="console=tty0 console=ttyS0,115200"
 fi
-# Avisos do mkinitcpio não interrompem; o que importa é a imagem existir
-arch-chroot "$ALVO" mkinitcpio -P || echo "Aviso: o mkinitcpio relatou problemas; conferindo as imagens."
-for k in linux-serraos linux-lts; do
-  [[ -s "$ALVO/boot/initramfs-$k.img" ]] || erro "initramfs de $k não foi gerado."
-done
+echo "raiz UUID=$UUID_LUKS $CHAVE_DISCO luks,discard,tpm2-device=auto,x-initrd.attach" >> "$ALVO/etc/crypttab"
 
-titulo "Instalando o Limine"
-install -Dm644 "$ALVO/usr/share/limine/BOOTX64.EFI" "$ALVO/boot/EFI/BOOT/BOOTX64.EFI"
-install -Dm644 "$ALVO/usr/share/limine/BOOTX64.EFI" "$ALVO/boot/EFI/limine/BOOTX64.EFI"
-CMDLINE="${LUKS_ARG:+$LUKS_ARG }root=/dev/mapper/raiz rootflags=subvol=@ rw $CMDLINE_EXTRA"
-cat > "$ALVO/boot/limine.conf" <<EOF
-timeout: 3
-default_entry: 1
-interface_branding: SerraOS
-
-/SerraOS
-    protocol: linux
-    path: boot():/vmlinuz-linux-serraos
-    cmdline: $CMDLINE
-    module_path: boot():/initramfs-linux-serraos.img
-
-/SerraOS (kernel reserva LTS)
-    protocol: linux
-    path: boot():/vmlinuz-linux-lts
-    cmdline: $CMDLINE
-    module_path: boot():/initramfs-linux-lts.img
+# Ferramentas do Limine: entradas, hashes dos kernels, selo da configuração e assinatura
+cat > "$ALVO/etc/default/limine" <<EOF
+# SerraOS — configuração das ferramentas do Limine (limine-entry-tool)
+TARGET_OS_NAME="SerraOS"
+ESP_PATH="/boot"
+KERNEL_CMDLINE[default]="root=/dev/mapper/raiz rootflags=subvol=@ rw $CMDLINE_EXTRA"
+BOOT_ORDER="linux-serraos, linux-lts, Snapshots"
+ENABLE_VERIFICATION=yes
+ENABLE_ENROLL_LIMINE_CONFIG=yes
+ENABLE_LIMINE_FALLBACK=no
+FIND_BOOTLOADERS=no
+ENABLE_UKI=no
+MKINITCPIO_FALLBACK=no
 EOF
-DISCO_EFI=$DISCO
-efibootmgr --create --disk "$DISCO_EFI" --part 1 --label "SerraOS" \
-  --loader '\EFI\limine\BOOTX64.EFI' --unicode || echo "Aviso: entrada UEFI não criada; o caminho padrão EFI/BOOT continua funcionando."
+cat > "$ALVO/boot/limine.conf" <<'EOF'
+timeout: 3
+default_entry: 2
+interface_branding: SerraOS
+editor_enabled: no
+EOF
+
+titulo "Snapshots (snapper)"
+cat > "$ALVO/etc/snapper/configs/root" <<'EOF'
+SUBVOLUME="/"
+FSTYPE="btrfs"
+ALLOW_GROUPS="wheel"
+SYNC_ACL="yes"
+NUMBER_CLEANUP="yes"
+NUMBER_MIN_AGE="0"
+NUMBER_LIMIT="10"
+NUMBER_LIMIT_IMPORTANT="5"
+TIMELINE_CREATE="no"
+EOF
+definir "$ALVO/etc/conf.d/snapper" SNAPPER_CONFIGS '"root"'
+chmod 750 "$ALVO/.snapshots"
+
+titulo "Chaves de Secure Boot do SerraOS"
+# Criadas e guardadas só neste PC (/var/lib/sbctl), nunca na nuvem
+arch-chroot "$ALVO" sbctl create-keys
+SETUP_MODE=$(od -An -t u1 /sys/firmware/efi/efivars/SetupMode-8be4df61-93ca-11d2-aa0d-00e098032b8c 2>/dev/null | awk '{print $NF}' | tail -n1)
+CHAVES_GRAVADAS=0
+if [[ $SETUP_MODE == 1 ]]; then
+  # Com os certificados da Microsoft: a placa de vídeo e o Windows dependem deles
+  if arch-chroot "$ALVO" sbctl enroll-keys --microsoft; then
+    CHAVES_GRAVADAS=1
+    echo "Chaves gravadas no firmware. Depois da instalação, ligue o Secure Boot na BIOS."
+  else
+    echo "Aviso: não consegui gravar as chaves; depois rode 'sudo serraos-seguranca chaves'."
+  fi
+else
+  echo "O firmware não está em Setup Mode: as chaves ficam prontas e são gravadas depois"
+  echo "com 'sudo serraos-seguranca chaves'."
+fi
+
+titulo "Instalando o Limine selado e assinado"
+arch-chroot "$ALVO" pacman -S --noconfirm --needed limine-mkinitcpio-hook limine-snapper-sync snap-pac
+LSS="$ALVO/etc/limine-snapper-sync.conf"
+definir "$LSS" TARGET_OS_NAME '"SerraOS"'
+definir "$LSS" ROOT_SUBVOLUME_PATH '"/@"'
+definir "$LSS" ROOT_SNAPSHOTS_PATH '"/@snapshots"'
+definir "$LSS" EXCLUDE_SNAPSHOT_TYPES '"post"'
+definir "$LSS" LIMIT_USAGE_PERCENT 80
+definir "$LSS" TERMINAL konsole
+definir "$LSS" TERMINAL_ARG '"-e"'
+arch-chroot "$ALVO" limine-install || echo "Aviso: limine-install relatou problemas; conferindo o resultado."
+arch-chroot "$ALVO" limine-mkinitcpio || echo "Aviso: limine-mkinitcpio relatou problemas; conferindo o resultado."
+# Restos do mkinitcpio padrão (antes das ferramentas do Limine), se ninguém usa
+if ! grep -q 'boot():/vmlinuz-' "$ALVO/boot/limine.conf"; then
+  rm -f "$ALVO"/boot/vmlinuz-linux-* "$ALVO"/boot/initramfs-linux-*.img
+fi
+arch-chroot "$ALVO" systemctl enable snapper-cleanup.timer limine-snapper-sync.service
+
+titulo "Conferindo o boot"
+echo "--- /boot/limine.conf"; cat "$ALVO/boot/limine.conf"; echo "---"
+[[ -f "$ALVO/boot/EFI/limine/limine_x64.efi" ]] || erro "o Limine não foi instalado no ESP."
+grep -q 'linux-serraos' "$ALVO/boot/limine.conf" || erro "o menu de boot não tem o kernel do SerraOS."
+grep -Eq '#[0-9a-f]{128}' "$ALVO/boot/limine.conf" || erro "o menu de boot não tem os hashes dos kernels."
+arch-chroot "$ALVO" sbctl verify || true
+arch-chroot "$ALVO" sbctl verify --json /boot/EFI/limine/limine_x64.efi 2>/dev/null \
+  | grep -Eq '"is_signed":[[:space:]]*1' || erro "o Limine não foi assinado."
+efibootmgr || true
+
+titulo "Primeiro snapshot (estado da instalação)"
+arch-chroot "$ALVO" snapper --no-dbus -c root create -d "Instalação do SerraOS" -u important=yes \
+  || echo "Aviso: não consegui criar o snapshot inicial."
+arch-chroot "$ALVO" limine-snapper-sync || echo "Aviso: o menu de snapshots se completa no primeiro boot."
 
 # ------------------------------------------------------------------ chave de recuperação
 titulo "Gerando a chave de recuperação do disco"
@@ -213,22 +291,24 @@ CHAVE_REC=$(printf '%s' "$FRASE" | systemd-cryptenroll --unlock-key-file=/dev/st
 
 # ------------------------------------------------------------------ testes em VM
 if [[ $TESTE -eq 1 ]]; then
+  install -Dm755 "$RESPOSTAS_DIR/serraos-teste-boot" "$ALVO/usr/local/bin/serraos-teste-boot"
   cat > "$ALVO/etc/systemd/system/serraos-teste-boot.service" <<'EOF'
 [Unit]
-Description=SerraOS: confirmar o primeiro boot (teste em VM)
-After=multi-user.target
+Description=SerraOS: verificações dos boots de teste em VM
+After=multi-user.target limine-snapper-sync.service
 
 [Service]
 Type=oneshot
 StandardOutput=tty
+StandardError=tty
 TTYPath=/dev/ttyS0
-ExecStart=/bin/sh -c 'echo "SERRAOS_BOOT_OK kernel=$(uname -r) raiz=$(findmnt -no SOURCE,FSTYPE /)"'
-ExecStartPost=/usr/bin/systemctl poweroff
+ExecStart=/usr/local/bin/serraos-teste-boot
 
 [Install]
 WantedBy=multi-user.target
 EOF
   arch-chroot "$ALVO" systemctl enable serraos-teste-boot.service
+  [[ $CHAVES_GRAVADAS -eq 1 ]] && echo "SERRAOS_CHAVES_GRAVADAS"
 fi
 
 sync
