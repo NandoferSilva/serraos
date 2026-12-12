@@ -83,10 +83,12 @@ jobs:
           grep -a SERRAOS_CHAVES_GRAVADAS serial-instalacao.log || echo "::warning::chaves não gravadas no firmware"
           grep -q SERRAOS_INSTALACAO_OK serial-instalacao.log
 
-      - name: Boot 2 — Secure Boot, menu selado, snapshot e TPM
+      - name: Boot 2 — frase-senha digitada, Secure Boot, menu selado, snapshot e TPM
         if: env.PRONTO == '1'
         run: |
-          tests/vm-qemu.sh serial-boot.log 20
+          # Primeiro boot como no PC: sem TPM matriculado, a frase-senha é digitada
+          DIGITAR_FRASE="frase de teste do serraos" tests/vm-qemu.sh serial-boot.log 20
+          grep -aq 'passphrase for' serial-boot.log && echo "ok    pedido de frase-senha apareceu"
           falta=0
           for m in SERRAOS_BOOT_OK SERRAOS_SECUREBOOT=1 SERRAOS_LIMINE_HASHES_OK SERRAOS_LIMINE_ASSINADO_OK \
                    SERRAOS_SNAPSHOT_MENU_OK SERRAOS_TPM_PRONTO; do

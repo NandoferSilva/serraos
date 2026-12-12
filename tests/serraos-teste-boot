@@ -1,17 +1,16 @@
 #!/usr/bin/env bash
 # Verificações dos boots do teste em VM (vai junto no disco de respostas).
 #
-# Boot 2 (primeiro do sistema instalado): Secure Boot ligado, Limine com hashes
-#   e assinado, snapshot entra no menu, TPM é matriculado e a chave em arquivo
-#   é retirada do initramfs.
-# Boot 3: o disco abriu só pelo TPM (sem chave e sem ninguém digitando).
+# Boot 2 (primeiro do sistema instalado, frase-senha digitada pela serial):
+#   Secure Boot ligado, Limine com hashes e assinado, snapshot entra no menu,
+#   TPM é matriculado e o initramfs é refeito (selo e assinatura de novo).
+# Boot 3: o disco abriu só pelo TPM (ninguém digitando).
 
 trap '' HUP   # se o terminal serial for desligado, o teste continua
 ESTADO=/var/lib/serraos-teste/etapa
 mkdir -p "${ESTADO%/*}"
 etapa=$(cat "$ESTADO" 2>/dev/null || echo 2)
 sb=$(od -An -t u1 /sys/firmware/efi/efivars/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c 2>/dev/null | awk '{print $NF}' | tail -n1)
-CHAVE=/etc/cryptsetup-keys.d/raiz.key
 
 secao() { printf '\n===== %s =====\n' "$*"; }
 
@@ -39,13 +38,10 @@ if [[ $etapa == 2 ]]; then
   fi
 
   secao "TPM"
-  if serraos-seguranca tpm --chave-arquivo "$CHAVE"; then
-    # Daqui em diante, só o TPM abre o disco
-    sed -i "s|$CHAVE|none|" /etc/crypttab
-    sed -i '/^FILES=/d' /etc/mkinitcpio.conf.d/serraos.conf
-    shred -u "$CHAVE"
+  if serraos-seguranca tpm --chave-arquivo /root/frase-teste; then
+    shred -u /root/frase-teste
+    # Refaz initramfs, hashes, selo e assinatura (como numa atualização de kernel)
     limine-mkinitcpio || true
-    cat /etc/crypttab
     grep -Eq '#[0-9a-f]{128}' /boot/limine.conf && echo "SERRAOS_TPM_PRONTO"
   fi
   echo 3 > "$ESTADO"

@@ -187,12 +187,10 @@ cat > "$ALVO/etc/mkinitcpio.conf.d/serraos.conf" <<'EOF'
 HOOKS=(base systemd autodetect microcode modconf kms keyboard sd-vconsole block sd-encrypt filesystems fsck sd-btrfs-overlayfs)
 EOF
 if [[ $TESTE -eq 1 ]]; then
-  # Só nos testes em VM: chave em arquivo dentro do initramfs e saída pela serial
-  install -d -m700 "$ALVO/etc/cryptsetup-keys.d"
-  printf '%s' "$FRASE" > "$ALVO/etc/cryptsetup-keys.d/raiz.key"
-  chmod 600 "$ALVO/etc/cryptsetup-keys.d/raiz.key"
-  CHAVE_DISCO=/etc/cryptsetup-keys.d/raiz.key
-  echo 'FILES=(/etc/cryptsetup-keys.d/raiz.key)' >> "$ALVO/etc/mkinitcpio.conf.d/serraos.conf"
+  # Só nos testes em VM: saída pela serial (a frase-senha é digitada pela serial,
+  # como no PC de verdade) e uma cópia da frase para matricular o TPM sem teclado
+  install -Dm600 /dev/null "$ALVO/root/frase-teste"
+  printf '%s' "$FRASE" > "$ALVO/root/frase-teste"
   CMDLINE_EXTRA="console=tty0 console=ttyS0,115200"
 fi
 echo "raiz UUID=$UUID_LUKS $CHAVE_DISCO luks,discard,tpm2-device=auto,x-initrd.attach" >> "$ALVO/etc/crypttab"
