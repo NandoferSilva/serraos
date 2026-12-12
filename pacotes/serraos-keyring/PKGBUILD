@@ -1,0 +1,17 @@
+# Chave pública da fábrica: faz o pacman confiar nos pacotes do SerraOS.
+pkgname=serraos-keyring
+pkgver=20261212
+pkgrel=1
+pkgdesc="Chave pública que assina os pacotes do SerraOS"
+arch=('any')
+url="https://github.com/NandoferSilva/serraos"
+license=('GPL-3.0-or-later')
+install=serraos-keyring.install
+source=('serraos.gpg' 'serraos-trusted' 'serraos-revoked')
+sha256sums=('cf764a8b5bb60c86ece2dee76f4fc2d7919c29ac576ddfe5dfeb4870faabff3d'
+            '63d24cf6b6ee242bf8919d8563fcee0f8ea4829eb95b8a6419f295b6f7ce34b8'
+            'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855')
+
+package() {
+  install -Dm644 -t "$pkgdir/usr/share/pacman/keyrings" serraos.gpg serraos-trusted serraos-revoked
+}

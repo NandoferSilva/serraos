@@ -14,9 +14,12 @@ Cada etapa só começa quando o portão da anterior é cumprido e aprovado pelo 
 
 ## Etapa 1 — Fundação
 
+Os dois últimos itens são testados automaticamente pelo workflow `verificacao.yml`, num Arch limpo.
+
 - [x] Estrutura do repositório
-- [ ] Repositório criado no GitHub
-- [ ] Chave de assinatura gerada e cadastrada como segredo `SERRAOS_CHAVE_PRIVADA`
+- [x] Repositório criado no GitHub
+- [x] Chave de assinatura gerada; pública no pacote `serraos-keyring` (fingerprint em `chaves/`)
+- [ ] Parte privada cadastrada como segredo `SERRAOS_CHAVE_PRIVADA`
 - [ ] Fábrica publica `serraos-teste` assinado no release `repo`
 - [ ] Canal guarda a foto diária dos índices do Arch
 - [ ] pacman instala `serraos-teste` verificando a assinatura (portão)

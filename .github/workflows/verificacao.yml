@@ -1,0 +1,75 @@
+name: Verificação
+
+# Portão da Etapa 1, testado num Arch limpo:
+#  1. o pacman confia na chave da fábrica e instala pacotes assinados do SerraOS;
+#  2. o canal com atraso funciona: índice da foto do canal + pacotes dos espelhos normais.
+
+on:
+  workflow_run:
+    workflows: ['Fábrica de pacotes', 'Canal de atualização']
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verificar:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO_URL: https://github.com/${{ github.repository }}/releases/download
+      ESPELHO: https://geo.mirror.pkgbuild.com
+    steps:
+      - name: Preparar
+        run: pacman -Sy --noconfirm --needed git github-cli
+
+      - uses: actions/checkout@v4
+
+      - name: Confiar na chave da fábrica
+        run: |
+          pacman-key --init
+          pacman-key --add pacotes/serraos-keyring/serraos.gpg
+          pacman-key --lsign-key "$(tr -d '[:space:]' < chaves/fingerprint)"
+
+      - name: Instalar pacotes assinados do SerraOS
+        run: |
+          set -euo pipefail
+          cat >> /etc/pacman.conf <<EOF
+
+          [serraos]
+          SigLevel = Required DatabaseRequired
+          Server = $REPO_URL/repo
+          EOF
+          pacman -Sy --noconfirm serraos-keyring serraos-teste
+          cat /usr/share/serraos/teste.txt
+          pacman-key --list-keys 37963AA830FFF425234FCF45F74F7B5173F815DC
+
+      - name: Testar o canal com atraso
+        run: |
+          set -euo pipefail
+          tag=$(gh release list -R "$GITHUB_REPOSITORY" --limit 200 --json tagName -q '.[].tagName' | grep '^canal-' | sort | head -n1)
+          test -n "$tag" || { echo "Nenhuma foto do canal ainda. Rode o workflow 'Canal de atualização' primeiro."; exit 1; }
+          data=${tag#canal-}
+          echo "Usando a foto mais antiga disponível: $data"
+          arquivo=$(echo "$data" | tr '-' '/')
+          cat > /etc/pacman.d/mirrorlist <<EOF
+          Server = $REPO_URL/$tag
+          Server = $ESPELHO/\$repo/os/\$arch
+          Server = https://archive.archlinux.org/repos/$arquivo/\$repo/os/\$arch
+          EOF
+          cat /etc/pacman.d/mirrorlist
+          pacman -Syy --noconfirm --debug 2>&1 | grep -iE 'core\.db|extra\.db|multilib\.db|url' | head -n 20 || true
+          for repo in core extra; do
+            esperado=$(gh release download "$tag" -R "$GITHUB_REPOSITORY" -p SHA256SUMS -O - | awk -v f="./$repo.db" '$2==f {print $1}')
+            obtido=$(sha256sum "/var/lib/pacman/sync/$repo.db" | cut -d' ' -f1)
+            echo "$repo.db  foto=$esperado  pacman=$obtido"
+            test "$esperado" = "$obtido"
+          done
+          echo "Índices vieram da foto do canal."
+          rm -rf /tmp/cache && mkdir /tmp/cache
+          pacman -Sw --noconfirm --cachedir /tmp/cache bash zstd
+          ls -l /tmp/cache
+          echo "Pacotes baixados dos espelhos normais com o índice da foto."
