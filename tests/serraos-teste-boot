@@ -6,6 +6,7 @@
 #   é retirada do initramfs.
 # Boot 3: o disco abriu só pelo TPM (sem chave e sem ninguém digitando).
 
+trap '' HUP   # se o terminal serial for desligado, o teste continua
 ESTADO=/var/lib/serraos-teste/etapa
 mkdir -p "${ESTADO%/*}"
 etapa=$(cat "$ESTADO" 2>/dev/null || echo 2)

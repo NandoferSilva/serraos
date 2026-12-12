@@ -291,23 +291,12 @@ CHAVE_REC=$(printf '%s' "$FRASE" | systemd-cryptenroll --unlock-key-file=/dev/st
 
 # ------------------------------------------------------------------ testes em VM
 if [[ $TESTE -eq 1 ]]; then
+  # Script e serviço vêm do disco de respostas (mudam sem refazer a ISO)
   install -Dm755 "$RESPOSTAS_DIR/serraos-teste-boot" "$ALVO/usr/local/bin/serraos-teste-boot"
-  cat > "$ALVO/etc/systemd/system/serraos-teste-boot.service" <<'EOF'
-[Unit]
-Description=SerraOS: verificações dos boots de teste em VM
-After=multi-user.target limine-snapper-sync.service
-
-[Service]
-Type=oneshot
-StandardOutput=tty
-StandardError=tty
-TTYPath=/dev/ttyS0
-ExecStart=/usr/local/bin/serraos-teste-boot
-
-[Install]
-WantedBy=multi-user.target
-EOF
+  install -Dm644 "$RESPOSTAS_DIR/serraos-teste-boot.service" "$ALVO/etc/systemd/system/serraos-teste-boot.service"
   arch-chroot "$ALVO" systemctl enable serraos-teste-boot.service
+  # O login na serial derrubaria a saída do teste (vhangup no ttyS0)
+  arch-chroot "$ALVO" systemctl mask serial-getty@ttyS0.service
   [[ $CHAVES_GRAVADAS -eq 1 ]] && echo "SERRAOS_CHAVES_GRAVADAS"
 fi
 

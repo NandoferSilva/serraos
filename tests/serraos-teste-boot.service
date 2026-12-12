@@ -1,0 +1,14 @@
+[Unit]
+Description=SerraOS: verificações dos boots de teste em VM
+After=multi-user.target limine-snapper-sync.service
+
+[Service]
+Type=oneshot
+StandardOutput=tty
+StandardError=tty
+TTYPath=/dev/ttyS0
+TTYVHangup=no
+ExecStart=/usr/local/bin/serraos-teste-boot
+
+[Install]
+WantedBy=multi-user.target

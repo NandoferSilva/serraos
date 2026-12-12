@@ -71,6 +71,7 @@ jobs:
           /usr/sbin/mkfs.fat -n SERRARESP respostas.img
           mcopy -i respostas.img tests/respostas-teste.conf ::/respostas.conf
           mcopy -i respostas.img tests/serraos-teste-boot ::/serraos-teste-boot
+          mcopy -i respostas.img tests/serraos-teste-boot.service ::/serraos-teste-boot.service
           mdir -i respostas.img ::/
 
       - name: Instalar (boot pelo pendrive virtual, firmware em Setup Mode)
