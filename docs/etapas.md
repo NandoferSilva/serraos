@@ -5,8 +5,8 @@ Cada etapa só começa quando o portão da anterior é cumprido e aprovado pelo 
 | # | Etapa | Conteúdo | Portão | Situação |
 | --- | --- | --- | --- | --- |
 | 1 | Fundação | Repositório, fábrica de pacotes, assinatura e canal com atraso | Pacote assinado publicado | Concluída |
-| 2 | Kernel e instalador | Kernel SerraOS e LTS, sistema base, instalador testado em VM | Instalador conclui numa VM | Concluída, aguardando aprovação |
-| 3 | Instalação no PC de testes | Medição da CachyOS, Secure Boot, criptografia TPM, snapshots | Volta de snapshot pelo boot funciona | — |
+| 2 | Kernel e instalador | Kernel SerraOS e LTS, sistema base, instalador testado em VM | Instalador conclui numa VM | Concluída |
+| 3 | Instalação no PC de testes | Medição da CachyOS, Secure Boot, criptografia TPM, snapshots | Volta de snapshot pelo boot funciona | Em andamento |
 | 4 | Interface | Tema, ilhas, fontes, papéis de parede, login, Central de Aparência | Tema e fontes aprovados | — |
 | 5 | Trabalho | VPN, DataGrip, Notepad Next, ArtCraft, OneDrive, impressora | Um dia de trabalho completo | — |
 | 6 | Jogos e mídia | Steam, Proton, Central de Jogos, MangoHud, ES-DE, codecs | Benchmarks acima da CachyOS | — |
@@ -34,4 +34,20 @@ Os dois últimos itens são testados automaticamente pelo workflow `verificacao.
 - [x] ISO do instalador gerada pela fábrica (`iso.yml`, perfil releng + `serraos-instalar`)
 - [x] Instalação automática numa VM e primeiro boot (portão) — `teste-vm.yml`, 12/12/2026: `SERRAOS_BOOT_OK kernel=7.3.8-1-serraos raiz=/dev/mapper/raiz[/@] btrfs`
 
-Pendências menores para a Etapa 3: identidade do sistema (o boot ainda diz "Arch Linux"); Secure Boot, TPM e snapshots no menu.
+## Etapa 3 — Instalação no PC de testes
+
+- [x] Medição de referência da CachyOS (sistema e jogos) — `docs/medicoes.md`, 12/12/2026
+- [ ] Ferramentas do Limine na fábrica: `limine-mkinitcpio-hook` (entradas, hashes, selo, assinatura) e `limine-snapper-sync` (snapshots no menu)
+- [ ] Instalador: chaves de Secure Boot próprias (gravadas em Setup Mode, com os certificados da Microsoft), Limine selado, snapper + snap-pac, disco com `tpm2-device=auto`
+- [ ] `serraos-seguranca`: estado, gravar chaves e matricular o TPM (PCR 7)
+- [ ] Teste em VM com Secure Boot (OVMF) e TPM (swtpm): boot com Secure Boot ligado, snapshot no menu, disco abrindo só pelo TPM
+- [ ] Instalação no PC de testes (pendrive Ventoy), chave de recuperação guardada
+- [ ] Secure Boot ligado e TPM matriculado no PC
+- [ ] Portão: atualizar, quebrar de propósito e voltar pelo snapshot no menu de boot
+
+Como o boot fica protegido: o Limine é assinado com a chave do SerraOS e leva gravado o hash do
+`limine.conf`; o `limine.conf` leva o hash de cada kernel e initramfs. Com o Secure Boot ligado,
+qualquer arquivo alterado impede o boot, e o editor do menu fica desligado. O TPM só libera o
+disco se o estado do Secure Boot (PCR 7) for o mesmo de quando foi matriculado.
+
+Pendência menor: identidade do sistema (o boot do instalador ainda diz "Arch Linux") — vai para a Etapa 4, junto com o visual.
