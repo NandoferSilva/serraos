@@ -103,14 +103,33 @@ jobs:
           grep -a SERRAOS_TPM_OK serial-boot3.log
           test "$FALTA2" = 0 || { echo "Boot 2 teve verificações faltando (veja acima)."; exit 1; }
 
+      - name: Resumo nas anotações
+        if: always() && env.PRONTO == '1'
+        run: |
+          # Anotações ficam visíveis pela API pública, mesmo sem acesso aos registros completos
+          anota() {
+            local titulo=$1 arq=$2 n=${3:-60}
+            [ -f "$arq" ] || return 0
+            msg=$(tail -n "$n" "$arq" | tr -d '\r' | sed 's/\x1b\[[0-9;]*m//g' | cut -c1-300 \
+              | python3 -c 'import sys,urllib.parse;print(sys.stdin.read().replace("%","%25").replace("\n","%0A"))')
+            echo "::notice title=$titulo::$msg"
+          }
+          anota "instalacao" serial-instalacao.log 90
+          for m in SERRAOS_ Aviso ERRO error; do grep -a "$m" serial-boot.log 2>/dev/null; done | sort -u > marcas-boot2.txt || true
+          anota "boot2-marcas" marcas-boot2.txt 60
+          anota "boot2" serial-boot.log 90
+          anota "boot3" serial-boot3.log 60
+
       - name: Publicar os registros do teste
         if: always() && env.PRONTO == '1'
         run: |
+          set -x
           tag=diagnostico
           gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
             gh release create "$tag" -R "$GITHUB_REPOSITORY" --prerelease --latest=false \
               --title "Diagnóstico da fábrica" --notes "Registros das últimas execuções."
           for f in preparo.log serial-instalacao.log serial-boot.log serial-boot3.log tpm/swtpm.log; do
-            [ -f "$f" ] && cp "$f" "teste-vm-${f##*/}"
+            if [ -f "$f" ]; then cp "$f" "teste-vm-${f##*/}"; fi
           done
-          ls teste-vm-*.log >/dev/null 2>&1 && gh release upload "$tag" -R "$GITHUB_REPOSITORY" --clobber teste-vm-*.log || true
+          ls -la teste-vm-*.log
+          gh release upload "$tag" -R "$GITHUB_REPOSITORY" --clobber teste-vm-*.log
