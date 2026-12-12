@@ -134,7 +134,7 @@ jobs:
             gh release create "$tag" -R "$GITHUB_REPOSITORY" --prerelease --latest=false \
               --title "Diagnóstico da fábrica" --notes "Registros das últimas execuções."
           for f in preparo.log serial-instalacao.log serial-boot.log serial-boot3.log tpm/swtpm.log; do
-            if [ -f "$f" ]; then cp "$f" "teste-vm-${f##*/}"; fi
+            if [ -s "$f" ]; then cp "$f" "teste-vm-${f##*/}"; fi
           done
           ls -la teste-vm-*.log
           if ! gh release upload "$tag" -R "$GITHUB_REPOSITORY" --clobber teste-vm-*.log 2> erro-upload.txt; then
