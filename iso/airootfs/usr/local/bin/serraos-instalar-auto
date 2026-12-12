@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Roda o instalador sozinho quando existe um disco com o rótulo SERRAOS_RESP
+# Roda o instalador sozinho quando existe um disco com o rótulo SERRARESP
 # (usado nos testes automáticos em VM). Sem esse disco, não faz nada.
-dev=/dev/disk/by-label/SERRAOS_RESP
+dev=/dev/disk/by-label/SERRARESP
 for _ in {1..30}; do [[ -e $dev ]] && break; sleep 1; done
 [[ -e $dev ]] || exit 0
 

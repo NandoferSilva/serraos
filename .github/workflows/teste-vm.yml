@@ -69,7 +69,7 @@ jobs:
           cp "$vars" vars.fd
           qemu-img create -f qcow2 disco.qcow2 40G
           dd if=/dev/zero of=respostas.img bs=1M count=8
-          /usr/sbin/mkfs.fat -n SERRAOS_RESP respostas.img
+          /usr/sbin/mkfs.fat -n SERRARESP respostas.img
           mcopy -i respostas.img tests/respostas-teste.conf ::/respostas.conf
           mdir -i respostas.img ::/
 
