@@ -47,7 +47,9 @@ WhatsApp, Conector VPN, Central do Sistema, Central de Aparência, Painel do One
 
 ## Apps de terceiros
 
-Chrome, DataGrip, Notepad Next, ArtCraft (Microsoft 365 web como plano B), Steam, Heroic, Spotify, Bitwarden, Waydroid com Google Play, QEMU/KVM (Karton ou virt-manager), ES-DE com emuladores, DuckStation (AppImage oficial), Haruna, Elisa. Sem loja de apps.
+Chrome (trabalho), Firefox (pessoal), DataGrip, Notepad Next, ArtCraft (Microsoft 365 web como plano B), Steam, Heroic, Spotify, Bitwarden, Waydroid com Google Play, QEMU/KVM (Karton ou virt-manager), ES-DE com emuladores, DuckStation (AppImage oficial), Haruna, Elisa. Do KDE: Konsole, Dolphin, Ark, Plasma Vault, Monitor do Sistema, Centro de Informações, KCalc, Spectacle, Gwenview, KDE Partition Manager. Sem loja de apps.
+
+Navegadores (Chrome e Firefox) ficam na via rápida de segurança: a fábrica publica a versão nova no mesmo dia, sem o atraso de 7 dias.
 
 ## Fábrica e atualizações
 
