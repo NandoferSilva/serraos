@@ -30,6 +30,6 @@ Os dois últimos itens são testados automaticamente pelo workflow `verificacao.
 - [x] Fábrica compila só pacotes com versão nova
 - [x] Lista de módulos do PC (`lsmod`) enviada pelo Fernando
 - [ ] `linux-serraos` compilado: config do Arch + `serraos.config` + localmodconfig, Clang ThinLTO, `-march=znver3`
-- [ ] Pacotes base do SerraOS (configuração do pacman, canal com atraso, kernel reserva LTS)
-- [ ] ISO do instalador gerada pela fábrica
-- [ ] Instalação automática numa VM e primeiro boot (portão)
+- [x] Pacotes base do SerraOS (configuração do pacman, canal com atraso, kernel reserva LTS) — receita pronta
+- [ ] ISO do instalador gerada pela fábrica (`iso.yml`, perfil releng + `serraos-instalar`)
+- [ ] Instalação automática numa VM e primeiro boot (portão) — `teste-vm.yml`

@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Roda o instalador sozinho quando existe um disco com o rótulo SERRAOS_RESP
+# (usado nos testes automáticos em VM). Sem esse disco, não faz nada.
+dev=/dev/disk/by-label/SERRAOS_RESP
+for _ in {1..30}; do [[ -e $dev ]] && break; sleep 1; done
+[[ -e $dev ]] || exit 0
+
+saida=/dev/ttyS0
+[[ -w $saida ]] || saida=/dev/console
+exec > >(tee "$saida") 2>&1
+
+echo "SERRAOS_AUTO_INICIO"
+mkdir -p /run/respostas
+mount -o ro "$dev" /run/respostas
+for _ in {1..90}; do
+  curl -fsI --max-time 5 https://geo.mirror.pkgbuild.com/ >/dev/null && break
+  sleep 2
+done
+
+if /usr/local/bin/serraos-instalar --respostas /run/respostas/respostas.conf; then
+  echo "SERRAOS_AUTO_FIM_OK"
+else
+  echo "SERRAOS_AUTO_FIM_FALHA"
+  tail -n 80 /root/serraos-instalar.log
+fi
+sleep 3
+systemctl poweroff

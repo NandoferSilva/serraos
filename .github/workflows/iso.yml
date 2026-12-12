@@ -1,0 +1,59 @@
+name: ISO do instalador
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'iso/**'
+      - '.github/workflows/iso.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: iso
+  cancel-in-progress: true
+
+jobs:
+  montar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    container:
+      image: archlinux:latest
+      options: --privileged
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Preparar
+        run: pacman -Syu --noconfirm --needed archiso git github-cli
+
+      - uses: actions/checkout@v4
+
+      - name: Confiar na chave da fábrica
+        run: |
+          pacman-key --init
+          pacman-key --populate archlinux
+          pacman-key --add pacotes/serraos-keyring/serraos.gpg
+          pacman-key --lsign-key "$(tr -d '[:space:]' < chaves/fingerprint)"
+
+      - name: Montar a ISO
+        run: |
+          set -euo pipefail
+          bash iso/montar-perfil.sh /tmp/perfil
+          mkarchiso -v -w /tmp/trabalho -o /tmp/saida /tmp/perfil
+          cd /tmp/saida
+          mv serraos-*.iso serraos-instalador.iso
+          sha256sum serraos-instalador.iso > serraos-instalador.iso.sha256
+          ls -lh
+
+      - name: Publicar no release "iso"
+        working-directory: /tmp/saida
+        run: |
+          set -euo pipefail
+          if ! gh release view iso -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create iso -R "$GITHUB_REPOSITORY" --prerelease --latest=false \
+              --title "Instalador do SerraOS" \
+              --notes "ISO do instalador. Grave num pendrive com o Ventoy, o balenaEtcher ou o Rufus (modo DD)."
+          fi
+          gh release upload iso -R "$GITHUB_REPOSITORY" --clobber serraos-instalador.iso serraos-instalador.iso.sha256

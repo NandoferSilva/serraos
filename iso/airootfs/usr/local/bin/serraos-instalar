@@ -1,0 +1,244 @@
+#!/usr/bin/env bash
+# serraos-instalar — instala o SerraOS no disco escolhido.
+#
+#   serraos-instalar                      modo interativo (perguntas na tela)
+#   serraos-instalar --respostas ARQUIVO  modo automático (usado nos testes em VM)
+#
+# Etapa 2: disco, criptografia (frase-senha + chave de recuperação), Btrfs com
+# compartimentos, kernels SerraOS e LTS, Limine. Secure Boot, TPM e snapshots
+# no menu entram na Etapa 3.
+
+set -euo pipefail
+
+ALVO=/mnt
+LOG=/root/serraos-instalar.log
+exec > >(tee -a "$LOG") 2>&1
+
+titulo() { printf '\n\033[1;36m==> %s\033[0m\n' "$*"; }
+erro()   { printf '\n\033[1;31mERRO: %s\033[0m\n' "$*"; exit 1; }
+
+# ------------------------------------------------------------------ respostas
+DISCO="" USUARIO="" NOME_COMPLETO="" SENHA="" FRASE="" HOSTNAME_SERRA="serra"
+FUSO="America/Sao_Paulo" IDIOMA="pt_BR.UTF-8" TECLADO="br-abnt2" TESTE=0
+
+if [[ ${1:-} == --respostas ]]; then
+  [[ -f ${2:-} ]] || erro "Arquivo de respostas não encontrado: ${2:-}"
+  # shellcheck disable=SC1090
+  source "$2"
+  AUTOMATICO=1
+else
+  AUTOMATICO=0
+fi
+
+perguntar() {
+  local var=$1 texto=$2 padrao=${3:-} resp
+  read -rp "$texto${padrao:+ [$padrao]}: " resp
+  printf -v "$var" '%s' "${resp:-$padrao}"
+}
+
+perguntar_senha() {
+  local var=$1 texto=$2 a b
+  while true; do
+    read -rsp "$texto: " a; echo
+    read -rsp "Repita: " b; echo
+    [[ -n $a && $a == "$b" ]] && break
+    echo "As duas não conferem (ou estão vazias). Tente de novo."
+  done
+  printf -v "$var" '%s' "$a"
+}
+
+if [[ $AUTOMATICO -eq 0 ]]; then
+  clear
+  cat <<'EOF'
+   ____                       ___  ____
+  / ___|  ___ _ __ _ __ __ _ / _ \/ ___|
+  \___ \ / _ \ '__| '__/ _` | | | \___ \
+   ___) |  __/ |  | | | (_| | |_| |___) |
+  |____/ \___|_|  |_|  \__,_|\___/|____/
+
+  Instalador do SerraOS
+EOF
+  echo
+  lsblk -dpno NAME,SIZE,MODEL | grep -Ev 'loop|sr[0-9]'
+  echo
+  perguntar DISCO "Disco onde instalar (TODO o conteúdo será apagado)"
+  perguntar NOME_COMPLETO "Seu nome"
+  perguntar USUARIO "Nome de usuário (minúsculas, sem espaço)"
+  perguntar_senha SENHA "Senha do usuário"
+  echo
+  echo "A frase-senha do disco abre o disco se o chip de segurança (TPM) pedir confirmação."
+  echo "Use uma frase longa e fácil de lembrar."
+  perguntar_senha FRASE "Frase-senha do disco"
+  perguntar HOSTNAME_SERRA "Nome do computador" "serra"
+fi
+
+[[ -b $DISCO ]] || erro "Disco inválido: $DISCO"
+[[ $USUARIO =~ ^[a-z_][a-z0-9_-]*$ ]] || erro "Nome de usuário inválido: $USUARIO"
+[[ -n $SENHA && -n $FRASE ]] || erro "Senha e frase-senha são obrigatórias."
+
+if [[ $AUTOMATICO -eq 0 ]]; then
+  echo
+  echo "ATENÇÃO: tudo em $DISCO será apagado."
+  read -rp "Digite APAGAR para continuar: " ok
+  [[ $ok == APAGAR ]] || erro "Instalação cancelada."
+fi
+
+# Partições: nvme0n1 -> nvme0n1p1; sda/vda -> sda1/vda1
+part() { [[ $DISCO =~ [0-9]$ ]] && echo "${DISCO}p$1" || echo "${DISCO}$1"; }
+P_EFI=$(part 1)
+P_RAIZ=$(part 2)
+
+# ------------------------------------------------------------------ disco
+titulo "Preparando o disco $DISCO"
+umount -R "$ALVO" 2>/dev/null || true
+cryptsetup close raiz 2>/dev/null || true
+wipefs -af "$DISCO"
+sgdisk --zap-all "$DISCO"
+sgdisk -n1:0:+4G -t1:ef00 -c1:EFI \
+       -n2:0:0   -t2:8309 -c2:SerraOS "$DISCO"
+partprobe "$DISCO"; udevadm settle; sleep 2
+
+titulo "Criptografando o disco (LUKS2)"
+printf '%s' "$FRASE" | cryptsetup luksFormat --type luks2 --batch-mode \
+  --label SerraOS-cripto --key-file - "$P_RAIZ"
+printf '%s' "$FRASE" | cryptsetup open --key-file - "$P_RAIZ" raiz
+UUID_LUKS=$(blkid -s UUID -o value "$P_RAIZ")
+
+titulo "Criando o sistema de arquivos (Btrfs)"
+mkfs.fat -F32 -n EFI "$P_EFI"
+mkfs.btrfs -f -L SerraOS /dev/mapper/raiz
+mount /dev/mapper/raiz "$ALVO"
+for sv in @ @home @jogos @vms @log @cache @snapshots; do
+  btrfs subvolume create "$ALVO/$sv"
+done
+umount "$ALVO"
+
+OPC="noatime,compress=zstd:1,ssd,space_cache=v2"
+mount -o "$OPC,subvol=@" /dev/mapper/raiz "$ALVO"
+mkdir -p "$ALVO"/{home,jogos,var/lib/libvirt/images,var/log,var/cache,.snapshots,boot}
+mount -o "$OPC,subvol=@home"      /dev/mapper/raiz "$ALVO/home"
+mount -o "$OPC,subvol=@jogos"     /dev/mapper/raiz "$ALVO/jogos"
+mount -o "noatime,ssd,space_cache=v2,subvol=@vms" /dev/mapper/raiz "$ALVO/var/lib/libvirt/images"
+mount -o "$OPC,subvol=@log"       /dev/mapper/raiz "$ALVO/var/log"
+mount -o "$OPC,subvol=@cache"     /dev/mapper/raiz "$ALVO/var/cache"
+mount -o "$OPC,subvol=@snapshots" /dev/mapper/raiz "$ALVO/.snapshots"
+chattr +C "$ALVO/var/lib/libvirt/images"   # discos virtuais sem cópia-na-escrita
+mount -o umask=0077 "$P_EFI" "$ALVO/boot"
+
+# ------------------------------------------------------------------ pacotes
+titulo "Instalando o SerraOS"
+install -Dm644 /etc/serraos/serraos-canal /etc/pacman.d/serraos-canal   # o pacstrap -C lê os Include do live
+install -Dm644 /etc/serraos/pacman.conf "$ALVO/etc/pacman.conf"
+install -Dm644 /etc/serraos/serraos-canal "$ALVO/etc/pacman.d/serraos-canal"
+PACOTES=(
+  base serraos-base linux-serraos linux-lts linux-firmware amd-ucode
+  btrfs-progs cryptsetup limine efibootmgr sbctl
+  networkmanager sudo nano man-db bash-completion
+)
+pacstrap -K -C /etc/serraos/pacman.conf "$ALVO" "${PACOTES[@]}"
+# o pacstrap -K cria um chaveiro novo: confiar na chave da fábrica também
+arch-chroot "$ALVO" pacman-key --populate archlinux serraos
+genfstab -U "$ALVO" >> "$ALVO/etc/fstab"
+
+# ------------------------------------------------------------------ configuração
+titulo "Configurando idioma, fuso, teclado e usuário"
+arch-chroot "$ALVO" ln -sf "/usr/share/zoneinfo/$FUSO" /etc/localtime
+arch-chroot "$ALVO" hwclock --systohc
+sed -i -e "s/^#\\($IDIOMA\\)/\\1/" -e 's/^#\(en_US.UTF-8\)/\1/' "$ALVO/etc/locale.gen"
+arch-chroot "$ALVO" locale-gen
+echo "LANG=$IDIOMA" > "$ALVO/etc/locale.conf"
+echo "KEYMAP=$TECLADO" > "$ALVO/etc/vconsole.conf"
+echo "$HOSTNAME_SERRA" > "$ALVO/etc/hostname"
+
+arch-chroot "$ALVO" useradd -m -G wheel -c "$NOME_COMPLETO" "$USUARIO"
+printf '%s:%s\n' "$USUARIO" "$SENHA" | arch-chroot "$ALVO" chpasswd
+arch-chroot "$ALVO" passwd -l root
+echo '%wheel ALL=(ALL:ALL) ALL' > "$ALVO/etc/sudoers.d/10-wheel"
+chmod 440 "$ALVO/etc/sudoers.d/10-wheel"
+
+arch-chroot "$ALVO" systemctl enable NetworkManager systemd-timesyncd fstrim.timer
+
+# ------------------------------------------------------------------ boot
+titulo "Preparando a inicialização (initramfs)"
+cat > "$ALVO/etc/mkinitcpio.conf.d/serraos.conf" <<'EOF'
+HOOKS=(base systemd autodetect microcode modconf kms keyboard sd-vconsole block sd-encrypt filesystems fsck)
+EOF
+CMDLINE_EXTRA="quiet loglevel=3"
+LUKS_ARG="rd.luks.name=$UUID_LUKS=raiz rd.luks.options=discard"
+if [[ $TESTE -eq 1 ]]; then
+  # Só nos testes em VM: chave em arquivo dentro do initramfs e saída pela serial
+  install -d -m700 "$ALVO/etc/cryptsetup-keys.d"
+  printf '%s' "$FRASE" > "$ALVO/etc/cryptsetup-keys.d/raiz.key"
+  chmod 600 "$ALVO/etc/cryptsetup-keys.d/raiz.key"
+  echo "raiz UUID=$UUID_LUKS /etc/cryptsetup-keys.d/raiz.key luks,discard" > "$ALVO/etc/crypttab.initramfs"
+  LUKS_ARG=""   # no teste quem abre o disco é o crypttab.initramfs
+  echo 'FILES=(/etc/cryptsetup-keys.d/raiz.key)' >> "$ALVO/etc/mkinitcpio.conf.d/serraos.conf"
+  CMDLINE_EXTRA="console=tty0 console=ttyS0,115200"
+fi
+arch-chroot "$ALVO" mkinitcpio -P
+
+titulo "Instalando o Limine"
+install -Dm644 "$ALVO/usr/share/limine/BOOTX64.EFI" "$ALVO/boot/EFI/BOOT/BOOTX64.EFI"
+install -Dm644 "$ALVO/usr/share/limine/BOOTX64.EFI" "$ALVO/boot/EFI/limine/BOOTX64.EFI"
+CMDLINE="${LUKS_ARG:+$LUKS_ARG }root=/dev/mapper/raiz rootflags=subvol=@ rw $CMDLINE_EXTRA"
+cat > "$ALVO/boot/limine.conf" <<EOF
+timeout: 3
+default_entry: 1
+interface_branding: SerraOS
+
+/SerraOS
+    protocol: linux
+    path: boot():/vmlinuz-linux-serraos
+    cmdline: $CMDLINE
+    module_path: boot():/initramfs-linux-serraos.img
+
+/SerraOS (kernel reserva LTS)
+    protocol: linux
+    path: boot():/vmlinuz-linux-lts
+    cmdline: $CMDLINE
+    module_path: boot():/initramfs-linux-lts.img
+EOF
+DISCO_EFI=$DISCO
+efibootmgr --create --disk "$DISCO_EFI" --part 1 --label "SerraOS" \
+  --loader '\EFI\limine\BOOTX64.EFI' --unicode || echo "Aviso: entrada UEFI não criada; o caminho padrão EFI/BOOT continua funcionando."
+
+# ------------------------------------------------------------------ chave de recuperação
+titulo "Gerando a chave de recuperação do disco"
+CHAVE_REC=$(printf '%s' "$FRASE" | systemd-cryptenroll --unlock-key-file=/dev/stdin \
+  --recovery-key "$P_RAIZ" 2>/dev/null | grep -Eo '([a-z]{8}-){7}[a-z]{8}' | head -n1 || true)
+
+# ------------------------------------------------------------------ testes em VM
+if [[ $TESTE -eq 1 ]]; then
+  cat > "$ALVO/etc/systemd/system/serraos-teste-boot.service" <<'EOF'
+[Unit]
+Description=SerraOS: confirmar o primeiro boot (teste em VM)
+After=multi-user.target
+
+[Service]
+Type=oneshot
+StandardOutput=tty
+TTYPath=/dev/ttyS0
+ExecStart=/bin/sh -c 'echo "SERRAOS_BOOT_OK kernel=$(uname -r) raiz=$(findmnt -no SOURCE,FSTYPE /)"'
+ExecStartPost=/usr/bin/systemctl poweroff
+
+[Install]
+WantedBy=multi-user.target
+EOF
+  arch-chroot "$ALVO" systemctl enable serraos-teste-boot.service
+fi
+
+sync
+umount -R "$ALVO"
+cryptsetup close raiz
+
+titulo "Instalação concluída"
+if [[ -n $CHAVE_REC ]]; then
+  echo
+  echo "CHAVE DE RECUPERAÇÃO DO DISCO — guarde no Bitwarden, nas Senhas da Apple e impressa:"
+  echo
+  echo "    $CHAVE_REC"
+  echo
+  command -v qrencode >/dev/null && qrencode -t ANSIUTF8 "$CHAVE_REC" || true
+  [[ $TESTE -eq 1 ]] && echo "SERRAOS_CHAVE_RECUPERACAO_OK"
+fi
+echo "SERRAOS_INSTALACAO_OK"

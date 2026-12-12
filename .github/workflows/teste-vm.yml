@@ -1,0 +1,99 @@
+name: Teste de instalação em VM
+
+# Portão da Etapa 2: o instalador conclui numa VM UEFI e o sistema instalado inicia.
+
+on:
+  workflow_run:
+    workflows: ['ISO do instalador', 'Fábrica de pacotes']
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: teste-vm
+  cancel-in-progress: true
+
+jobs:
+  instalar:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      GH_TOKEN: ${{ github.token }}
+      OVMF_CODE: /usr/share/OVMF/OVMF_CODE_4M.fd
+      OVMF_VARS: /usr/share/OVMF/OVMF_VARS_4M.fd
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Conferir se há ISO e kernel publicados
+        run: |
+          pronto=1
+          gh release view iso -R "$GITHUB_REPOSITORY" --json assets -q '.assets[].name' | grep -qx serraos-instalador.iso || { echo "ISO ainda não publicada."; pronto=0; }
+          curl -fsSL "https://github.com/$GITHUB_REPOSITORY/releases/download/repo/serraos.db" | tar -tzf - 2>/dev/null | grep -q '^linux-serraos-[0-9]' \
+            || curl -fsSL "https://github.com/$GITHUB_REPOSITORY/releases/download/repo/serraos.db" | zstd -dc 2>/dev/null | tar -tf - | grep -q '^linux-serraos-[0-9]' \
+            || { echo "Kernel linux-serraos ainda não publicado."; pronto=0; }
+          echo "PRONTO=$pronto" >> "$GITHUB_ENV"
+
+      - name: Ativar KVM e instalar o QEMU
+        if: env.PRONTO == '1'
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          sudo apt-get update -q && sudo apt-get install -yq qemu-system-x86 qemu-utils ovmf mtools dosfstools
+          ls -l /dev/kvm
+          grep -m1 'model name' /proc/cpuinfo
+
+      - name: Baixar a ISO
+        if: env.PRONTO == '1'
+        run: |
+          gh release download iso -R "$GITHUB_REPOSITORY" -p 'serraos-instalador.iso*'
+          sha256sum -c serraos-instalador.iso.sha256
+
+      - name: Preparar disco e respostas
+        if: env.PRONTO == '1'
+        run: |
+          qemu-img create -f qcow2 disco.qcow2 40G
+          dd if=/dev/zero of=respostas.img bs=1M count=8
+          mkfs.vfat -n SERRAOS_RESP respostas.img
+          mcopy -i respostas.img tests/respostas-teste.conf ::/respostas.conf
+          cp "$OVMF_VARS" vars.fd
+
+      - name: Instalar (boot pelo pendrive virtual)
+        if: env.PRONTO == '1'
+        run: |
+          timeout 60m qemu-system-x86_64 -enable-kvm -machine q35 -cpu host -smp 4 -m 6144 \
+            -drive if=pflash,format=raw,readonly=on,file="$OVMF_CODE" \
+            -drive if=pflash,format=raw,file=vars.fd \
+            -drive file=disco.qcow2,if=virtio,format=qcow2 \
+            -drive file=respostas.img,if=virtio,format=raw \
+            -drive file=serraos-instalador.iso,media=cdrom,readonly=on \
+            -boot order=d -nic user,model=virtio-net-pci \
+            -display none -serial file:serial-instalacao.log -no-reboot || true
+          tail -n 60 serial-instalacao.log
+          grep -q SERRAOS_INSTALACAO_OK serial-instalacao.log
+
+      - name: Primeiro boot do sistema instalado
+        if: env.PRONTO == '1'
+        run: |
+          timeout 15m qemu-system-x86_64 -enable-kvm -machine q35 -cpu host -smp 4 -m 4096 \
+            -drive if=pflash,format=raw,readonly=on,file="$OVMF_CODE" \
+            -drive if=pflash,format=raw,file=vars.fd \
+            -drive file=disco.qcow2,if=virtio,format=qcow2 \
+            -nic user,model=virtio-net-pci \
+            -display none -serial file:serial-boot.log -no-reboot || true
+          tail -n 60 serial-boot.log
+          grep -a SERRAOS_BOOT_OK serial-boot.log
+
+      - name: Publicar os registros do teste
+        if: always() && env.PRONTO == '1'
+        run: |
+          tag=diagnostico
+          gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create "$tag" -R "$GITHUB_REPOSITORY" --prerelease --latest=false \
+              --title "Diagnóstico da fábrica" --notes "Registros das últimas execuções."
+          for f in serial-instalacao.log serial-boot.log; do
+            [ -f "$f" ] && cp "$f" "teste-vm-$f"
+          done
+          ls teste-vm-*.log >/dev/null 2>&1 && gh release upload "$tag" -R "$GITHUB_REPOSITORY" --clobber teste-vm-*.log || true

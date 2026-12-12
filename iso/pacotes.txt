@@ -1,0 +1,3 @@
+# Pacotes extras do live do instalador (somados aos do perfil releng do Arch)
+serraos-keyring
+qrencode
