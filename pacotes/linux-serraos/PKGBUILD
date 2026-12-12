@@ -2,7 +2,7 @@
 # só com os módulos do PC (localmodconfig), compilado com Clang ThinLTO para Zen 3.
 pkgbase=linux-serraos
 pkgver=7.3.8
-pkgrel=1
+pkgrel=2
 pkgdesc='Kernel do SerraOS (Zen 3, ThinLTO, baixa latência)'
 url='https://github.com/NandoferSilva/serraos'
 arch=(x86_64)

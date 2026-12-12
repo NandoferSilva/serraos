@@ -7,6 +7,7 @@ nvme
 btrfs
 dm_mod
 dm_crypt
+dm_integrity
 loop
 overlay
 tpm_crb

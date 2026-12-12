@@ -170,12 +170,16 @@ if [[ $TESTE -eq 1 ]]; then
   install -d -m700 "$ALVO/etc/cryptsetup-keys.d"
   printf '%s' "$FRASE" > "$ALVO/etc/cryptsetup-keys.d/raiz.key"
   chmod 600 "$ALVO/etc/cryptsetup-keys.d/raiz.key"
-  echo "raiz UUID=$UUID_LUKS /etc/cryptsetup-keys.d/raiz.key luks,discard" > "$ALVO/etc/crypttab.initramfs"
-  LUKS_ARG=""   # no teste quem abre o disco é o crypttab.initramfs
+  echo "raiz UUID=$UUID_LUKS /etc/cryptsetup-keys.d/raiz.key luks,discard,x-initrd.attach" >> "$ALVO/etc/crypttab"
+  LUKS_ARG=""   # no teste quem abre o disco é o /etc/crypttab (x-initrd.attach)
   echo 'FILES=(/etc/cryptsetup-keys.d/raiz.key)' >> "$ALVO/etc/mkinitcpio.conf.d/serraos.conf"
   CMDLINE_EXTRA="console=tty0 console=ttyS0,115200"
 fi
-arch-chroot "$ALVO" mkinitcpio -P
+# Avisos do mkinitcpio não interrompem; o que importa é a imagem existir
+arch-chroot "$ALVO" mkinitcpio -P || echo "Aviso: o mkinitcpio relatou problemas; conferindo as imagens."
+for k in linux-serraos linux-lts; do
+  [[ -s "$ALVO/boot/initramfs-$k.img" ]] || erro "initramfs de $k não foi gerado."
+done
 
 titulo "Instalando o Limine"
 install -Dm644 "$ALVO/usr/share/limine/BOOTX64.EFI" "$ALVO/boot/EFI/BOOT/BOOTX64.EFI"
