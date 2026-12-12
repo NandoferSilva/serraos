@@ -109,7 +109,7 @@ jobs:
           # Anotações ficam visíveis pela API pública, mesmo sem acesso aos registros completos
           anota() {
             local titulo=$1 arq=$2 n=${3:-60}
-            [ -f "$arq" ] || return 0
+            [ -r "$arq" ] || return 0
             msg=$(tail -n "$n" "$arq" | tr -d '\r' | sed 's/\x1b\[[0-9;]*m//g' | cut -c1-300 \
               | python3 -c 'import sys,urllib.parse;print(sys.stdin.read().replace("%","%25").replace("\n","%0A"))')
             echo "::notice title=$titulo::$msg"
@@ -117,7 +117,12 @@ jobs:
           anota "instalacao" serial-instalacao.log 90
           for m in SERRAOS_ Aviso ERRO error; do grep -a "$m" serial-boot.log 2>/dev/null; done | sort -u > marcas-boot2.txt || true
           anota "boot2-marcas" marcas-boot2.txt 60
-          anota "boot2" serial-boot.log 90
+          # Só o miolo das verificações (sem as linhas de serviços do systemd)
+          awk '/===== serraos-seguranca/,/SERRAOS_TPM_PRONTO|Stopping|Reached target System Power/' serial-boot.log 2>/dev/null \
+            | grep -av '^\[  OK  \]\|^ *Starting\|^ *Stopping\|^ *Unmounting' > miolo-boot2.txt || true
+          anota "boot2-snapshot" <(sed -n '/===== snapshot/,/===== TPM/p' miolo-boot2.txt) 80
+          anota "boot2-tpm" <(sed -n '/===== TPM/,$p' miolo-boot2.txt) 60
+          anota "boot2-seguranca" <(sed -n '/===== serraos-seguranca/,/===== limine.conf/p' miolo-boot2.txt) 20
           anota "boot3" serial-boot3.log 60
 
       - name: Publicar os registros do teste
@@ -132,4 +137,7 @@ jobs:
             if [ -f "$f" ]; then cp "$f" "teste-vm-${f##*/}"; fi
           done
           ls -la teste-vm-*.log
-          gh release upload "$tag" -R "$GITHUB_REPOSITORY" --clobber teste-vm-*.log
+          if ! gh release upload "$tag" -R "$GITHUB_REPOSITORY" --clobber teste-vm-*.log 2> erro-upload.txt; then
+            echo "::warning title=upload::$(tr '\n' ' ' < erro-upload.txt | cut -c1-500)"
+            exit 1
+          fi
