@@ -1,0 +1,8 @@
+[Unit]
+Description=SerraOS: avançar o canal de atualização com atraso
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/serraos-canal

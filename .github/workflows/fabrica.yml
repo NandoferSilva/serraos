@@ -81,8 +81,10 @@ jobs:
                 || sudo -u construtor gpg --batch --keyserver hkps://keys.openpgp.org --recv-keys "$k"
             done
             echo "::group::Compilando $alvo"
+            deps=--syncdeps
+            [ -f "$dir/.sem-dependencias" ] && deps=--nodeps
             (cd "$dir" && sudo -u construtor env PKGDEST=/saida GPGKEY="$CHAVE_ID" \
-              makepkg --syncdeps --noconfirm --cleanbuild --sign)
+              makepkg "$deps" --noconfirm --cleanbuild --sign)
             echo "::endgroup::"
           done
           ls -l /saida
