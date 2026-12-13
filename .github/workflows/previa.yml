@@ -44,10 +44,14 @@ jobs:
 
       - name: Instalar a área de trabalho
         run: |
-          set -euo pipefail
+          set -o pipefail
+          mkdir -p /tmp/previa
           # linux-serraos e o boot não importam aqui: só a sessão gráfica
-          pacman -S --noconfirm --needed --assume-installed linux-serraos --assume-installed linux-lts \
-            serraos-desktop spectacle xorg-xwayland
+          if ! pacman -S --noconfirm --needed --assume-installed linux-serraos=1 --assume-installed linux-lts=1 \
+               serraos-desktop spectacle xorg-xwayland 2>&1 | tee /tmp/previa/instalacao.log; then
+            echo "::error title=instalacao::$(tail -n 25 /tmp/previa/instalacao.log | tr '\n' '|' | cut -c1-3000)"
+            exit 1
+          fi
           useradd -m -s /bin/bash fernando
           pacman -Q serraos-desktop serraos-visual serraos-fontes plasma-workspace
 
