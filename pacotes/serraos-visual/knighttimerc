@@ -1,8 +1,8 @@
-# Dia e noite por horário fixo até a Central de Aparência saber a cidade
+# Dia e noite pelo nascer e pôr do sol de São Paulo
 [General]
-Source=Times
+Source=Location
 
-[Times]
-SunriseStart=06:00:00
-SunsetStart=18:30:00
-TransitionDuration=1800
+[Location]
+Automatic=false
+Latitude=-23.5475
+Longitude=-46.63611

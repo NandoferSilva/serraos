@@ -1,0 +1,2 @@
+Origem: KDE/libplasma src/desktoptheme/breeze/translucent, commit d8b601fbf4cdfb61e145fddc39b501d7c47950e4 (LGPL).
+Mudança: opacidade dos fundos de 0.85 para 0.62.

@@ -1,0 +1,12 @@
+[Icon Theme]
+Name=SerraOS
+Comment=SerraOS: ícones próprios por cima do Fluent
+Inherits=Fluent,breeze,hicolor
+Directories=scalable/apps
+
+[scalable/apps]
+Size=48
+MinSize=8
+MaxSize=512
+Type=Scalable
+Context=Applications

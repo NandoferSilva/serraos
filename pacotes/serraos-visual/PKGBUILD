@@ -1,8 +1,9 @@
 # SerraOS — visual (Etapa 4)
 # Temas globais SerraOS Claro/Escuro (troca automática dia/noite), três ilhas flutuantes,
-# ícones Fluent, papel de parede Mantiqueira, blur fosco, fontes do KDE, terminal.
+# ícones Fluent + SerraOS, estilo do Plasma transparente (vidro fosco), clima e dia/noite de
+# São Paulo, papel de parede Mantiqueira, fontes do KDE, terminal.
 pkgname=serraos-visual
-pkgver=0.2.1
+pkgver=0.3.0
 pkgrel=1
 pkgdesc="SerraOS: aparência padrão do KDE Plasma"
 arch=(any)
@@ -23,6 +24,13 @@ package() {
     install -Dm644 "$startdir/../../arte/logo/png/serraos-$s.png" "$pkgdir/usr/share/icons/hicolor/${s}x${s}/apps/serraos.png"
     install -Dm644 "$startdir/../../arte/logo/png/serraos-noite-$s.png" "$pkgdir/usr/share/icons/hicolor/${s}x${s}/apps/serraos-noite.png"
   done
+  # Estilo do Plasma SerraOS (Breeze com fundos mais transparentes)
+  install -d "$pkgdir/usr/share/plasma/desktoptheme"
+  cp -r "$startdir/estilo-plasma/serraos" "$pkgdir/usr/share/plasma/desktoptheme/serraos"
+  # Ícones SerraOS (claro e escuro) por cima do Fluent
+  install -d "$pkgdir/usr/share/icons"
+  cp -r "$startdir/icones/SerraOS" "$startdir/icones/SerraOS-dark" "$pkgdir/usr/share/icons/"
+  chmod -R u=rwX,go=rX "$pkgdir/usr/share/plasma/desktoptheme/serraos" "$pkgdir/usr/share/icons/SerraOS" "$pkgdir/usr/share/icons/SerraOS-dark"
   for v in claro escuro; do
     lnf="$pkgdir/usr/share/plasma/look-and-feel/org.serraos.$v"
     install -Dm644 "$startdir/lnf/$v/metadata.json" "$lnf/metadata.json"

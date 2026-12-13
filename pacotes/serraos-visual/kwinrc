@@ -2,9 +2,9 @@
 blurEnabled=true
 
 [Effect-blur]
-# Fosco no estilo Fluent: fundo bem desfocado, com um leve granulado
-BlurStrength=8
-NoiseStrength=2
+# Vidro fosco: fundo bem desfocado (o estilo SerraOS deixa os painéis mais transparentes)
+BlurStrength=11
+NoiseStrength=1
 
 [org.kde.kdecoration2]
 library=org.kde.breeze

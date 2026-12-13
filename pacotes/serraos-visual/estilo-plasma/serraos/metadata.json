@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Authors": [{ "Name": "SerraOS (baseado no Breeze do KDE VDG)" }],
+        "Description": "Breeze com fundos mais transparentes e desfocados, no estilo vidro fosco",
+        "EnabledByDefault": true,
+        "Id": "serraos",
+        "License": "LGPL",
+        "Name": "SerraOS",
+        "Version": "0.1",
+        "Website": "https://github.com/NandoferSilva/serraos"
+    },
+    "X-Plasma-API": "5.0"
+}

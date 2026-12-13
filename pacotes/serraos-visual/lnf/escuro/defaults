@@ -6,10 +6,10 @@ ColorScheme=BreezeDark
 accentColorFromWallpaper=true
 
 [kdeglobals][Icons]
-Theme=Fluent-dark
+Theme=SerraOS-dark
 
 [plasmarc][Theme]
-name=default
+name=serraos
 
 [Wallpaper]
 Image=SerraOS-mantiqueira

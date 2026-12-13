@@ -21,7 +21,13 @@ function ilha(alinhamento, altura) {
 
 // Esquerda: clima
 var esquerda = ilha("left", 44);
-esquerda.addWidget("org.kde.plasma.weather");
+var clima = esquerda.addWidget("org.kde.plasma.weather");
+clima.currentConfigGroup = ["WeatherStation"];
+clima.writeConfig("provider", "openmeteo");
+clima.writeConfig("placeInfo", "São Paulo||-23.5475||-46.63611");
+clima.writeConfig("placeDisplayName", "São Paulo");
+clima.currentConfigGroup = ["Appearance"];
+clima.writeConfig("showTemperatureInCompactMode", true);
 
 // Centro: menu Iniciar + apps fixados
 var centro = ilha("center", 56);
