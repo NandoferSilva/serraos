@@ -12,9 +12,22 @@ set -a; for f in /etc/environment.d/*.conf; do [ -f "$f" ] && . "$f"; done; set 
 
 dbus-run-session -- bash -c '
   saida="$1"
-  kwin_wayland --virtual --no-lockscreen --width 2560 --height 1440 --socket wayland-9 \
-    > "$saida/kwin.log" 2>&1 &
-  for _ in $(seq 1 50); do [ -S "$XDG_RUNTIME_DIR/wayland-9" ] && break; sleep 0.2; done
+  export KWIN_FORCE_SW_CURSOR=1 KDE_DEBUG=1 QT_LOGGING_RULES="kwin_*.debug=true"
+  iniciar_kwin() {
+    kwin_wayland --virtual --no-lockscreen --width 2560 --height 1440 --socket wayland-9 \
+      >> "$saida/kwin.log" 2>&1 &
+    kwin_pid=$!
+    for _ in $(seq 1 50); do [ -S "$XDG_RUNTIME_DIR/wayland-9" ] && break; sleep 0.2; done
+    sleep 5
+    kill -0 "$kwin_pid" 2>/dev/null
+  }
+  # OpenGL por software (llvmpipe) primeiro, com blur; se o kwin cair, desenho simples
+  if ! iniciar_kwin; then
+    echo "== kwin caiu com OpenGL; tentando QPainter" >> "$saida/kwin.log"
+    rm -f "$XDG_RUNTIME_DIR"/wayland-9*
+    export KWIN_COMPOSE=Q
+    iniciar_kwin || echo "== kwin caiu também com QPainter" >> "$saida/kwin.log"
+  fi
   export WAYLAND_DISPLAY=wayland-9 QT_QPA_PLATFORM=wayland
   plasmashell > "$saida/plasmashell.log" 2>&1 &
   sleep 60
