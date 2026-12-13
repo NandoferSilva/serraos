@@ -65,8 +65,8 @@ Pendência menor: identidade do sistema (o boot do instalador ainda diz "Arch Li
 - [x] Ícones Fluent + tema SerraOS (terminal por tema; bandeja escura no claro e clara no escuro)
 - [x] Menu AppGrid (estilo Deepin), só com os apps que o Fernando usa
 - [x] Brilho do monitor pelo sistema (DDC/CI, `ddcutil`) — conferir no PC
-- [ ] Tela de inicialização com o logo (Plymouth, `serraos-inicio`) e nome "SerraOS" no lugar de "Arch Linux"
-- [ ] Tela de login revisada
+- [x] Tela de inicialização com o logo (Plymouth, `serraos-inicio`) e nome "SerraOS" no lugar de "Arch Linux" — 13/12/2026, prévia em VM
+- [x] Tela de login revisada (paisagem desfocada, relógio, usuário, senha) — 13/12/2026
 - [ ] Central de Aparência v1
 - [ ] Claude Desktop (pacote oficial .deb, reempacotado)
 - [ ] Instalar no PC; conferir clima e brilho
