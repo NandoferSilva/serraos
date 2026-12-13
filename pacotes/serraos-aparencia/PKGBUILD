@@ -7,8 +7,8 @@ pkgdesc="SerraOS: Central de Aparência (papel de parede, claro/escuro/automáti
 arch=(x86_64)
 url="https://github.com/NandoferSilva/serraos"
 license=(GPL-3.0-or-later)
-depends=(qt6-base qt6-declarative kirigami kconfig qqc2-desktop-style plasma-workspace
-         serraos-visual serraos-papeis-de-parede)
+# (temas e paisagens do SerraOS vêm pelo serraos-desktop; a fábrica só conhece pacotes do Arch)
+depends=(qt6-base qt6-declarative kirigami kconfig qqc2-desktop-style plasma-workspace)
 makedepends=(cmake)
 source=()
 sha256sums=()
