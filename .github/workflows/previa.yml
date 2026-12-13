@@ -1,0 +1,71 @@
+# Prévia da área de trabalho: instala o serraos-desktop num Arch limpo, abre o Plasma
+# numa tela virtual (sem placa de vídeo) e tira prints. Serve para conferir o visual
+# antes de mandar a atualização para o PC.
+name: Prévia da área de trabalho
+
+on:
+  workflow_run:
+    workflows: ["Fábrica de pacotes"]
+    types: [completed]
+  push:
+    branches: [main]
+    paths: [".github/workflows/previa.yml", "tests/previa/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: previa
+  cancel-in-progress: true
+
+jobs:
+  previa:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    container:
+      image: archlinux:latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Preparar o pacman com o repositório do SerraOS
+        run: |
+          set -euo pipefail
+          pacman-key --init
+          pacman-key --populate archlinux
+          pacman -Syu --noconfirm --needed github-cli
+          pacman-key --add pacotes/serraos-keyring/serraos.gpg
+          pacman-key --lsign-key "$(tr -d '[:space:]' < chaves/fingerprint)"
+          printf '\n[serraos]\nSigLevel = Required DatabaseRequired\nServer = https://github.com/%s/releases/download/repo\n' "$GITHUB_REPOSITORY" >> /etc/pacman.conf
+          pacman -Sy
+
+      - name: Instalar a área de trabalho
+        run: |
+          set -euo pipefail
+          # linux-serraos e o boot não importam aqui: só a sessão gráfica
+          pacman -S --noconfirm --needed --assume-installed linux-serraos --assume-installed linux-lts \
+            serraos-desktop spectacle xorg-xwayland
+          useradd -m -s /bin/bash fernando
+          pacman -Q serraos-desktop serraos-visual serraos-fontes plasma-workspace
+
+      - name: Abrir o Plasma numa tela virtual e tirar os prints
+        run: |
+          set -uo pipefail
+          install -Dm755 tests/previa/sessao.sh /usr/local/bin/previa-sessao
+          su fernando -c "previa-sessao /tmp/previa" || true
+          ls -la /tmp/previa || true
+
+      - name: Publicar as prévias
+        if: always()
+        run: |
+          set -x
+          tag=previas
+          gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create "$tag" -R "$GITHUB_REPOSITORY" --prerelease --latest=false \
+              --title "Prévias da área de trabalho" --notes "Prints da área de trabalho gerados pela fábrica."
+          shopt -s nullglob
+          arquivos=(/tmp/previa/*.png /tmp/previa/*.log)
+          [ ${#arquivos[@]} -gt 0 ] && gh release upload "$tag" -R "$GITHUB_REPOSITORY" --clobber "${arquivos[@]}"
