@@ -98,6 +98,12 @@ jobs:
             find raiz -type f -perm -u+x -exec sh -c 'file -b "$1" | grep -q ELF && { echo "--- ${1#raiz}"; readelf -d "$1" | sed -n "s/.*NEEDED.*\[\(.*\)\]/\1/p"; }' _ {} \; | head -200
             echo "### .desktop"
             find raiz -name '*.desktop' -exec cat {} \;
+            echo "### lançador"; file raiz/usr/bin/claude-desktop; head -c 3000 raiz/usr/bin/claude-desktop | strings | head -60
+            echo "### permissões do sandbox"; ls -l raiz/usr/lib/claude-desktop/chrome-sandbox
+            echo "### caminhos do Cowork procurados pelo app (QEMU, firmware, virtiofsd)"
+            grep -a -o -h -E '"/(usr|opt|etc)[A-Za-z0-9_./-]*(OVMF|ovmf|edk2|virtiofsd|qemu|AAVMF|vhost)[A-Za-z0-9_./-]*"' \
+              raiz/usr/lib/claude-desktop/resources/app.asar | sort -u | head -80
+            grep -a -o -h -E '(kvm|vhost-vsock|vhost_vsock)[A-Za-z0-9 _./-]{0,40}' raiz/usr/lib/claude-desktop/resources/app.asar | sort -u | head -40
             echo "### tamanho"; du -sh raiz
           } > claude-desktop-relatorio.txt 2>&1
           tail -n 60 claude-desktop-relatorio.txt
