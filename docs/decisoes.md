@@ -43,6 +43,7 @@ Resumo das decisões tomadas no planejamento (dezembro de 2026). Qualquer sessã
 - Logo: opção B, "Sol na serra" (paisagem num círculo: sol de dia, lua de noite). Escolhida em 13/12/2026.
 - Papéis de parede: fotos realistas geradas pelo Fernando no Gemini (Nano Banana) a partir de prompts do projeto; o par de noite é feito editando a imagem de dia, para manter a mesma paisagem. O desenho em código (`arte/papel-de-parede.py`) fica como alternativa.
 - Tela de boot com o logo do SerraOS (Plymouth).
+- Ícones: Fluent (vinceliuice, GPL-3.0), variantes clara e escura. Escolhidos em 13/12/2026; só os ícones, a barra continua sendo as três ilhas.
 
 ## Apps próprios (Qt 6 + QML/Kirigami, C++)
 

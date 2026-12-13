@@ -2,13 +2,13 @@
 # Padrões do sistema para todos os usuários (/etc/xdg): fontes do KDE, terminal.
 # Tema, ilhas, papéis de parede e login entram nas próximas versões.
 pkgname=serraos-visual
-pkgver=0.1.0
+pkgver=0.1.1
 pkgrel=1
 pkgdesc="SerraOS: aparência padrão do KDE Plasma"
 arch=(any)
 url="https://github.com/NandoferSilva/serraos"
 license=(MIT)
-depends=(serraos-fontes plasma-workspace konsole)
+depends=(serraos-fontes fluent-icon-theme plasma-workspace konsole)
 source=(kdeglobals konsolerc SerraOS.profile)
 sha256sums=(SKIP SKIP SKIP)
 
