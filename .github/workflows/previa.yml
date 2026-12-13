@@ -60,6 +60,9 @@ jobs:
           set -uo pipefail
           install -Dm755 tests/previa/sessao.sh /usr/local/bin/previa-sessao
           chmod 777 /tmp/previa
+          # o kwin_wayland vem com uma "capability" (prioridade de tempo real) que
+          # um contêiner comum não deixa usar; na prévia ela não faz falta
+          setcap -r /usr/bin/kwin_wayland 2>/dev/null || setcap -r /usr/sbin/kwin_wayland || true
           su fernando -c "previa-sessao /tmp/previa" || true
           ls -la /tmp/previa || true
 
