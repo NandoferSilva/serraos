@@ -37,10 +37,10 @@ Os dois últimos itens são testados automaticamente pelo workflow `verificacao.
 ## Etapa 3 — Instalação no PC de testes
 
 - [x] Medição de referência da CachyOS (sistema e jogos) — `docs/medicoes.md`, 12/12/2026
-- [ ] Ferramentas do Limine na fábrica: `limine-mkinitcpio-hook` (entradas, hashes, selo, assinatura) e `limine-snapper-sync` (snapshots no menu)
-- [ ] Instalador: chaves de Secure Boot próprias (gravadas em Setup Mode, com os certificados da Microsoft), Limine selado, snapper + snap-pac, disco com `tpm2-device=auto`
-- [ ] `serraos-seguranca`: estado, gravar chaves e matricular o TPM (PCR 7)
-- [ ] Teste em VM com Secure Boot (OVMF) e TPM (swtpm): boot com Secure Boot ligado, snapshot no menu, disco abrindo só pelo TPM
+- [x] Ferramentas do Limine na fábrica: `limine-mkinitcpio-hook` (entradas, hashes, selo, assinatura) e `limine-snapper-sync` (snapshots no menu)
+- [x] Instalador: chaves de Secure Boot próprias (gravadas em Setup Mode, com os certificados da Microsoft), Limine selado, snapper + snap-pac, disco com `tpm2-device=auto`
+- [x] `serraos-seguranca`: estado, gravar chaves e matricular o TPM (PCR 7)
+- [x] Teste em VM com Secure Boot (OVMF) e TPM (swtpm): boot com Secure Boot ligado, snapshot no menu, disco abrindo só pelo TPM — 13/12/2026: primeiro boot pede a frase-senha (digitada pela serial), `SERRAOS_SECUREBOOT=1`, hashes e assinatura conferidos, snapshot no menu; terceiro boot `SERRAOS_TPM_OK` sem ninguém digitar
 - [ ] Instalação no PC de testes (pendrive Ventoy), chave de recuperação guardada
 - [ ] Secure Boot ligado e TPM matriculado no PC
 - [ ] Portão: atualizar, quebrar de propósito e voltar pelo snapshot no menu de boot
