@@ -41,8 +41,14 @@ jobs:
           achado=$(gpg --show-keys --with-colons chave.asc | awk -F: '/^fpr/{print $10; exit}')
           [ "$achado" = "$IMPRESSAO" ] || { echo "Chave inesperada: $achado"; exit 1; }
           gpg --dearmor < chave.asc > chave.gpg
-          curl -fsSL --retry 3 -o InRelease "$REPO_APT/dists/stable/InRelease"
-          gpgv --keyring ./chave.gpg --output Release InRelease
+          # índice assinado: InRelease (assinatura embutida) ou Release + Release.gpg
+          if curl -fsSL --retry 3 -o InRelease "$REPO_APT/dists/stable/InRelease"; then
+            gpgv --keyring ./chave.gpg --output Release InRelease
+          else
+            curl -fsSL --retry 3 -o Release "$REPO_APT/dists/stable/Release"
+            curl -fsSL --retry 3 -o Release.gpg "$REPO_APT/dists/stable/Release.gpg"
+            gpgv --keyring ./chave.gpg Release.gpg Release
+          fi
           esperado=$(awk '/^SHA256:/{f=1;next} /^[A-Za-z]/{f=0} f && $3=="main/binary-amd64/Packages"{print $1}' Release)
           [ -n "$esperado" ] || { echo "Índice amd64 não listado no Release"; exit 1; }
           curl -fsSL --retry 3 -o Packages "$REPO_APT/dists/stable/main/binary-amd64/Packages"
