@@ -11,9 +11,6 @@ Theme=SerraOS-dark
 [plasmarc][Theme]
 name=serraos
 
-[Wallpaper]
-Image=SerraOS-mantiqueira
-
 [kcminputrc][Mouse]
 cursorTheme=breeze_cursors
 

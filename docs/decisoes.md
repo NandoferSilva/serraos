@@ -46,6 +46,8 @@ Resumo das decisões tomadas no planejamento (dezembro de 2026). Qualquer sessã
 - Menu de aplicativos: AppGrid (grade centralizada com categorias e pesquisa, no estilo do lançador do Deepin). Escolhido em 13/12/2026.
 - Estilo do Plasma: "SerraOS", Breeze com fundos mais transparentes (vidro fosco, perto do macOS), blur forte.
 - Ícones: Fluent (vinceliuice, GPL-3.0), variantes clara e escura. Escolhidos em 13/12/2026; só os ícones, a barra continua sendo as três ilhas. Por cima, o tema de ícones "SerraOS" (terminal escuro no claro e claro no escuro; ícones dos apps próprios).
+- Central de Aparência v1 (`serraos-aparencia`, Qt 6 + Kirigami): tema claro/escuro/automático, papel de parede (paisagens dia/noite ou imagem própria, vale também para a tela de bloqueio) e tamanho do texto (9 a 12 pt). Aplica na hora. Linha de comando: `serraos-aparencia --tema/--papel/--texto`.
+- Os temas globais Claro/Escuro não trazem papel de parede: a troca automática no pôr do sol não desfaz a paisagem escolhida.
 - Brilho do monitor pelo sistema: DDC/CI via ddcutil (slider de brilho do Plasma controla o Dell S2721DGF). Pedido em 13/12/2026.
 - Ícones da bandeja: escuros no tema claro (base Fluent-light), claros no escuro (Fluent-dark).
 - Clima e dia/noite: São Paulo (Open-Meteo no widget; nascer/pôr do sol pela latitude/longitude).

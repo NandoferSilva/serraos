@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Central de Aparência
+GenericName=Aparência
+Comment=Papel de parede, tema claro ou escuro e tamanho do texto
+Exec=serraos-aparencia
+Icon=org.serraos.aparencia
+Categories=Qt;KDE;Settings;DesktopSettings;
+Keywords=tema;papel de parede;wallpaper;escuro;claro;noite;fonte;letra;texto;aparência;
+StartupNotify=true

@@ -1,0 +1,25 @@
+# SerraOS — Central de Aparência (Etapa 4): papel de parede, tema claro/escuro/automático
+# e tamanho do texto, num app só. Qt 6 + Kirigami, código em fonte/.
+pkgname=serraos-aparencia
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="SerraOS: Central de Aparência (papel de parede, claro/escuro/automático, tamanho do texto)"
+arch=(x86_64)
+url="https://github.com/NandoferSilva/serraos"
+license=(GPL-3.0-or-later)
+depends=(qt6-base qt6-declarative kirigami kconfig qqc2-desktop-style plasma-workspace
+         serraos-visual serraos-papeis-de-parede)
+makedepends=(cmake)
+source=()
+sha256sums=()
+
+build() {
+  cmake -B build -S "$startdir/fonte" \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_INSTALL_PREFIX=/usr
+  cmake --build build
+}
+
+package() {
+  DESTDIR="$pkgdir" cmake --install build
+}

@@ -2,7 +2,7 @@
 # Meta-pacote: KDE Plasma sem loja de apps, tela de login do KDE, som (PipeWire),
 # vídeo (Mesa/RADV com decodificação pela GPU), Bluetooth e os apps do dia a dia.
 pkgname=serraos-desktop
-pkgver=0.1.4
+pkgver=0.1.5
 pkgrel=1
 pkgdesc="SerraOS: área de trabalho KDE Plasma e apps do dia a dia"
 arch=(any)
@@ -14,7 +14,7 @@ depends=(
   # som pelo PipeWire (não jack2), vídeo do Qt pelo FFmpeg, texto em imagens em português
   pipewire pipewire-pulse pipewire-alsa pipewire-jack wireplumber
   qt6-multimedia-ffmpeg tesseract-data-por tesseract-data-eng
-  serraos-base serraos-fontes serraos-visual serraos-inicio
+  serraos-base serraos-fontes serraos-visual serraos-inicio serraos-aparencia
   # Plasma (sem Discover, Flatpak, boas-vindas e backup do KDE)
   plasma-desktop plasma-workspace kwin plasma-login-manager
   plasma-nm plasma-pa bluedevil powerdevil kscreen kscreenlocker
