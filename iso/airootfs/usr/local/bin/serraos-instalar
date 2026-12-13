@@ -237,6 +237,8 @@ arch-chroot "$ALVO" sbctl create-keys
 SETUP_MODE=$(od -An -t u1 /sys/firmware/efi/efivars/SetupMode-8be4df61-93ca-11d2-aa0d-00e098032b8c 2>/dev/null | awk '{print $NF}' | tail -n1)
 CHAVES_GRAVADAS=0
 if [[ $SETUP_MODE == 1 ]]; then
+  # KEK e db antigos (quando só a PK foi apagada) ficam imutáveis no efivarfs
+  for v in PK KEK db; do chattr -i /sys/firmware/efi/efivars/"$v"-* 2>/dev/null || true; done
   # Com os certificados da Microsoft: a placa de vídeo e o Windows dependem deles
   if arch-chroot "$ALVO" sbctl enroll-keys --microsoft; then
     CHAVES_GRAVADAS=1

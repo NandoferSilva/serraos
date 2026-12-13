@@ -70,6 +70,12 @@ status() {
 chaves() {
   [[ -f /var/lib/sbctl/keys/db/db.key ]] || sbctl create-keys
   [[ $(setup_mode) == 1 ]] || erro "o firmware não está em Setup Mode. Na BIOS, apague as chaves do Secure Boot e tente de novo."
+  # Quando só a PK foi apagada, KEK e db antigos continuam lá e o kernel os marca
+  # como imutáveis; o sbctl se recusa a sobrescrever sem tirar essa marca.
+  local v
+  for v in PK KEK db; do
+    chattr -i /sys/firmware/efi/efivars/"$v"-* 2>/dev/null || true
+  done
   # -m: mantém os certificados da Microsoft (a placa de vídeo e o Windows dependem deles)
   sbctl enroll-keys --microsoft
   # Assina de novo tudo que o sbctl acompanha (o Limine selado entre eles)
