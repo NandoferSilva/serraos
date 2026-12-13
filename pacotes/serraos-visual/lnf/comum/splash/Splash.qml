@@ -9,7 +9,7 @@ Rectangle {
     Image {
         id: logo
         anchors.centerIn: parent
-        source: "images/serraos.svg"
+        source: "images/serraos.png"
         sourceSize.width: 112
         sourceSize.height: 112
         opacity: 0

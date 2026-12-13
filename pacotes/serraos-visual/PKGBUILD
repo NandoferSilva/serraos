@@ -2,7 +2,7 @@
 # Temas globais SerraOS Claro/Escuro (troca automática dia/noite), três ilhas flutuantes,
 # ícones Fluent, papel de parede Mantiqueira, blur fosco, fontes do KDE, terminal.
 pkgname=serraos-visual
-pkgver=0.2.0
+pkgver=0.2.1
 pkgrel=1
 pkgdesc="SerraOS: aparência padrão do KDE Plasma"
 arch=(any)
@@ -17,8 +17,12 @@ package() {
   local f v lnf
   for f in "${_etc[@]}"; do install -Dm644 "$f" "$pkgdir/etc/xdg/$f"; done
   install -Dm644 SerraOS.profile "$pkgdir/usr/share/konsole/SerraOS.profile"
-  install -Dm644 "$startdir/../../arte/logo/serraos.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/serraos.svg"
-  install -Dm644 "$startdir/../../arte/logo/serraos-noite.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/serraos-noite.svg"
+  # Logo em PNG (o SVG usa recorte circular, que o Qt não desenha nos ícones)
+  local s
+  for s in 16 22 24 32 48 64 96 128 256 512; do
+    install -Dm644 "$startdir/../../arte/logo/png/serraos-$s.png" "$pkgdir/usr/share/icons/hicolor/${s}x${s}/apps/serraos.png"
+    install -Dm644 "$startdir/../../arte/logo/png/serraos-noite-$s.png" "$pkgdir/usr/share/icons/hicolor/${s}x${s}/apps/serraos-noite.png"
+  done
   for v in claro escuro; do
     lnf="$pkgdir/usr/share/plasma/look-and-feel/org.serraos.$v"
     install -Dm644 "$startdir/lnf/$v/metadata.json" "$lnf/metadata.json"
@@ -26,6 +30,6 @@ package() {
     install -Dm644 "$startdir/lnf/comum/layouts/org.kde.plasma.desktop-layout.js" \
       "$lnf/contents/layouts/org.kde.plasma.desktop-layout.js"
     install -Dm644 "$startdir/lnf/comum/splash/Splash.qml" "$lnf/contents/splash/Splash.qml"
-    install -Dm644 "$startdir/lnf/comum/splash/images/serraos.svg" "$lnf/contents/splash/images/serraos.svg"
+    install -Dm644 "$startdir/lnf/comum/splash/images/serraos.png" "$lnf/contents/splash/images/serraos.png"
   done
 }
