@@ -42,6 +42,15 @@ if (menu) {
     menu.writeConfig("gridRows", 4);
     menu.writeConfig("overrideRadius", true);
     menu.writeConfig("cornerRadius", 20);
+    // Ferramentas técnicas que vêm como dependência e só poluem o menu
+    // (continuam instaladas e aparecem se pesquisadas pelo nome)
+    menu.writeConfig("hiddenApps", [
+        "assistant.desktop", "designer.desktop", "linguist.desktop", "qdbusviewer.desktop",
+        "org.qt.assistant6.desktop", "org.qt.designer6.desktop", "org.qt.linguist6.desktop", "org.qt.qdbusviewer6.desktop",
+        "qv4l2.desktop", "qvidcap.desktop", "lstopo.desktop", "mpv.desktop",
+        "org.kde.drkonqi.coredump.gui.desktop", "org.kde.kmenuedit.desktop",
+        "limine-snapper-restore.desktop"
+    ].join(","));
 } else {
     menu = centro.addWidget("org.kde.plasma.kickoff");
     menu.currentConfigGroup = ["General"];
