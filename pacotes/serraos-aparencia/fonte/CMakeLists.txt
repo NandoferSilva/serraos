@@ -7,6 +7,8 @@ set(CMAKE_AUTOMOC ON)
 
 find_package(Qt6 6.6 REQUIRED COMPONENTS Core Gui Widgets Qml Quick QuickControls2 DBus)
 find_package(KF6Config REQUIRED)
+# módulo QML em qrc:/qt/qml (onde o loadFromModule procura)
+qt_standard_project_setup(REQUIRES 6.5)
 
 qt_add_executable(serraos-aparencia main.cpp aparencia.cpp aparencia.h)
 qt_add_qml_module(serraos-aparencia

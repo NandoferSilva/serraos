@@ -1,7 +1,7 @@
 # SerraOS — Central de Aparência (Etapa 4): papel de parede, tema claro/escuro/automático
 # e tamanho do texto, num app só. Qt 6 + Kirigami, código em fonte/.
 pkgname=serraos-aparencia
-pkgver=0.1.0
+pkgver=0.1.1
 pkgrel=1
 pkgdesc="SerraOS: Central de Aparência (papel de parede, claro/escuro/automático, tamanho do texto)"
 arch=(x86_64)

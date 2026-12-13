@@ -23,7 +23,7 @@ int main(int argc, char *argv[])
     QApplication::setApplicationName(u"serraos-aparencia"_s);
     QApplication::setApplicationDisplayName(u"Central de Aparência"_s);
     QApplication::setOrganizationDomain(u"serraos.org"_s);
-    QApplication::setApplicationVersion(u"0.1.0"_s);
+    QApplication::setApplicationVersion(u"0.1.1"_s);
     QGuiApplication::setDesktopFileName(u"org.serraos.aparencia"_s);
     QApplication::setWindowIcon(QIcon::fromTheme(u"org.serraos.aparencia"_s));
 

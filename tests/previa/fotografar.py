@@ -105,7 +105,8 @@ def krunner(comando, espera):
 
 
 # Central de Aparência (dia)
-krunner("serraos-aparencia", 15)
+# (pelo Konsole com --hold: se o app falhar, a mensagem de erro fica na tela)
+krunner("konsole --hold -e serraos-aparencia", 15)
 foto("04b-central")
 hmp("sendkey alt-f4")
 time.sleep(3)
