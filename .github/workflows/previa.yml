@@ -55,6 +55,27 @@ jobs:
           useradd -m -s /bin/bash fernando
           pacman -Q serraos-desktop serraos-visual serraos-fontes plasma-workspace
 
+      - name: Coletar referências do Plasma instalado
+        run: |
+          {
+            echo "### versões"; pacman -Q plasma-workspace kwin knighttime kdeplasma-addons
+            echo "### chaves de troca automática dia/noite"
+            grep -rn -i -E "AutomaticDarkLight|DefaultDarkLookAndFeel|DefaultLightLookAndFeel|LookAndFeelPackage" /usr/share/config.kcfg/ 2>/dev/null | head -40
+            grep -rl -i "AutomaticDarkLight" /usr/lib /usr/share 2>/dev/null | head -10
+            echo "### layout padrão do Breeze"
+            find /usr/share/plasma/look-and-feel/org.kde.breeze.desktop -type f | head -40
+            cat /usr/share/plasma/look-and-feel/org.kde.breeze.desktop/contents/layouts/org.kde.plasma.desktop-layout.js 2>/dev/null
+            cat /usr/share/plasma/look-and-feel/org.kde.breeze.desktop/contents/defaults
+            echo "### kcfg do blur"
+            find / -name "*blur*.kcfg" 2>/dev/null | xargs -r cat
+            echo "### knighttime"
+            find /usr/share/config.kcfg -iname "*night*" | xargs -r cat
+            find /etc/xdg /usr/share -maxdepth 3 -iname "*knighttime*" 2>/dev/null
+            echo "### plasma-login-manager"
+            pacman -Ql plasma-login-manager | grep -E "\.conf|theme|\.service|kcfg" | head -30
+          } > /tmp/previa/referencias.log 2>&1
+          true
+
       - name: Abrir o Plasma numa tela virtual e tirar os prints
         run: |
           set -uo pipefail
