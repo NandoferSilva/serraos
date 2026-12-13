@@ -1,19 +1,31 @@
 # SerraOS — visual (Etapa 4)
-# Padrões do sistema para todos os usuários (/etc/xdg): fontes do KDE, terminal.
-# Tema, ilhas, papéis de parede e login entram nas próximas versões.
+# Temas globais SerraOS Claro/Escuro (troca automática dia/noite), três ilhas flutuantes,
+# ícones Fluent, papel de parede Mantiqueira, blur fosco, fontes do KDE, terminal.
 pkgname=serraos-visual
-pkgver=0.1.1
+pkgver=0.2.0
 pkgrel=1
 pkgdesc="SerraOS: aparência padrão do KDE Plasma"
 arch=(any)
 url="https://github.com/NandoferSilva/serraos"
 license=(MIT)
-depends=(serraos-fontes fluent-icon-theme plasma-workspace konsole)
-source=(kdeglobals konsolerc SerraOS.profile)
-sha256sums=(SKIP SKIP SKIP)
+depends=(serraos-fontes serraos-papeis-de-parede fluent-icon-theme plasma-workspace knighttime konsole)
+_etc=(kdeglobals kwinrc kscreenlockerrc knighttimerc ksplashrc plasmarc konsolerc)
+source=("${_etc[@]}" SerraOS.profile)
+sha256sums=(SKIP SKIP SKIP SKIP SKIP SKIP SKIP SKIP)
 
 package() {
-  install -Dm644 kdeglobals "$pkgdir/etc/xdg/kdeglobals"
-  install -Dm644 konsolerc "$pkgdir/etc/xdg/konsolerc"
+  local f v lnf
+  for f in "${_etc[@]}"; do install -Dm644 "$f" "$pkgdir/etc/xdg/$f"; done
   install -Dm644 SerraOS.profile "$pkgdir/usr/share/konsole/SerraOS.profile"
+  install -Dm644 "$startdir/../../arte/logo/serraos.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/serraos.svg"
+  install -Dm644 "$startdir/../../arte/logo/serraos-noite.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/serraos-noite.svg"
+  for v in claro escuro; do
+    lnf="$pkgdir/usr/share/plasma/look-and-feel/org.serraos.$v"
+    install -Dm644 "$startdir/lnf/$v/metadata.json" "$lnf/metadata.json"
+    install -Dm644 "$startdir/lnf/$v/defaults" "$lnf/contents/defaults"
+    install -Dm644 "$startdir/lnf/comum/layouts/org.kde.plasma.desktop-layout.js" \
+      "$lnf/contents/layouts/org.kde.plasma.desktop-layout.js"
+    install -Dm644 "$startdir/lnf/comum/splash/Splash.qml" "$lnf/contents/splash/Splash.qml"
+    install -Dm644 "$startdir/lnf/comum/splash/images/serraos.svg" "$lnf/contents/splash/images/serraos.svg"
+  done
 }

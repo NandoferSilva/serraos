@@ -1,0 +1,11 @@
+[Plugins]
+blurEnabled=true
+
+[Effect-blur]
+# Fosco no estilo Fluent: fundo bem desfocado, com um leve granulado
+BlurStrength=8
+NoiseStrength=2
+
+[org.kde.kdecoration2]
+library=org.kde.breeze
+theme=Breeze

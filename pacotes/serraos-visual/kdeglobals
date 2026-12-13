@@ -1,4 +1,6 @@
 [General]
+ColorScheme=BreezeLight
+accentColorFromWallpaper=true
 font=Inter,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
 menuFont=Inter,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
 toolBarFont=Inter,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
@@ -7,6 +9,13 @@ fixed=Cascadia Mono,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
 XftAntialias=true
 XftHintStyle=hintslight
 XftSubPixel=rgb
+
+[KDE]
+LookAndFeelPackage=org.serraos.claro
+DefaultLightLookAndFeel=org.serraos.claro
+DefaultDarkLookAndFeel=org.serraos.escuro
+AutomaticLookAndFeel=true
+AutomaticDarkLightLookAndFeel=true
 
 [WM]
 activeFont=Inter,10,-1,5,600,0,0,0,0,0,0,0,0,0,0,1

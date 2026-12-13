@@ -1,0 +1,12 @@
+{
+  "KPackageStructure": "Plasma/LookAndFeel",
+  "KPlugin": {
+    "Id": "org.serraos.escuro",
+    "Name": "SerraOS Escuro",
+    "Description": "Visual do SerraOS (escuro): ícones Fluent, três ilhas flutuantes, papéis de parede de serra",
+    "Authors": [{ "Name": "SerraOS" }],
+    "License": "MIT",
+    "Version": "0.2"
+  },
+  "X-Plasma-APIVersion": "2"
+}

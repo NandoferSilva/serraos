@@ -1,0 +1,8 @@
+# Dia e noite por horário fixo até a Central de Aparência saber a cidade
+[General]
+Source=Times
+
+[Times]
+SunriseStart=06:00:00
+SunsetStart=18:30:00
+TransitionDuration=1800

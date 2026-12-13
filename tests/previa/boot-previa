@@ -8,6 +8,11 @@ rc=$?
 tail -n 40 /var/log/previa-pacman.log
 pacman -Q serraos-desktop serraos-visual serraos-fontes fluent-icon-theme plasma-workspace 2>&1
 systemctl is-enabled plasmalogin.service
+echo "=== referências"
+grep -rn -i -E "Automatic|LookAndFeel" /usr/share/config.kcfg/lookandfeelsettings.kcfg /usr/share/config.kcfg/landingpage_kdeglobalssettings.kcfg 2>/dev/null | head -20
+pacman -Ql plasma-login-manager | grep -E "/etc/|kcfg|\.conf$" | head -20
+for k in $(pacman -Ql plasma-login-manager | awk '/\.kcfg$/{print $2}'); do echo "--- $k"; grep -E "group name|entry name|default" "$k" | head -60; done
+ls /usr/share/plasma/look-and-feel/
 systemctl disable serraos-teste-boot.service
 [ $rc -eq 0 ] && echo "SERRAOS_PREVIA_PRONTO"
 sync
