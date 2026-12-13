@@ -42,7 +42,7 @@ Os dois últimos itens são testados automaticamente pelo workflow `verificacao.
 - [x] `serraos-seguranca`: estado, gravar chaves e matricular o TPM (PCR 7)
 - [x] Teste em VM com Secure Boot (OVMF) e TPM (swtpm): boot com Secure Boot ligado, snapshot no menu, disco abrindo só pelo TPM — 13/12/2026: primeiro boot pede a frase-senha (digitada pela serial), `SERRAOS_SECUREBOOT=1`, hashes e assinatura conferidos, snapshot no menu; terceiro boot `SERRAOS_TPM_OK` sem ninguém digitar
 - [x] Instalação no PC de testes (pendrive Ventoy), chave de recuperação guardada — 13/12/2026, 6min23s
-- [ ] Secure Boot ligado e TPM matriculado no PC
+- [x] Secure Boot ligado e TPM matriculado no PC — 13/12/2026: boot direto até o login, sem frase-senha
 - [ ] Portão: atualizar, quebrar de propósito e voltar pelo snapshot no menu de boot
 
 Como o boot fica protegido: o Limine é assinado com a chave do SerraOS e leva gravado o hash do
