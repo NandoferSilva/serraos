@@ -88,7 +88,7 @@ jobs:
         run: |
           # Primeiro boot como no PC: sem TPM matriculado, a frase-senha é digitada
           DIGITAR_FRASE="frase de teste do serraos" tests/vm-qemu.sh serial-boot.log 20
-          grep -aq 'passphrase for' serial-boot.log && echo "ok    pedido de frase-senha apareceu"
+          grep -aq 'enter passphrase' serial-boot.log && echo "ok    pedido de frase-senha apareceu"
           falta=0
           for m in SERRAOS_BOOT_OK SERRAOS_SECUREBOOT=1 SERRAOS_LIMINE_HASHES_OK SERRAOS_LIMINE_ASSINADO_OK \
                    SERRAOS_SNAPSHOT_MENU_OK SERRAOS_TPM_PRONTO; do

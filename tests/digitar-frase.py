@@ -18,7 +18,7 @@ for _ in range(200):
 else:
     sys.exit("serial da VM não apareceu")
 
-pedido = re.compile(rb"passphrase for", re.I)
+pedido = re.compile(rb"enter passphrase", re.I)
 buf, vezes = b"", 0
 while True:
     try:
