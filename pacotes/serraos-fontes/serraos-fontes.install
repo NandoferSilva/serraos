@@ -1,0 +1,6 @@
+post_install() {
+  fc-cache -s >/dev/null 2>&1 || true
+  echo ">> SerraOS: para instalar Arial, Verdana, Times New Roman etc. (originais da Microsoft):"
+  echo ">>   sudo serraos-fontes-microsoft"
+}
+post_upgrade() { fc-cache -s >/dev/null 2>&1 || true; }

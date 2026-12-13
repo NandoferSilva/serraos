@@ -1,0 +1,8 @@
+post_install() {
+  systemctl enable plasmalogin.service bluetooth.service power-profiles-daemon.service 2>/dev/null || true
+  echo ">> SerraOS: área de trabalho instalada. Reinicie para entrar no Plasma."
+}
+
+post_upgrade() {
+  systemctl enable plasmalogin.service bluetooth.service power-profiles-daemon.service 2>/dev/null || true
+}

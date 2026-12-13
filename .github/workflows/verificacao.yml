@@ -47,6 +47,17 @@ jobs:
           cat /usr/share/serraos/teste.txt
           pacman-key --list-keys 37963AA830FFF425234FCF45F74F7B5173F815DC
 
+      - name: Área de trabalho resolve todas as dependências
+        run: |
+          set -euo pipefail
+          # Só resolve e lista o que seria baixado: prova que nenhum pacote da lista sumiu do Arch
+          if pacman -Si serraos/serraos-desktop >/dev/null 2>&1; then
+            pacman -Sp --noconfirm serraos-desktop > lista.txt
+            echo "$(wc -l < lista.txt) pacotes para a área de trabalho"
+          else
+            echo "serraos-desktop ainda não publicado"
+          fi
+
       - name: Testar o canal com atraso
         run: |
           set -euo pipefail

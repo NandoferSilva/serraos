@@ -40,6 +40,9 @@ Resumo das decisões tomadas no planejamento (dezembro de 2026). Qualquer sessã
 - Tema claro/escuro por horário, cor de destaque do papel de parede, desfoque translúcido, papéis de parede de natureza e montanhas em pares dia/noite.
 - Fontes: renderização estilo ClearType, fontes Microsoft e equivalentes métricos, Selawik no lugar da Segoe UI, Inter no sistema, Cascadia Code no terminal.
 - MangoHud escondido, alternado com Shift direito + F12.
+- Logo: opção B, "Sol na serra" (paisagem num círculo: sol de dia, lua de noite). Escolhida em 13/12/2026.
+- Papéis de parede: fotos realistas geradas pelo Fernando no Gemini (Nano Banana) a partir de prompts do projeto; o par de noite é feito editando a imagem de dia, para manter a mesma paisagem. O desenho em código (`arte/papel-de-parede.py`) fica como alternativa.
+- Tela de boot com o logo do SerraOS (Plymouth).
 
 ## Apps próprios (Qt 6 + QML/Kirigami, C++)
 

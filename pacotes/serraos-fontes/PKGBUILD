@@ -1,0 +1,36 @@
+# SerraOS — fontes (Etapa 4.2)
+# Inter no sistema, Cascadia no terminal, Selawik no lugar da Segoe UI,
+# equivalentes métricos das fontes do Office e renderização estilo ClearType.
+# As fontes originais da Microsoft (Arial, Verdana…) não são redistribuídas aqui:
+# o comando serraos-fontes-microsoft baixa os instaladores oficiais no próprio PC.
+pkgname=serraos-fontes
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="SerraOS: fontes e renderização de texto"
+arch=(any)
+url="https://github.com/NandoferSilva/serraos"
+license=(MIT OFL-1.1)
+depends=(
+  fontconfig
+  inter-font ttf-cascadia-code ttf-roboto ttf-dejavu
+  ttf-liberation ttf-carlito ttf-caladea   # Arial/Times/Courier, Calibri, Cambria
+  noto-fonts noto-fonts-emoji
+  cabextract curl                          # para serraos-fontes-microsoft
+)
+install=serraos-fontes.install
+source=("Selawik_Release.zip::https://github.com/microsoft/Selawik/releases/download/1.01/Selawik_Release.zip"
+        LICENSE-Selawik.txt 60-serraos.conf serraos-fontes.env serraos-fontes-microsoft)
+noextract=(Selawik_Release.zip)
+sha256sums=('3f62c51e05e3b5a1e6241cf92a371f0be2ea1183aa87b30718bbd40832a8d423'
+            SKIP SKIP SKIP SKIP)
+
+package() {
+  # Selawik (Microsoft, SIL OFL 1.1): substituta aberta da Segoe UI
+  bsdtar -xf Selawik_Release.zip -C "$srcdir" 'selawk*.ttf'
+  install -Dm644 -t "$pkgdir/usr/share/fonts/selawik/" selawk*.ttf
+  install -Dm644 LICENSE-Selawik.txt "$pkgdir/usr/share/licenses/$pkgname/Selawik-OFL.txt"
+
+  install -Dm644 60-serraos.conf "$pkgdir/etc/fonts/conf.d/60-serraos.conf"
+  install -Dm644 serraos-fontes.env "$pkgdir/etc/environment.d/60-serraos-fontes.conf"
+  install -Dm755 serraos-fontes-microsoft "$pkgdir/usr/bin/serraos-fontes-microsoft"
+}

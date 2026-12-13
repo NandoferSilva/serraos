@@ -1,0 +1,39 @@
+# SerraOS — área de trabalho (Etapa 4.1)
+# Meta-pacote: KDE Plasma sem loja de apps, tela de login do KDE, som (PipeWire),
+# vídeo (Mesa/RADV com decodificação pela GPU), Bluetooth e os apps do dia a dia.
+pkgname=serraos-desktop
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="SerraOS: área de trabalho KDE Plasma e apps do dia a dia"
+arch=(any)
+url="https://github.com/NandoferSilva/serraos"
+license=(MIT)
+depends=(
+  serraos-base serraos-fontes serraos-visual
+  # Plasma (sem Discover, Flatpak, boas-vindas e backup do KDE)
+  plasma-desktop plasma-workspace kwin plasma-login-manager
+  plasma-nm plasma-pa bluedevil powerdevil kscreen kscreenlocker
+  kde-gtk-config breeze breeze-gtk xdg-desktop-portal-kde plasma-integration
+  kdeplasma-addons kwallet-pam ksshaskpass polkit-kde-agent systemsettings
+  kinfocenter kmenuedit milou knighttime drkonqi ocean-sound-theme
+  plasma-systemmonitor plasma-disks plasma-vault plasma-browser-integration
+  # Apps do KDE
+  dolphin konsole ark kcalc spectacle gwenview partitionmanager
+  kdegraphics-thumbnailers ffmpegthumbs kio-extras haruna elisa
+  # Navegador pessoal
+  firefox firefox-i18n-pt-br
+  # Som
+  pipewire pipewire-pulse pipewire-alsa pipewire-jack wireplumber
+  # Vídeo (RX 7600: Vulkan RADV e VA-API vêm no mesa)
+  mesa vulkan-radeon
+  # Bluetooth, energia, pastas em português
+  bluez bluez-utils power-profiles-daemon xdg-user-dirs
+)
+install=serraos-desktop.install
+source=(00-teclado.conf)
+sha256sums=(SKIP)
+
+package() {
+  # Teclado ABNT2 também na tela de login e na sessão gráfica
+  install -Dm644 00-teclado.conf "$pkgdir/etc/X11/xorg.conf.d/00-keyboard.conf"
+}
