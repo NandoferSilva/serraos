@@ -69,5 +69,10 @@ Pendência menor: identidade do sistema (o boot do instalador ainda diz "Arch Li
 - [x] Tela de login revisada (paisagem desfocada, relógio, usuário, senha) — 13/12/2026
 - [x] Central de Aparência v1 (`serraos-aparencia`) — 13/12/2026, prévia em VM: tema, paisagem e texto aplicados na hora
 - [ ] Claude Desktop (pacote oficial .deb, reempacotado)
-- [ ] Instalar no PC; conferir clima e brilho
+- [ ] Instalar no PC; conferir: clima na ilha, brilho do monitor (DDC/CI), tela de boot aparecendo pelo amdgpu, passagem do boot para o login sem tela preta, login à noite com a versão escura
 - [ ] Portão: tema e fontes aprovados no PC
+
+### Próxima versão da Central de Aparência (v2) — combinado em 13/12/2026
+
+- [ ] Tela de login com a mesma paisagem escolhida (hoje fica sempre a Mantiqueira; precisa de permissão de administrador, pelo mesmo caminho que as Configurações do Sistema usam)
+- [ ] Revisar o que aparecer na instalação no PC
