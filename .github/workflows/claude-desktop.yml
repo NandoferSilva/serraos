@@ -1,0 +1,117 @@
+name: Claude Desktop (versão oficial)
+
+# Confere todo dia o repositório oficial da Anthropic (o mesmo que o Ubuntu usa) e,
+# se houver versão nova do Claude Desktop, atualiza o PKGBUILD para a fábrica reempacotar.
+# Cadeia de confiança: chave da Anthropic (impressão digital fixa) → InRelease assinado →
+# SHA256 do índice Packages → SHA256 do .deb, que vai fixo no PKGBUILD.
+
+on:
+  schedule:
+    - cron: '41 7 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/claude-desktop.yml'
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: claude-desktop
+  cancel-in-progress: false
+
+jobs:
+  conferir:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO_APT: https://downloads.claude.ai/claude-desktop/apt/stable
+      CHAVE_URL: https://downloads.claude.ai/claude-desktop/key.asc
+      IMPRESSAO: 31DDDE24DDFAB679F42D7BD2BAA929FF1A7ECACE
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Baixar e conferir pela assinatura da Anthropic
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/cd && cd /tmp/cd
+          curl -fsSL --retry 3 -o chave.asc "$CHAVE_URL"
+          achado=$(gpg --show-keys --with-colons chave.asc | awk -F: '/^fpr/{print $10; exit}')
+          [ "$achado" = "$IMPRESSAO" ] || { echo "Chave inesperada: $achado"; exit 1; }
+          gpg --dearmor < chave.asc > chave.gpg
+          curl -fsSL --retry 3 -o InRelease "$REPO_APT/dists/stable/InRelease"
+          gpgv --keyring ./chave.gpg --output Release InRelease
+          esperado=$(awk '/^SHA256:/{f=1;next} /^[A-Za-z]/{f=0} f && $3=="main/binary-amd64/Packages"{print $1}' Release)
+          [ -n "$esperado" ] || { echo "Índice amd64 não listado no Release"; exit 1; }
+          curl -fsSL --retry 3 -o Packages "$REPO_APT/dists/stable/main/binary-amd64/Packages"
+          echo "$esperado  Packages" | sha256sum -c -
+          # entrada mais nova do claude-desktop
+          python3 - <<'PY'
+          import re
+          blocos = [b for b in open("Packages").read().split("\n\n") if b.strip()]
+          def campos(b):
+              d = {}
+              for l in re.findall(r"^(\S+): (.*)$", b, re.M):
+                  d[l[0]] = l[1]
+              return d
+          pk = [campos(b) for b in blocos]
+          pk = [p for p in pk if p.get("Package") == "claude-desktop"]
+          from functools import cmp_to_key
+          import subprocess
+          def cmp(a, b):
+              if subprocess.run(["dpkg", "--compare-versions", a["Version"], "gt", b["Version"]]).returncode == 0: return 1
+              if subprocess.run(["dpkg", "--compare-versions", a["Version"], "lt", b["Version"]]).returncode == 0: return -1
+              return 0
+          novo = sorted(pk, key=cmp_to_key(cmp))[-1]
+          with open("novo.env", "w") as f:
+              f.write(f'VERSAO={novo["Version"]}\nARQUIVO={novo["Filename"]}\nSHA={novo["SHA256"]}\n')
+          with open("controle.txt", "w") as f:
+              f.write("\n".join(f"{k}: {v}" for k, v in novo.items()) + "\n")
+          PY
+          cat controle.txt
+          . ./novo.env
+          curl -fsSL --retry 3 -o claude-desktop.deb "$REPO_APT/$ARQUIVO"
+          echo "$SHA  claude-desktop.deb" | sha256sum -c -
+          cat novo.env >> "$GITHUB_ENV"
+
+      - name: Relatório do pacote (o que tem dentro)
+        run: |
+          set -euo pipefail
+          cd /tmp/cd
+          {
+            echo "### controle"; cat controle.txt
+            echo "### scripts do pacote"
+            mkdir ctl && dpkg-deb -e claude-desktop.deb ctl
+            for f in ctl/*; do echo "--- $f"; cat "$f"; done
+            echo "### arquivos (fora do app)"
+            dpkg-deb -c claude-desktop.deb | awk '{print $6}' | grep -v -E '/(locales|resources/app.asar.unpacked/node_modules)/' | head -300
+            mkdir raiz && dpkg-deb -x claude-desktop.deb raiz
+            echo "### bibliotecas pedidas pelos executáveis"
+            find raiz -type f -perm -u+x -exec sh -c 'file -b "$1" | grep -q ELF && { echo "--- ${1#raiz}"; readelf -d "$1" | sed -n "s/.*NEEDED.*\[\(.*\)\]/\1/p"; }' _ {} \; | head -200
+            echo "### .desktop"
+            find raiz -name '*.desktop' -exec cat {} \;
+            echo "### tamanho"; du -sh raiz
+          } > claude-desktop-relatorio.txt 2>&1
+          tail -n 60 claude-desktop-relatorio.txt
+          gh release upload diagnostico -R "$GITHUB_REPOSITORY" --clobber claude-desktop-relatorio.txt
+
+      - name: Atualizar o PKGBUILD se houver versão nova
+        run: |
+          set -euo pipefail
+          p=pacotes/claude-desktop/PKGBUILD
+          [ -f "$p" ] || { echo "PKGBUILD ainda não existe (só relatório)."; exit 0; }
+          ver_arch=${VERSAO//-/_}
+          atual=$(sed -n 's/^pkgver=//p' "$p")
+          if [ "$atual" = "$ver_arch" ]; then
+            echo "Já na versão $VERSAO."; exit 0
+          fi
+          sed -i -E "s/^pkgver=.*/pkgver=$ver_arch/; s/^pkgrel=.*/pkgrel=1/; s#^_deb=.*#_deb=$ARQUIVO#; s/^sha256sums=.*/sha256sums=('$SHA')/" "$p"
+          git config user.name "Fábrica do SerraOS"
+          git config user.email "fabrica@users.noreply.github.com"
+          git add "$p"
+          git commit -m "claude-desktop $VERSAO (versão oficial da Anthropic)"
+          git push
+          # push feito pelo token do Actions não dispara outros fluxos: chamar a fábrica direto
+          gh workflow run fabrica.yml -R "$GITHUB_REPOSITORY" --ref main

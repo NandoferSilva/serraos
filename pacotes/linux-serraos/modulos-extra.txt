@@ -77,6 +77,8 @@ kvm_amd
 vfio_pci
 vfio_iommu_type1
 vhost_net
+vhost_vsock
+vsock
 macvtap
 
 # Rodar como convidado (teste do instalador em VM)
