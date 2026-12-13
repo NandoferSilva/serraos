@@ -10,6 +10,7 @@ on:
     paths:
       - '.github/workflows/teste-vm.yml'
       - 'tests/**'
+      - '!tests/previa/**'
   workflow_run:
     workflows: ['ISO do instalador', 'Fábrica de pacotes']
     types: [completed]

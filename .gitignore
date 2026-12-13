@@ -6,3 +6,4 @@ pacotes/*/src/
 pacotes/*/pkg/
 *.pkg.tar.zst
 *.pkg.tar.zst.sig
+__pycache__/

@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Prévia em VM, boot 2: instala a área de trabalho e desliga.
+# (Vai no disco de respostas no lugar do serraos-teste-boot.)
+trap '' HUP
+echo "SERRAOS_PREVIA_INSTALANDO"
+pacman -Syu --noconfirm serraos-desktop serraos-papeis-de-parede > /var/log/previa-pacman.log 2>&1
+rc=$?
+tail -n 40 /var/log/previa-pacman.log
+pacman -Q serraos-desktop serraos-visual serraos-fontes fluent-icon-theme plasma-workspace 2>&1
+systemctl is-enabled plasmalogin.service
+systemctl disable serraos-teste-boot.service
+[ $rc -eq 0 ] && echo "SERRAOS_PREVIA_PRONTO"
+sync
+systemctl poweroff

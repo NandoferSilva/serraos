@@ -1,0 +1,85 @@
+#!/usr/bin/env python3
+"""Prévia em VM, boot 3: fotografa a tela pelo monitor do QEMU e digita como uma pessoa.
+
+    fotografar.py MONITOR.sock SERIAL.log PASTA_SAIDA SENHA
+Espera a tela de login, fotografa, entra com a senha, fotografa a área de trabalho,
+abre o menu e o terminal, fotografa, e desliga a VM.
+"""
+import os, socket, sys, time
+
+mon, serial, saida, senha = sys.argv[1:5]
+os.makedirs(saida, exist_ok=True)
+
+TECLAS = {" ": "spc", "-": "minus", ".": "dot", "_": "shift-minus", "/": "slash"}
+
+
+def hmp(cmd):
+    for _ in range(100):
+        try:
+            s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+            s.connect(mon)
+            break
+        except OSError:
+            time.sleep(0.5)
+    s.settimeout(5)
+    try:
+        s.recv(4096)
+    except OSError:
+        pass
+    s.sendall((cmd + "\n").encode())
+    time.sleep(0.4)
+    try:
+        resp = s.recv(65536).decode(errors="replace")
+    except OSError:
+        resp = ""
+    s.close()
+    return resp
+
+
+def foto(nome):
+    caminho = os.path.join(saida, nome + ".png")
+    print(f"[foto] {nome}: {hmp(f'screendump {caminho} -f png').strip()[-120:]}", flush=True)
+
+
+def digitar(texto):
+    for c in texto:
+        if c.isupper():
+            tecla = "shift-" + c.lower()
+        else:
+            tecla = TECLAS.get(c, c)
+        hmp(f"sendkey {tecla}")
+        time.sleep(0.08)
+
+
+def esperar_serial(trecho, limite):
+    fim = time.time() + limite
+    while time.time() < fim:
+        try:
+            with open(serial, "rb") as f:
+                if trecho.encode() in f.read():
+                    return True
+        except OSError:
+            pass
+        time.sleep(2)
+    return False
+
+
+ok = esperar_serial("Plasma Login", 600)
+print(f"[serial] tela de login {'apareceu' if ok else 'não apareceu (seguindo assim mesmo)'}", flush=True)
+time.sleep(40)
+foto("01-login")
+digitar(senha)
+hmp("sendkey ret")
+time.sleep(90)
+foto("02-area-de-trabalho")
+hmp("sendkey meta_l")
+time.sleep(5)
+foto("03-menu")
+hmp("sendkey esc")
+time.sleep(2)
+hmp("sendkey ctrl-alt-t")
+time.sleep(15)
+foto("04-terminal")
+hmp("system_powerdown")
+time.sleep(20)
+hmp("quit")
