@@ -7,9 +7,9 @@ Cada etapa só começa quando o portão da anterior é cumprido e aprovado pelo 
 | 1 | Fundação | Repositório, fábrica de pacotes, assinatura e canal com atraso | Pacote assinado publicado | Concluída |
 | 2 | Kernel e instalador | Kernel SerraOS e LTS, sistema base, instalador testado em VM | Instalador conclui numa VM | Concluída |
 | 3 | Instalação no PC de testes | Medição da CachyOS, Secure Boot, criptografia TPM, snapshots | Volta de snapshot pelo boot funciona | Em andamento |
-| 4 | Interface | Tema, ilhas, fontes, papéis de parede, login, Central de Aparência | Tema e fontes aprovados | — |
+| 4 | Interface | Tema, ilhas, fontes, papéis de parede, login, Central de Aparência, Claude Desktop | Tema e fontes aprovados | — |
 | 5 | Trabalho | VPN, DataGrip, Notepad Next, ArtCraft, OneDrive, impressora | Um dia de trabalho completo | — |
-| 6 | Jogos e mídia | Steam, Proton, Central de Jogos, MangoHud, ES-DE, codecs | Benchmarks acima da CachyOS | — |
+| 6 | Jogos e mídia | Steam, Proton, Central de Jogos, MangoHud, ES-DE, codecs, Kdenlive | Benchmarks acima da CachyOS | — |
 | 7 | Extras | WhatsApp, Waydroid, VMs, widgets, Central do Sistema completa | Nenhuma pendência aberta | — |
 
 ## Etapa 1 — Fundação
