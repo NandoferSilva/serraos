@@ -72,5 +72,7 @@ jobs:
             gh release create "$tag" -R "$GITHUB_REPOSITORY" --prerelease --latest=false \
               --title "Prévias da área de trabalho" --notes "Prints da área de trabalho gerados pela fábrica."
           shopt -s nullglob
-          arquivos=(/tmp/previa/*.png /tmp/previa/*.log)
+          arquivos=()
+          for f in /tmp/previa/*.png /tmp/previa/*.log; do [ -s "$f" ] && arquivos+=("$f"); done
+          ls -la /tmp/previa
           [ ${#arquivos[@]} -gt 0 ] && gh release upload "$tag" -R "$GITHUB_REPOSITORY" --clobber "${arquivos[@]}"
