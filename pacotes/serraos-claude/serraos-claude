@@ -1,0 +1,170 @@
+#!/usr/bin/env bash
+# serraos-claude — Claude Desktop oficial da Anthropic no SerraOS.
+#
+# A Anthropic publica o app para Linux como .deb, num repositório apt assinado.
+# O SerraOS não redistribui o app: cada PC baixa a sua cópia direto da Anthropic,
+# confere a assinatura e monta um pacote do pacman com ela (como as fontes da Microsoft).
+#
+#   sudo serraos-claude instalar     baixa, confere e instala a versão mais nova
+#   sudo serraos-claude atualizar    só age se já estiver instalado e houver versão nova
+#   serraos-claude status            versão instalada e a mais nova da Anthropic
+#   sudo serraos-claude remover      desinstala
+set -euo pipefail
+
+REPO=https://downloads.claude.ai/claude-desktop/apt/stable
+CHAVE_URL=https://downloads.claude.ai/claude-desktop/key.asc
+# Anthropic Claude Code Release Signing <security@anthropic.com>
+IMPRESSAO=31DDDE24DDFAB679F42D7BD2BAA929FF1A7ECACE
+MODELO=/usr/share/serraos/claude-desktop
+
+erro() { echo "ERRO: $*" >&2; exit 1; }
+root() { [[ $EUID -eq 0 ]] || erro "rode com sudo: sudo serraos-claude $1"; }
+instalada() { pacman -Q claude-desktop 2>/dev/null | awk '{sub(/-[0-9]+$/, "", $2); print $2}'; }
+
+TMP=$(mktemp -d /tmp/serraos-claude.XXXXXX)
+trap 'rm -rf "$TMP"' EXIT
+
+# Lê o índice assinado da Anthropic e deixa em NOVA/ARQUIVO/SHA a versão mais nova
+consultar() {
+  install -d -m700 "$TMP/gnupg"
+  curl -fsSL --retry 3 -o "$TMP/chave.asc" "$CHAVE_URL"
+  local fpr
+  fpr=$(gpg --homedir "$TMP/gnupg" --show-keys --with-colons "$TMP/chave.asc" 2>/dev/null | awk -F: '/^fpr/{print $10; exit}')
+  [[ $fpr == "$IMPRESSAO" ]] || erro "a chave baixada não é a da Anthropic ($fpr)"
+  gpg --homedir "$TMP/gnupg" --dearmor < "$TMP/chave.asc" > "$TMP/chave.gpg"
+  if curl -fsSL --retry 3 -o "$TMP/InRelease" "$REPO/dists/stable/InRelease" 2>/dev/null; then
+    gpgv --keyring "$TMP/chave.gpg" --output "$TMP/Release" "$TMP/InRelease" 2>/dev/null \
+      || erro "assinatura do índice não confere"
+  else
+    curl -fsSL --retry 3 -o "$TMP/Release" "$REPO/dists/stable/Release"
+    curl -fsSL --retry 3 -o "$TMP/Release.gpg" "$REPO/dists/stable/Release.gpg"
+    gpgv --keyring "$TMP/chave.gpg" "$TMP/Release.gpg" "$TMP/Release" 2>/dev/null \
+      || erro "assinatura do índice não confere"
+  fi
+  local esperado
+  esperado=$(awk '/^SHA256:/{f=1;next} /^[A-Za-z]/{f=0} f && $3=="main/binary-amd64/Packages"{print $1}' "$TMP/Release")
+  [[ -n $esperado ]] || erro "índice amd64 não encontrado"
+  curl -fsSL --retry 3 -o "$TMP/Packages" "$REPO/dists/stable/main/binary-amd64/Packages"
+  echo "$esperado  $TMP/Packages" | sha256sum -c --quiet - || erro "índice de pacotes não confere"
+  read -r NOVA ARQUIVO SHA < <(awk 'BEGIN{RS=""; FS="\n"}
+    $1 == "Package: claude-desktop" {
+      v = f = s = ""
+      for (i = 1; i <= NF; i++) {
+        if ($i ~ /^Version: /)  v = substr($i, 10)
+        if ($i ~ /^Filename: /) f = substr($i, 11)
+        if ($i ~ /^SHA256: /)   s = substr($i, 9)
+      }
+      print v, f, s
+    }' "$TMP/Packages" | sort -V | tail -n 1)
+  [[ -n ${NOVA:-} && -n ${ARQUIVO:-} && -n ${SHA:-} ]] || erro "o Claude Desktop não está no índice"
+  [[ $ARQUIVO == pool/* && $ARQUIVO != *..* ]] || erro "caminho inesperado no índice: $ARQUIVO"
+  NOVA=${NOVA//-/_}; NOVA=${NOVA//\~/_}; NOVA=${NOVA//:/_}
+}
+
+# Monta o pacote do pacman a partir do .deb conferido
+construir() {
+  echo "Baixando o Claude Desktop $NOVA da Anthropic..."
+  curl -fL --retry 3 --progress-bar -o "$TMP/claude-desktop.deb" "$REPO/$ARQUIVO"
+  echo "$SHA  $TMP/claude-desktop.deb" | sha256sum -c --quiet - || erro "o arquivo baixado não confere com o índice assinado"
+
+  local raiz="$TMP/pkg" app
+  mkdir -p "$TMP/deb" "$raiz"
+  bsdtar -xf "$TMP/claude-desktop.deb" -C "$TMP/deb"
+  bsdtar -xf "$TMP"/deb/data.tar.* -C "$raiz"
+  app="$raiz/usr/lib/claude-desktop"
+  [[ -x $app/claude-desktop ]] || erro "o pacote não tem o app onde deveria"
+
+  # O que o postinst do Debian faz, na versão SerraOS
+  rm -rf "$raiz/usr/share/lintian"
+  install -Dm644 "$raiz/usr/share/doc/claude-desktop/copyright" "$raiz/usr/share/licenses/claude-desktop/copyright"
+  rm -rf "$raiz/usr/share/doc"
+  if [[ -f $app/resources/linux-mime/com.anthropic.Claude.xml ]]; then
+    install -Dm644 "$app/resources/linux-mime/com.anthropic.Claude.xml" "$raiz/usr/share/mime/packages/com.anthropic.Claude.xml"
+  fi
+  if [[ -x $app/resources/bin/ccd ]]; then
+    ln -s ../lib/claude-desktop/resources/bin/ccd "$raiz/usr/bin/ccd"
+  fi
+  # Cowork: o app procura o QEMU, o firmware UEFI e o virtiofsd nos caminhos do Debian
+  install -d "$raiz/usr/share/OVMF" "$raiz/usr/libexec"
+  ln -s /usr/share/edk2/x64/OVMF_CODE.4m.fd "$raiz/usr/share/OVMF/OVMF_CODE_4M.fd"
+  ln -s /usr/share/edk2/x64/OVMF_VARS.4m.fd "$raiz/usr/share/OVMF/OVMF_VARS_4M.fd"
+  ln -s /usr/lib/virtiofsd "$raiz/usr/libexec/virtiofsd"
+  install -d "$raiz/usr/lib/modules-load.d"
+  echo vhost_vsock > "$raiz/usr/lib/modules-load.d/claude-desktop-cowork.conf"
+  chown -R root:root "$raiz"
+  chmod 4755 "$app/chrome-sandbox"   # sandbox do Chromium (depois do chown, que limpa o bit)
+
+  local tamanho
+  tamanho=$(du -sb --apparent-size "$raiz/usr" | cut -f1)
+  {
+    echo "pkgname = claude-desktop"
+    echo "pkgbase = claude-desktop"
+    echo "pkgver = $NOVA-1"
+    echo "pkgdesc = Claude Desktop (beta oficial da Anthropic para Linux), instalado pelo serraos-claude"
+    echo "url = https://claude.ai"
+    echo "builddate = $(date +%s)"
+    echo "packager = SerraOS (serraos-claude, a partir do .deb oficial da Anthropic)"
+    echo "size = $tamanho"
+    echo "arch = x86_64"
+    echo "license = LicenseRef-Anthropic"
+    grep -v '^\s*#' "$MODELO/dependencias" | sed '/^\s*$/d; s/^/depend = /'
+  } > "$raiz/.PKGINFO"
+  install -m644 "$MODELO/claude-desktop.install" "$raiz/.INSTALL"
+
+  PACOTE="$TMP/claude-desktop-$NOVA-1-x86_64.pkg.tar.zst"
+  (
+    cd "$raiz"
+    LANG=C bsdtar -cnf - --format=mtree \
+      --options='!all,use-set,type,uid,gid,mode,time,size,md5,sha256,link' \
+      .PKGINFO .INSTALL usr | gzip -c -f -n > .MTREE
+    LANG=C bsdtar -cnf - .MTREE .PKGINFO .INSTALL usr | zstd -q -c -T0 -10 > "$PACOTE"
+  )
+}
+
+instalar_pacote() {
+  if [[ -e /var/lib/pacman/db.lck ]]; then
+    erro "o pacman está ocupado (outra instalação em andamento); tente de novo daqui a pouco"
+  fi
+  pacman -U --noconfirm --needed "$PACOTE"
+}
+
+case "${1:-}" in
+  instalar)
+    root instalar
+    consultar
+    atual=$(instalada || true)
+    if [[ $atual == "$NOVA" ]]; then
+      echo "O Claude Desktop $NOVA (o mais novo) já está instalado."
+      exit 0
+    fi
+    construir
+    instalar_pacote
+    echo "Pronto: Claude Desktop $NOVA instalado. Ele fica no menu como \"Claude\"."
+    ;;
+  atualizar)
+    root atualizar
+    atual=$(instalada || true)
+    [[ -n $atual ]] || { echo "Claude Desktop não instalado; nada a fazer."; exit 0; }
+    consultar
+    if [[ $atual == "$NOVA" ]]; then
+      echo "Claude Desktop em dia ($atual)."
+      exit 0
+    fi
+    echo "Atualizando o Claude Desktop: $atual → $NOVA"
+    construir
+    instalar_pacote
+    ;;
+  status)
+    consultar
+    echo "Instalado:    ${atual:-$(instalada || true)}"
+    echo "Mais novo:    $NOVA (Anthropic, assinatura conferida)"
+    ;;
+  remover)
+    root remover
+    pacman -R --noconfirm claude-desktop
+    ;;
+  *)
+    sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'
+    exit 1
+    ;;
+esac

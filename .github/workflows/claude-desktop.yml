@@ -1,13 +1,10 @@
-name: Claude Desktop (versão oficial)
+name: Claude Desktop (relatório da versão oficial)
 
-# Confere todo dia o repositório oficial da Anthropic (o mesmo que o Ubuntu usa) e,
-# se houver versão nova do Claude Desktop, atualiza o PKGBUILD para a fábrica reempacotar.
-# Cadeia de confiança: chave da Anthropic (impressão digital fixa) → InRelease assinado →
-# SHA256 do índice Packages → SHA256 do .deb, que vai fixo no PKGBUILD.
+# Só diagnóstico, rodado à mão: confere o repositório oficial da Anthropic e publica um
+# relatório do que vem no .deb (dependências, scripts, caminhos do Cowork).
+# O app NÃO é redistribuído pelo SerraOS: cada PC baixa a sua cópia com o serraos-claude.
 
 on:
-  schedule:
-    - cron: '41 7 * * *'
   workflow_dispatch:
   push:
     branches: [main]
@@ -16,7 +13,6 @@ on:
 
 permissions:
   contents: write
-  actions: write
 
 concurrency:
   group: claude-desktop
@@ -108,22 +104,3 @@ jobs:
           } > claude-desktop-relatorio.txt 2>&1
           tail -n 60 claude-desktop-relatorio.txt
           gh release upload diagnostico -R "$GITHUB_REPOSITORY" --clobber claude-desktop-relatorio.txt
-
-      - name: Atualizar o PKGBUILD se houver versão nova
-        run: |
-          set -euo pipefail
-          p=pacotes/claude-desktop/PKGBUILD
-          [ -f "$p" ] || { echo "PKGBUILD ainda não existe (só relatório)."; exit 0; }
-          ver_arch=${VERSAO//-/_}
-          atual=$(sed -n 's/^pkgver=//p' "$p")
-          if [ "$atual" = "$ver_arch" ]; then
-            echo "Já na versão $VERSAO."; exit 0
-          fi
-          sed -i -E "s/^pkgver=.*/pkgver=$ver_arch/; s/^pkgrel=.*/pkgrel=1/; s#^_deb=.*#_deb=$ARQUIVO#; s/^sha256sums=.*/sha256sums=('$SHA')/" "$p"
-          git config user.name "Fábrica do SerraOS"
-          git config user.email "fabrica@users.noreply.github.com"
-          git add "$p"
-          git commit -m "claude-desktop $VERSAO (versão oficial da Anthropic)"
-          git push
-          # push feito pelo token do Actions não dispara outros fluxos: chamar a fábrica direto
-          gh workflow run fabrica.yml -R "$GITHUB_REPOSITORY" --ref main

@@ -1,0 +1,3 @@
+post_install() {
+  echo ">> Para instalar o Claude Desktop (baixado direto da Anthropic): sudo serraos-claude instalar"
+}

@@ -14,6 +14,11 @@ grep -rn -i -E "Automatic|LookAndFeel" /usr/share/config.kcfg/lookandfeelsetting
 pacman -Ql plasma-login-manager | grep -E "/etc/|kcfg|\.conf$" | head -20
 for k in $(pacman -Ql plasma-login-manager | awk '/\.kcfg$/{print $2}'); do echo "--- $k"; grep -E "group name|entry name|default" "$k" | head -60; done
 ls /usr/share/plasma/look-and-feel/
+echo "=== Claude Desktop (baixado da Anthropic no próprio PC)"
+serraos-claude instalar > /var/log/previa-claude.log 2>&1 && echo "SERRAOS_PREVIA_CLAUDE_OK"
+tail -n 25 /var/log/previa-claude.log
+pacman -Qi claude-desktop 2>/dev/null | grep -E "^(Versão|Version|Tamanho|Installed)" || true
+id teste
 echo "=== inicialização"
 grep '^KERNEL_CMDLINE' /etc/default/limine
 grep -m2 -E '^(NAME|ID)=' /etc/os-release; head -1 /etc/issue

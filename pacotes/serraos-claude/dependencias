@@ -1,0 +1,36 @@
+# Dependências do Claude Desktop no SerraOS (equivalentes Arch do Depends/Recommends do .deb oficial)
+gtk3
+libnotify
+nss
+nspr
+xdg-utils
+at-spi2-core
+libdrm
+mesa
+libxcb
+libsecret
+glib2
+libxtst
+libxcomposite
+libxdamage
+libxrandr
+libxkbcommon
+util-linux-libs
+pipewire
+alsa-lib
+libcups
+systemd-libs
+xdg-desktop-portal
+xdg-desktop-portal-kde
+# senha salva no KDE Wallet
+kwallet
+# Claude Code dentro do app
+bubblewrap
+socat
+openssh
+# Cowork (tarefas longas numa VM própria do app)
+qemu-system-x86
+edk2-ovmf
+virtiofsd
+libseccomp
+libcap-ng

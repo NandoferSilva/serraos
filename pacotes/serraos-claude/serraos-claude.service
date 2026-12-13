@@ -1,0 +1,11 @@
+[Unit]
+Description=SerraOS: atualizar o Claude Desktop (versão oficial da Anthropic)
+After=network-online.target
+Wants=network-online.target
+ConditionPathExists=/usr/lib/claude-desktop/claude-desktop
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/serraos-claude atualizar
+Nice=10
+IOSchedulingClass=idle
