@@ -6,7 +6,7 @@ Cada etapa só começa quando o portão da anterior é cumprido e aprovado pelo 
 | --- | --- | --- | --- | --- |
 | 1 | Fundação | Repositório, fábrica de pacotes, assinatura e canal com atraso | Pacote assinado publicado | Concluída |
 | 2 | Kernel e instalador | Kernel SerraOS e LTS, sistema base, instalador testado em VM | Instalador conclui numa VM | Concluída |
-| 3 | Instalação no PC de testes | Medição da CachyOS, Secure Boot, criptografia TPM, snapshots | Volta de snapshot pelo boot funciona | Em andamento |
+| 3 | Instalação no PC de testes | Medição da CachyOS, Secure Boot, criptografia TPM, snapshots | Volta de snapshot pelo boot funciona | Concluída, aguardando aprovação |
 | 4 | Interface | Tema, ilhas, fontes, papéis de parede, login, Central de Aparência, Claude Desktop | Tema e fontes aprovados | — |
 | 5 | Trabalho | VPN, DataGrip, Notepad Next, ArtCraft, OneDrive, impressora | Um dia de trabalho completo | — |
 | 6 | Jogos e mídia | Steam, Proton, Central de Jogos, MangoHud, ES-DE, codecs, Kdenlive | Benchmarks acima da CachyOS | — |
@@ -43,7 +43,7 @@ Os dois últimos itens são testados automaticamente pelo workflow `verificacao.
 - [x] Teste em VM com Secure Boot (OVMF) e TPM (swtpm): boot com Secure Boot ligado, snapshot no menu, disco abrindo só pelo TPM — 13/12/2026: primeiro boot pede a frase-senha (digitada pela serial), `SERRAOS_SECUREBOOT=1`, hashes e assinatura conferidos, snapshot no menu; terceiro boot `SERRAOS_TPM_OK` sem ninguém digitar
 - [x] Instalação no PC de testes (pendrive Ventoy), chave de recuperação guardada — 13/12/2026, 6min23s
 - [x] Secure Boot ligado e TPM matriculado no PC — 13/12/2026: boot direto até o login, sem frase-senha
-- [ ] Portão: atualizar, quebrar de propósito e voltar pelo snapshot no menu de boot
+- [x] Portão: atualizar, quebrar de propósito e voltar pelo snapshot no menu de boot — 13/12/2026: `pacman -Syu` criou os snapshots 3 (pre) e 4 (post); `/usr/bin/login` apagado (login em loop); boot pelo snapshot 3 no menu do Limine, `limine-snapper-restore` (método replace, cópia do sistema quebrado guardada); boot normal com login funcionando
 
 Como o boot fica protegido: o Limine é assinado com a chave do SerraOS e leva gravado o hash do
 `limine.conf`; o `limine.conf` leva o hash de cada kernel e initramfs. Com o Secure Boot ligado,
