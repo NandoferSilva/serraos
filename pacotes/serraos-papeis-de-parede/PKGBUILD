@@ -1,0 +1,39 @@
+# SerraOS — papéis de parede em pares dia/noite (arte/papeis-de-parede no repositório)
+pkgname=serraos-papeis-de-parede
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="SerraOS: papéis de parede Picos Nevados, Mantiqueira, Ipê e Serra do Mar (dia e noite)"
+arch=(any)
+url="https://github.com/NandoferSilva/serraos"
+license=(LicenseRef-SerraOS)
+makedepends=(imagemagick)
+source=()
+sha256sums=()
+
+# id|Nome exibido
+_papeis=("picos-nevados|Picos Nevados" "mantiqueira|Mantiqueira" "ipe|Ipê" "serra-do-mar|Serra do Mar")
+
+package() {
+  local arte="$startdir/../../arte/papeis-de-parede" item id nome dir
+  for item in "${_papeis[@]}"; do
+    id=${item%%|*}; nome=${item#*|}
+    dir="$pkgdir/usr/share/wallpapers/SerraOS-$id"
+    install -d "$dir/contents/images" "$dir/contents/images_dark"
+    install -Dm644 "$arte/$id/dia.jpg"   "$dir/contents/images/2688x1512.jpg"
+    install -Dm644 "$arte/$id/noite.jpg" "$dir/contents/images_dark/2688x1512.jpg"
+    # tamanho exato do monitor (2560×1440), reduzido com nitidez
+    magick "$arte/$id/dia.jpg"   -filter Lanczos -resize 2560x1440 -quality 93 "$dir/contents/images/2560x1440.jpg"
+    magick "$arte/$id/noite.jpg" -filter Lanczos -resize 2560x1440 -quality 93 "$dir/contents/images_dark/2560x1440.jpg"
+    magick "$arte/$id/dia.jpg" -resize 400x225 "$dir/contents/screenshot.jpg"
+    cat > "$dir/metadata.json" <<META
+{
+  "KPlugin": {
+    "Id": "SerraOS-$id",
+    "Name": "$nome",
+    "Authors": [{ "Name": "Fernando (SerraOS)" }],
+    "Description": "SerraOS: $nome, versões de dia e de noite"
+  }
+}
+META
+  done
+}
