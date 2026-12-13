@@ -43,7 +43,10 @@ Resumo das decisões tomadas no planejamento (dezembro de 2026). Qualquer sessã
 - Logo: opção B, "Sol na serra" (paisagem num círculo: sol de dia, lua de noite). Escolhida em 13/12/2026.
 - Papéis de parede: fotos realistas geradas pelo Fernando no Gemini (Nano Banana) a partir de prompts do projeto; o par de noite é feito editando a imagem de dia, para manter a mesma paisagem. O desenho em código (`arte/papel-de-parede.py`) fica como alternativa.
 - Tela de boot com o logo do SerraOS (Plymouth).
-- Ícones: Fluent (vinceliuice, GPL-3.0), variantes clara e escura. Escolhidos em 13/12/2026; só os ícones, a barra continua sendo as três ilhas.
+- Menu de aplicativos: AppGrid (grade centralizada com categorias e pesquisa, no estilo do lançador do Deepin). Escolhido em 13/12/2026.
+- Estilo do Plasma: "SerraOS", Breeze com fundos mais transparentes (vidro fosco, perto do macOS), blur forte.
+- Ícones: Fluent (vinceliuice, GPL-3.0), variantes clara e escura. Escolhidos em 13/12/2026; só os ícones, a barra continua sendo as três ilhas. Por cima, o tema de ícones "SerraOS" (terminal escuro no claro e claro no escuro; ícones dos apps próprios).
+- Clima e dia/noite: São Paulo (Open-Meteo no widget; nascer/pôr do sol pela latitude/longitude).
 
 ## Apps próprios (Qt 6 + QML/Kirigami, C++)
 

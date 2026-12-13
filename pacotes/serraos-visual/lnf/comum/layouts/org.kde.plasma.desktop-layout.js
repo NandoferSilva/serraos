@@ -31,9 +31,22 @@ clima.writeConfig("showTemperatureInCompactMode", true);
 
 // Centro: menu Iniciar + apps fixados
 var centro = ilha("center", 56);
-var menu = centro.addWidget("org.kde.plasma.kickoff");
-menu.currentConfigGroup = ["General"];
-menu.writeConfig("icon", "serraos");
+// Menu em grade no estilo Deepin (AppGrid); se faltar, o menu padrão do KDE
+var menu = centro.addWidget("dev.xarbit.appgrid");
+if (menu) {
+    menu.currentConfigGroup = ["General"];
+    menu.writeConfig("icon", "serraos");
+    menu.writeConfig("backgroundOpacity", 60);
+    menu.writeConfig("enableBlur", true);
+    menu.writeConfig("gridColumns", 7);
+    menu.writeConfig("gridRows", 4);
+    menu.writeConfig("overrideRadius", true);
+    menu.writeConfig("cornerRadius", 20);
+} else {
+    menu = centro.addWidget("org.kde.plasma.kickoff");
+    menu.currentConfigGroup = ["General"];
+    menu.writeConfig("icon", "serraos");
+}
 var tarefas = centro.addWidget("org.kde.plasma.icontasks");
 tarefas.currentConfigGroup = ["General"];
 tarefas.writeConfig("launchers", [
