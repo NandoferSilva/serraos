@@ -41,7 +41,7 @@ Os dois últimos itens são testados automaticamente pelo workflow `verificacao.
 - [x] Instalador: chaves de Secure Boot próprias (gravadas em Setup Mode, com os certificados da Microsoft), Limine selado, snapper + snap-pac, disco com `tpm2-device=auto`
 - [x] `serraos-seguranca`: estado, gravar chaves e matricular o TPM (PCR 7)
 - [x] Teste em VM com Secure Boot (OVMF) e TPM (swtpm): boot com Secure Boot ligado, snapshot no menu, disco abrindo só pelo TPM — 13/12/2026: primeiro boot pede a frase-senha (digitada pela serial), `SERRAOS_SECUREBOOT=1`, hashes e assinatura conferidos, snapshot no menu; terceiro boot `SERRAOS_TPM_OK` sem ninguém digitar
-- [ ] Instalação no PC de testes (pendrive Ventoy), chave de recuperação guardada
+- [x] Instalação no PC de testes (pendrive Ventoy), chave de recuperação guardada — 13/12/2026, 6min23s
 - [ ] Secure Boot ligado e TPM matriculado no PC
 - [ ] Portão: atualizar, quebrar de propósito e voltar pelo snapshot no menu de boot
 
@@ -51,7 +51,7 @@ qualquer arquivo alterado impede o boot, e o editor do menu fica desligado. O TP
 disco se o estado do Secure Boot (PCR 7) for o mesmo de quando foi matriculado.
 
 Aprendido no PC (13/12/2026): a placa MSI recusa gravar o db por cima das listas de fábrica ("permission denied"),
-mesmo em Setup Mode. É preciso usar "Delete all Secure Boot variables", que também esvazia a lista de bloqueio (dbx).
-Pendência: recolocar a dbx oficial da Microsoft pelo fwupd (entra na Central do Sistema / atualizações de firmware).
+mesmo em Setup Mode. Solução: em Key Management, apagar uma a uma PK, KEK e db (Delete Var) e manter a dbx
+(lista de bloqueio da Microsoft). Depois disso `serraos-seguranca chaves` gravou as chaves do SerraOS + Microsoft.
 
 Pendência menor: identidade do sistema (o boot do instalador ainda diz "Arch Linux") — vai para a Etapa 4, junto com o visual.
