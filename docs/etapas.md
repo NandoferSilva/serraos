@@ -67,7 +67,7 @@ Pendência menor: identidade do sistema (o boot do instalador ainda diz "Arch Li
 - [x] Brilho do monitor pelo sistema (DDC/CI, `ddcutil`) — conferir no PC
 - [x] Tela de inicialização com o logo (Plymouth, `serraos-inicio`) e nome "SerraOS" no lugar de "Arch Linux" — 13/12/2026, prévia em VM
 - [x] Tela de login revisada (paisagem desfocada, relógio, usuário, senha) — 13/12/2026
-- [ ] Central de Aparência v1
+- [x] Central de Aparência v1 (`serraos-aparencia`) — 13/12/2026, prévia em VM: tema, paisagem e texto aplicados na hora
 - [ ] Claude Desktop (pacote oficial .deb, reempacotado)
 - [ ] Instalar no PC; conferir clima e brilho
 - [ ] Portão: tema e fontes aprovados no PC

@@ -9,8 +9,8 @@ import org.kde.kirigami as Kirigami
 Kirigami.ApplicationWindow {
     id: janela
     title: "Central de Aparência"
-    width: Kirigami.Units.gridUnit * 44
-    height: Kirigami.Units.gridUnit * 42
+    width: Kirigami.Units.gridUnit * 46
+    height: Kirigami.Units.gridUnit * 50
     minimumWidth: Kirigami.Units.gridUnit * 32
     minimumHeight: Kirigami.Units.gridUnit * 26
 
@@ -79,6 +79,7 @@ Kirigami.ApplicationWindow {
                 CartaoTema {
                     Layout.fillWidth: true
                     Layout.preferredWidth: 1
+                    Layout.alignment: Qt.AlignTop
                     modo: "claro"; titulo: "Claro"
                     descricao: "Sempre claro"
                     imagemDia: janela.papelEmUso.dia; imagemNoite: janela.papelEmUso.noite
@@ -86,6 +87,7 @@ Kirigami.ApplicationWindow {
                 CartaoTema {
                     Layout.fillWidth: true
                     Layout.preferredWidth: 1
+                    Layout.alignment: Qt.AlignTop
                     modo: "escuro"; titulo: "Escuro"
                     descricao: "Sempre escuro"
                     imagemDia: janela.papelEmUso.dia; imagemNoite: janela.papelEmUso.noite
@@ -93,8 +95,9 @@ Kirigami.ApplicationWindow {
                 CartaoTema {
                     Layout.fillWidth: true
                     Layout.preferredWidth: 1
+                    Layout.alignment: Qt.AlignTop
                     modo: "auto"; titulo: "Automático"
-                    descricao: "Claro de dia, escuro depois do pôr do sol"
+                    descricao: "Escurece no pôr do sol"
                     imagemDia: janela.papelEmUso.dia; imagemNoite: janela.papelEmUso.noite
                 }
             }
