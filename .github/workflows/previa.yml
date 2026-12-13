@@ -59,6 +59,7 @@ jobs:
         run: |
           set -uo pipefail
           install -Dm755 tests/previa/sessao.sh /usr/local/bin/previa-sessao
+          chmod 777 /tmp/previa
           su fernando -c "previa-sessao /tmp/previa" || true
           ls -la /tmp/previa || true
 
