@@ -21,8 +21,9 @@ grep -i '^Theme' /etc/plymouth/plymouthd.conf
 grep -h HOOKS /etc/mkinitcpio.conf.d/*.conf | head -2
 for i in $(find /boot -name 'initramfs*' -o -name '*.img' | grep -v -i efi); do echo "$i plymouth=$(lsinitcpio "$i" 2>/dev/null | grep -c 'plymouth/themes/serraos')"; done
 # Como no PC: o TPM abre o disco sozinho (boot 3 sem frase-senha), e a tela de
-# inicialização aparece também com a serial ligada (só para a VM)
-sed -i -E '/^KERNEL_CMDLINE\[default\]=/ s/"$/ plymouth.ignore-serial-consoles"/' /etc/default/limine
+# inicialização aparece também com a serial ligada e sem o driver de vídeo da VM
+# no initramfs (simpledrm) — só para a VM; no PC o amdgpu já vem no initramfs
+sed -i -E '/^KERNEL_CMDLINE\[default\]=/ s/"$/ plymouth.ignore-serial-consoles plymouth.use-simpledrm"/' /etc/default/limine
 limine-update > /var/log/previa-limine.log 2>&1 || tail -n 20 /var/log/previa-limine.log
 grep '^KERNEL_CMDLINE' /etc/default/limine
 serraos-seguranca tpm --chave-arquivo /root/frase-teste && echo "SERRAOS_PREVIA_TPM_OK"
