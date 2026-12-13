@@ -14,6 +14,18 @@ grep -rn -i -E "Automatic|LookAndFeel" /usr/share/config.kcfg/lookandfeelsetting
 pacman -Ql plasma-login-manager | grep -E "/etc/|kcfg|\.conf$" | head -20
 for k in $(pacman -Ql plasma-login-manager | awk '/\.kcfg$/{print $2}'); do echo "--- $k"; grep -E "group name|entry name|default" "$k" | head -60; done
 ls /usr/share/plasma/look-and-feel/
+echo "=== inicialização"
+grep '^KERNEL_CMDLINE' /etc/default/limine
+grep -m2 -E '^(NAME|ID)=' /etc/os-release; head -1 /etc/issue
+grep -i '^Theme' /etc/plymouth/plymouthd.conf
+grep -h HOOKS /etc/mkinitcpio.conf.d/*.conf | head -2
+for i in $(find /boot -name 'initramfs-*'); do echo "$i plymouth=$(lsinitcpio "$i" 2>/dev/null | grep -c 'plymouth/themes/serraos')"; done
+# Como no PC: o TPM abre o disco sozinho (boot 3 sem frase-senha), e a tela de
+# inicialização aparece também com a serial ligada (só para a VM)
+sed -i -E '/^KERNEL_CMDLINE\[default\]=/ s/"$/ plymouth.ignore-serial-consoles"/' /etc/default/limine
+limine-update > /var/log/previa-limine.log 2>&1 || tail -n 20 /var/log/previa-limine.log
+grep '^KERNEL_CMDLINE' /etc/default/limine
+serraos-seguranca tpm --chave-arquivo /root/frase-teste && echo "SERRAOS_PREVIA_TPM_OK"
 systemctl disable serraos-teste-boot.service
 [ $rc -eq 0 ] && echo "SERRAOS_PREVIA_PRONTO"
 sync

@@ -6,8 +6,8 @@ Cada etapa só começa quando o portão da anterior é cumprido e aprovado pelo 
 | --- | --- | --- | --- | --- |
 | 1 | Fundação | Repositório, fábrica de pacotes, assinatura e canal com atraso | Pacote assinado publicado | Concluída |
 | 2 | Kernel e instalador | Kernel SerraOS e LTS, sistema base, instalador testado em VM | Instalador conclui numa VM | Concluída |
-| 3 | Instalação no PC de testes | Medição da CachyOS, Secure Boot, criptografia TPM, snapshots | Volta de snapshot pelo boot funciona | Concluída, aguardando aprovação |
-| 4 | Interface | Tema, ilhas, fontes, papéis de parede, login, Central de Aparência, Claude Desktop | Tema e fontes aprovados | — |
+| 3 | Instalação no PC de testes | Medição da CachyOS, Secure Boot, criptografia TPM, snapshots | Volta de snapshot pelo boot funciona | Concluída |
+| 4 | Interface | Tema, ilhas, fontes, papéis de parede, login, Central de Aparência, Claude Desktop | Tema e fontes aprovados | Em andamento |
 | 5 | Trabalho | VPN, DataGrip, Notepad Next, ArtCraft, OneDrive, impressora | Um dia de trabalho completo | — |
 | 6 | Jogos e mídia | Steam, Proton, Central de Jogos, MangoHud, ES-DE, codecs, Kdenlive | Benchmarks acima da CachyOS | — |
 | 7 | Extras | WhatsApp, Waydroid, VMs, widgets, Central do Sistema completa | Nenhuma pendência aberta | — |
@@ -55,3 +55,19 @@ mesmo em Setup Mode. Solução: em Key Management, apagar uma a uma PK, KEK e db
 (lista de bloqueio da Microsoft). Depois disso `serraos-seguranca chaves` gravou as chaves do SerraOS + Microsoft.
 
 Pendência menor: identidade do sistema (o boot do instalador ainda diz "Arch Linux") — vai para a Etapa 4, junto com o visual.
+
+## Etapa 4 — Interface
+
+- [x] Área de trabalho: Plasma 6.8 + Plasma Login Manager, som, Bluetooth, rede, vídeo, apps do KDE, Firefox, sem loja (`serraos-desktop`)
+- [x] Fontes: Inter no sistema, Cascadia no terminal, Selawik no lugar da Segoe UI, equivalentes do Office, renderização tipo ClearType (`serraos-fontes`)
+- [x] Logo "Sol na serra", papéis de parede dia/noite (Picos Nevados, Mantiqueira, Ipê, Serra do Mar), padrão Mantiqueira
+- [x] Três ilhas flutuantes; claro/escuro automático por São Paulo; cor de destaque do papel de parede; vidro fosco (estilo SerraOS)
+- [x] Ícones Fluent + tema SerraOS (terminal por tema; bandeja escura no claro e clara no escuro)
+- [x] Menu AppGrid (estilo Deepin), só com os apps que o Fernando usa
+- [x] Brilho do monitor pelo sistema (DDC/CI, `ddcutil`) — conferir no PC
+- [ ] Tela de inicialização com o logo (Plymouth, `serraos-inicio`) e nome "SerraOS" no lugar de "Arch Linux"
+- [ ] Tela de login revisada
+- [ ] Central de Aparência v1
+- [ ] Claude Desktop (pacote oficial .deb, reempacotado)
+- [ ] Instalar no PC; conferir clima e brilho
+- [ ] Portão: tema e fontes aprovados no PC

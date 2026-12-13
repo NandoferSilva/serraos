@@ -1,0 +1,17 @@
+#!/bin/sh
+# SerraOS: nome do sistema no lugar de "Arch Linux" (os-release e tela de login do terminal).
+# Roda pelo gancho do pacman sempre que o pacote filesystem do Arch reescreve esses arquivos.
+cat > /usr/lib/os-release <<'FIM'
+NAME="SerraOS"
+PRETTY_NAME="SerraOS"
+ID=serraos
+ID_LIKE=arch
+BUILD_ID=rolling
+ANSI_COLOR="38;2;227;168;27"
+HOME_URL="https://github.com/NandoferSilva/serraos"
+DOCUMENTATION_URL="https://github.com/NandoferSilva/serraos"
+SUPPORT_URL="https://github.com/NandoferSilva/serraos/issues"
+BUG_REPORT_URL="https://github.com/NandoferSilva/serraos/issues"
+LOGO=serraos
+FIM
+printf 'SerraOS \\r (\\l)\n\n' > /etc/issue

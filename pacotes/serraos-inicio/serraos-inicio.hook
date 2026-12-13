@@ -1,0 +1,12 @@
+# Tema de inicialização mudou: refazer o initramfs (o tema vai dentro dele)
+[Trigger]
+Type = Path
+Operation = Install
+Operation = Upgrade
+Target = usr/share/plymouth/themes/serraos/*
+Target = etc/mkinitcpio.conf.d/zz-serraos-plymouth.conf
+
+[Action]
+Description = Atualizando a tela de inicialização do SerraOS...
+When = PostTransaction
+Exec = /bin/sh -c 'command -v limine-mkinitcpio >/dev/null && limine-mkinitcpio || true'

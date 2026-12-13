@@ -1,0 +1,12 @@
+[Trigger]
+Type = Path
+Operation = Install
+Operation = Upgrade
+Target = usr/lib/os-release
+Target = etc/issue
+Target = usr/lib/serraos/identidade
+
+[Action]
+Description = Aplicando o nome do SerraOS...
+When = PostTransaction
+Exec = /usr/lib/serraos/identidade

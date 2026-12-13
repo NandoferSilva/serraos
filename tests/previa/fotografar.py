@@ -64,10 +64,26 @@ def esperar_serial(trecho, limite):
     return False
 
 
+# Tela de inicialização (Plymouth): fotos a cada 3 s até a tela de login começar
+inicio = time.time()
+n = 0
+while n < 12 and time.time() - inicio < 120:
+    time.sleep(3)
+    try:
+        with open(serial, "rb") as f:
+            if b"Plasma Login" in f.read():
+                break
+    except OSError:
+        pass
+    n += 1
+    foto(f"00-boot-{n:02d}")
 ok = esperar_serial("Plasma Login", 600)
 print(f"[serial] tela de login {'apareceu' if ok else 'não apareceu (seguindo assim mesmo)'}", flush=True)
 time.sleep(40)
 foto("01-login")
+hmp("sendkey shift")
+time.sleep(4)
+foto("01b-login-senha")
 digitar(senha)
 hmp("sendkey ret")
 time.sleep(90)

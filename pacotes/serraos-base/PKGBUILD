@@ -1,6 +1,6 @@
 # Base do SerraOS: configuração do pacman, canal com atraso e kernel reserva.
 pkgname=serraos-base
-pkgver=0.2.1
+pkgver=0.3.0
 pkgrel=1
 pkgdesc="Base do SerraOS: repositório da fábrica, canal com atraso e kernel reserva"
 arch=('any')
@@ -19,12 +19,16 @@ depends=(
 )
 backup=('etc/pacman.d/serraos-canal')
 source=(serraos-canal pacman.conf serraos-canal.service serraos-canal.timer
-        serraos-seguranca 95-serraos-fallback remount-fs-overlay.conf)
-sha256sums=(SKIP SKIP SKIP SKIP SKIP SKIP SKIP)
+        serraos-seguranca 95-serraos-fallback remount-fs-overlay.conf
+        serraos-identidade serraos-identidade.hook)
+sha256sums=(SKIP SKIP SKIP SKIP SKIP SKIP SKIP SKIP SKIP)
 
 package() {
   install -Dm755 serraos-canal "$pkgdir/usr/bin/serraos-canal"
   install -Dm755 serraos-seguranca "$pkgdir/usr/bin/serraos-seguranca"
+  # Nome do sistema: "SerraOS" no lugar de "Arch Linux" (refeito a cada atualização do filesystem)
+  install -Dm755 serraos-identidade "$pkgdir/usr/lib/serraos/identidade"
+  install -Dm644 serraos-identidade.hook "$pkgdir/usr/share/libalpm/hooks/90-serraos-identidade.hook"
   # Gancho das ferramentas do Limine: cópia selada no caminho padrão EFI/BOOT
   install -Dm755 95-serraos-fallback "$pkgdir/etc/boot/hooks/post.d/95-serraos-fallback"
   install -Dm644 remount-fs-overlay.conf \
