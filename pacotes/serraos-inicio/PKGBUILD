@@ -1,7 +1,7 @@
 # SerraOS — tela de inicialização (Plymouth): logo do SerraOS no mesmo azul-noite
 # da tela de carregamento do Plasma, para o boot ir do Limine até o login sem trocar de cara.
 pkgname=serraos-inicio
-pkgver=0.1.0
+pkgver=0.2.0
 pkgrel=1
 pkgdesc="SerraOS: tela de inicialização com o logo (Plymouth)"
 arch=(any)

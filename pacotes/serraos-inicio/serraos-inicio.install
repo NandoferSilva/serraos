@@ -1,9 +1,18 @@
-_cmdline() {
-  # "splash" na linha do kernel, para o Plymouth mostrar a tela (no lugar das mensagens)
-  local f=/etc/default/limine
+_param() {
+  # acrescenta um parâmetro à linha do kernel (/etc/default/limine), se ainda não estiver lá
+  local f=/etc/default/limine p=$1
   [ -f "$f" ] || return 0
-  grep -Eq '^KERNEL_CMDLINE\[default\]=.*[" ]splash[" ]' "$f" && return 0
-  sed -i -E 's/^(KERNEL_CMDLINE\[default\]="[^"]*)"/\1 splash"/' "$f"
+  grep -Eq "^KERNEL_CMDLINE\[default\]=.*[\" ]${p//./\\.}[\" ]" "$f" && return 0
+  sed -i -E "s/^(KERNEL_CMDLINE\[default\]=\"[^\"]*)\"/\1 $p\"/" "$f"
+}
+
+_cmdline() {
+  # "splash": o Plymouth mostra a tela no lugar das mensagens.
+  # "plymouth.use-simpledrm": desenha já no framebuffer da placa-mãe (UEFI), sem esperar
+  # o driver da placa de vídeo — o amdgpu da RX 7600 leva ~4 s para subir e o disco
+  # abre pelo TPM antes disso, então sem isto a tela de boot quase não aparecia.
+  _param splash
+  _param plymouth.use-simpledrm
 }
 
 post_install() {
@@ -17,5 +26,5 @@ post_upgrade() {
 
 post_remove() {
   plymouth-set-default-theme -r 2>/dev/null || true
-  [ -f /etc/default/limine ] && sed -i -E '/^KERNEL_CMDLINE\[default\]=/ s/ splash"/"/' /etc/default/limine
+  [ -f /etc/default/limine ] && sed -i -E '/^KERNEL_CMDLINE\[default\]=/ { s/ splash([" ])/\1/; s/ plymouth\.use-simpledrm([" ])/\1/ }' /etc/default/limine
 }
