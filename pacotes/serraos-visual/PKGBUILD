@@ -12,7 +12,7 @@ license=(MIT)
 depends=(serraos-fontes serraos-papeis-de-parede fluent-icon-theme plasma6-applets-appgrid plasma-workspace knighttime konsole)
 _etc=(kdeglobals kwinrc kscreenlockerrc knighttimerc ksplashrc plasmarc konsolerc plasmanotifyrc)
 source=("${_etc[@]}" SerraOS.profile)
-sha256sums=(SKIP SKIP SKIP SKIP SKIP SKIP SKIP SKIP)
+sha256sums=(SKIP SKIP SKIP SKIP SKIP SKIP SKIP SKIP SKIP)
 
 package() {
   local f v lnf
