@@ -19,7 +19,7 @@ serraos-claude instalar > /var/log/previa-claude.log 2>&1 && echo "SERRAOS_PREVI
 tail -n 25 /var/log/previa-claude.log
 pacman -Qi claude-desktop 2>/dev/null | grep -E "^(Versão|Version|Tamanho|Installed)" || true
 id teste
-pacman -Ql claude-desktop | grep -E "mime|OVMF|libexec|modules-load"; ls -l /usr/lib/claude-desktop/chrome-sandbox; grep -l "mime/packages" /usr/share/libalpm/hooks/* 2>/dev/null
+pacman -Ql claude-desktop | grep -E "mime|libexec|modules-load"; ls -la /usr/share/OVMF/ | head; pacman -Qo /usr/share/OVMF; ls -l /usr/lib/claude-desktop/chrome-sandbox; grep -l "mime/packages" /usr/share/libalpm/hooks/* 2>/dev/null
 echo "=== inicialização"
 grep '^KERNEL_CMDLINE' /etc/default/limine
 grep -m2 -E '^(NAME|ID)=' /etc/os-release; head -1 /etc/issue

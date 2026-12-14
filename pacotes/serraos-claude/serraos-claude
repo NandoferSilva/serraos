@@ -85,9 +85,8 @@ construir() {
     ln -s ../lib/claude-desktop/resources/bin/ccd "$raiz/usr/bin/ccd"
   fi
   # Cowork: o app procura o QEMU, o firmware UEFI e o virtiofsd nos caminhos do Debian
-  install -d "$raiz/usr/share/OVMF" "$raiz/usr/libexec"
-  ln -s /usr/share/edk2/x64/OVMF_CODE.4m.fd "$raiz/usr/share/OVMF/OVMF_CODE_4M.fd"
-  ln -s /usr/share/edk2/x64/OVMF_VARS.4m.fd "$raiz/usr/share/OVMF/OVMF_VARS_4M.fd"
+  # (o firmware em /usr/share/OVMF é ligado na instalação: essa pasta é do edk2-ovmf)
+  install -d "$raiz/usr/libexec"
   ln -s /usr/lib/virtiofsd "$raiz/usr/libexec/virtiofsd"
   install -d "$raiz/usr/lib/modules-load.d"
   echo vhost_vsock > "$raiz/usr/lib/modules-load.d/claude-desktop-cowork.conf"

@@ -1,6 +1,20 @@
 # Claude Desktop (montado pelo serraos-claude a partir do .deb oficial)
 
+_ovmf() {
+  # O app procura /usr/share/OVMF/OVMF_CODE_4M.fd (caminho do Debian); no Arch o firmware
+  # fica em /usr/share/edk2/x64 com outro nome. Liga um ao outro, sem mexer no que existe.
+  local par nome orig
+  for par in OVMF_CODE_4M.fd:OVMF_CODE.4m.fd OVMF_VARS_4M.fd:OVMF_VARS.4m.fd; do
+    nome=${par%%:*}; orig=/usr/share/edk2/x64/${par#*:}
+    [ -e "$orig" ] || continue
+    [ -e "/usr/share/OVMF/$nome" ] && continue
+    mkdir -p /usr/share/OVMF
+    ln -sf "$orig" "/usr/share/OVMF/$nome"
+  done
+}
+
 _cowork() {
+  _ovmf
   # Cowork: o app sobe uma VM com KVM e precisa do grupo kvm (e do vhost_vsock)
   modprobe vhost_vsock 2>/dev/null || true
   local u
@@ -19,4 +33,12 @@ post_install() {
 
 post_upgrade() {
   _cowork
+}
+
+post_remove() {
+  local f
+  for f in /usr/share/OVMF/OVMF_CODE_4M.fd /usr/share/OVMF/OVMF_VARS_4M.fd; do
+    [ -L "$f" ] && [ "$(readlink "$f")" = "/usr/share/edk2/x64/$(basename "$f" | sed 's/_4M/.4m/')" ] && rm -f "$f"
+  done
+  return 0
 }
