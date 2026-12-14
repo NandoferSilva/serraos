@@ -9,6 +9,7 @@
 #   sudo serraos-claude atualizar    só age se já estiver instalado e houver versão nova
 #   serraos-claude status            versão instalada e a mais nova da Anthropic
 #   sudo serraos-claude remover      desinstala
+#   serraos-claude parede            mostra o que o app enxerga de dentro da parede
 set -euo pipefail
 
 REPO=https://downloads.claude.ai/claude-desktop/apt/stable
@@ -20,6 +21,11 @@ MODELO=/usr/share/serraos/claude-desktop
 erro() { echo "ERRO: $*" >&2; exit 1; }
 root() { [[ $EUID -eq 0 ]] || erro "rode com sudo: sudo serraos-claude $1"; }
 instalada() { pacman -Q claude-desktop 2>/dev/null | awk '{sub(/-[0-9]+$/, "", $2); print $2}'; }
+
+if [[ ${1:-} == parede ]]; then
+  [[ $EUID -ne 0 ]] || erro "rode sem sudo: serraos-claude parede"
+  exec /usr/lib/serraos/claude-isolado --teste-parede
+fi
 
 TMP=$(mktemp -d /tmp/serraos-claude.XXXXXX)
 trap 'rm -rf "$TMP"' EXIT
@@ -166,7 +172,7 @@ case "${1:-}" in
     pacman -R --noconfirm claude-desktop
     ;;
   *)
-    sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'
     exit 1
     ;;
 esac
