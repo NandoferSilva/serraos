@@ -4,7 +4,7 @@
 # (chave 31DD DE24 DDFA B679 F42D 7BD2 BAA9 29FF 1A7E CACE) e instala como pacote
 # do pacman. Um timer confere todo dia se há versão nova.
 pkgname=serraos-claude
-pkgver=0.1.0
+pkgver=0.1.1
 pkgrel=1
 pkgdesc="SerraOS: instala e mantém atualizado o Claude Desktop oficial da Anthropic"
 arch=(any)
