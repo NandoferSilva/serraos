@@ -1,0 +1,4 @@
+# SerraOS: notificações no canto inferior direito da tela.
+# ("Perto do ícone" posiciona pela ilha da bandeja e, com foto grande, a janela passava da borda da tela.)
+[Notifications]
+PopupPosition=BottomRight
