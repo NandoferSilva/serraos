@@ -4,7 +4,7 @@
 # As fontes originais da Microsoft (Arial, Verdana…) não são redistribuídas aqui:
 # o comando serraos-fontes-microsoft baixa os instaladores oficiais no próprio PC.
 pkgname=serraos-fontes
-pkgver=0.1.0
+pkgver=0.2.0
 pkgrel=1
 pkgdesc="SerraOS: fontes e renderização de texto"
 arch=(any)

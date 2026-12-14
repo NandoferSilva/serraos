@@ -70,13 +70,14 @@ Pendência menor: identidade do sistema (o boot do instalador ainda diz "Arch Li
 - [x] Central de Aparência v1 (`serraos-aparencia`) — 13/12/2026, prévia em VM: tema, paisagem e texto aplicados na hora
 - [x] Claude Desktop oficial (`serraos-claude`: baixado da Anthropic no próprio PC, assinatura conferida, atualização diária; Cowork com QEMU/KVM) — 13/12/2026, prévia em VM abrindo na tela de boas-vindas
 - [x] Parede do Claude Desktop (só enxerga `~/Claude`; `serraos-claude parede` mostra o que ele vê) — 14/12/2026, autoteste ok na VM
-- [x] Instalado no PC (14/12/2026): kernel 7.3.8-3, área de trabalho, fontes Microsoft. Claude Desktop: disponível, o Fernando escolheu não instalar por agora (`sudo serraos-claude instalar` quando quiser)
+- [x] Instalado no PC (14/12/2026): kernel 7.3.8-3, área de trabalho, fontes Microsoft.
+- [ ] **Em espera (decisão do Fernando, 14/12/2026):** Claude Desktop — disponível com `sudo serraos-claude instalar`; quando instalar, testar login pelo navegador, anexos da pasta Claude e Cowork
 - [x] Brilho do monitor (DDC/CI) funcionando no PC — 14/12/2026
 - [x] Clima: corrigido (BBC Weather no lugar do Open-Meteo) — 14/12/2026
 - [x] Tela de boot com o logo no PC (simpledrm) e menu com desfoque desde a abertura — 14/12/2026
 - [x] Passagem boot → login: o logo fica até o login; restam ~5 s de tela preta que são o monitor Dell trocando de 60 Hz (firmware/boot) para 165 Hz (área de trabalho) — normal, acontece em qualquer sistema
 - [ ] Ainda conferir no PC: tela de boot aparecendo pelo amdgpu, passagem do boot para o login sem tela preta, login à noite com a versão escura, Claude: entrar na conta pelo navegador (link volta para o app através da parede), anexar da pasta Claude, Cowork
-- [ ] Portão: tema e fontes aprovados no PC
+- [ ] Portão: tema e fontes aprovados no PC — login, tema e fontes aprovados em 14/12/2026; falta só o ajuste do WhatsApp Web (Segoe UI → Inter) e das notificações
 
 ### Próxima versão da Central de Aparência (v2) — combinado em 13/12/2026
 
