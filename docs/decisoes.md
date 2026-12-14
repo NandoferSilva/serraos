@@ -52,7 +52,7 @@ Resumo das decisões tomadas no planejamento (dezembro de 2026). Qualquer sessã
 - Claude Desktop com "parede" (pedido do Fernando, 14/12/2026): roda isolado com bubblewrap e só enxerga `~/Claude` (anexos, projetos, downloads) e a própria configuração (`~/.local/share/serraos/claude-isolado`); sistema só leitura; D-Bus filtrado (portais, notificações, bandeja, chaveiro). Links saem pelo portal para o navegador. Desligável em `/etc/serraos/claude.conf`.
 - Brilho do monitor pelo sistema: DDC/CI via ddcutil (slider de brilho do Plasma controla o Dell S2721DGF). Pedido em 13/12/2026.
 - Ícones da bandeja: escuros no tema claro (base Fluent-light), claros no escuro (Fluent-dark).
-- Clima e dia/noite: São Paulo (Open-Meteo no widget; nascer/pôr do sol pela latitude/longitude).
+- Clima e dia/noite: São Paulo (BBC Weather no widget — o Open-Meteo não existe no Plasma 6.8 do Arch, por isso o clima não aparecia; nascer/pôr do sol pela latitude/longitude).
 
 ## Apps próprios (Qt 6 + QML/Kirigami, C++)
 

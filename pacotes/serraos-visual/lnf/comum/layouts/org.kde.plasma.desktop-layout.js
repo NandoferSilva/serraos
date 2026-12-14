@@ -23,9 +23,11 @@ function ilha(alinhamento, altura) {
 var esquerda = ilha("left", 44);
 var clima = esquerda.addWidget("org.kde.plasma.weather");
 clima.currentConfigGroup = ["WeatherStation"];
-clima.writeConfig("provider", "openmeteo");
-clima.writeConfig("placeInfo", "São Paulo||-23.5475||-46.63611");
-clima.writeConfig("placeDisplayName", "São Paulo");
+// Fornecedor BBC Weather (o Open-Meteo ainda não vem no Plasma 6.8 do Arch).
+// Valores iguais aos que o próprio widget grava ao escolher São Paulo (14/12/2026, no PC).
+clima.writeConfig("provider", "bbcukmet");
+clima.writeConfig("placeInfo", "São Paulo, Brazil, BR|3448439");
+clima.writeConfig("placeDisplayName", "São Paulo, Brazil, BR");
 clima.currentConfigGroup = ["Appearance"];
 clima.writeConfig("showTemperatureInCompactMode", true);
 
