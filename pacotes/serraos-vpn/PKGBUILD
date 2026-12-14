@@ -3,14 +3,16 @@
 # Kirigami, código em fonte/) liga e desliga, abre o login no Chrome e acompanha o estado.
 # Endereço do servidor: digitado no próprio PC, gravado em /etc/serraos/vpn.conf (nunca no repositório).
 pkgname=serraos-vpn
-pkgver=0.1.1
+pkgver=0.1.2
 pkgrel=1
 pkgdesc="SerraOS: Conector VPN (FortiGate/openfortivpn com login pelo navegador)"
 arch=(x86_64)
 url="https://github.com/NandoferSilva/serraos"
 license=(GPL-3.0-or-later)
+# openresolv antes do openfortivpn: escolhe o provedor de resolvconf sem perguntar
+# (o systemd-resolvconf só funciona com o systemd-resolved, que o SerraOS não usa)
 depends=(qt6-base qt6-declarative kirigami kdbusaddons qqc2-desktop-style
-         openfortivpn polkit systemd coreutils bash)
+         openresolv openfortivpn polkit systemd coreutils bash)
 makedepends=(cmake)
 source=()
 sha256sums=()

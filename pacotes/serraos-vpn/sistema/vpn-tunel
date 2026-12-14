@@ -68,7 +68,9 @@ escreve iniciando
 exec 3> >(analisar)
 apid=$!
 # -oL: linha a linha, para o estado acompanhar em tempo real
-stdbuf -oL -eL "$OPENFORTIVPN" -c "$CONF" --saml-login >&3 2>&3 &
+# DNS: o próprio openfortivpn põe os servidores da empresa no /etc/resolv.conf (do NetworkManager)
+# e tira ao sair; o resolvconf não é usado (sem systemd-resolved, ele deixaria o arquivo vazio)
+stdbuf -oL -eL "$OPENFORTIVPN" -c "$CONF" --saml-login --use-resolvconf=0 >&3 2>&3 &
 pid=$!
 trap ': > "$PARANDO"; kill -TERM "$pid" 2>/dev/null' TERM INT
 while kill -0 "$pid" 2>/dev/null; do wait "$pid"; done
