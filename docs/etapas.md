@@ -77,7 +77,7 @@ Pendência menor: identidade do sistema (o boot do instalador ainda diz "Arch Li
 - [x] Tela de boot com o logo no PC (simpledrm) e menu com desfoque desde a abertura — 14/12/2026
 - [x] Passagem boot → login: o logo fica até o login; restam ~5 s de tela preta que são o monitor Dell trocando de 60 Hz (firmware/boot) para 165 Hz (área de trabalho) — normal, acontece em qualquer sistema
 - [ ] Ainda conferir no PC: tela de boot aparecendo pelo amdgpu, passagem do boot para o login sem tela preta, login à noite com a versão escura, Claude: entrar na conta pelo navegador (link volta para o app através da parede), anexar da pasta Claude, Cowork
-- [ ] Portão: tema e fontes aprovados no PC — login, tema e fontes aprovados em 14/12/2026; falta só o ajuste do WhatsApp Web (Segoe UI → Inter) e das notificações
+- [ ] Portão: tema e fontes aprovados no PC — login, tema e fontes aprovados em 14/12/2026; notificações ajustadas (mais sólidas, no canto da tela) e aprovadas; WhatsApp Web usa Roboto (diferença para o Windows é sobretudo a resolução 4K/150%) — sugestão: zoom padrão do Firefox em 110%
 
 ### Próxima versão da Central de Aparência (v2) — combinado em 13/12/2026
 
