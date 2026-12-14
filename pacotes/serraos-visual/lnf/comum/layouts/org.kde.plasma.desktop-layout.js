@@ -42,6 +42,8 @@ if (menu) {
     menu.writeConfig("gridRows", 4);
     menu.writeConfig("overrideRadius", true);
     menu.writeConfig("cornerRadius", 20);
+    // abre esmaecendo com o desfoque já aplicado (a animação padrão "Escala" só aplica o desfoque no fim)
+    menu.writeConfig("openAnimation", 1);
     // Ferramentas técnicas que vêm como dependência e só poluem o menu
     // (continuam instaladas e aparecem se pesquisadas pelo nome)
     menu.writeConfig("hiddenApps", [

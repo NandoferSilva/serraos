@@ -2,7 +2,7 @@
 # Meta-pacote: KDE Plasma sem loja de apps, tela de login do KDE, som (PipeWire),
 # vídeo (Mesa/RADV com decodificação pela GPU), Bluetooth e os apps do dia a dia.
 pkgname=serraos-desktop
-pkgver=0.1.6
+pkgver=0.1.7
 pkgrel=1
 pkgdesc="SerraOS: área de trabalho KDE Plasma e apps do dia a dia"
 arch=(any)
@@ -27,6 +27,8 @@ depends=(
   kdegraphics-thumbnailers ffmpegthumbs kio-extras haruna elisa
   # Navegador pessoal
   firefox firefox-i18n-pt-br
+  # corretor ortográfico (Firefox e apps do KDE): português do Brasil e inglês
+  hunspell hunspell-pt-br hunspell-en_us
   # Vídeo (RX 7600: Vulkan RADV e VA-API vêm no mesa)
   mesa vulkan-radeon
   # Bluetooth, energia, pastas em português

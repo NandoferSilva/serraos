@@ -1,0 +1,35 @@
+# SerraOS — dicionário de português do Brasil (VERO, do LibreOffice) para o corretor
+# ortográfico do Firefox e dos apps do KDE. O Arch não tem esse pacote nos repositórios.
+# Fonte: github.com/LibreOffice/dictionaries (pasta pt_BR), versão fixada pelo commit.
+pkgname=hunspell-pt-br
+_commit=79195b017e6d70151337856c59e7d13d311d6630
+pkgver=20261124
+pkgrel=1
+pkgdesc="Dicionário de português do Brasil (VERO) para o hunspell"
+arch=(any)
+url="https://github.com/LibreOffice/dictionaries/tree/master/pt_BR"
+license=('LGPL-3.0-only OR MPL-1.1')
+optdepends=('hunspell: corretor ortográfico')
+provides=(hunspell-dictionary)
+_raw="https://raw.githubusercontent.com/LibreOffice/dictionaries/$_commit/pt_BR"
+source=("pt_BR.aff::$_raw/pt_BR.aff"
+        "pt_BR.dic::$_raw/pt_BR.dic"
+        "README_pt_BR.txt::$_raw/README_pt_BR.txt"
+        "hyph_pt_BR.dic::$_raw/hyph_pt_BR.dic")
+sha256sums=('21d8ad2a769a60e17e2b5ea4ef11d4d593a58b9e2a82d642ef82d6a4c5523865'
+            'a38bfb26b68ece2834e79fe83e48d5792652970ace12db89d1b9674bf9933183'
+            '9974ce691fdc1fe731717d7a2dc668244405fdc2bf9bf3367eb9b29e85177c88'
+            'a8eb1a64e4af4649c739211b397fa37b01f9d5774cf558fe3895fc3f26fd33a4')
+
+package() {
+  install -d "$pkgdir/usr/share/hunspell" "$pkgdir/usr/share/hyphen"
+  # sem o BOM do início (alguns leitores de hunspell não esperam)
+  sed '1s/^\xEF\xBB\xBF//' pt_BR.aff > "$pkgdir/usr/share/hunspell/pt_BR.aff"
+  sed '1s/^\xEF\xBB\xBF//' pt_BR.dic > "$pkgdir/usr/share/hunspell/pt_BR.dic"
+  install -m644 hyph_pt_BR.dic "$pkgdir/usr/share/hyphen/hyph_pt_BR.dic"
+  # caminho dos dicionários do sistema usado pelo myspell/LibreOffice
+  install -d "$pkgdir/usr/share/myspell/dicts"
+  ln -s ../../hunspell/pt_BR.aff "$pkgdir/usr/share/myspell/dicts/pt_BR.aff"
+  ln -s ../../hunspell/pt_BR.dic "$pkgdir/usr/share/myspell/dicts/pt_BR.dic"
+  install -Dm644 README_pt_BR.txt "$pkgdir/usr/share/licenses/$pkgname/README_pt_BR.txt"
+}
