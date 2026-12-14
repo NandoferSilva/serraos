@@ -3,7 +3,7 @@
 # Kirigami, código em fonte/) liga e desliga, abre o login no Chrome e acompanha o estado.
 # Endereço do servidor: digitado no próprio PC, gravado em /etc/serraos/vpn.conf (nunca no repositório).
 pkgname=serraos-vpn
-pkgver=0.1.0
+pkgver=0.1.1
 pkgrel=1
 pkgdesc="SerraOS: Conector VPN (FortiGate/openfortivpn com login pelo navegador)"
 arch=(x86_64)

@@ -8,7 +8,7 @@ Kirigami.ApplicationWindow {
     id: janela
     title: "Conector VPN"
     width: Kirigami.Units.gridUnit * 30
-    height: Kirigami.Units.gridUnit * 34
+    height: Kirigami.Units.gridUnit * 29
     minimumWidth: Kirigami.Units.gridUnit * 24
     minimumHeight: Kirigami.Units.gridUnit * 24
     visible: false
@@ -47,13 +47,13 @@ Kirigami.ApplicationWindow {
     }
 
     readonly property var aparencia: ({
-        "desconectado": { titulo: "Desconectado", cor: Kirigami.Theme.disabledTextColor, icone: "network-vpn-disconnected" },
-        "iniciando":    { titulo: "Conectando…", cor: "#e3a81b", icone: "network-vpn-acquiring" },
-        "login":        { titulo: "Faça o login no navegador", cor: "#e3a81b", icone: "network-vpn-acquiring" },
-        "parando":      { titulo: "Desconectando…", cor: "#e3a81b", icone: "network-vpn-acquiring" },
-        "conectado":    { titulo: "Conectado", cor: Kirigami.Theme.positiveTextColor, icone: "network-vpn" },
-        "certificado":  { titulo: "Certificado a conferir", cor: Kirigami.Theme.neutralTextColor, icone: "security-medium" },
-        "erro":         { titulo: "Não foi possível conectar", cor: Kirigami.Theme.negativeTextColor, icone: "network-vpn-disconnected" }
+        "desconectado": { titulo: "Desconectado", cor: "#8a94a6", icone: "desconectado" },
+        "iniciando":    { titulo: "Conectando…", cor: "#e3a81b", icone: "aguardando" },
+        "login":        { titulo: "Faça o login no navegador", cor: "#e3a81b", icone: "aguardando" },
+        "parando":      { titulo: "Desconectando…", cor: "#e3a81b", icone: "aguardando" },
+        "conectado":    { titulo: "Conectado", cor: "#2e9e5b", icone: "conectado" },
+        "certificado":  { titulo: "Certificado a conferir", cor: "#e3a81b", icone: "erro" },
+        "erro":         { titulo: "Não foi possível conectar", cor: "#d64545", icone: "erro" }
     })
     readonly property var atual: aparencia[estado] || aparencia["desconectado"]
 
@@ -134,12 +134,9 @@ Kirigami.ApplicationWindow {
                             color: Qt.alpha(janela.atual.cor, 0.18)
                             Kirigami.Icon {
                                 anchors.centerIn: parent
-                                source: janela.atual.icone
-                                fallback: "network-vpn"
+                                source: "qrc:/icones/bandeja-" + janela.atual.icone + ".svg"
                                 implicitWidth: Kirigami.Units.iconSizes.medium
                                 implicitHeight: implicitWidth
-                                color: janela.atual.cor
-                                isMask: true
                             }
                             QQC2.BusyIndicator {
                                 anchors.fill: parent
@@ -171,7 +168,6 @@ Kirigami.ApplicationWindow {
                         QQC2.Button {
                             visible: janela.estado === "login"
                             text: "Abrir o login de novo"
-                            icon.name: "internet-web-browser"
                             onClicked: conector.abrirLogin()
                         }
                         QQC2.Button {
@@ -181,7 +177,6 @@ Kirigami.ApplicationWindow {
                             text: janela.estado === "conectado" ? "Desconectar"
                                 : janela.ocupado ? "Cancelar"
                                 : janela.estado === "erro" ? "Tentar de novo" : "Conectar"
-                            icon.name: janela.estado === "conectado" || janela.ocupado ? "network-disconnect" : "network-connect"
                             onClicked: {
                                 if (janela.estado === "conectado" || janela.ocupado)
                                     conector.desconectar()

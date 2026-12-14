@@ -52,7 +52,7 @@ int main(int argc, char *argv[])
     QApplication::setApplicationName(u"serraos-vpn"_s);
     QApplication::setApplicationDisplayName(u"Conector VPN"_s);
     QApplication::setOrganizationDomain(u"serraos.org"_s);
-    QApplication::setApplicationVersion(u"0.1.0"_s);
+    QApplication::setApplicationVersion(u"0.1.1"_s);
     QGuiApplication::setDesktopFileName(u"org.serraos.vpn"_s);
     QApplication::setWindowIcon(QIcon::fromTheme(u"org.serraos.vpn"_s));
     QApplication::setQuitOnLastWindowClosed(false);
