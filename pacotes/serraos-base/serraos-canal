@@ -16,6 +16,8 @@ set -euo pipefail
 
 REPO="https://github.com/NandoferSilva/serraos/releases/download"
 ESPELHO='https://geo.mirror.pkgbuild.com/$repo/os/$arch'
+# Espelhos no Brasil (mais rápidos daqui) antes do geográfico
+ESPELHOS_BR=('https://archlinux.c3sl.ufpr.br/$repo/os/$arch' 'https://mirror.ufscar.br/archlinux/$repo/os/$arch')
 ARQUIVO_ARCH='https://archive.archlinux.org/repos'
 DESTINO=/etc/pacman.d/serraos-canal
 ATRASO_DIAS=7
@@ -71,6 +73,8 @@ for ((dias = ATRASO_DIAS; dias <= BUSCA_MAX; dias++)); do
 # Foto: $data ($dias dias atrás)
 # Pacotes: primeiro os espelhos (CacheServer: erro 404 não "queima" o servidor);
 # o índice (core.db etc.) vem da foto do canal no GitHub.
+CacheServer = ${ESPELHOS_BR[0]}
+CacheServer = ${ESPELHOS_BR[1]}
 CacheServer = $ESPELHO
 CacheServer = $ARQUIVO_ARCH/${data//-//}/\$repo/os/\$arch
 Server = $REPO/canal-$data"
@@ -87,6 +91,8 @@ for ((dias = ATRASO_DIAS - 1; dias >= 0; dias--)); do
 # Foto: $data ($dias dias atrás; atraso completo ainda não disponível)
 # Pacotes: primeiro os espelhos (CacheServer: erro 404 não "queima" o servidor);
 # o índice (core.db etc.) vem da foto do canal no GitHub.
+CacheServer = ${ESPELHOS_BR[0]}
+CacheServer = ${ESPELHOS_BR[1]}
 CacheServer = $ESPELHO
 CacheServer = $ARQUIVO_ARCH/${data//-//}/\$repo/os/\$arch
 Server = $REPO/canal-$data"
