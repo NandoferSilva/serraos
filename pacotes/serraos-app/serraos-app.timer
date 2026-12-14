@@ -1,0 +1,11 @@
+[Unit]
+Description=SerraOS: conferir a cada 6 horas se há versão nova dos apps oficiais
+
+[Timer]
+OnBootSec=10min
+OnUnitActiveSec=6h
+RandomizedDelaySec=20min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

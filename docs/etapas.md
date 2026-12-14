@@ -83,3 +83,17 @@ Pendência menor: identidade do sistema (o boot do instalador ainda diz "Arch Li
 
 - [ ] Tela de login com a mesma paisagem escolhida (hoje fica sempre a Mantiqueira; precisa de permissão de administrador, pelo mesmo caminho que as Configurações do Sistema usam)
 - [ ] Revisar o que aparecer na instalação no PC
+
+## Etapa 5 — Trabalho
+
+Ordem combinada em 14/12/2026. Apps de outras empresas: baixados no próprio PC, do repositório oficial, com assinatura conferida (`serraos-app`); nada disso é redistribuído pelo SerraOS.
+
+- [ ] Chrome (`sudo serraos-app instalar chrome`; atualiza a cada 6 h)
+- [ ] Conector VPN (app próprio sobre o openfortivpn; login SAML Microsoft 365 no Chrome)
+- [ ] DataGrip
+- [ ] Notepad Next + servidores (Dolphin com sftp://, kio-fuse)
+- [ ] Impressora Epson L3210 na rede (CUPS + Avahi; IP reservado no roteador)
+- [ ] OneDrive — conta pessoal e da empresa — + Painel do OneDrive (app próprio)
+- [ ] Escritório: ArtCraft (WordCraft, GridCraft, DeckCraft) com Microsoft 365 web como plano B; testar com arquivos reais
+- [ ] Teams (app próprio sobre a versão web), Slack, Postman ou APIDog (a definir), SQL Developer
+- [ ] Portão: um dia de trabalho completo no SerraOS

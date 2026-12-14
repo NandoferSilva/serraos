@@ -1,0 +1,182 @@
+#!/usr/bin/env bash
+# serraos-app — apps oficiais de outras empresas no SerraOS (Chrome, Slack, ...).
+#
+# O SerraOS não redistribui apps de terceiros: cada PC baixa a sua cópia direto do
+# repositório oficial da empresa, confere a assinatura e monta um pacote do pacman.
+# Cada app tem uma "receita" em /usr/share/serraos/apps/<app>/.
+#
+#   serraos-app lista                  apps disponíveis e o que está instalado
+#   sudo serraos-app instalar <app>    baixa, confere e instala a versão mais nova
+#   sudo serraos-app atualizar [app]   atualiza os instalados (o timer roda isto)
+#   serraos-app status <app>           versão instalada e a mais nova
+#   sudo serraos-app remover <app>     desinstala
+set -euo pipefail
+
+RECEITAS=/usr/share/serraos/apps
+
+erro() { echo "ERRO: $*" >&2; exit 1; }
+root() { [[ $EUID -eq 0 ]] || erro "rode com sudo: sudo serraos-app $*"; }
+instalada() { pacman -Q "$1" 2>/dev/null | awk '{sub(/-[0-9]+$/, "", $2); print $2}'; }
+
+carregar() {
+  local app=$1
+  [[ $app =~ ^[a-z0-9-]+$ && -f $RECEITAS/$app/receita ]] || erro "app desconhecido: $app (veja: serraos-app lista)"
+  APP=$app; DIR=$RECEITAS/$app
+  unset NOME PACOTE TIPO REPO DIST COMPONENTE PACOTE_DEB CHAVE_URL IMPRESSAO DESCRICAO URL LICENCA
+  # shellcheck disable=SC1091
+  . "$DIR/receita"
+}
+
+novo_tmp() {
+  TMP=$(mktemp -d /tmp/serraos-app.XXXXXX)
+  trap 'rm -rf "$TMP"' EXIT
+  install -d -m700 "$TMP/gnupg"
+}
+
+# ---------- tipo apt: repositório Debian assinado ----------
+consultar_apt() {
+  curl -fsSL --retry 3 -o "$TMP/chave.asc" "$CHAVE_URL"
+  # só a chave da empresa (pela impressão digital fixa na receita), mesmo que o arquivo traga outras
+  gpg --homedir "$TMP/gnupg" --quiet --import "$TMP/chave.asc" 2>/dev/null || true
+  gpg --homedir "$TMP/gnupg" --list-keys --with-colons "$IMPRESSAO" >/dev/null 2>&1 \
+    || erro "a chave baixada não contém a chave oficial ($IMPRESSAO)"
+  gpg --homedir "$TMP/gnupg" --export "$IMPRESSAO" > "$TMP/chave.gpg"
+  local base="$REPO/dists/$DIST"
+  if curl -fsSL --retry 3 -o "$TMP/InRelease" "$base/InRelease" 2>/dev/null; then
+    gpgv --keyring "$TMP/chave.gpg" --output "$TMP/Release" "$TMP/InRelease" 2>/dev/null || erro "assinatura do índice não confere"
+  else
+    curl -fsSL --retry 3 -o "$TMP/Release" "$base/Release"
+    curl -fsSL --retry 3 -o "$TMP/Release.gpg" "$base/Release.gpg"
+    gpgv --keyring "$TMP/chave.gpg" "$TMP/Release.gpg" "$TMP/Release" 2>/dev/null || erro "assinatura do índice não confere"
+  fi
+  local indice="$COMPONENTE/binary-amd64/Packages" esperado
+  esperado=$(awk -v f="$indice" '/^SHA256:/{s=1;next} /^[A-Za-z]/{s=0} s && $3==f {print $1}' "$TMP/Release")
+  [[ -n $esperado ]] || erro "índice amd64 não encontrado"
+  curl -fsSL --retry 3 -o "$TMP/Packages" "$base/$indice"
+  echo "$esperado  $TMP/Packages" | sha256sum -c --quiet - || erro "índice de pacotes não confere"
+  read -r NOVA ARQUIVO SHA < <(awk -v p="Package: $PACOTE_DEB" 'BEGIN{RS=""; FS="\n"}
+    $1 == p { v = f = s = ""
+      for (i = 1; i <= NF; i++) {
+        if ($i ~ /^Version: /)  v = substr($i, 10)
+        if ($i ~ /^Filename: /) f = substr($i, 11)
+        if ($i ~ /^SHA256: /)   s = substr($i, 9)
+      }
+      print v, f, s }' "$TMP/Packages" | sort -V | tail -n 1)
+  [[ -n ${NOVA:-} && -n ${ARQUIVO:-} && -n ${SHA:-} ]] || erro "$PACOTE_DEB não está no índice"
+  [[ $ARQUIVO == pool/* && $ARQUIVO != *..* ]] || erro "caminho inesperado no índice: $ARQUIVO"
+  NOVA=${NOVA//-/_}; NOVA=${NOVA//\~/_}; NOVA=${NOVA//:/_}
+}
+
+baixar_apt() {
+  echo "Baixando $NOME $NOVA..."
+  curl -fL --retry 3 --progress-bar -o "$TMP/app.deb" "$REPO/$ARQUIVO"
+  echo "$SHA  $TMP/app.deb" | sha256sum -c --quiet - || erro "o arquivo baixado não confere com o índice assinado"
+  mkdir -p "$TMP/deb" "$RAIZ"
+  bsdtar -xf "$TMP/app.deb" -C "$TMP/deb"
+  bsdtar -xf "$TMP"/deb/data.tar.* -C "$RAIZ"
+}
+
+# ---------- montagem do pacote do pacman ----------
+montar() {
+  RAIZ="$TMP/pkg"
+  "baixar_$TIPO"
+  # sobras do Debian que não servem no SerraOS
+  rm -rf "$RAIZ/usr/share/lintian" "$RAIZ/etc/cron.daily" "$RAIZ/usr/share/menu"
+  if [[ -d $RAIZ/usr/share/doc ]]; then
+    install -d "$RAIZ/usr/share/licenses/$PACOTE"
+    find "$RAIZ/usr/share/doc" -iname 'copyright*' -exec cp {} "$RAIZ/usr/share/licenses/$PACOTE/" \; || true
+    rm -rf "$RAIZ/usr/share/doc"
+  fi
+  # ajustes da receita (ícones, links, sandbox...)
+  if [[ -x $DIR/ajustar ]]; then
+    RAIZ="$RAIZ" "$DIR/ajustar"
+  fi
+  chown -R root:root "$RAIZ"
+  if [[ -f $DIR/setuid ]]; then
+    while read -r f; do
+      if [[ -n $f && -f $RAIZ/$f ]]; then chmod 4755 "$RAIZ/$f"; fi
+    done < "$DIR/setuid"
+  fi
+
+  local tamanho
+  tamanho=$(du -sb --apparent-size "$RAIZ" | cut -f1)
+  {
+    echo "pkgname = $PACOTE"
+    echo "pkgbase = $PACOTE"
+    echo "pkgver = $NOVA-1"
+    echo "pkgdesc = $DESCRICAO"
+    echo "url = $URL"
+    echo "builddate = $(date +%s)"
+    echo "packager = SerraOS (serraos-app, a partir do pacote oficial)"
+    echo "size = $tamanho"
+    echo "arch = x86_64"
+    echo "license = $LICENCA"
+    if [[ -f $DIR/dependencias ]]; then
+      grep -v '^\s*#' "$DIR/dependencias" | sed '/^\s*$/d; s/^/depend = /'
+    fi
+  } > "$RAIZ/.PKGINFO"
+  local extras=()
+  if [[ -f $DIR/app.install ]]; then
+    install -m644 "$DIR/app.install" "$RAIZ/.INSTALL"; extras+=(.INSTALL)
+  fi
+  PACOTE_ARQ="$TMP/$PACOTE-$NOVA-1-x86_64.pkg.tar.zst"
+  (
+    cd "$RAIZ"
+    local itens=(.PKGINFO "${extras[@]}")
+    for d in *; do itens+=("$d"); done
+    LANG=C bsdtar -cf - --format=mtree \
+      --options='!all,use-set,type,uid,gid,mode,time,size,md5,sha256,link' "${itens[@]}" | gzip -c -f -n > .MTREE
+    LANG=C bsdtar -cf - .MTREE "${itens[@]}" | zstd -q -c -T0 -10 > "$PACOTE_ARQ"
+  )
+}
+
+instalar_pacote() {
+  if [[ -e /var/lib/pacman/db.lck ]]; then
+    erro "o pacman está ocupado (outra instalação em andamento); tente de novo daqui a pouco"
+  fi
+  pacman -U --noconfirm "$PACOTE_ARQ"
+}
+
+acao_instalar() {
+  carregar "$1"; novo_tmp
+  "consultar_$TIPO"
+  local atual; atual=$(instalada "$PACOTE" || true)
+  if [[ $atual == "$NOVA" && ${2:-} != --refazer ]]; then
+    echo "$NOME $NOVA (o mais novo) já está instalado."; return 0
+  fi
+  montar; instalar_pacote
+  echo "Pronto: $NOME $NOVA instalado."
+}
+
+acao_atualizar() {
+  local app atual
+  for app in "$@"; do
+    carregar "$app"
+    atual=$(instalada "$PACOTE" || true)
+    [[ -n $atual ]] || continue
+    ( novo_tmp
+      "consultar_$TIPO"
+      if [[ $atual == "$NOVA" ]]; then echo "$NOME em dia ($atual)."; exit 0; fi
+      echo "Atualizando $NOME: $atual → $NOVA"
+      montar; instalar_pacote ) || echo "Falha ao atualizar $NOME (tento de novo mais tarde)." >&2
+  done
+}
+
+todos() { for d in "$RECEITAS"/*/receita; do basename "$(dirname "$d")"; done; }
+
+case "${1:-}" in
+  lista)
+    for app in $(todos); do
+      carregar "$app"
+      printf '%-12s %-28s %s\n' "$app" "$NOME" "$(instalada "$PACOTE" || echo '-')"
+    done ;;
+  instalar)  root "$@"; [[ -n ${2:-} ]] || erro "qual app? (veja: serraos-app lista)"; acao_instalar "$2" "${3:-}" ;;
+  atualizar) root "$@"; if [[ -n ${2:-} ]]; then acao_atualizar "$2"; else mapfile -t _a < <(todos); acao_atualizar "${_a[@]}"; fi ;;
+  status)
+    [[ -n ${2:-} ]] || erro "qual app?"
+    carregar "$2"; novo_tmp; "consultar_$TIPO"
+    echo "Instalado: $(instalada "$PACOTE" || echo '-')"
+    echo "Mais novo: $NOVA (assinatura conferida)" ;;
+  remover)   root "$@"; carregar "${2:-x}"; pacman -R --noconfirm "$PACOTE" ;;
+  *) sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
+esac

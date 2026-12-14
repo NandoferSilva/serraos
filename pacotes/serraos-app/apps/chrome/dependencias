@@ -1,0 +1,16 @@
+alsa-lib
+at-spi2-core
+gtk3
+libcups
+libdrm
+libxkbcommon
+libxrandr
+libxss
+libxtst
+mesa
+nss
+systemd-libs
+xdg-utils
+ttf-liberation
+# senhas salvas no KDE Wallet
+kwallet

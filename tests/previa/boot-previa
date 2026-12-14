@@ -23,6 +23,12 @@ tail -n 25 /var/log/previa-claude.log
 pacman -Qi claude-desktop 2>/dev/null | grep -E "^(Versão|Version|Tamanho|Installed)" || true
 id teste
 pacman -Ql claude-desktop | grep -E "mime|libexec|modules-load"; ls -la /usr/share/OVMF/ | head; pacman -Qo /usr/share/OVMF; ls -l /usr/lib/claude-desktop/chrome-sandbox; grep -l "mime/packages" /usr/share/libalpm/hooks/* 2>/dev/null
+echo "=== Apps oficiais (serraos-app)"
+serraos-app lista || true
+serraos-app instalar chrome > /var/log/previa-chrome.log 2>&1 && echo "SERRAOS_PREVIA_CHROME_OK"
+tail -n 15 /var/log/previa-chrome.log
+pacman -Qi google-chrome 2>/dev/null | grep -E "^(Versão|Version|Tamanho|Installed)" || true
+ls -l /opt/google/chrome/chrome-sandbox 2>&1
 echo "=== inicialização"
 grep '^KERNEL_CMDLINE' /etc/default/limine
 grep -m2 -E '^(NAME|ID)=' /etc/os-release; head -1 /etc/issue

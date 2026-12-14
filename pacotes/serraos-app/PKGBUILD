@@ -1,0 +1,32 @@
+# SerraOS — apps oficiais de outras empresas (Etapa 5): Chrome primeiro; Slack, DataGrip etc. depois.
+# Os apps não são redistribuídos pelo SerraOS: o serraos-app baixa no próprio PC, do repositório
+# oficial de cada empresa, confere a assinatura e instala como pacote do pacman.
+pkgname=serraos-app
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="SerraOS: instala e mantém atualizados apps oficiais de outras empresas (Chrome, ...)"
+arch=(any)
+url="https://github.com/NandoferSilva/serraos"
+license=(GPL-3.0-or-later)
+depends=(bash curl gnupg libarchive zstd gzip pacman)
+source=(serraos-app serraos-app.service serraos-app.timer)
+sha256sums=(SKIP SKIP SKIP)
+
+package() {
+  install -Dm755 serraos-app "$pkgdir/usr/bin/serraos-app"
+  install -Dm644 -t "$pkgdir/usr/lib/systemd/system" serraos-app.service serraos-app.timer
+  install -d "$pkgdir/usr/lib/systemd/system/timers.target.wants"
+  ln -s ../serraos-app.timer "$pkgdir/usr/lib/systemd/system/timers.target.wants/serraos-app.timer"
+  # receitas: uma pasta por app
+  local a f
+  for a in "$startdir"/apps/*/; do
+    a=$(basename "$a")
+    for f in "$startdir/apps/$a"/*; do
+      if [ -x "$f" ]; then
+        install -Dm755 "$f" "$pkgdir/usr/share/serraos/apps/$a/$(basename "$f")"
+      else
+        install -Dm644 "$f" "$pkgdir/usr/share/serraos/apps/$a/$(basename "$f")"
+      fi
+    done
+  done
+}

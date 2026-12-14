@@ -1,0 +1,10 @@
+[Unit]
+Description=SerraOS: atualizar apps oficiais de outras empresas (Chrome, ...)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/serraos-app atualizar
+Nice=10
+IOSchedulingClass=idle

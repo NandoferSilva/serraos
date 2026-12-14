@@ -1,0 +1,14 @@
+# Google Chrome — repositório apt oficial do Google
+NOME="Google Chrome"
+PACOTE=google-chrome
+TIPO=apt
+REPO=https://dl.google.com/linux/chrome/deb
+DIST=stable
+COMPONENTE=main
+PACOTE_DEB=google-chrome-stable
+CHAVE_URL=https://dl.google.com/linux/linux_signing_key.pub
+# Google Inc. (Linux Packages Signing Authority), rsa4096 de 2016 — as subchaves de assinatura vêm junto
+IMPRESSAO=EB4C1BFD4F042F6DDDCCEC917721F63BD38B4796
+DESCRICAO="Google Chrome (oficial do Google), instalado pelo serraos-app"
+URL=https://www.google.com/chrome/
+LICENCA=LicenseRef-Google-Chrome

@@ -1,0 +1,3 @@
+post_install() {
+  echo ">> Google Chrome instalado. Ele atualiza sozinho pelo SerraOS (serraos-app), no mesmo dia em que o Google lançar."
+}

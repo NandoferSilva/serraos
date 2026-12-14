@@ -1,0 +1,10 @@
+#!/bin/sh
+# Google Chrome: ícones no tema (o postinst do Debian faz isso com xdg-icon-resource)
+set -e
+c="$RAIZ/opt/google/chrome"
+for t in 16 24 32 48 64 128 256; do
+  [ -f "$c/product_logo_$t.png" ] || continue
+  install -Dm644 "$c/product_logo_$t.png" "$RAIZ/usr/share/icons/hicolor/${t}x${t}/apps/google-chrome.png"
+done
+# atalho curto
+[ -e "$RAIZ/usr/bin/google-chrome" ] || ln -s /opt/google/chrome/google-chrome "$RAIZ/usr/bin/google-chrome"
