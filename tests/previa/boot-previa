@@ -27,6 +27,7 @@ echo "=== inicialização"
 grep '^KERNEL_CMDLINE' /etc/default/limine
 grep -m2 -E '^(NAME|ID)=' /etc/os-release; head -1 /etc/issue
 grep -i '^Theme' /etc/plymouth/plymouthd.conf
+systemctl cat plasmalogin.service | grep -A3 serraos-plymouth || true
 grep -h HOOKS /etc/mkinitcpio.conf.d/*.conf | head -2
 for i in $(find /boot -name 'initramfs*' -o -name '*.img' | grep -v -i efi); do echo "$i plymouth=$(lsinitcpio "$i" 2>/dev/null | grep -c 'plymouth/themes/serraos')"; done
 # Como no PC: o TPM abre o disco sozinho (boot 3 sem frase-senha), e a tela de

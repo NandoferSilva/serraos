@@ -1,7 +1,7 @@
 # SerraOS — tela de inicialização (Plymouth): logo do SerraOS no mesmo azul-noite
 # da tela de carregamento do Plasma, para o boot ir do Limine até o login sem trocar de cara.
 pkgname=serraos-inicio
-pkgver=0.2.0
+pkgver=0.3.0
 pkgrel=1
 pkgdesc="SerraOS: tela de inicialização com o logo (Plymouth)"
 arch=(any)
@@ -10,8 +10,8 @@ license=(LicenseRef-SerraOS)
 depends=(plymouth)
 makedepends=(plymouth)   # os desenhos da caixa de senha e do giro vêm do tema spinner
 install=serraos-inicio.install
-source=(serraos.plymouth zz-serraos-plymouth.conf serraos-inicio.hook)
-sha256sums=(SKIP SKIP SKIP)
+source=(serraos.plymouth zz-serraos-plymouth.conf serraos-inicio.hook plasmalogin-plymouth.conf)
+sha256sums=(SKIP SKIP SKIP SKIP)
 
 package() {
   local d="$pkgdir/usr/share/plymouth/themes/serraos"
@@ -24,4 +24,6 @@ package() {
   # o gancho plymouth entra no initramfs logo depois do kms (antes de abrir o disco)
   install -Dm644 zz-serraos-plymouth.conf "$pkgdir/etc/mkinitcpio.conf.d/zz-serraos-plymouth.conf"
   install -Dm644 serraos-inicio.hook "$pkgdir/usr/share/libalpm/hooks/90-serraos-inicio.hook"
+  # passagem suave do logo para a tela de login (sem tela preta no meio)
+  install -Dm644 plasmalogin-plymouth.conf "$pkgdir/usr/lib/systemd/system/plasmalogin.service.d/serraos-plymouth.conf"
 }
