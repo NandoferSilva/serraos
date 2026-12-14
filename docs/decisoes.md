@@ -74,3 +74,6 @@ Navegadores (Chrome e Firefox) ficam na via rápida de segurança: a fábrica pu
 ## Ajustes desde o planejamento
 
 - **Canal com atraso:** o Arch Linux Archive não é feito para uso diário e é lento. Em vez de usar o arquivo como espelho, a fábrica guarda uma foto diária só dos índices de pacotes (`core.db`, `extra.db`, `multilib.db`). O pacman lê o índice de 7 dias atrás e baixa os pacotes dos espelhos normais; o arquivo do Arch fica só como último recurso para versões que já saíram dos espelhos. A validar na Etapa 1.
+
+- 14/12/2026 — Apps KDE enxugados: saem Arianna, Kasts, Marble, Knights/GNU Chess e Kamoso (serraos-desktop 0.1.10); KWeather fica.
+- 14/12/2026 — SSH: gerenciador SSH do Konsole no lugar do Termius (Termius tem interface própria e não se integra ao visual do SerraOS).

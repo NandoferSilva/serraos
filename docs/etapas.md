@@ -96,6 +96,6 @@ Ordem combinada em 14/12/2026. Apps de outras empresas: baixados no próprio PC,
 - [ ] OneDrive — conta pessoal e da empresa — + Painel do OneDrive (app próprio)
 - [ ] Escritório: ArtCraft (WordCraft, GridCraft, DeckCraft) com Microsoft 365 web como plano B; testar com arquivos reais
 - [ ] Teams (app próprio sobre a versão web), Slack, Postman e Apidog, SQL Developer
-- [ ] Da lista do Mac (14/12/2026): Outlook, OneNote e Microsoft 365 Copilot como apps web; AnyDesk; Termius (ou gerenciador SSH do Konsole — a decidir); Telegram
+- [ ] Da lista do Mac (14/12/2026): Outlook, OneNote e Microsoft 365 Copilot como apps web; AnyDesk; gerenciador SSH do Konsole (Termius descartado: interface própria em Electron, não segue o tema do sistema); Telegram
 - [x] Equivalentes do KDE instalados com a área de trabalho: Okular, Merkuro, Marknote, KClock, KRecorder, Arianna, Kasts, Marble, Kamoso, Filelight, KWeather, Knights
 - [ ] Portão: um dia de trabalho completo no SerraOS

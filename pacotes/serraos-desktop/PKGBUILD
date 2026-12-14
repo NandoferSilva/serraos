@@ -2,7 +2,7 @@
 # Meta-pacote: KDE Plasma sem loja de apps, tela de login do KDE, som (PipeWire),
 # vídeo (Mesa/RADV com decodificação pela GPU), Bluetooth e os apps do dia a dia.
 pkgname=serraos-desktop
-pkgver=0.1.9
+pkgver=0.1.10
 pkgrel=1
 pkgdesc="SerraOS: área de trabalho KDE Plasma e apps do dia a dia"
 arch=(any)
@@ -26,7 +26,7 @@ depends=(
   dolphin konsole ark kcalc spectacle gwenview partitionmanager
   # equivalentes do KDE aos apps do Mac do Fernando (14/12/2026): PDF, calendário/contatos/lembretes,
   # notas, relógio, gravador, livros, podcasts, mapas, câmera, uso do disco, tempo, xadrez
-  okular merkuro marknote kclock krecorder arianna kasts marble kamoso filelight kweather knights gnuchess
+  okular merkuro marknote kclock krecorder filelight kweather
   # Telegram (cliente oficial, código aberto)
   telegram-desktop
   kdegraphics-thumbnailers ffmpegthumbs kio-extras haruna elisa
