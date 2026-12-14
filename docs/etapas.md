@@ -88,7 +88,7 @@ Pendência menor: identidade do sistema (o boot do instalador ainda diz "Arch Li
 
 Ordem combinada em 14/12/2026. Apps de outras empresas: baixados no próprio PC, do repositório oficial, com assinatura conferida (`serraos-app`); nada disso é redistribuído pelo SerraOS.
 
-- [ ] Chrome (`sudo serraos-app instalar chrome`; atualiza a cada 6 h) — prévia em VM ok (14/12/2026)
+- [x] Chrome (`sudo serraos-app instalar chrome`; atualiza a cada 6 h) — instalado no PC, conta Google sincronizada (14/12/2026)
 - [ ] Conector VPN (app próprio sobre o openfortivpn; login SAML Microsoft 365 no Chrome)
 - [ ] DataGrip
 - [ ] Notepad Next + servidores (Dolphin com sftp://, kio-fuse)
