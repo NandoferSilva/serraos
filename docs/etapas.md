@@ -7,8 +7,8 @@ Cada etapa só começa quando o portão da anterior é cumprido e aprovado pelo 
 | 1 | Fundação | Repositório, fábrica de pacotes, assinatura e canal com atraso | Pacote assinado publicado | Concluída |
 | 2 | Kernel e instalador | Kernel SerraOS e LTS, sistema base, instalador testado em VM | Instalador conclui numa VM | Concluída |
 | 3 | Instalação no PC de testes | Medição da CachyOS, Secure Boot, criptografia TPM, snapshots | Volta de snapshot pelo boot funciona | Concluída |
-| 4 | Interface | Tema, ilhas, fontes, papéis de parede, login, Central de Aparência, Claude Desktop | Tema e fontes aprovados | Em andamento |
-| 5 | Trabalho | VPN, DataGrip, Notepad Next, ArtCraft, OneDrive, impressora | Um dia de trabalho completo | — |
+| 4 | Interface | Tema, ilhas, fontes, papéis de parede, login, Central de Aparência, Claude Desktop | Tema e fontes aprovados | Concluída |
+| 5 | Trabalho | VPN, DataGrip, Notepad Next, ArtCraft, OneDrive, impressora | Um dia de trabalho completo | Em andamento |
 | 6 | Jogos e mídia | Steam, Proton, Central de Jogos, MangoHud, ES-DE, codecs, Kdenlive | Benchmarks acima da CachyOS | — |
 | 7 | Extras | WhatsApp, Waydroid, VMs, widgets, Central do Sistema completa | Nenhuma pendência aberta | — |
 
@@ -77,7 +77,7 @@ Pendência menor: identidade do sistema (o boot do instalador ainda diz "Arch Li
 - [x] Tela de boot com o logo no PC (simpledrm) e menu com desfoque desde a abertura — 14/12/2026
 - [x] Passagem boot → login: o logo fica até o login; restam ~5 s de tela preta que são o monitor Dell trocando de 60 Hz (firmware/boot) para 165 Hz (área de trabalho) — normal, acontece em qualquer sistema
 - [ ] Ainda conferir no PC: tela de boot aparecendo pelo amdgpu, passagem do boot para o login sem tela preta, login à noite com a versão escura, Claude: entrar na conta pelo navegador (link volta para o app através da parede), anexar da pasta Claude, Cowork
-- [ ] Portão: tema e fontes aprovados no PC — login, tema e fontes aprovados em 14/12/2026; notificações ajustadas (mais sólidas, no canto da tela) e aprovadas; WhatsApp Web usa Roboto (diferença para o Windows é sobretudo a resolução 4K/150%) — sugestão: zoom padrão do Firefox em 110%
+- [x] Portão: tema e fontes aprovados no PC (14/12/2026) — login, tema e fontes aprovados em 14/12/2026; notificações ajustadas (mais sólidas, no canto da tela) e aprovadas; WhatsApp Web usa Roboto (diferença para o Windows é sobretudo a resolução 4K/150%) — sugestão: zoom padrão do Firefox em 110%
 
 ### Próxima versão da Central de Aparência (v2) — combinado em 13/12/2026
 
