@@ -73,7 +73,9 @@ Pendência menor: identidade do sistema (o boot do instalador ainda diz "Arch Li
 - [x] Instalado no PC (14/12/2026): kernel 7.3.8-3, área de trabalho, fontes Microsoft. Claude Desktop: disponível, o Fernando escolheu não instalar por agora (`sudo serraos-claude instalar` quando quiser)
 - [x] Brilho do monitor (DDC/CI) funcionando no PC — 14/12/2026
 - [x] Clima: corrigido (BBC Weather no lugar do Open-Meteo) — 14/12/2026
-- [ ] Conferir no PC: tela de boot aparecendo pelo amdgpu, passagem do boot para o login sem tela preta, login à noite com a versão escura, Claude: entrar na conta pelo navegador (link volta para o app através da parede), anexar da pasta Claude, Cowork
+- [x] Tela de boot com o logo no PC (simpledrm) e menu com desfoque desde a abertura — 14/12/2026
+- [x] Passagem boot → login: o logo fica até o login; restam ~5 s de tela preta que são o monitor Dell trocando de 60 Hz (firmware/boot) para 165 Hz (área de trabalho) — normal, acontece em qualquer sistema
+- [ ] Ainda conferir no PC: tela de boot aparecendo pelo amdgpu, passagem do boot para o login sem tela preta, login à noite com a versão escura, Claude: entrar na conta pelo navegador (link volta para o app através da parede), anexar da pasta Claude, Cowork
 - [ ] Portão: tema e fontes aprovados no PC
 
 ### Próxima versão da Central de Aparência (v2) — combinado em 13/12/2026
