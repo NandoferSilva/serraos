@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# SerraOS — Conector VPN: grava o servidor da VPN em /etc/serraos/vpn.conf.
+# Chamado pelo app via pkexec (pede a senha de administrador uma vez).
+#   vpn-ajuda servidor ENDEREÇO PORTA [REALM]
+#   vpn-ajuda confiar SHA256          (certificado que o usuário conferiu e aceitou)
+#   vpn-ajuda esquecer
+set -euo pipefail
+CONF=/etc/serraos/vpn.conf
+falha() { echo "vpn-ajuda: $*" >&2; exit 2; }
+
+ler() { [[ -r $CONF ]] && sed -n "s/^$1 *= *//p" "$CONF" || true; }
+
+gravar() {  # host porta realm [certificados...]
+  local t
+  install -d -m 755 /etc/serraos
+  t=$(mktemp /etc/serraos/.vpn.XXXXXX)
+  {
+    echo "# SerraOS — Conector VPN (gravado pelo app; para mudar, use o Conector VPN)"
+    echo "host = $1"
+    echo "port = $2"
+    [[ -n $3 ]] && echo "realm = $3"
+    shift 3
+    local c
+    for c in "$@"; do echo "trusted-cert = $c"; done
+  } > "$t"
+  chmod 644 "$t"
+  mv -f "$t" "$CONF"
+}
+
+case ${1:-} in
+  servidor)
+    host=${2:-} porta=${3:-} realm=${4:-}
+    [[ $host =~ ^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$ ]] || falha "endereço inválido"
+    [[ $porta =~ ^[0-9]{1,5}$ ]] && (( porta >= 1 && porta <= 65535 )) || falha "porta inválida"
+    [[ -z $realm || $realm =~ ^[A-Za-z0-9._-]{1,64}$ ]] || falha "realm inválido"
+    certs=()
+    # mesmo servidor: mantém os certificados já aceitos
+    if [[ $(ler host) == "$host" && $(ler port) == "$porta" ]]; then
+      mapfile -t certs < <(ler trusted-cert)
+    fi
+    gravar "$host" "$porta" "$realm" "${certs[@]}"
+    ;;
+  confiar)
+    sha=${2:-}
+    [[ $sha =~ ^[0-9a-fA-F]{64}$ ]] || falha "impressão digital inválida"
+    sha=${sha,,}
+    host=$(ler host); [[ -n $host ]] || falha "servidor não configurado"
+    mapfile -t certs < <(ler trusted-cert)
+    for c in "${certs[@]}"; do [[ $c == "$sha" ]] && exit 0; done
+    gravar "$host" "$(ler port)" "$(ler realm)" "${certs[@]}" "$sha"
+    ;;
+  esquecer)
+    rm -f "$CONF"
+    ;;
+  *) falha "uso: vpn-ajuda servidor|confiar|esquecer" ;;
+esac

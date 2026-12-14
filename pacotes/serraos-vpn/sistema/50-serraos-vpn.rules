@@ -1,0 +1,10 @@
+// SerraOS — Conector VPN: quem administra o PC (grupo wheel), sentado nele,
+// liga e desliga a VPN sem digitar senha. Só este serviço; nada mais.
+polkit.addRule(function (action, subject) {
+    if (action.id == "org.freedesktop.systemd1.manage-units" &&
+        action.lookup("unit") == "serraos-vpn.service" &&
+        ["start", "stop", "restart"].indexOf(action.lookup("verb")) >= 0 &&
+        subject.isInGroup("wheel") && subject.local && subject.active) {
+        return polkit.Result.YES;
+    }
+});

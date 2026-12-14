@@ -1,0 +1,19 @@
+[Desktop Entry]
+Type=Application
+Name=Conector VPN
+GenericName=VPN da empresa
+Comment=Conectar à rede da empresa (FortiGate, login pelo navegador)
+Exec=serraos-vpn
+Icon=org.serraos.vpn
+Categories=Qt;KDE;Network;
+Keywords=vpn;forti;fortinet;fortigate;forticlient;empresa;trabalho;rede;túnel;
+StartupNotify=true
+Actions=conectar;desconectar;
+
+[Desktop Action conectar]
+Name=Conectar
+Exec=serraos-vpn --conectar
+
+[Desktop Action desconectar]
+Name=Desconectar
+Exec=serraos-vpn --desconectar

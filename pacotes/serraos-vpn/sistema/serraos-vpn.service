@@ -1,0 +1,19 @@
+# SerraOS — Conector VPN: o túnel (openfortivpn com login SAML pelo navegador).
+# Quem está no grupo wheel liga e desliga sem senha (regra em 50-serraos-vpn.rules);
+# o app Conector VPN acompanha o andamento por /run/serraos-vpn/estado.
+[Unit]
+Description=SerraOS — Conector VPN
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/lib/serraos/vpn-tunel
+ExecStopPost=/usr/lib/serraos/vpn-tunel --parou
+RuntimeDirectory=serraos-vpn
+RuntimeDirectoryMode=0755
+RuntimeDirectoryPreserve=yes
+# o openfortivpn desfaz rotas e DNS ao receber o TERM
+KillMode=mixed
+KillSignal=SIGTERM
+TimeoutStopSec=15

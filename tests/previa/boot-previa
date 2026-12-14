@@ -29,6 +29,14 @@ serraos-app instalar chrome > /var/log/previa-chrome.log 2>&1 && echo "SERRAOS_P
 tail -n 15 /var/log/previa-chrome.log
 pacman -Qi google-chrome 2>/dev/null | grep -E "^(Versão|Version|Tamanho|Installed)" || true
 ls -l /opt/google/chrome/chrome-sandbox 2>&1
+echo "=== Conector VPN"
+pacman -Q serraos-vpn openfortivpn
+# servidor de mentira (.invalid nunca existe): o login abre, e a conexão falha com "não encontrei o servidor"
+/usr/lib/serraos/vpn-ajuda servidor vpn.exemplo.invalid 10443 && cat /etc/serraos/vpn.conf
+/usr/lib/serraos/vpn-ajuda servidor 'x;y' 1 || echo "SERRAOS_PREVIA_VPN_VALIDA_OK"
+# simula a volta do login SAML (o navegador chamaria este endereço)
+printf '#!/bin/sh\ncurl -s "http://127.0.0.1:8020/?id=0123456789abcdef0123456789abcdef"\n' > /usr/local/bin/vpn-falso-login
+chmod 755 /usr/local/bin/vpn-falso-login
 echo "=== inicialização"
 grep '^KERNEL_CMDLINE' /etc/default/limine
 grep -m2 -E '^(NAME|ID)=' /etc/os-release; head -1 /etc/issue

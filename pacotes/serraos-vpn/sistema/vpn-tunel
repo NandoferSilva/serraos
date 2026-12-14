@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+# SerraOS — Conector VPN: roda o openfortivpn dentro do serraos-vpn.service (como root)
+# e traduz o que ele escreve num estado simples para o app:
+#   /run/serraos-vpn/estado  →  linha 1: iniciando | login | conectado | certificado | erro | desconectado
+#                               linha 2: detalhe (URL do login, IP, impressão digital, mensagem)
+# Ao desligar (systemctl stop) o TERM chega só aqui (KillMode=mixed) e é repassado ao
+# openfortivpn, que desfaz rotas e DNS antes de sair.
+CONF=${SERRAOS_VPN_CONF:-/etc/serraos/vpn.conf}
+PASTA=${SERRAOS_VPN_PASTA:-/run/serraos-vpn}
+OPENFORTIVPN=${SERRAOS_VPN_OPENFORTIVPN:-openfortivpn}
+ESTADO=$PASTA/estado
+PARANDO=$PASTA/.parando
+
+escreve() {
+  local t
+  t=$(mktemp "$PASTA/.estado.XXXXXX") || return
+  printf '%s\n' "$@" > "$t"
+  chmod 644 "$t"
+  mv -f "$t" "$ESTADO"
+}
+
+if [[ ${1:-} == --parou ]]; then
+  # depois que o túnel termina (pedido ou queda): mantém o motivo se já houver um
+  atual=$(head -n1 "$ESTADO" 2>/dev/null)
+  case $atual in
+    certificado|erro|desconectado) ;;
+    *) escreve desconectado "${SERVICE_RESULT:-}" ;;
+  esac
+  exit 0
+fi
+
+analisar() {
+  local l u d m ip="" erro="" final=""
+  while IFS= read -r l; do
+    printf '%s\n' "$l"
+    case $l in
+      *"Authenticate at '"*)
+        u=${l#*Authenticate at \'}; escreve login "${u%\'*}" ;;
+      *"trusted-cert = "*)
+        d=${l##*trusted-cert = }; d=${d//[^0-9a-fA-F]/}
+        escreve certificado "${d,,}"; final=certificado ;;
+      *"Got addresses: ["*)
+        ip=${l#*Got addresses: [}; ip=${ip%%]*} ;;
+      *"Tunnel is up and running"*)
+        escreve conectado "$ip"; final=conectado; erro="" ;;
+      *ERROR:*)
+        m=${l#*ERROR:}; m=${m#"${m%%[![:space:]]*}"}
+        # as linhas da sugestão do certificado não são o motivo
+        case $m in --trusted-cert*|"or add this line"*|"If you trust it"*|"") ;;
+          *) [[ -z $erro ]] && erro=$m ;; esac ;;
+    esac
+  done
+  if [[ -e $PARANDO ]]; then
+    escreve desconectado ""
+  elif [[ $final != certificado ]]; then
+    if [[ -n $erro ]]; then escreve erro "$erro"; else escreve desconectado ""; fi
+  fi
+}
+
+install -d -m 755 "$PASTA"
+rm -f "$PARANDO"
+if [[ ! -r $CONF ]] || ! grep -q '^host *=' "$CONF"; then
+  escreve erro "sem-servidor"
+  exit 1
+fi
+escreve iniciando
+
+exec 3> >(analisar)
+apid=$!
+# -oL: linha a linha, para o estado acompanhar em tempo real
+stdbuf -oL -eL "$OPENFORTIVPN" -c "$CONF" --saml-login >&3 2>&3 &
+pid=$!
+trap ': > "$PARANDO"; kill -TERM "$pid" 2>/dev/null' TERM INT
+while kill -0 "$pid" 2>/dev/null; do wait "$pid"; done
+exec 3>&-
+wait "$apid" 2>/dev/null
+exit 0

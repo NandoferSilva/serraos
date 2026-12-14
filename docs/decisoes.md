@@ -77,3 +77,4 @@ Navegadores (Chrome e Firefox) ficam na via rápida de segurança: a fábrica pu
 
 - 14/12/2026 — Apps KDE enxugados: saem Arianna, Kasts, Marble, Knights/GNU Chess e Kamoso (serraos-desktop 0.1.10); KWeather fica.
 - 14/12/2026 — SSH: gerenciador SSH do Konsole no lugar do Termius (Termius tem interface própria e não se integra ao visual do SerraOS).
+- 14/12/2026 — Conector VPN (serraos-vpn): openfortivpn --saml-login como serviço do sistema (serraos-vpn.service, KillMode=mixed para o openfortivpn desfazer rotas e DNS); quem está no wheel liga e desliga sem senha (regra polkit só para esse serviço); o servidor é gravado em /etc/serraos/vpn.conf pelo vpn-ajuda via pkexec (senha uma vez). O app abre o login no Chrome, mostra o estado, avisa quedas e reconecta sozinho (até 3 tentativas). DNS: o openfortivpn escreve no /etc/resolv.conf do NetworkManager (sem systemd-resolved) — observar no dia de trabalho. Reserva: FortiClient oficial.

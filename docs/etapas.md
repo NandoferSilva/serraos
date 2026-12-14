@@ -89,7 +89,7 @@ Pendência menor: identidade do sistema (o boot do instalador ainda diz "Arch Li
 Ordem combinada em 14/12/2026. Apps de outras empresas: baixados no próprio PC, do repositório oficial, com assinatura conferida (`serraos-app`); nada disso é redistribuído pelo SerraOS.
 
 - [x] Chrome (`sudo serraos-app instalar chrome`; atualiza a cada 6 h) — instalado no PC, conta Google sincronizada (14/12/2026)
-- [ ] Conector VPN (app próprio sobre o openfortivpn; login SAML Microsoft 365 no Chrome)
+- [ ] Conector VPN (app próprio sobre o openfortivpn; login SAML Microsoft 365 no Chrome) — serraos-vpn 0.1.0 em teste
 - [ ] DataGrip
 - [ ] Notepad Next + servidores (Dolphin com sftp://, kio-fuse)
 - [ ] Impressora Epson L3210 na rede (CUPS + Avahi; IP reservado no roteador)
@@ -99,3 +99,4 @@ Ordem combinada em 14/12/2026. Apps de outras empresas: baixados no próprio PC,
 - [ ] Da lista do Mac (14/12/2026): Outlook, OneNote e Microsoft 365 Copilot como apps web; AnyDesk; gerenciador SSH do Konsole (Termius descartado: interface própria em Electron, não segue o tema do sistema); Telegram
 - [x] Equivalentes do KDE instalados com a área de trabalho: Okular, Merkuro, Marknote, KClock, KRecorder, Arianna, Kasts, Marble, Kamoso, Filelight, KWeather, Knights
 - [ ] Portão: um dia de trabalho completo no SerraOS
+- [ ] (Backlog) App SSH próprio no lugar do Termius: servidores salvos, chave .ppk, terminal e arquivos — depois de concluir a Etapa 5
