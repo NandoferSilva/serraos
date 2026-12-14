@@ -1,0 +1,16 @@
+#!/bin/sh
+# Dentro da parede do Claude: links abrem no navegador padrão (pelo portal) e arquivos
+# são mostrados no gerenciador de arquivos. Nada roda dentro da parede além do app.
+alvo=${1:-}
+[ -n "$alvo" ] || exit 1
+case "$alvo" in
+  file://*) caminho=${alvo#file://} ;;
+  /*)       caminho=$alvo ;;
+  *)
+    exec gdbus call --session --dest org.freedesktop.portal.Desktop \
+      --object-path /org/freedesktop/portal/desktop \
+      --method org.freedesktop.portal.OpenURI.OpenURI "" "$alvo" "@a{sv} {}" >/dev/null ;;
+esac
+exec gdbus call --session --dest org.freedesktop.FileManager1 \
+  --object-path /org/freedesktop/FileManager1 \
+  --method org.freedesktop.FileManager1.ShowItems "['file://$caminho']" "" >/dev/null

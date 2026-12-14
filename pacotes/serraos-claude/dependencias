@@ -24,7 +24,9 @@ xdg-desktop-portal
 xdg-desktop-portal-kde
 # senha salva no KDE Wallet
 kwallet
-# Claude Code dentro do app
+# Parede do SerraOS (isolamento) e Claude Code dentro do app
+serraos-claude
+xdg-dbus-proxy
 bubblewrap
 socat
 openssh

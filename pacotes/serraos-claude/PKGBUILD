@@ -3,20 +3,26 @@
 # serraos-claude, que baixa o .deb oficial no próprio PC, confere a assinatura
 # (chave 31DD DE24 DDFA B679 F42D 7BD2 BAA9 29FF 1A7E CACE) e instala como pacote
 # do pacman. Um timer confere todo dia se há versão nova.
+# O app roda isolado ("parede"): só enxerga a pasta ~/Claude — ver claude-isolado.
 pkgname=serraos-claude
-pkgver=0.1.2
+pkgver=0.2.0
 pkgrel=1
 pkgdesc="SerraOS: instala e mantém atualizado o Claude Desktop oficial da Anthropic"
 arch=(any)
 url="https://github.com/NandoferSilva/serraos"
 license=(GPL-3.0-or-later)
-depends=(bash curl gnupg libarchive zstd gzip pacman)
+depends=(bash curl gnupg libarchive zstd gzip pacman bubblewrap xdg-dbus-proxy glib2)
+backup=(etc/serraos/claude.conf)
 install=serraos-claude.install
-source=(serraos-claude dependencias claude-desktop.install serraos-claude.service serraos-claude.timer)
-sha256sums=(SKIP SKIP SKIP SKIP SKIP)
+source=(serraos-claude dependencias claude-desktop.install serraos-claude.service serraos-claude.timer
+        claude-isolado claude-xdg-open claude-teste-parede claude.conf)
+sha256sums=(SKIP SKIP SKIP SKIP SKIP SKIP SKIP SKIP SKIP)
 
 package() {
   install -Dm755 serraos-claude "$pkgdir/usr/bin/serraos-claude"
+  # parede: o app só enxerga ~/Claude (ver claude-isolado)
+  install -Dm755 -t "$pkgdir/usr/lib/serraos" claude-isolado claude-xdg-open claude-teste-parede
+  install -Dm644 claude.conf "$pkgdir/etc/serraos/claude.conf"
   install -Dm644 dependencias "$pkgdir/usr/share/serraos/claude-desktop/dependencias"
   install -Dm644 claude-desktop.install "$pkgdir/usr/share/serraos/claude-desktop/claude-desktop.install"
   install -Dm644 -t "$pkgdir/usr/lib/systemd/system" serraos-claude.service serraos-claude.timer

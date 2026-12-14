@@ -1,0 +1,19 @@
+#!/bin/sh
+# Mostra o que o Claude Desktop enxerga de dentro da parede (usado nos testes).
+ok()  { printf '  [ok]    %s\n' "$1"; }
+nao() { printf '  [FALHA] %s\n' "$1"; }
+echo "== Parede do Claude Desktop =="
+echo "Pasta pessoal vista pelo app ($HOME):"; ls -A "$HOME" | sed 's/^/    /'
+[ -d "$HOME/Claude" ] && ok "pasta Claude acessível" || nao "pasta Claude não aparece"
+touch "$HOME/Claude/.teste-escrita" 2>/dev/null && { ok "consegue salvar na pasta Claude"; rm -f "$HOME/Claude/.teste-escrita"; } || nao "não salva na pasta Claude"
+for d in Documentos Imagens Vídeos .ssh .mozilla .local/share/kwalletd; do
+  if [ -e "$HOME/$d" ]; then nao "enxerga ~/$d"; else ok "não enxerga ~/$d"; fi
+done
+[ "$(ls /home | wc -l)" = 1 ] && ok "/home só tem a pasta do usuário" || nao "vê outras pastas em /home"
+touch /usr/teste 2>/dev/null && nao "consegue escrever no sistema" || ok "sistema só leitura"
+gdbus call --session --dest org.kde.plasmashell --object-path /PlasmaShell --method org.kde.PlasmaShell.evaluateScript "print(1)" >/dev/null 2>&1 \
+  && nao "fala com o plasmashell (poderia rodar coisas fora)" || ok "bloqueado: plasmashell e outros serviços da sessão"
+gdbus call --session --dest org.freedesktop.portal.Desktop --object-path /org/freedesktop/portal/desktop --method org.freedesktop.DBus.Peer.Ping >/dev/null 2>&1 \
+  && ok "portais liberados (links, arquivos, atalho global)" || nao "portais não respondem"
+[ -e /dev/kvm ] && ok "KVM disponível para o Cowork" || echo "  [--]    sem /dev/kvm aqui (normal em máquina virtual)"
+ls "${XDG_RUNTIME_DIR}" | sed 's/^/    runtime: /'

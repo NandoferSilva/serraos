@@ -15,6 +15,9 @@ pacman -Ql plasma-login-manager | grep -E "/etc/|kcfg|\.conf$" | head -20
 for k in $(pacman -Ql plasma-login-manager | awk '/\.kcfg$/{print $2}'); do echo "--- $k"; grep -E "group name|entry name|default" "$k" | head -60; done
 ls /usr/share/plasma/look-and-feel/
 echo "=== Claude Desktop (baixado da Anthropic no próprio PC)"
+# um arquivo "pessoal" que o Claude NÃO pode enxergar (teste da parede)
+install -d -o teste -g teste /home/teste/Documentos
+echo "segredo" > /home/teste/Documentos/segredo.txt; chown teste:teste /home/teste/Documentos/segredo.txt
 serraos-claude instalar > /var/log/previa-claude.log 2>&1 && echo "SERRAOS_PREVIA_CLAUDE_OK"
 tail -n 25 /var/log/previa-claude.log
 pacman -Qi claude-desktop 2>/dev/null | grep -E "^(Versão|Version|Tamanho|Installed)" || true

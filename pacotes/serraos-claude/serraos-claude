@@ -81,6 +81,8 @@ construir() {
   if [[ -f $app/resources/linux-mime/com.anthropic.Claude.xml ]]; then
     install -Dm644 "$app/resources/linux-mime/com.anthropic.Claude.xml" "$raiz/usr/share/mime/packages/com.anthropic.Claude.xml"
   fi
+  # Todas as entradas (menu, links claude://, atalhos) passam pela parede do SerraOS
+  ln -sf /usr/lib/serraos/claude-isolado "$raiz/usr/bin/claude-desktop"
   if [[ -x $app/resources/bin/ccd ]]; then
     ln -s ../lib/claude-desktop/resources/bin/ccd "$raiz/usr/bin/ccd"
   fi
@@ -132,7 +134,8 @@ case "${1:-}" in
     root instalar
     consultar
     atual=$(instalada || true)
-    if [[ $atual == "$NOVA" && -x /usr/lib/claude-desktop/claude-desktop && ${2:-} != --refazer ]]; then
+    if [[ $atual == "$NOVA" && -x /usr/lib/claude-desktop/claude-desktop && ${2:-} != --refazer \
+          && $(readlink /usr/bin/claude-desktop) == /usr/lib/serraos/claude-isolado ]]; then
       echo "O Claude Desktop $NOVA (o mais novo) já está instalado."
       exit 0
     fi
@@ -145,7 +148,7 @@ case "${1:-}" in
     atual=$(instalada || true)
     [[ -n $atual ]] || { echo "Claude Desktop não instalado; nada a fazer."; exit 0; }
     consultar
-    if [[ $atual == "$NOVA" ]]; then
+    if [[ $atual == "$NOVA" && $(readlink /usr/bin/claude-desktop) == /usr/lib/serraos/claude-isolado ]]; then
       echo "Claude Desktop em dia ($atual)."
       exit 0
     fi

@@ -1,0 +1,100 @@
+#!/usr/bin/env bash
+# SerraOS — Claude Desktop com "parede".
+#
+# O app roda num isolamento (bubblewrap) em que só enxerga:
+#   ~/Claude                     a pasta de trabalho dele (anexos, projetos, downloads)
+#   a própria configuração       guardada à parte em ~/.local/share/serraos/claude-isolado
+#   o sistema (/usr, /etc)       só leitura
+# Fora disso, os seus arquivos não existem para ele. A conversa com o resto da área de
+# trabalho passa por um filtro de D-Bus: só portais (abrir link, escolher arquivo,
+# atalho global), notificações, bandeja e chaveiro de senhas.
+#
+# Para desligar a parede (não recomendado): ISOLADO=nao em /etc/serraos/claude.conf
+set -euo pipefail
+
+APP=/usr/lib/claude-desktop/claude-desktop
+ISOLADO=sim
+[ -r /etc/serraos/claude.conf ] && . /etc/serraos/claude.conf
+if [ "$ISOLADO" != sim ]; then
+  exec "$APP" "$@"
+fi
+
+uid=$(id -u)
+RUN=${XDG_RUNTIME_DIR:-/run/user/$uid}
+PASTA="$HOME/Claude"
+CASA="${XDG_DATA_HOME:-$HOME/.local/share}/serraos/claude-isolado"
+PRIV="$RUN/serraos-claude"
+
+mkdir -p "$PASTA" "$CASA/.config" "$PRIV/tmp"
+chmod 700 "$CASA" "$PRIV"
+# o que o app baixar ou salvar cai na pasta Claude
+if [ ! -f "$CASA/.config/user-dirs.dirs" ]; then
+  printf 'XDG_DOWNLOAD_DIR="$HOME/Claude"\nXDG_DOCUMENTS_DIR="$HOME/Claude"\nXDG_DESKTOP_DIR="$HOME/Claude"\n' > "$CASA/.config/user-dirs.dirs"
+fi
+
+# ---- D-Bus filtrado ----
+PROXY="$PRIV/bus-$$"
+xdg-dbus-proxy "$DBUS_SESSION_BUS_ADDRESS" "$PROXY" --filter \
+  --talk='org.freedesktop.portal.*' \
+  --talk=org.freedesktop.Notifications \
+  --talk=org.kde.StatusNotifierWatcher \
+  --talk=org.freedesktop.secrets --talk=org.kde.kwalletd6 --talk=org.kde.kwalletd5 \
+  --talk=org.freedesktop.ScreenSaver --talk=org.freedesktop.PowerManagement.Inhibit \
+  --talk=org.freedesktop.FileManager1 &
+proxy=$!
+trap 'kill "$proxy" 2>/dev/null || true; rm -f "$PROXY"' EXIT
+for _ in $(seq 100); do [ -S "$PROXY" ] && break; sleep 0.05; done
+[ -S "$PROXY" ] || { echo "serraos-claude: o filtro de D-Bus não subiu" >&2; exit 1; }
+
+a=(
+  --die-with-parent
+  --ro-bind /usr /usr
+  --symlink usr/bin /bin --symlink usr/bin /sbin
+  --symlink usr/lib /lib --symlink usr/lib /lib64
+  --ro-bind /etc /etc
+  --proc /proc
+  --dev /dev --tmpfs /dev/shm
+  --dev-bind-try /dev/dri /dev/dri
+  # Cowork (máquina virtual do próprio app)
+  --dev-bind-try /dev/kvm /dev/kvm
+  --dev-bind-try /dev/vhost-vsock /dev/vhost-vsock
+  --dev-bind-try /dev/vhost-net /dev/vhost-net
+  --dev-bind-try /dev/net/tun /dev/net/tun
+  --ro-bind /sys /sys
+  --tmpfs /run
+  --ro-bind-try /run/udev /run/udev
+  --dir "$RUN" --chmod 0700 "$RUN"
+  --bind "$PROXY" "$RUN/bus"
+  --ro-bind-try "$RUN/${WAYLAND_DISPLAY:-wayland-0}" "$RUN/${WAYLAND_DISPLAY:-wayland-0}"
+  --ro-bind-try "$RUN/pipewire-0" "$RUN/pipewire-0"
+  --ro-bind-try "$RUN/pulse" "$RUN/pulse"
+  # /tmp próprio, mas o mesmo para todas as janelas (instância única e login pelo navegador)
+  --bind "$PRIV/tmp" /tmp
+  --ro-bind-try /tmp/.X11-unix /tmp/.X11-unix
+  --dir /var --tmpfs /var/tmp
+  --tmpfs /home
+  --bind "$CASA" "$HOME"
+  --bind "$PASTA" "$HOME/Claude"
+  # aparência e fontes iguais às do resto do sistema (só leitura)
+  --ro-bind-try "$HOME/.config/kdeglobals" "$HOME/.config/kdeglobals"
+  --ro-bind-try "$HOME/.config/gtk-3.0" "$HOME/.config/gtk-3.0"
+  --ro-bind-try "$HOME/.config/gtk-4.0" "$HOME/.config/gtk-4.0"
+  --ro-bind-try "$HOME/.config/fontconfig" "$HOME/.config/fontconfig"
+  --ro-bind-try "$HOME/.local/share/fonts" "$HOME/.local/share/fonts"
+  --ro-bind-try "$HOME/.gitconfig" "$HOME/.gitconfig"
+  # links e "mostrar na pasta" saem da parede pelo portal / gerenciador de arquivos
+  --ro-bind /usr/lib/serraos/claude-xdg-open /usr/bin/xdg-open
+  --setenv DBUS_SESSION_BUS_ADDRESS "unix:path=$RUN/bus"
+  --setenv NO_AT_BRIDGE 1
+  --unsetenv SSH_AUTH_SOCK --unsetenv GPG_AGENT_INFO --unsetenv DBUS_SYSTEM_BUS_ADDRESS
+  --chdir "$HOME/Claude"
+)
+if [ -n "${XAUTHORITY:-}" ] && [ -e "$XAUTHORITY" ]; then
+  a+=(--ro-bind "$XAUTHORITY" "$XAUTHORITY")
+fi
+
+if [ "${1:-}" = "--teste-parede" ]; then
+  bwrap "${a[@]}" /usr/lib/serraos/claude-teste-parede
+else
+  bwrap "${a[@]}" "$APP" "$@"
+fi
