@@ -6,6 +6,11 @@
 #   serraos-canal --status   mostra a foto em uso
 #
 # Escreve /etc/pacman.d/serraos-canal, incluído pelo pacman.conf do SerraOS.
+#
+# A foto do canal (release canal-AAAA-MM-DD no GitHub) só tem os índices. Os pacotes vêm
+# dos espelhos do Arch, declarados como CacheServer: tentados antes e sem contar erro 404.
+# Antes eram Server comuns depois do GitHub: numa instalação grande, os 404 do GitHub
+# faziam o pacman desistir de github.com inteiro — inclusive do repositório [serraos].
 
 set -euo pipefail
 
@@ -64,9 +69,11 @@ for ((dias = ATRASO_DIAS; dias <= BUSCA_MAX; dias++)); do
   if existe_foto "$data"; then
     escrever "# Gerado por serraos-canal em $(date -u +%FT%TZ)
 # Foto: $data ($dias dias atrás)
-Server = $REPO/canal-$data
-Server = $ESPELHO
-Server = $ARQUIVO_ARCH/${data//-//}/\$repo/os/\$arch"
+# Pacotes: primeiro os espelhos (CacheServer: erro 404 não "queima" o servidor);
+# o índice (core.db etc.) vem da foto do canal no GitHub.
+CacheServer = $ESPELHO
+CacheServer = $ARQUIVO_ARCH/${data//-//}/\$repo/os/\$arch
+Server = $REPO/canal-$data"
     echo "Canal na foto de $data ($dias dias atrás)."
     exit 0
   fi
@@ -78,9 +85,11 @@ for ((dias = ATRASO_DIAS - 1; dias >= 0; dias--)); do
   if existe_foto "$data"; then
     escrever "# Gerado por serraos-canal em $(date -u +%FT%TZ)
 # Foto: $data ($dias dias atrás; atraso completo ainda não disponível)
-Server = $REPO/canal-$data
-Server = $ESPELHO
-Server = $ARQUIVO_ARCH/${data//-//}/\$repo/os/\$arch"
+# Pacotes: primeiro os espelhos (CacheServer: erro 404 não "queima" o servidor);
+# o índice (core.db etc.) vem da foto do canal no GitHub.
+CacheServer = $ESPELHO
+CacheServer = $ARQUIVO_ARCH/${data//-//}/\$repo/os/\$arch
+Server = $REPO/canal-$data"
     echo "Canal na foto de $data (a mais antiga disponível)."
     exit 0
   fi
