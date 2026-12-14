@@ -25,7 +25,7 @@ depends=(
   # Apps do KDE
   dolphin konsole ark kcalc spectacle gwenview partitionmanager
   # equivalentes do KDE aos apps do Mac do Fernando (14/12/2026): PDF, calendário/contatos/lembretes,
-  # notas, relógio, gravador, livros, podcasts, mapas, câmera, uso do disco, tempo, xadrez
+  # notas, relógio, gravador, uso do disco, tempo
   okular merkuro marknote kclock krecorder filelight kweather
   # Telegram (cliente oficial, código aberto)
   telegram-desktop
