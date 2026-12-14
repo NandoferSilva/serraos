@@ -78,3 +78,9 @@ var relogio = direita.addWidget("org.kde.plasma.digitalclock");
 relogio.currentConfigGroup = ["Appearance"];
 relogio.writeConfig("showDate", true);
 relogio.writeConfig("dateFormat", "shortDate");
+
+// Notificações no canto inferior direito da tela ("perto do ícone" posiciona pela ilha da
+// bandeja e, com foto grande, a janela passava da borda). /etc/xdg/plasmanotifyrc é do
+// plasma-workspace, então vai para a configuração do usuário.
+var notif = ConfigFile("plasmanotifyrc", "Notifications");
+notif.writeEntry("PopupPosition", "BottomRight");

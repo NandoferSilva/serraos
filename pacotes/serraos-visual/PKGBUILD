@@ -3,16 +3,16 @@
 # ícones Fluent + SerraOS, estilo do Plasma transparente (vidro fosco), clima e dia/noite de
 # São Paulo, papel de parede Mantiqueira, fontes do KDE, terminal.
 pkgname=serraos-visual
-pkgver=0.5.0
+pkgver=0.5.1
 pkgrel=1
 pkgdesc="SerraOS: aparência padrão do KDE Plasma"
 arch=(any)
 url="https://github.com/NandoferSilva/serraos"
 license=(MIT)
 depends=(serraos-fontes serraos-papeis-de-parede fluent-icon-theme plasma6-applets-appgrid plasma-workspace knighttime konsole)
-_etc=(kdeglobals kwinrc kscreenlockerrc knighttimerc ksplashrc plasmarc konsolerc plasmanotifyrc)
+_etc=(kdeglobals kwinrc kscreenlockerrc knighttimerc ksplashrc plasmarc konsolerc)
 source=("${_etc[@]}" SerraOS.profile)
-sha256sums=(SKIP SKIP SKIP SKIP SKIP SKIP SKIP SKIP SKIP)
+sha256sums=(SKIP SKIP SKIP SKIP SKIP SKIP SKIP SKIP)
 
 package() {
   local f v lnf
