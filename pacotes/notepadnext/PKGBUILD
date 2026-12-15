@@ -4,7 +4,7 @@
 # O atualizador interno dele só existe no Windows; aqui quem atualiza é o pacman.
 pkgname=notepadnext
 pkgver=0.15
-pkgrel=1
+pkgrel=2
 _commit=fc4c807cf2b755b37d40de27cf29a5268c7c2fc5
 pkgdesc="Reimplementação do Notepad++ em Qt (editor de texto e código)"
 arch=(x86_64)
@@ -16,6 +16,8 @@ source=("NotepadNext::git+https://github.com/dail8859/NotepadNext.git#commit=$_c
 sha256sums=(SKIP)
 
 build() {
+  # o empacotamento de AppImage do projeto exige achar o qmake, mesmo sem ser usado aqui
+  export QMAKE=/usr/bin/qmake6
   cmake -B build -S NotepadNext \
     -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_INSTALL_PREFIX=/usr \
