@@ -8,25 +8,21 @@ jobs:
     runs-on: ubuntu-latest
     container: archlinux:latest
     steps:
-      - name: Sondar drivers da Epson L3210
+      - name: Sondar o escpr para a L3210
         run: |
           pacman -Sy --noconfirm --needed curl github-cli tar gzip >/dev/null
           {
-            echo "== Arch: pacotes de impressão Epson"
-            pacman -Si epson-inkjet-printer-escpr epson-inkjet-printer-escpr2 gutenprint 2>&1 | grep -E "^(Nome|Name|Versão|Version|Repositório|Repository)|error" || true
-            echo "== Debian: fontes do escpr"
-            curl -s https://deb.debian.org/debian/pool/main/e/epson-inkjet-printer-escpr/ | grep -o 'epson-inkjet-printer-escpr_[^"]*orig.tar.gz' | sort -uV | tail -3
-            f=$(curl -s https://deb.debian.org/debian/pool/main/e/epson-inkjet-printer-escpr/ | grep -o 'epson-inkjet-printer-escpr_[^"]*orig.tar.gz' | sort -uV | tail -1)
+            f=epson-inkjet-printer-escpr_1.8.10.orig.tar.gz
             curl -sLO "https://deb.debian.org/debian/pool/main/e/epson-inkjet-printer-escpr/$f"
-            sha256sum "$f"
-            tar -tzf "$f" | grep -iE "L32[0-9]0|L3200|L3210" || echo "(nenhum PPD L32x0 no escpr)"
-            echo "== Debian: escpr2"
-            g=$(curl -s https://deb.debian.org/debian/pool/main/e/epson-inkjet-printer-escpr2/ | grep -o 'epson-inkjet-printer-escpr2_[^"]*orig.tar.gz' | sort -uV | tail -1); echo "$g"
-            [ -n "$g" ] && curl -sLO "https://deb.debian.org/debian/pool/main/e/epson-inkjet-printer-escpr2/$g" && (tar -tzf "$g" | grep -iE "L3210|L3200" || echo "(nenhum no escpr2)")
-            echo "== gutenprint"
-            pacman -Sw --noconfirm gutenprint >/dev/null 2>&1; z=$(ls /var/cache/pacman/pkg/gutenprint-*.pkg.tar.zst 2>/dev/null | head -1)
-            [ -n "$z" ] && (tar -I zstd -xOf "$z" usr/share/gutenprint 2>/dev/null; tar -I zstd -tf "$z" | head -0; bsdtar -xOf "$z" 2>/dev/null | strings | grep -m5 -iE "L3210|L3200|L3110" || echo "(gutenprint: sem L3210 nas strings)")
-          } 2>&1 | tee relatorio-sondagem.txt
+            echo "05bba6cfff028b46272d8d430dd421491c0c71b9f813ba33d611e3a3dcaa138e  $f" | sha256sum -c
+            tar -xzf "$f"; cd epson-inkjet-printer-escpr-1.8.10
+            echo "== PPD L3250 (sem as opções)"; grep -vE '^\*(Open|Close|Default|Order|%|[a-z])|^\*[A-Z][A-Za-z]* [A-Za-z0-9]' ppd/Epson-L3250_Series-epson-escpr-en.ppd | head -60
+            echo "== linhas com L3250 no PPD"; grep -n "L3250\|3250" ppd/Epson-L3250_Series-epson-escpr-en.ppd | head
+            echo "== uso do modelo no código"; grep -rn -i "modelname\|ModelName\|nickname\|printer_model\|epcgModel" src lib 2>/dev/null | head -30
+            echo "== L3250/L3150 no código"; grep -rln "L3250\|L3150\|L3110" src lib 2>/dev/null | head
+            echo "== Debian patches"; curl -s https://deb.debian.org/debian/pool/main/e/epson-inkjet-printer-escpr/ | grep -o 'epson-inkjet-printer-escpr_1.8.10[^"]*debian.tar.xz' | sort -u
+            ls
+          } 2>&1 | tee ../relatorio-sondagem.txt
       - name: Publicar
         env:
           GH_TOKEN: ${{ github.token }}
