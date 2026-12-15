@@ -8,21 +8,17 @@ jobs:
     runs-on: ubuntu-latest
     container: archlinux:latest
     steps:
-      - name: Sondar o escpr para a L3210
+      - name: Sondar alternativas para a L3210
         run: |
-          pacman -Sy --noconfirm --needed curl github-cli tar gzip >/dev/null
+          pacman -Sy --noconfirm --needed curl github-cli git gutenprint libarchive >/dev/null
           {
-            f=epson-inkjet-printer-escpr_1.8.10.orig.tar.gz
-            curl -sLO "https://deb.debian.org/debian/pool/main/e/epson-inkjet-printer-escpr/$f"
-            echo "05bba6cfff028b46272d8d430dd421491c0c71b9f813ba33d611e3a3dcaa138e  $f" | sha256sum -c
-            tar -xzf "$f"; cd epson-inkjet-printer-escpr-1.8.10
-            echo "== PPD L3250 (sem as opções)"; grep -vE '^\*(Open|Close|Default|Order|%|[a-z])|^\*[A-Z][A-Za-z]* [A-Za-z0-9]' ppd/Epson-L3250_Series-epson-escpr-en.ppd | head -60
-            echo "== linhas com L3250 no PPD"; grep -n "L3250\|3250" ppd/Epson-L3250_Series-epson-escpr-en.ppd | head
-            echo "== uso do modelo no código"; grep -rn -i "modelname\|ModelName\|nickname\|printer_model\|epcgModel" src lib 2>/dev/null | head -30
-            echo "== L3250/L3150 no código"; grep -rln "L3250\|L3150\|L3110" src lib 2>/dev/null | head
-            echo "== Debian patches"; curl -s https://deb.debian.org/debian/pool/main/e/epson-inkjet-printer-escpr/ | grep -o 'epson-inkjet-printer-escpr_1.8.10[^"]*debian.tar.xz' | sort -u
-            ls
-          } 2>&1 | tee ../relatorio-sondagem.txt
+            echo "== gutenprint: L3210?"
+            grep -rl -i "L3210\|L3200\|L3250\|L3110\|L3150" /usr/share/gutenprint 2>/dev/null | head
+            grep -rh -i -o 'name="escp2-l3[0-9]*"[^>]*' /usr/share/gutenprint 2>/dev/null | sort -u | head -20
+            grep -rh -i -o '"[^"]*L3[12][0-9]0[^"]*"' /usr/share/gutenprint 2>/dev/null | sort -u | head -20
+            echo "== AUR epson-inkjet-printer-202101w"
+            git clone -q https://aur.archlinux.org/epson-inkjet-printer-202101w.git aur202101w && cat aur202101w/PKGBUILD
+          } 2>&1 | tee relatorio-sondagem.txt
       - name: Publicar
         env:
           GH_TOKEN: ${{ github.token }}
