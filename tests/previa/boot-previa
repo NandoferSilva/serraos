@@ -30,9 +30,17 @@ tail -n 15 /var/log/previa-chrome.log
 pacman -Qi google-chrome 2>/dev/null | grep -E "^(Versão|Version|Tamanho|Installed)" || true
 ls -l /opt/google/chrome/chrome-sandbox 2>&1
 serraos-app instalar datagrip > /var/log/previa-datagrip.log 2>&1 && echo "SERRAOS_PREVIA_DATAGRIP_OK"
-for a in wordcraft gridcraft deckcraft; do
-  serraos-app instalar $a > /var/log/previa-$a.log 2>&1 && echo "SERRAOS_PREVIA_${a^^}_OK" || tail -n 8 /var/log/previa-$a.log
+echo "=== escritório (ONLYOFFICE + fontes Aptos)"
+pacman -S --noconfirm onlyoffice-desktopeditors > /var/log/previa-onlyoffice.log 2>&1 && echo "SERRAOS_PREVIA_ONLYOFFICE_OK" || tail -n 15 /var/log/previa-onlyoffice.log
+pacman -Qi onlyoffice-desktopeditors 2>/dev/null | grep -E "^(Versão|Version|Tamanho|Installed)" || true
+tail -n 1 /usr/bin/onlyoffice-desktopeditors; grep -E "^(Name|GenericName\[pt_BR\])=" /usr/share/applications/onlyoffice-desktopeditors.desktop
+serraos-app instalar fontes-aptos > /var/log/previa-aptos.log 2>&1 && echo "SERRAOS_PREVIA_APTOS_OK" || tail -n 8 /var/log/previa-aptos.log
+fc-list : family | grep -i aptos | sort -u
+raw=https://raw.githubusercontent.com/NandoferSilva/serraos/main/tests/previa/arquivos
+for f in teste-gmud.xlsx teste-status.pptx; do
+  curl -fsSL -o "/home/teste/Documentos/$f" "$raw/$f" && chown teste:teste "/home/teste/Documentos/$f"
 done
+ls -l /home/teste/Documentos
 serraos-app lista
 grep -v '#' /var/log/previa-datagrip.log | tail -n 12
 pacman -Qi datagrip 2>/dev/null | grep -E "^(Versão|Version|Tamanho|Installed)" || true
