@@ -9,13 +9,19 @@ jobs:
     container: archlinux:latest
     steps:
       - uses: actions/checkout@v4
-      - name: Fontes Aptos da Microsoft
+      - name: Testar o serraos-app com as fontes Aptos
         run: |
-          pacman -Syu --noconfirm --needed curl libarchive >/dev/null
+          pacman -Syu --noconfirm --needed curl jq gnupg libarchive zstd fontconfig git github-cli >/dev/null
+          install -Dm755 pacotes/serraos-app/serraos-app /usr/bin/serraos-app
+          mkdir -p /usr/share/serraos && cp -r pacotes/serraos-app/apps /usr/share/serraos/apps
           {
-            curl -fsSL --retry 3 -o aptos.zip "https://download.microsoft.com/download/8/6/0/860a94fa-7feb-44ef-ac79-c072d9113d69/Microsoft%20Aptos%20Fonts.zip"
-            sha256sum aptos.zip; ls -l aptos.zip
-            bsdtar -tvf aptos.zip
+            serraos-app lista
+            serraos-app status fontes-aptos
+            serraos-app instalar fontes-aptos
+            pacman -Qi ttf-ms-aptos | head -4
+            fc-list : family | grep -i aptos | sort -u
+            serraos-app instalar fontes-aptos
+            serraos-app atualizar
           } 2>&1 | tee relatorio-sondagem.txt
       - name: Publicar
         env:

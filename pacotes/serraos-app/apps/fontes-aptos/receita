@@ -1,0 +1,14 @@
+# Fontes Aptos — a fonte padrão do Office desde 2023 (Aptos, Narrow, Display, Serif, Mono).
+# Grátis no site da Microsoft "para instalação local"; não podem ser redistribuídas, então cada
+# PC baixa a própria cópia. Sem elas, planilhas e slides feitos no Office aparecem com outra
+# fonte, de outra largura (textos quebrando linha onde não quebravam).
+NOME="Fontes Aptos (Microsoft)"
+PACOTE=ttf-ms-aptos
+TIPO=zip
+VERSAO=4.40
+ARQUIVO_URL="https://download.microsoft.com/download/8/6/0/860a94fa-7feb-44ef-ac79-c072d9113d69/Microsoft%20Aptos%20Fonts.zip"
+SHA256=6528fd120e719a9f985e94214eca6887d1653b88456916a792a630b02e95b025
+DESCRICAO="Fontes Aptos da Microsoft (download oficial), instaladas pelo serraos-app"
+URL="https://www.microsoft.com/download/details.aspx?id=106087"
+LICENCA=LicenseRef-Microsoft-Aptos
+COMPACTACAO=19

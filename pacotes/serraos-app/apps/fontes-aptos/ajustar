@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Fontes Aptos: os .ttf em /usr/share/fonts/aptos; o contrato de licença junto das licenças.
+set -euo pipefail
+zip="$RAIZ/../zip"
+n=$(find "$zip" -maxdepth 2 -iname 'Aptos*.ttf' | wc -l)
+[[ $n -ge 20 ]] || { echo "ERRO: o arquivo não tem as fontes esperadas ($n)" >&2; exit 1; }
+install -d "$RAIZ/usr/share/fonts/aptos" "$RAIZ/usr/share/licenses/ttf-ms-aptos"
+find "$zip" -maxdepth 2 -iname 'Aptos*.ttf' -exec install -m644 -t "$RAIZ/usr/share/fonts/aptos" {} +
+find "$zip" -maxdepth 2 -iname '*EULA*' -exec install -m644 -t "$RAIZ/usr/share/licenses/ttf-ms-aptos" {} +

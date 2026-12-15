@@ -1,0 +1,63 @@
+# ONLYOFFICE Desktop Editors (Etapa 5, escritório): Word, Excel e PowerPoint de código aberto
+# (AGPL-3.0), com interface parecida com a do Office e os formatos .docx/.xlsx/.pptx nativos.
+# A fábrica remonta o pacote oficial (.deb da página de versões deles no GitHub), com a soma
+# SHA-256 fixa aqui; quem atualiza é o pacman. Ajustes do SerraOS:
+#   - barra de título do sistema (o tema do SerraOS), em vez da barra própria deles;
+#   - nomes e descrições em português no menu;
+#   - não se oferece para abrir .txt, .md e PDF (esses são do Notepad Next e do Okular);
+#   - dicionários só de português, inglês e espanhol (os outros 45 ocupavam ~200 MB).
+pkgname=onlyoffice-desktopeditors
+pkgver=10.0.0
+pkgrel=1
+pkgdesc="ONLYOFFICE: editores de documentos, planilhas e apresentações compatíveis com o Office"
+arch=(x86_64)
+url="https://www.onlyoffice.com/desktop.aspx"
+license=(AGPL-3.0-only)
+depends=(glibc gcc-libs alsa-lib at-spi2-core cairo curl dbus expat fontconfig freetype2 glib2
+         gst-plugins-base-libs gstreamer gtk3 libcups libdrm libglvnd libice libnotify libpulse
+         libsm libx11 libxcb libxcomposite libxdamage libxext libxfixes libxi libxkbcommon
+         libxkbcommon-x11 libxrandr mesa nspr nss pango xdg-utils xdg-user-dirs
+         hicolor-icon-theme ttf-dejavu ttf-liberation ttf-carlito)
+optdepends=('gst-libav: vídeos e áudios dentro de apresentações'
+            'gst-plugins-ugly: mais formatos de vídeo em apresentações')
+options=(!strip !debug)
+source=("onlyoffice-$pkgver.deb::https://github.com/ONLYOFFICE/DesktopEditors/releases/download/v$pkgver/onlyoffice-desktopeditors_amd64.deb")
+sha256sums=('2190edb4022a2ac2f6eee0f78815520f0e4ece1e8a1097c645a6f9b225c8b59c')
+noextract=("onlyoffice-$pkgver.deb")
+
+prepare() {
+  rm -rf raiz deb && mkdir -p raiz deb
+  bsdtar -xf "onlyoffice-$pkgver.deb" -C deb
+  bsdtar -xf deb/data.tar.* -C raiz
+}
+
+package() {
+  cp -a raiz/. "$pkgdir/"
+  local app="$pkgdir/opt/onlyoffice/desktopeditors"
+
+  # dicionários: só os que se usam aqui
+  find "$app/dictionaries" -mindepth 1 -maxdepth 1 -type d \
+    ! -name pt_BR ! -name pt_PT ! -name en_US ! -name en_GB ! -name es_ES -exec rm -rf {} +
+
+  # teclado virtual do Qt (precisa do Qt Quick, que não vem junto); não se usa num PC de mesa
+  rm -f "$app/platforminputcontexts/libqtvirtualkeyboardplugin.so"
+
+  # barra de título do sistema: a janela segue o tema do SerraOS
+  sed -i 's|^exec \$APP_PATH/DesktopEditors "\$@"$|exec $APP_PATH/DesktopEditors --system-title-bar "$@"|' \
+    "$pkgdir/usr/bin/onlyoffice-desktopeditors"
+  grep -q -- '--system-title-bar' "$pkgdir/usr/bin/onlyoffice-desktopeditors"
+
+  # menu em português e sem pegar .txt, .md e PDF
+  local d="$pkgdir/usr/share/applications/onlyoffice-desktopeditors.desktop"
+  sed -i -e '/^GenericName=/a GenericName[pt_BR]=Editor de documentos, planilhas e apresentações' \
+         -e '/^Comment=/a Comment[pt_BR]=Abrir e editar arquivos do Word, Excel e PowerPoint' \
+         -e 's|^Keywords=|Keywords=Word;Excel;PowerPoint;Planilha;Apresentação;Documento;xlsx;pptx;|' \
+         -e '/^MimeType=/{s|text/plain;||;s|text/markdown;||;s|application/pdf;||}' "$d"
+  if grep -q '^MimeType=.*text/plain;' "$d"; then return 1; fi
+  grep -q '^GenericName\[pt_BR\]' "$d"
+
+  # licenças no lugar do Arch; o resto do /usr/share/doc é do Debian
+  install -d "$pkgdir/usr/share/licenses/$pkgname"
+  cp "$pkgdir/usr/share/doc/onlyoffice-desktopeditors/copyright" "$app/LICENSE.txt" "$pkgdir/usr/share/licenses/$pkgname/"
+  rm -rf "$pkgdir/usr/share/doc"
+}

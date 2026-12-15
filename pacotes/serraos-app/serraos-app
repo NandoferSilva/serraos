@@ -22,7 +22,7 @@ carregar() {
   local app=$1
   [[ $app =~ ^[a-z0-9-]+$ && -f $RECEITAS/$app/receita ]] || erro "app desconhecido: $app (veja: serraos-app lista)"
   APP=$app; DIR=$RECEITAS/$app
-  unset NOME PACOTE TIPO REPO DIST COMPONENTE PACOTE_DEB CHAVE_URL IMPRESSAO DESCRICAO URL LICENCA CODIGO PASTA COMPACTACAO PADRAO GITHUB
+  unset NOME PACOTE TIPO REPO DIST COMPONENTE PACOTE_DEB CHAVE_URL IMPRESSAO DESCRICAO URL LICENCA CODIGO PASTA COMPACTACAO PADRAO GITHUB ARQUIVO_URL SHA256 VERSAO
   # shellcheck disable=SC1091
   . "$DIR/receita"
 }
@@ -173,6 +173,24 @@ baixar_github() {
   # não tenta conferir de novo com o chaveiro dele (onde a chave do projeto não está)
   rm -f "$TMP/$ARQUIVO.sig"
   PACOTE_ARQ="$TMP/$ARQUIVO"
+}
+
+# ---------- tipo zip: arquivo fixo no site oficial (ex.: fontes da Microsoft) ----------
+# Sem assinatura do fabricante: a conferência é pela soma SHA-256 fixa na receita, só por
+# HTTPS e só do endereço oficial. Se o fabricante trocar o arquivo, a soma não bate e nada
+# é instalado (aí a receita precisa ser revista).
+consultar_zip() {
+  NOVA=$VERSAO
+  [[ $ARQUIVO_URL == https://* && $SHA256 =~ ^[0-9a-f]{64}$ ]] || erro "receita incompleta"
+}
+
+baixar_zip() {
+  echo "Baixando $NOME $NOVA..."
+  curl -fL --retry 3 --proto '=https' --progress-bar -o "$TMP/app.zip" "$ARQUIVO_URL"
+  echo "$SHA256  $TMP/app.zip" | sha256sum -c --quiet - \
+    || erro "o arquivo baixado não é o esperado (o fabricante pode ter trocado; nada foi instalado)"
+  mkdir -p "$TMP/zip" "$RAIZ"
+  bsdtar -xf "$TMP/app.zip" -C "$TMP/zip"
 }
 
 obter_pacote() {
