@@ -1,0 +1,20 @@
+# SerraOS — OneDrive: as duas contas (pessoal e empresa) sincronizando sozinhas, cada uma
+# na sua pasta ("OneDrive - Pessoal", "OneDrive - Quipux"), com ícone próprio no Dolphin.
+# Login (uma vez por conta):  serraos-onedrive entrar pessoal|empresa
+pkgname=serraos-onedrive
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="SerraOS: OneDrive pessoal e da empresa (cliente abraunegg)"
+arch=(any)
+url="https://github.com/NandoferSilva/serraos"
+license=(GPL-3.0-or-later)
+depends=(onedrive-abraunegg python systemd bash)
+source=(serraos-onedrive serraos-onedrive@.service
+        icones/serraos-onedrive.svg icones/serraos-onedrive-empresa.svg)
+sha256sums=(SKIP SKIP SKIP SKIP)
+
+package() {
+  install -Dm755 serraos-onedrive "$pkgdir/usr/bin/serraos-onedrive"
+  install -Dm644 serraos-onedrive@.service "$pkgdir/usr/lib/systemd/user/serraos-onedrive@.service"
+  install -Dm644 -t "$pkgdir/usr/share/icons/hicolor/scalable/places" serraos-onedrive.svg serraos-onedrive-empresa.svg
+}

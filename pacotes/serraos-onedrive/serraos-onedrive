@@ -1,0 +1,100 @@
+#!/usr/bin/env bash
+# SerraOS — OneDrive: duas contas lado a lado, cada uma na sua pasta, sincronizando sozinhas.
+#   serraos-onedrive entrar pessoal|empresa   faz o login (uma vez) e liga a sincronização
+#   serraos-onedrive status                   mostra como está cada conta
+#   serraos-onedrive pausar|retomar [conta]   para / volta a sincronizar (sem conta = as duas)
+#   serraos-onedrive sair pessoal|empresa     desliga e esquece o login (os arquivos ficam no PC)
+# Roda como o próprio usuário (sem sudo). O cliente é o OneDrive Client for Linux (abraunegg).
+set -euo pipefail
+CONF=${XDG_CONFIG_HOME:-$HOME/.config}/serraos-onedrive
+erro() { echo "ERRO: $*" >&2; exit 1; }
+[[ $EUID -ne 0 ]] || erro "rode sem sudo (o OneDrive é da sua conta de usuário)"
+
+pasta_de() { case $1 in pessoal) echo "OneDrive - Pessoal" ;; empresa) echo "OneDrive - Quipux" ;; *) erro "conta deve ser: pessoal ou empresa" ;; esac; }
+icone_de() { case $1 in pessoal) echo serraos-onedrive ;; empresa) echo serraos-onedrive-empresa ;; esac; }
+servico() { echo "serraos-onedrive@$1.service"; }
+logado() { [[ -s $CONF/$1/refresh_token ]]; }
+
+preparar() {
+  local conta=$1 pasta; pasta=$(pasta_de "$conta")
+  mkdir -p "$CONF/$conta" "$HOME/$pasta"
+  if [[ ! -f $CONF/$conta/config ]]; then
+    cat > "$CONF/$conta/config" <<CFG
+# SerraOS — OneDrive ($conta). Opções: https://github.com/abraunegg/onedrive/blob/master/docs/application-config-options.md
+sync_dir = "~/$pasta"
+# os padrões do cliente + o .directory do Dolphin (ícone da pasta, só deste PC)
+skip_file = "~*|.~*|*.tmp|*.swp|*.partial|.directory"
+notify_monitor_start = "false"
+CFG
+  fi
+  # ícone da pasta no Dolphin (o arquivo não vai para a nuvem: está no skip_file)
+  printf '[Desktop Entry]\nIcon=%s\n' "$(icone_de "$conta")" > "$HOME/$pasta/.directory"
+  atalho "$conta"
+}
+
+# atalho na lateral do Dolphin (Locais), com o ícone da conta
+atalho() {
+  local conta=$1 pasta xbel href
+  pasta=$(pasta_de "$conta")
+  xbel=${XDG_DATA_HOME:-$HOME/.local/share}/user-places.xbel
+  [[ -f $xbel ]] || return 0
+  href="file://$(python3 -c 'import sys,urllib.parse;print(urllib.parse.quote(sys.argv[1]))' "$HOME/$pasta")"
+  grep -qF "href=\"$href\"" "$xbel" && return 0
+  python3 - "$xbel" "$href" "$pasta" "$(icone_de "$conta")" <<'PY'
+import sys, time, random
+xbel, href, titulo, icone = sys.argv[1:]
+s = open(xbel, encoding="utf-8").read()
+ident = f"{int(time.time())}/{random.randint(0, 999)}"
+item = (f' <bookmark href="{href}">\n  <title>{titulo}</title>\n  <info>\n'
+        f'   <metadata owner="http://freedesktop.org">\n    <bookmark:icon name="{icone}"/>\n   </metadata>\n'
+        f'   <metadata owner="http://www.kde.org">\n    <ID>{ident}</ID>\n    <isSystemItem>false</isSystemItem>\n   </metadata>\n'
+        f'  </info>\n </bookmark>\n')
+i = s.rfind("</xbel>")
+if i > 0:
+    open(xbel, "w", encoding="utf-8").write(s[:i] + item + s[i:])
+PY
+}
+
+case ${1:-status} in
+  entrar)
+    conta=${2:-}; pasta_de "$conta" >/dev/null
+    preparar "$conta"
+    if ! logado "$conta"; then
+      cat <<TXT
+
+== Login da conta $conta ==
+1. Abra o endereço que vai aparecer abaixo (Ctrl+clique) e entre com a conta $conta.
+2. No fim, o navegador fica numa PÁGINA EM BRANCO: copie o endereço inteiro dela (barra de endereço)
+   e cole aqui, depois Enter.
+
+TXT
+      # (no fim o cliente avisa que falta --sync/--monitor: é esperado, a sincronização liga em seguida)
+      onedrive --confdir "$CONF/$conta" --disable-notifications || true
+      logado "$conta" || erro "o login não foi concluído (nada mudou; pode tentar de novo)"
+    fi
+    systemctl --user daemon-reload
+    systemctl --user enable --now "$(servico "$conta")"
+    echo "Pronto: conta $conta conectada. Sincronizando em ~/$(pasta_de "$conta")"
+    ;;
+  status)
+    for conta in pessoal empresa; do
+      printf '%-8s ' "$conta"
+      if ! logado "$conta"; then echo "sem login (serraos-onedrive entrar $conta)"; continue; fi
+      estado=$(systemctl --user is-active "$(servico "$conta")" || true)
+      echo "$estado — ~/$(pasta_de "$conta") ($(du -sh "$HOME/$(pasta_de "$conta")" 2>/dev/null | cut -f1))"
+      journalctl --user -u "$(servico "$conta")" -n 3 --no-pager -o cat 2>/dev/null | sed 's/^/         /'
+    done
+    ;;
+  pausar|retomar)
+    acao=stop; [[ $1 == retomar ]] && acao=start
+    for conta in ${2:-pessoal empresa}; do logado "$conta" && systemctl --user "$acao" "$(servico "$conta")"; done
+    echo "OK"
+    ;;
+  sair)
+    conta=${2:-}; pasta_de "$conta" >/dev/null
+    systemctl --user disable --now "$(servico "$conta")" 2>/dev/null || true
+    onedrive --confdir "$CONF/$conta" --logout >/dev/null 2>&1 || true
+    echo "Conta $conta desconectada. Os arquivos continuam em ~/$(pasta_de "$conta")."
+    ;;
+  *) sed -n '2,7p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
+esac

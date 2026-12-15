@@ -1,0 +1,20 @@
+[Unit]
+Description=SerraOS — OneDrive (%i)
+Documentation=https://github.com/abraunegg/onedrive
+After=network-online.target
+Wants=network-online.target
+# só depois do login da conta (serraos-onedrive entrar %i)
+ConditionPathExists=%h/.config/serraos-onedrive/%i/refresh_token
+
+[Service]
+ExecStart=/usr/bin/onedrive --monitor --confdir=%h/.config/serraos-onedrive/%i
+Restart=on-failure
+RestartSec=30
+# 78 = o cliente pede uma ressincronização manual; não insistir
+RestartPreventExitStatus=78
+TimeoutStopSec=90
+Nice=10
+IOSchedulingClass=idle
+
+[Install]
+WantedBy=default.target
