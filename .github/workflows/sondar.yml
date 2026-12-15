@@ -8,22 +8,28 @@ jobs:
     runs-on: ubuntu-latest
     container: archlinux:latest
     steps:
-      - name: Sondar os apps de escritório da ArtCraft
+      - name: Sondar as chaves e os pacotes Arch da ArtCraft
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          pacman -Sy --noconfirm --needed curl github-cli jq libarchive >/dev/null
+          pacman -Sy --noconfirm --needed curl jq gnupg libarchive file vim >/dev/null
           {
             for r in wordcraft gridcraft deckcraft; do
               echo "== $r"
               curl -fsSL -H "Authorization: Bearer $GH_TOKEN" https://api.github.com/repos/storytold/$r/releases/latest > rel.json
-              jq -r '.tag_name+" "+.published_at' rel.json
-              jq -r '.assets[] | select(.name|test("linux-x86_64|SHA256|\\.sig$|\\.asc$|minisig")) | "  \(.name) \(.size)"' rel.json
-              url=$(jq -r '.assets[] | select(.name|test("linux-x86_64\\.tar\\.gz$")) | .browser_download_url' rel.json)
-              curl -fsSL -o app.tgz "$url" && tar -tzf app.tgz | head -40
-              sums=$(jq -r '.assets[] | select(.name|test("SHA256SUMS")) | .browser_download_url' rel.json | head -1)
-              [ -n "$sums" ] && curl -fsSL "$sums" | grep linux-x86_64 | head
-              rm -f app.tgz
+              tag=$(jq -r .tag_name rel.json); echo "$tag"
+              base="https://github.com/storytold/$r/releases/download/$tag"
+              curl -fsSL -o chave.asc "$base/release-signing-key.asc"
+              gpg --show-keys --with-fingerprint --with-colons chave.asc | grep -E "^(fpr|uid)" | head -4
+              curl -fsSL -o S.txt "$base/SHA256SUMS.txt"; curl -fsSL -o S.asc "$base/SHA256SUMS.txt.asc"
+              gpg --batch --quiet --import chave.asc 2>/dev/null; gpg --batch --verify S.asc S.txt 2>&1 | grep -iE "good|bad|key" | head -3
+              grep "pkg.tar.zst" S.txt | grep x86_64
+              p=$(jq -r '.assets[] | select(.name|test("linux-x86_64\\.pkg\\.tar\\.zst$")) | .name' rel.json)
+              curl -fsSL -o pkg.zst "$base/$p"; curl -fsSL -o pkg.sig "$base/$p.sig"
+              file pkg.sig 2>/dev/null; xxd pkg.sig | head -3
+              bsdtar -xOf pkg.zst .PKGINFO | grep -vE "^#" | head -30
+              bsdtar -tf pkg.zst | grep -E "desktop$|^usr/bin" | head
+              rm -f pkg.zst
             done
           } 2>&1 | tee relatorio-sondagem.txt
       - name: Publicar
