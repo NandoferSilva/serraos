@@ -8,16 +8,20 @@ jobs:
     runs-on: ubuntu-latest
     container: archlinux:latest
     steps:
-      - name: Sondar alternativas para a L3210
+      - name: Sondar o driver da Epson para a L3210 (202101w)
         run: |
-          pacman -Sy --noconfirm --needed curl github-cli git gutenprint libarchive >/dev/null
+          pacman -Sy --noconfirm --needed curl github-cli git libarchive file binutils >/dev/null
           {
-            echo "== gutenprint: L3210?"
-            grep -rl -i "L3210\|L3200\|L3250\|L3110\|L3150" /usr/share/gutenprint 2>/dev/null | head
-            grep -rh -i -o 'name="escp2-l3[0-9]*"[^>]*' /usr/share/gutenprint 2>/dev/null | sort -u | head -20
-            grep -rh -i -o '"[^"]*L3[12][0-9]0[^"]*"' /usr/share/gutenprint 2>/dev/null | sort -u | head -20
-            echo "== AUR epson-inkjet-printer-202101w"
-            git clone -q https://aur.archlinux.org/epson-inkjet-printer-202101w.git aur202101w && cat aur202101w/PKGBUILD
+            u="https://download-center.epson.com/f/module/54142a20-70bd-4f75-b146-a3a3a0bc9eee/epson-inkjet-printer-202101w-1.0.3-1.src.rpm"
+            curl -A Mozilla -fsSL --retry 3 -o d.src.rpm "$u"; ls -l d.src.rpm; sha256sum d.src.rpm
+            mkdir rpm && bsdtar -xf d.src.rpm -C rpm && ls -l rpm
+            for t in rpm/*.tar.gz; do echo "== $t"; tar -tzf "$t" | head -60; done
+            mkdir x && for t in rpm/*.tar.gz; do tar -xzf "$t" -C x; done
+            find x -name "*.so*" -exec file {} \;
+            find x -name "*.ppd" | head; grep -h "NickName\|cupsFilter\|1284" $(find x -name "*.ppd" | grep -i 3210) 2>/dev/null | head
+            ls x/*; cat x/epson-inkjet-printer-filter*/README 2>/dev/null | head -30
+            for l in $(find x -name "libEpson*.so*" -type f); do echo "== deps $l"; readelf -d "$l" | grep NEEDED; done
+            git clone -q https://aur.archlinux.org/epson-inkjet-printer-filter.git aurfilter && cat aurfilter/PKGBUILD
           } 2>&1 | tee relatorio-sondagem.txt
       - name: Publicar
         env:
