@@ -1,0 +1,8 @@
+[Desktop Entry]
+# SerraOS: o system-config-printer fica instalado só como ajudante do painel Impressoras
+# do KDE (Configurações do Sistema); a janela própria dele (GTK) fica fora do menu.
+Type=Application
+Name=Print Settings
+Exec=system-config-printer
+Icon=printer
+NoDisplay=true

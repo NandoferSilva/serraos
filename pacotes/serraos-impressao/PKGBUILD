@@ -2,18 +2,21 @@
 # Epson L3210 (USB) para a casa toda (AirPrint/IPP: Mac e Windows sem driver).
 # A fila é criada uma vez no PC com:  sudo serraos-impressora configurar
 pkgname=serraos-impressao
-pkgver=0.1.1
+pkgver=0.1.2
 pkgrel=1
 pkgdesc="SerraOS: servidor de impressão da casa (CUPS, Avahi) e a Epson L3210"
 arch=(any)
 url="https://github.com/NandoferSilva/serraos"
 license=(GPL-3.0-or-later)
 depends=(cups cups-filters ghostscript avahi epson-inkjet-printer-escpr
-         print-manager bash)
+         print-manager system-config-printer bash)
 install=serraos-impressao.install
-source=(serraos-impressora)
-sha256sums=(SKIP)
+source=(serraos-impressora system-config-printer.desktop)
+sha256sums=(SKIP SKIP)
 
 package() {
   install -Dm755 serraos-impressora "$pkgdir/usr/bin/serraos-impressora"
+  # o ajudante do painel Impressoras do KDE, sem a janela GTK no menu
+  # (/usr/local/share vem antes de /usr/share na busca de atalhos)
+  install -Dm644 system-config-printer.desktop "$pkgdir/usr/local/share/applications/system-config-printer.desktop"
 }
