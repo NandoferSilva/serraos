@@ -63,13 +63,14 @@ case ${1:-status} in
       cat <<TXT
 
 == Login da conta $conta ==
-O navegador padrão vai abrir sozinho na página de login da Microsoft.
+Uma janela ANÔNIMA do navegador vai abrir sozinha na página de login da Microsoft
+(anônima para não mexer nas contas que já estão logadas no navegador).
 Entre com a conta $conta; quando a página disser que deu certo, volte aqui (o resto é automático).
 (Se o navegador não abrir, o endereço aparece abaixo para copiar e colar.)
 
 TXT
       # (no fim o cliente avisa que falta --sync/--monitor: é esperado, a sincronização liga em seguida)
-      onedrive --confdir "$CONF/$conta" --disable-notifications || true
+      BROWSER=/usr/lib/serraos/onedrive-navegador onedrive --confdir "$CONF/$conta" --disable-notifications || true
       logado "$conta" || erro "o login não foi concluído (nada mudou; pode tentar de novo)"
     fi
     systemctl --user daemon-reload
