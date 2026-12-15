@@ -3,13 +3,13 @@
 # ícones Fluent + SerraOS, estilo do Plasma transparente (vidro fosco), clima e dia/noite de
 # São Paulo, papel de parede Mantiqueira, fontes do KDE, terminal.
 pkgname=serraos-visual
-pkgver=0.5.2
+pkgver=0.5.3
 pkgrel=1
 pkgdesc="SerraOS: aparência padrão do KDE Plasma"
 arch=(any)
 url="https://github.com/NandoferSilva/serraos"
 license=(MIT)
-depends=(serraos-fontes serraos-papeis-de-parede fluent-icon-theme plasma6-applets-appgrid plasma-workspace knighttime konsole)
+depends=(dbus serraos-fontes serraos-papeis-de-parede fluent-icon-theme plasma6-applets-appgrid plasma-workspace knighttime konsole)
 _etc=(kdeglobals kwinrc kscreenlockerrc knighttimerc ksplashrc plasmarc konsolerc)
 source=("${_etc[@]}" SerraOS.profile)
 sha256sums=(SKIP SKIP SKIP SKIP SKIP SKIP SKIP SKIP)
@@ -18,6 +18,10 @@ package() {
   local f v lnf
   for f in "${_etc[@]}"; do install -Dm644 "$f" "$pkgdir/etc/xdg/$f"; done
   install -Dm644 SerraOS.profile "$pkgdir/usr/share/konsole/SerraOS.profile"
+  # Ajustes aplicados uma vez por usuário no Plasma já aberto (ex.: itens da bandeja)
+  install -Dm755 "$startdir/ajustes/ajustes-sessao" "$pkgdir/usr/lib/serraos/ajustes-sessao"
+  install -Dm644 "$startdir/ajustes/serraos-ajustes.desktop" "$pkgdir/etc/xdg/autostart/serraos-ajustes.desktop"
+  install -Dm644 -t "$pkgdir/usr/share/serraos/ajustes" "$startdir"/ajustes/*.js
   # Logo em PNG (o SVG usa recorte circular, que o Qt não desenha nos ícones)
   local s
   for s in 16 22 24 32 48 64 96 128 256 512; do

@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# SerraOS — ajustes da sessão: roda ao entrar no Plasma (autostart) e aplica, uma única vez
+# por usuário, cada script de /usr/share/serraos/ajustes/*.js no Plasma já aberto.
+# Uma vez só: se a pessoa desfizer o ajuste depois, o SerraOS não insiste.
+PASTA=/usr/share/serraos/ajustes
+FEITOS=${XDG_STATE_HOME:-$HOME/.local/state}/serraos/ajustes-feitos
+mkdir -p "$(dirname "$FEITOS")"; touch "$FEITOS"
+
+pendentes=()
+for js in "$PASTA"/*.js; do
+  [[ -e $js ]] || continue
+  grep -qxF "$(basename "$js")" "$FEITOS" || pendentes+=("$js")
+done
+(( ${#pendentes[@]} )) || exit 0
+
+# espera o Plasma aparecer no D-Bus (até 2 min)
+for _ in $(seq 60); do
+  dbus-send --session --print-reply --dest=org.freedesktop.DBus / org.freedesktop.DBus.NameHasOwner \
+    string:org.kde.plasmashell 2>/dev/null | grep -q "boolean true" && break
+  sleep 2
+done
+sleep 5  # painéis e bandeja terminando de carregar
+
+for js in "${pendentes[@]}"; do
+  if saida=$(dbus-send --session --print-reply --dest=org.kde.plasmashell /PlasmaShell \
+      org.kde.PlasmaShell.evaluateScript "string:$(cat "$js")" 2>&1); then
+    basename "$js" >> "$FEITOS"
+    echo "serraos-ajustes: $(basename "$js") aplicado ${saida##*string }"
+  else
+    echo "serraos-ajustes: $(basename "$js") falhou: $saida" >&2
+  fi
+done

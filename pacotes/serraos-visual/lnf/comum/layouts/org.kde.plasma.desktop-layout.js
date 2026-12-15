@@ -73,15 +73,8 @@ tarefas.writeConfig("launchers", [
 
 // Direita: bandeja do sistema + relógio
 var direita = ilha("right", 44);
-var bandeja = direita.addWidget("org.kde.plasma.systemtray");
-// Itens que a bandeja não deve ligar sozinha: marcados como "já conhecidos" e fora da lista
-// dos ligados (o miniapp de Contatos do Merkuro entra na bandeja por padrão)
-var idBandeja = bandeja.readConfig("SystrayContainmentId");
-var dentroBandeja = idBandeja ? desktopById(idBandeja) : null;
-if (dentroBandeja) {
-    dentroBandeja.currentConfigGroup = ["General"];
-    dentroBandeja.writeConfig("knownItems", ["org.kde.merkuro.contact.applet"]);
-}
+// (itens da bandeja que o SerraOS desliga: /usr/share/serraos/ajustes, aplicados no 1º login)
+direita.addWidget("org.kde.plasma.systemtray");
 var relogio = direita.addWidget("org.kde.plasma.digitalclock");
 relogio.currentConfigGroup = ["Appearance"];
 relogio.writeConfig("showDate", true);
