@@ -1,0 +1,25 @@
+# SerraOS — Painel do OneDrive (Etapa 5): app próprio (Qt 6 + Kirigami, código em fonte/),
+# perto do relógio, com o estado das duas contas, login, pausar/retomar e abrir as pastas.
+# A sincronização em si é o serraos-onedrive (cliente abraunegg), que roda mesmo sem o painel.
+pkgname=serraos-onedrive-painel
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="SerraOS: Painel do OneDrive (estado, login e pausa das contas)"
+arch=(x86_64)
+url="https://github.com/NandoferSilva/serraos"
+license=(GPL-3.0-or-later)
+depends=(qt6-base qt6-declarative kirigami kdbusaddons qqc2-desktop-style systemd)
+makedepends=(cmake)
+source=()
+sha256sums=()
+
+build() {
+  cmake -B build -S "$startdir/fonte" -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
+  cmake --build build
+}
+
+package() {
+  DESTDIR="$pkgdir" cmake --install build
+  # abre na bandeja ao entrar no sistema
+  install -Dm644 "$startdir/serraos-onedrive-painel-autostart.desktop" "$pkgdir/etc/xdg/autostart/serraos-onedrive-painel.desktop"
+}
