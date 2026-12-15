@@ -1,0 +1,28 @@
+# OneDrive Client for Linux (abraunegg), código aberto (GPL-3.0), compilado pela fábrica.
+# Conta pessoal e da empresa (Business/SharePoint). Sincroniza pastas inteiras
+# (ainda não tem "arquivos sob demanda", como o OneDrive do Windows/Mac).
+pkgname=onedrive-abraunegg
+pkgver=2.5.12
+pkgrel=1
+_commit=abbb800775e61508fb6283dfd87cf81d8c2b1f37
+pkgdesc="Cliente do OneDrive para Linux (pessoal e empresa)"
+arch=(x86_64)
+url="https://github.com/abraunegg/onedrive"
+license=(GPL-3.0-or-later)
+depends=(curl sqlite dbus libnotify liblphobos)
+makedepends=(git ldc)
+provides=(onedrive)
+conflicts=(onedrive)
+source=("onedrive::git+https://github.com/abraunegg/onedrive.git#commit=$_commit")
+sha256sums=(SKIP)
+
+build() {
+  cd onedrive
+  ./configure --prefix=/usr --sysconfdir=/etc --enable-notifications DC=ldmd2
+  make
+}
+
+package() {
+  cd onedrive
+  make DESTDIR="$pkgdir" install
+}
