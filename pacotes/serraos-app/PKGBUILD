@@ -1,14 +1,14 @@
-# SerraOS — apps oficiais de outras empresas (Etapa 5): Chrome primeiro; Slack, DataGrip etc. depois.
+# SerraOS — apps oficiais de outras empresas (Etapa 5): Chrome, DataGrip; Slack etc. depois.
 # Os apps não são redistribuídos pelo SerraOS: o serraos-app baixa no próprio PC, do repositório
 # oficial de cada empresa, confere a assinatura e instala como pacote do pacman.
 pkgname=serraos-app
-pkgver=0.1.0
+pkgver=0.2.0
 pkgrel=1
 pkgdesc="SerraOS: instala e mantém atualizados apps oficiais de outras empresas (Chrome, ...)"
 arch=(any)
 url="https://github.com/NandoferSilva/serraos"
 license=(GPL-3.0-or-later)
-depends=(bash curl gnupg libarchive zstd gzip pacman)
+depends=(bash curl gnupg libarchive zstd gzip pacman jq)
 source=(serraos-app serraos-app.service serraos-app.timer)
 sha256sums=(SKIP SKIP SKIP)
 

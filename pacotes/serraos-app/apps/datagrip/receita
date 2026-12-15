@@ -1,0 +1,11 @@
+# DataGrip — direto da JetBrains (versão estável mais nova)
+NOME="DataGrip"
+PACOTE=datagrip
+TIPO=jetbrains
+CODIGO=DG
+PASTA=datagrip
+# mais de 1 GB: compacta rápido (o pacote só existe dentro do próprio PC)
+COMPACTACAO=3
+DESCRICAO="DataGrip (oficial da JetBrains), instalado pelo serraos-app"
+URL=https://www.jetbrains.com/datagrip/
+LICENCA=LicenseRef-JetBrains

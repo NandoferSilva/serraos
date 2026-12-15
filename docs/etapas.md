@@ -90,7 +90,7 @@ Ordem combinada em 14/12/2026. Apps de outras empresas: baixados no próprio PC,
 
 - [x] Chrome (`sudo serraos-app instalar chrome`; atualiza a cada 6 h) — instalado no PC, conta Google sincronizada (14/12/2026)
 - [x] Conector VPN (serraos-vpn 0.1.2: openfortivpn + login SAML Microsoft 365 no Chrome) — conectado no PC de primeira, página interna ok, DNS volta ao desconectar, abre com o sistema (14/12/2026)
-- [ ] DataGrip
+- [ ] DataGrip (serraos-app, tipo jetbrains: soma SHA-256 oficial por HTTPS; sem atualizador interno) —
 - [ ] Notepad Next + servidores (Dolphin com sftp://, kio-fuse)
 - [ ] Impressora Epson L3210 na rede (CUPS + Avahi; IP reservado no roteador)
 - [ ] OneDrive — conta pessoal e da empresa — + Painel do OneDrive (app próprio)

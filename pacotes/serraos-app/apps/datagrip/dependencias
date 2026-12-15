@@ -1,0 +1,15 @@
+# a JetBrains já traz o próprio Java (JBR); isto é o que ele usa do sistema
+glibc
+zlib
+fontconfig
+freetype2
+alsa-lib
+libx11
+libxext
+libxi
+libxrender
+libxtst
+libxkbcommon
+wayland
+# senhas das conexões guardadas no KDE Wallet (Secret Service)
+kwallet

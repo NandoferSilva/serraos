@@ -1,0 +1,4 @@
+post_install() {
+  echo ">> DataGrip instalado. Ele atualiza sozinho pelo SerraOS (serraos-app) quando a JetBrains lançar versão nova."
+  echo ">> Na primeira abertura, entre com a sua conta/licença da JetBrains."
+}

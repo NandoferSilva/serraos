@@ -22,13 +22,14 @@ carregar() {
   local app=$1
   [[ $app =~ ^[a-z0-9-]+$ && -f $RECEITAS/$app/receita ]] || erro "app desconhecido: $app (veja: serraos-app lista)"
   APP=$app; DIR=$RECEITAS/$app
-  unset NOME PACOTE TIPO REPO DIST COMPONENTE PACOTE_DEB CHAVE_URL IMPRESSAO DESCRICAO URL LICENCA
+  unset NOME PACOTE TIPO REPO DIST COMPONENTE PACOTE_DEB CHAVE_URL IMPRESSAO DESCRICAO URL LICENCA CODIGO PASTA COMPACTACAO
   # shellcheck disable=SC1091
   . "$DIR/receita"
 }
 
 novo_tmp() {
-  TMP=$(mktemp -d /tmp/serraos-app.XXXXXX)
+  # no disco (/var/tmp), não na memória: alguns apps passam de 1 GB
+  TMP=$(mktemp -d /var/tmp/serraos-app.XXXXXX)
   trap 'rm -rf "$TMP"' EXIT
   install -d -m700 "$TMP/gnupg"
 }
@@ -74,6 +75,33 @@ baixar_apt() {
   mkdir -p "$TMP/deb" "$RAIZ"
   bsdtar -xf "$TMP/app.deb" -C "$TMP/deb"
   bsdtar -xf "$TMP"/deb/data.tar.* -C "$RAIZ"
+}
+
+# ---------- tipo jetbrains: DataGrip e outras IDEs da JetBrains ----------
+# A JetBrains não assina os .tar.gz do Linux com chave GPG: a conferência é pela soma
+# SHA-256 oficial, tudo por HTTPS e só dos endereços da JetBrains.
+consultar_jetbrains() {
+  local api="https://data.services.jetbrains.com/products/releases?code=$CODIGO&latest=true&type=release"
+  curl -fsSL --retry 3 --proto '=https' -o "$TMP/versao.json" "$api"
+  read -r NOVA ARQUIVO SOMA < <(jq -r --arg c "$CODIGO" '.[$c][0] | [.version, .downloads.linux.link, .downloads.linux.checksumLink] | @tsv' "$TMP/versao.json")
+  [[ -n ${NOVA:-} && ${NOVA:-} != null ]] || erro "a JetBrains não informou a versão nova"
+  [[ $NOVA =~ ^[0-9][0-9A-Za-z.]*$ ]] || erro "versão inesperada: $NOVA"
+  local base="https://download.jetbrains.com/"
+  [[ $ARQUIVO == "$base"* && $SOMA == "$base"* && $ARQUIVO != *..* && $ARQUIVO == *.tar.gz ]] \
+    || erro "endereço de download inesperado: $ARQUIVO"
+  curl -fsSL --retry 3 --proto '=https' -o "$TMP/soma" "$SOMA"
+  read -r SHA nomearq < "$TMP/soma"
+  [[ $SHA =~ ^[0-9a-f]{64}$ && ${nomearq#\*} == "$(basename "$ARQUIVO")" ]] || erro "soma de verificação inesperada"
+}
+
+baixar_jetbrains() {
+  echo "Baixando $NOME $NOVA (é grande; pode levar alguns minutos)..."
+  curl -fL --retry 3 --proto '=https' --progress-bar -o "$TMP/app.tar.gz" "$ARQUIVO"
+  echo "$SHA  $TMP/app.tar.gz" | sha256sum -c --quiet - || erro "o arquivo baixado não confere com a soma oficial da JetBrains"
+  echo "Preparando..."
+  mkdir -p "$RAIZ/opt/$PASTA"
+  bsdtar -xzf "$TMP/app.tar.gz" --strip-components 1 -C "$RAIZ/opt/$PASTA"
+  rm -f "$TMP/app.tar.gz"
 }
 
 # ---------- montagem do pacote do pacman ----------
@@ -126,7 +154,7 @@ montar() {
     for d in *; do itens+=("$d"); done
     LANG=C bsdtar -cf - --format=mtree \
       --options='!all,use-set,type,uid,gid,mode,time,size,md5,sha256,link' "${itens[@]}" | gzip -c -f -n > .MTREE
-    LANG=C bsdtar -cf - .MTREE "${itens[@]}" | zstd -q -c -T0 -10 > "$PACOTE_ARQ"
+    LANG=C bsdtar -cf - .MTREE "${itens[@]}" | zstd -q -c -T0 "-${COMPACTACAO:-10}" > "$PACOTE_ARQ"
   )
 }
 
@@ -145,6 +173,7 @@ acao_instalar() {
     echo "$NOME $NOVA (o mais novo) já está instalado."; return 0
   fi
   montar; instalar_pacote
+  rm -rf "$TMP"
   echo "Pronto: $NOME $NOVA instalado."
 }
 

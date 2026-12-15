@@ -1,0 +1,27 @@
+#!/bin/sh
+# DataGrip: atalho no menu, ícone, comando curto e sem o atualizador interno
+# (quem atualiza é o serraos-app, a cada 6 h; a pasta /opt não é gravável pelo app)
+set -e
+d="$RAIZ/opt/datagrip"
+exe=datagrip; [ -x "$d/bin/datagrip" ] || exe=datagrip.sh
+install -d "$RAIZ/usr/bin"
+ln -s "/opt/datagrip/bin/$exe" "$RAIZ/usr/bin/datagrip"
+install -Dm644 "$d/bin/datagrip.svg" "$RAIZ/usr/share/icons/hicolor/scalable/apps/datagrip.svg"
+[ -f "$d/bin/datagrip.png" ] && install -Dm644 "$d/bin/datagrip.png" "$RAIZ/usr/share/icons/hicolor/128x128/apps/datagrip.png"
+printf '\n# SerraOS: atualizações pelo serraos-app\nide.no.platform.update=true\n' >> "$d/bin/idea.properties"
+install -d "$RAIZ/usr/share/applications"
+cat > "$RAIZ/usr/share/applications/datagrip.desktop" <<'DESK'
+[Desktop Entry]
+Type=Application
+Name=DataGrip
+GenericName=Bancos de dados
+Comment=IDE de bancos de dados da JetBrains
+Exec=datagrip %F
+Icon=datagrip
+Categories=Development;IDE;Database;
+Keywords=sql;oracle;banco;database;jetbrains;
+StartupNotify=true
+StartupWMClass=jetbrains-datagrip
+Terminal=false
+DESK
+install -Dm644 "$d/license/"*  -t "$RAIZ/usr/share/licenses/datagrip/" 2>/dev/null || true
