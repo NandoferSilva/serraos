@@ -1,6 +1,6 @@
 #!/bin/sh
 # DataGrip: atalho no menu, ícone, comando curto e sem o atualizador interno
-# (quem atualiza é o serraos-app, a cada 6 h; a pasta /opt não é gravável pelo app)
+# (quem atualiza é o serraos-app, uma vez por dia; a pasta /opt não é gravável pelo app)
 set -e
 d="$RAIZ/opt/datagrip"
 exe=datagrip; [ -x "$d/bin/datagrip" ] || exe=datagrip.sh

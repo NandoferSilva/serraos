@@ -1,11 +1,11 @@
 [Unit]
-Description=SerraOS: conferir a cada 6 horas se há versão nova dos apps oficiais
+Description=SerraOS: conferir uma vez por dia se há versão nova dos apps oficiais
 
 [Timer]
-OnBootSec=10min
-OnUnitActiveSec=6h
-RandomizedDelaySec=20min
+# uma vez por dia; se o PC estava desligado na hora, confere logo depois de ligar
+OnCalendar=daily
 Persistent=true
+RandomizedDelaySec=1h
 
 [Install]
 WantedBy=timers.target
