@@ -5,7 +5,7 @@
 #   sudo serraos-impressora remover      apaga a fila
 set -euo pipefail
 FILA=Epson_L3210
-PPD=epson-inkjet-printer-escpr/Epson-L3210_Series-epson-escpr-en.ppd
+PPD_PASTA=/usr/share/ppd/epson-inkjet-printer-escpr
 erro() { echo "ERRO: $*" >&2; exit 1; }
 raiz() { [[ $EUID -eq 0 ]] || erro "use: sudo serraos-impressora $1"; }
 
@@ -21,11 +21,18 @@ case ${1:-status} in
       sleep 2
     done
     [[ -n $uri ]] || erro "não encontrei a L3210 no USB. Confira o cabo e se ela está ligada."
-    lpadmin -p "$FILA" -E -v "$uri" -m "$PPD" \
+    # o arquivo do perfil direto (-P): não depende do catálogo de drivers do CUPS
+    ppd=$(ls "$PPD_PASTA"/Epson-L3210_Series-epson-escpr-en.ppd* 2>/dev/null | head -1)
+    [[ -n $ppd ]] || erro "não encontrei o perfil da L3210 em $PPD_PASTA (pacote epson-inkjet-printer-escpr)"
+    if ! lpadmin -p "$FILA" -E -v "$uri" -P "$ppd" \
       -D "Epson L3210" -L "Escritório" \
       -o printer-is-shared=true \
       -o printer-error-policy=retry-job \
-      -o PageSize=A4
+      -o PageSize=A4 2> >(grep -v "deprecated" >&2); then
+      echo "--- últimas linhas do registro do CUPS:" >&2
+      tail -n 15 /var/log/cups/error_log 2>/dev/null >&2 || journalctl -u cups -n 15 --no-pager >&2
+      erro "o CUPS recusou criar a impressora"
+    fi
     lpadmin -d "$FILA"
     # compartilhar na rede local (só para quem está na mesma rede)
     cupsctl --share-printers --no-remote-admin --no-remote-any
