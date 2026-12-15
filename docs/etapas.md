@@ -89,7 +89,7 @@ Pendência menor: identidade do sistema (o boot do instalador ainda diz "Arch Li
 Ordem combinada em 14/12/2026. Apps de outras empresas: baixados no próprio PC, do repositório oficial, com assinatura conferida (`serraos-app`); nada disso é redistribuído pelo SerraOS.
 
 - [x] Chrome (`sudo serraos-app instalar chrome`; atualiza a cada 6 h) — instalado no PC, conta Google sincronizada (14/12/2026)
-- [ ] Conector VPN (app próprio sobre o openfortivpn; login SAML Microsoft 365 no Chrome) — serraos-vpn 0.1.1 em teste (prévia em VM ok: login abre no Chrome, erro traduzido, bandeja)
+- [x] Conector VPN (serraos-vpn 0.1.2: openfortivpn + login SAML Microsoft 365 no Chrome) — conectado no PC de primeira, página interna ok, DNS volta ao desconectar, abre com o sistema (14/12/2026)
 - [ ] DataGrip
 - [ ] Notepad Next + servidores (Dolphin com sftp://, kio-fuse)
 - [ ] Impressora Epson L3210 na rede (CUPS + Avahi; IP reservado no roteador)
