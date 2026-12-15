@@ -1,0 +1,35 @@
+# Sondagem manual (descartável): informações para decidir pacotes. Relatório vai para "diagnostico".
+name: Sondagem
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  sondar:
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - name: Sondar drivers da Epson L3210
+        run: |
+          pacman -Sy --noconfirm --needed curl github-cli tar gzip >/dev/null
+          {
+            echo "== Arch: pacotes de impressão Epson"
+            pacman -Si epson-inkjet-printer-escpr epson-inkjet-printer-escpr2 gutenprint 2>&1 | grep -E "^(Nome|Name|Versão|Version|Repositório|Repository)|error" || true
+            echo "== Debian: fontes do escpr"
+            curl -s https://deb.debian.org/debian/pool/main/e/epson-inkjet-printer-escpr/ | grep -o 'epson-inkjet-printer-escpr_[^"]*orig.tar.gz' | sort -uV | tail -3
+            f=$(curl -s https://deb.debian.org/debian/pool/main/e/epson-inkjet-printer-escpr/ | grep -o 'epson-inkjet-printer-escpr_[^"]*orig.tar.gz' | sort -uV | tail -1)
+            curl -sLO "https://deb.debian.org/debian/pool/main/e/epson-inkjet-printer-escpr/$f"
+            sha256sum "$f"
+            tar -tzf "$f" | grep -iE "L32[0-9]0|L3200|L3210" || echo "(nenhum PPD L32x0 no escpr)"
+            echo "== Debian: escpr2"
+            g=$(curl -s https://deb.debian.org/debian/pool/main/e/epson-inkjet-printer-escpr2/ | grep -o 'epson-inkjet-printer-escpr2_[^"]*orig.tar.gz' | sort -uV | tail -1); echo "$g"
+            [ -n "$g" ] && curl -sLO "https://deb.debian.org/debian/pool/main/e/epson-inkjet-printer-escpr2/$g" && (tar -tzf "$g" | grep -iE "L3210|L3200" || echo "(nenhum no escpr2)")
+            echo "== gutenprint"
+            pacman -Sw --noconfirm gutenprint >/dev/null 2>&1; z=$(ls /var/cache/pacman/pkg/gutenprint-*.pkg.tar.zst 2>/dev/null | head -1)
+            [ -n "$z" ] && (tar -I zstd -xOf "$z" usr/share/gutenprint 2>/dev/null; tar -I zstd -tf "$z" | head -0; bsdtar -xOf "$z" 2>/dev/null | strings | grep -m5 -iE "L3210|L3200|L3110" || echo "(gutenprint: sem L3210 nas strings)")
+          } 2>&1 | tee relatorio-sondagem.txt
+      - name: Publicar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config --global --add safe.directory "$PWD"
+          gh release upload diagnostico relatorio-sondagem.txt --clobber -R "$GITHUB_REPOSITORY"
