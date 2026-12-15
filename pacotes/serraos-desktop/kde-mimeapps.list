@@ -1,0 +1,17 @@
+# SerraOS — apps padrão do sistema (cada pessoa pode trocar em Configurações > Aplicativos padrão,
+# o que fica gravado no ~/.config/mimeapps.list e vale mais do que este arquivo)
+[Default Applications]
+text/plain=NotepadNext.desktop
+text/x-log=NotepadNext.desktop
+text/csv=NotepadNext.desktop
+text/xml=NotepadNext.desktop
+application/xml=NotepadNext.desktop
+application/json=NotepadNext.desktop
+application/yaml=NotepadNext.desktop
+application/x-yaml=NotepadNext.desktop
+application/sql=NotepadNext.desktop
+text/x-sql=NotepadNext.desktop
+text/x-ini-file=NotepadNext.desktop
+application/x-wine-extension-ini=NotepadNext.desktop
+text/x-shellscript=NotepadNext.desktop
+text/markdown=NotepadNext.desktop

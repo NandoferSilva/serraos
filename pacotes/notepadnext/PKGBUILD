@@ -4,16 +4,26 @@
 # O atualizador interno dele só existe no Windows; aqui quem atualiza é o pacman.
 pkgname=notepadnext
 pkgver=0.15
-pkgrel=2
+pkgrel=3
 _commit=fc4c807cf2b755b37d40de27cf29a5268c7c2fc5
 pkgdesc="Reimplementação do Notepad++ em Qt (editor de texto e código)"
 arch=(x86_64)
 url="https://github.com/dail8859/NotepadNext"
 license=(GPL-3.0-only)
-depends=(qt6-base qt6-5compat hicolor-icon-theme)
-makedepends=(cmake git qt6-tools)
+depends=(qt6-base qt6-5compat hicolor-icon-theme ttf-cascadia-code)
+makedepends=(cmake git qt6-tools python)
 source=("NotepadNext::git+https://github.com/dail8859/NotepadNext.git#commit=$_commit")
 sha256sums=(SKIP)
+
+prepare() {
+  cd NotepadNext
+  # SerraOS: o que faltava da tradução pt_BR (66 textos, ex.: a pergunta de salvar ao fechar)
+  python3 "$startdir/completar-traducao.py" i18n/NotepadNext_pt_BR.ts "$startdir/traducao-pt_BR.tsv"
+  # SerraOS: fonte padrão Cascadia Mono (da Microsoft, livre; a sucessora da Consolas)
+  sed -i 's/QStringLiteral("Courier New")/QStringLiteral("Cascadia Mono")/' src/ApplicationSettings.cpp
+  sed -i 's/STYLE_DEFAULT, "Courier New"/STYLE_DEFAULT, "Cascadia Mono"/' src/docks/LuaConsoleDock.cpp
+  grep -q '"Cascadia Mono"' src/ApplicationSettings.cpp
+}
 
 build() {
   # o empacotamento de AppImage do projeto exige achar o qmake, mesmo sem ser usado aqui
@@ -32,6 +42,6 @@ package() {
   ln -s NotepadNext "$pkgdir/usr/bin/notepadnext"
   install -Dm644 NotepadNext/LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
   # abre os tipos de texto mais comuns (como o Notepad++ no Windows)
-  sed -i 's|^MimeType=.*|MimeType=text/plain;text/x-log;text/csv;text/xml;application/xml;application/json;application/x-yaml;application/sql;text/x-sql;text/x-ini;text/x-shellscript;text/markdown;|' \
+  sed -i 's|^MimeType=.*|MimeType=text/plain;text/x-log;text/csv;text/xml;application/xml;application/json;application/x-yaml;application/sql;text/x-sql;text/x-ini-file;application/x-wine-extension-ini;application/yaml;text/x-shellscript;text/markdown;|' \
     "$pkgdir/usr/share/applications/NotepadNext.desktop"
 }

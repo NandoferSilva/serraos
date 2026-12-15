@@ -1,0 +1,68 @@
+# SerraOS: traduções pt_BR que faltam no Notepad Next 0.15 (contexto, texto original, tradução;
+# no plural, as duas formas separadas por " || ")
+EditorInfoStatusBar	UTF-8 BOM	UTF-8 com BOM
+EditorInfoStatusBar	UTF-16LE BOM	UTF-16LE com BOM
+EditorInfoStatusBar	UTF-16BE BOM	UTF-16BE com BOM
+FindReplaceDialog	Mark All	Marcar tudo
+FindReplaceDialog	Clear all marks	Limpar todas as marcações
+FindReplaceDialog	Copy Marked Text	Copiar texto marcado
+FindReplaceDialog	&Bookmark line	Marcar a &linha
+FindReplaceDialog	&Purge for each search	&Limpar a cada busca
+FindReplaceDialog	Mark	Marcar
+FindReplaceDialog	Mark: %Ln match in entire file	Marcar: %Ln ocorrência no arquivo inteiro || Marcar: %Ln ocorrências no arquivo inteiro
+FindReplaceDialog	All marks cleared	Todas as marcações foram limpas
+FindReplaceDialog	No marks to copy	Nenhuma marcação para copiar
+FindReplaceDialog	Copied %Ln marked text(s)	%Ln texto marcado copiado || %Ln textos marcados copiados
+FolderAsWorkspaceDock	...	...
+FolderAsWorkspaceDock	Size	Tamanho
+FolderAsWorkspaceDock	Type	Tipo
+FolderAsWorkspaceDock	Date Modified	Data de modificação
+FolderAsWorkspaceDock	Hidden	Ocultos
+MainWindow	Search and Bookmark Lines...	Buscar e marcar linhas...
+MainWindow	Remove Duplicate Lines	Remover linhas duplicadas
+MainWindow	Remove Consecutive Duplicate Lines	Remover linhas duplicadas consecutivas
+MainWindow	Sort Lines Ascending	Ordenar linhas em ordem crescente
+MainWindow	Sort Lines Descending	Ordenar linhas em ordem decrescente
+MainWindow	Sort Lines Ascending (Case-Insensitive)	Ordenar linhas em ordem crescente (sem diferenciar maiúsculas)
+MainWindow	Sort Lines Descending (Case-Insensitive)	Ordenar linhas em ordem decrescente (sem diferenciar maiúsculas)
+MainWindow	Sort Lines by Length Ascending	Ordenar linhas pelo tamanho, crescente
+MainWindow	Sort Lines by Length Descending	Ordenar linhas pelo tamanho, decrescente
+MainWindow	Reverse Line Order	Inverter a ordem das linhas
+MainWindow	Split Horizontal	Dividir na horizontal
+MainWindow	Split editor horizontally (left/right)	Dividir o editor na horizontal (esquerda/direita)
+MainWindow	Split Vertical	Dividir na vertical
+MainWindow	Split editor vertically (top/bottom)	Dividir o editor na vertical (em cima/embaixo)
+MainWindow	Select and Find Next	Selecionar e localizar o próximo
+MainWindow	Select and Find Previous	Selecionar e localizar o anterior
+MainWindow	<b>%1</b> has been modified by another program. Do you want to reload it?	<b>%1</b> foi alterado por outro programa. Quer recarregar?
+MainWindow	Read error	Erro de leitura
+MainWindow	Write error	Erro de gravação
+MainWindow	Fatal error	Erro fatal
+MainWindow	Resource error	Erro de recurso
+MainWindow	Open error	Erro ao abrir
+MainWindow	Abort error	Operação interrompida
+MainWindow	Timeout error	Tempo esgotado
+MainWindow	Unspecified error	Erro não especificado
+MainWindow	Remove error	Erro ao remover
+MainWindow	Rename error	Erro ao renomear
+MainWindow	Position error	Erro de posição
+MainWindow	Resize error	Erro ao redimensionar
+MainWindow	Permissions error	Erro de permissão
+MainWindow	Copy error	Erro ao copiar
+MainWindow	Unknown error (%1)	Erro desconhecido (%1)
+MainWindow	Save changes to <b>%1</b>?	Salvar as alterações em <b>%1</b>?
+MainWindow	There are %n files with unsaved changes. Save them?	Há %n arquivo com alterações não salvas. Salvar? || Há %n arquivos com alterações não salvas. Salvar?
+MainWindow	Save All	Salvar todos
+MainWindow	Discard All	Descartar todos
+MainWindow	Discard	Descartar
+PreferencesDialog	Highlight URLs	Destacar links
+PreferencesDialog	Show Line Numbers	Mostrar números das linhas
+PreferencesDialog	Auto Completion	Completar automaticamente
+PreferencesDialog	Default Directory	Pasta padrão
+PreferencesDialog	Follow Current Document	Pasta do documento atual
+PreferencesDialog	Last Used Directory	Última pasta usada
+SearchResultsDock	Copy All Results to Clipboard	Copiar todos os resultados
+SearchResultsDock	Copy	Copiar
+TabsQuickActionsBar	Create a new file	Criar um arquivo novo
+TabsQuickActionsBar	Show opened files list	Mostrar a lista de arquivos abertos
+TabsQuickActionsBar	Close the current file	Fechar o arquivo atual

@@ -2,7 +2,7 @@
 # Meta-pacote: KDE Plasma sem loja de apps, tela de login do KDE, som (PipeWire),
 # vídeo (Mesa/RADV com decodificação pela GPU), Bluetooth e os apps do dia a dia.
 pkgname=serraos-desktop
-pkgver=0.1.13
+pkgver=0.1.14
 pkgrel=1
 pkgdesc="SerraOS: área de trabalho KDE Plasma e apps do dia a dia"
 arch=(any)
@@ -42,10 +42,12 @@ depends=(
   ddcutil
 )
 install=serraos-desktop.install
-source=(00-teclado.conf)
-sha256sums=(SKIP)
+source=(00-teclado.conf kde-mimeapps.list)
+sha256sums=(SKIP SKIP)
 
 package() {
   # Teclado ABNT2 também na tela de login e na sessão gráfica
   install -Dm644 00-teclado.conf "$pkgdir/etc/X11/xorg.conf.d/00-keyboard.conf"
+  # Apps padrão (Notepad Next para textos e código)
+  install -Dm644 kde-mimeapps.list "$pkgdir/etc/xdg/kde-mimeapps.list"
 }
