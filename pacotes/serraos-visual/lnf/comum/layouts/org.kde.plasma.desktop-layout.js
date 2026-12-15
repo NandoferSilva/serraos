@@ -23,12 +23,11 @@ function ilha(alinhamento, altura) {
 var esquerda = ilha("left", 44);
 var clima = esquerda.addWidget("org.kde.plasma.weather");
 clima.currentConfigGroup = ["WeatherStation"];
-// Fonte Open-Meteo do SerraOS (pacote serraos-clima): temperatura atual a cada 15 min.
+// Fonte Open-Meteo do SerraOS (pacote serraos-clima). Atualiza a cada 30 min (mínimo do KDE).
 // placeInfo no formato da fonte: "nome||latitude||longitude"
 clima.writeConfig("provider", "serraos_openmeteo");
 clima.writeConfig("placeInfo", "São Paulo, São Paulo, Brasil||-23.5475||-46.63611");
 clima.writeConfig("placeDisplayName", "São Paulo, SP");
-clima.writeConfig("updateInterval", 15);
 clima.currentConfigGroup = ["Appearance"];
 clima.writeConfig("showTemperatureInCompactMode", true);
 

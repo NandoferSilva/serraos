@@ -9,7 +9,6 @@ panels().forEach(function (painel) {
         clima.writeConfig("provider", "serraos_openmeteo");
         clima.writeConfig("placeInfo", "São Paulo, São Paulo, Brasil||-23.5475||-46.63611");
         clima.writeConfig("placeDisplayName", "São Paulo, SP");
-        clima.writeConfig("updateInterval", 15);
         clima.reloadConfig();
         feitos++;
     });

@@ -100,4 +100,4 @@ Ordem combinada em 14/12/2026. Apps de outras empresas: baixados no próprio PC,
 - [x] Equivalentes do KDE instalados com a área de trabalho: Okular, Merkuro, Marknote, KClock, KRecorder, Arianna, Kasts, Marble, Kamoso, Filelight, KWeather, Knights
 - [ ] Portão: um dia de trabalho completo no SerraOS
 - [ ] (Backlog) App SSH próprio no lugar do Termius: servidores salvos, chave .ppk, terminal e arquivos — depois de concluir a Etapa 5
-- [ ] (Revisar) Clima travado: o miniapp marcou 31 °C por horas (no PC e na VM) enquanto a BBC mostrava menos — fonte de observação da BBC parada? Decidido: fonte própria do SerraOS com Open-Meteo (14/12/2026)
+- [x] Clima travado: o miniapp marcou 31 °C por horas (no PC e na VM) enquanto a BBC mostrava menos — fonte de observação da BBC parada? Resolvido: serraos-clima (Open-Meteo) no PC, trocado sozinho pelo ajuste de sessão; atualiza a cada 30 min, o mínimo do KDE (15/12/2026)
