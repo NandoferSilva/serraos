@@ -9,16 +9,13 @@ jobs:
     container: archlinux:latest
     steps:
       - uses: actions/checkout@v4
-      - name: Testar o serraos-app com os apps da ArtCraft
+      - name: Fontes Aptos da Microsoft
         run: |
-          pacman -Syu --noconfirm --needed curl jq gnupg libarchive zstd >/dev/null
-          install -Dm755 pacotes/serraos-app/serraos-app /usr/bin/serraos-app
-          mkdir -p /usr/share/serraos && cp -r pacotes/serraos-app/apps /usr/share/serraos/apps
+          pacman -Syu --noconfirm --needed curl libarchive >/dev/null
           {
-            serraos-app status wordcraft
-            serraos-app instalar gridcraft && pacman -Qi ai.storyteller.gridcraft | head -5
-            serraos-app lista
-            serraos-app instalar gridcraft
+            curl -fsSL --retry 3 -o aptos.zip "https://download.microsoft.com/download/8/6/0/860a94fa-7feb-44ef-ac79-c072d9113d69/Microsoft%20Aptos%20Fonts.zip"
+            sha256sum aptos.zip; ls -l aptos.zip
+            bsdtar -tvf aptos.zip
           } 2>&1 | tee relatorio-sondagem.txt
       - name: Publicar
         env:
