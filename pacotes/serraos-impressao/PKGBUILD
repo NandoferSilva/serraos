@@ -9,7 +9,7 @@ arch=(any)
 url="https://github.com/NandoferSilva/serraos"
 license=(GPL-3.0-or-later)
 depends=(cups cups-filters ghostscript avahi epson-inkjet-printer-escpr
-         print-manager system-config-printer bash)
+         print-manager bash)
 install=serraos-impressao.install
 source=(serraos-impressora)
 sha256sums=(SKIP)
