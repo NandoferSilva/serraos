@@ -8,7 +8,7 @@ Cada etapa só começa quando o portão da anterior é cumprido e aprovado pelo 
 | 2 | Kernel e instalador | Kernel SerraOS e LTS, sistema base, instalador testado em VM | Instalador conclui numa VM | Concluída |
 | 3 | Instalação no PC de testes | Medição da CachyOS, Secure Boot, criptografia TPM, snapshots | Volta de snapshot pelo boot funciona | Concluída |
 | 4 | Interface | Tema, ilhas, fontes, papéis de parede, login, Central de Aparência, Claude Desktop | Tema e fontes aprovados | Concluída |
-| 5 | Trabalho | VPN, DataGrip, Notepad Next, ArtCraft, OneDrive, impressora | Um dia de trabalho completo | Em andamento |
+| 5 | Trabalho | VPN, DataGrip, Notepad Next, ONLYOFFICE, OneDrive, impressora | Um dia de trabalho completo | Em andamento |
 | 6 | Jogos e mídia | Steam, Proton, Central de Jogos, MangoHud, ES-DE, codecs, Kdenlive | Benchmarks acima da CachyOS | — |
 | 7 | Extras | WhatsApp, Waydroid, VMs, widgets, Central do Sistema completa | Nenhuma pendência aberta | — |
 
@@ -94,7 +94,7 @@ Ordem combinada em 14/12/2026. Apps de outras empresas: baixados no próprio PC,
 - [x] Notepad Next (pacote da fábrica, v0.15; pt_BR completo; Cascadia Mono; editor padrão de textos) — validado no PC: macro, seleção em coluna, SQL (15/12/2026); servidores ficam para o app SSH próprio (backlog)
 - [x] Impressora Epson L3210 — servidor de impressão no PC (CUPS + Avahi, compartilhada); driver oficial da Epson 202101w 1.0.3 (arquivo baixado pelo Fernando, SHA-256 a88f0701e3c44afa785029765677bcdf1a7bd7aa1d546b2c2fa1ea346085db1e): página de teste ok no PC (15/12/2026). Mac ok (Bonjour) com o PC na tela de login; botão do gabinete desliga certinho. Windows 11 do notebook da esposa ok (Microsoft IPP Class Driver, padrão) (15/12/2026)
 - [ ] OneDrive pessoal e da empresa (serraos-onedrive + cliente abraunegg; Painel do OneDrive depois) — pessoal conectada e sincronizando, Painel do OneDrive validado no PC (bandeja, pausar/retomar, abrir pasta) (15/12/2026); empresa aguardando aprovação da TI da Quipux (pedido feito 15/12/2026), por enquanto pelo navegador
-- [ ] Escritório: WordCraft, GridCraft, DeckCraft (ArtCraft) pelo serraos-app (pacote do Arch do próprio projeto, assinado; chave 2B76741B…D7C3ED) — testar com arquivos reais; Microsoft 365 web como plano B
+- [ ] Escritório: ONLYOFFICE 10.0.0 (pacote da fábrica a partir do .deb oficial, barra de título do sistema) + fontes Aptos da Microsoft pelo serraos-app (tipo zip, soma fixa) — testar com os arquivos reais e comparar com o Mac; depois virar o app padrão de .docx/.xlsx/.pptx; Microsoft 365 web como reserva. ArtCraft testada em 15/12/2026 e descartada (incompleta: partes em inglês, GridCraft sem o tema e com datas no formato americano)
 - [ ] Teams (app próprio sobre a versão web), Slack, Postman e Apidog, SQL Developer
 - [ ] Da lista do Mac (14/12/2026): Outlook, OneNote e Microsoft 365 Copilot como apps web; AnyDesk; gerenciador SSH do Konsole (Termius descartado: interface própria em Electron, não segue o tema do sistema); Telegram
 - [x] Equivalentes do KDE instalados com a área de trabalho: Okular, Merkuro, Marknote, KClock, KRecorder, Arianna, Kasts, Marble, Kamoso, Filelight, KWeather, Knights
