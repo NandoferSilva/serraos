@@ -4,7 +4,7 @@
 # Presa ao Plasma 6.8 de propósito: no 6.9 a do KDE substitui esta (ver docs/decisoes.md).
 pkgname=serraos-clima
 pkgver=0.1.0
-pkgrel=1
+pkgrel=2
 pkgdesc="SerraOS: clima do Open-Meteo no miniapp de clima do Plasma"
 arch=(x86_64)
 url="https://github.com/NandoferSilva/serraos"
