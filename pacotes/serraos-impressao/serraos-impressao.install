@@ -1,0 +1,8 @@
+post_install() {
+  # servidor de impressão de pé desde o boot, sem precisar de ninguém na sessão
+  systemctl enable --now cups.service avahi-daemon.service >/dev/null 2>&1 || true
+  echo ">> Para preparar a Epson L3210: com ela ligada no USB, rode  sudo serraos-impressora configurar"
+}
+post_upgrade() {
+  systemctl enable --now cups.service avahi-daemon.service >/dev/null 2>&1 || true
+}

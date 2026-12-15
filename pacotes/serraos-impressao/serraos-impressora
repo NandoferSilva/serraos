@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# SerraOS — impressora da casa: deixa a Epson L3210 (USB) pronta e compartilhada na rede.
+#   sudo serraos-impressora configurar   cria a fila "Epson_L3210" (a impressora precisa estar ligada)
+#   serraos-impressora status            mostra se a fila existe, se a impressora está ligada e o que está na fila
+#   sudo serraos-impressora remover      apaga a fila
+set -euo pipefail
+FILA=Epson_L3210
+PPD=epson-inkjet-printer-escpr/Epson-L3210_Series-epson-escpr-en.ppd
+erro() { echo "ERRO: $*" >&2; exit 1; }
+raiz() { [[ $EUID -eq 0 ]] || erro "use: sudo serraos-impressora $1"; }
+
+case ${1:-status} in
+  configurar)
+    raiz configurar
+    systemctl enable --now cups.service avahi-daemon.service >/dev/null 2>&1 || true
+    echo "Procurando a Epson L3210 no USB..."
+    uri=""
+    for _ in $(seq 10); do
+      uri=$(lpinfo --include-schemes usb -v 2>/dev/null | awk '/usb:\/\/EPSON\/L3210/ {print $2; exit}')
+      [[ -n $uri ]] && break
+      sleep 2
+    done
+    [[ -n $uri ]] || erro "não encontrei a L3210 no USB. Confira o cabo e se ela está ligada."
+    lpadmin -p "$FILA" -E -v "$uri" -m "$PPD" \
+      -D "Epson L3210" -L "Escritório" \
+      -o printer-is-shared=true \
+      -o printer-error-policy=retry-job \
+      -o PageSize=A4
+    lpadmin -d "$FILA"
+    # compartilhar na rede local (só para quem está na mesma rede)
+    cupsctl --share-printers --no-remote-admin --no-remote-any
+    echo "Pronto: \"Epson L3210\" criada, padrão deste PC e compartilhada na rede."
+    echo "No Mac e no Windows ela aparece sozinha como impressora de rede."
+    ;;
+  status)
+    if ! lpstat -p "$FILA" >/dev/null 2>&1; then
+      echo "Fila \"$FILA\" ainda não criada (sudo serraos-impressora configurar)."; exit 0
+    fi
+    lpstat -p "$FILA" -l | sed -n 1,3p
+    if lpinfo --include-schemes usb -v 2>/dev/null | grep -q 'usb://EPSON/L3210'; then
+      echo "Impressora: ligada e conectada"
+    else
+      echo "Impressora: desligada ou desconectada"
+    fi
+    echo "Compartilhada na rede: $(lpoptions -p "$FILA" | grep -o 'printer-is-shared=[a-z]*' | cut -d= -f2)"
+    echo "Fila:"; lpstat -o "$FILA" || true
+    ;;
+  remover)
+    raiz remover
+    lpadmin -x "$FILA" && echo "Fila removida."
+    ;;
+  *) erro "uso: serraos-impressora configurar|status|remover" ;;
+esac

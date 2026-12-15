@@ -1,0 +1,19 @@
+# SerraOS — impressão: CUPS + Avahi como serviços do sistema, para este PC servir a
+# Epson L3210 (USB) para a casa toda (AirPrint/IPP: Mac e Windows sem driver).
+# A fila é criada uma vez no PC com:  sudo serraos-impressora configurar
+pkgname=serraos-impressao
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="SerraOS: servidor de impressão da casa (CUPS, Avahi) e a Epson L3210"
+arch=(any)
+url="https://github.com/NandoferSilva/serraos"
+license=(GPL-3.0-or-later)
+depends=(cups cups-filters ghostscript avahi epson-inkjet-printer-escpr
+         print-manager system-config-printer bash)
+install=serraos-impressao.install
+source=(serraos-impressora)
+sha256sums=(SKIP)
+
+package() {
+  install -Dm755 serraos-impressora "$pkgdir/usr/bin/serraos-impressora"
+}
