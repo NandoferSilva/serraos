@@ -41,6 +41,11 @@ for f in teste-gmud.xlsx teste-status.pptx; do
   curl -fsSL -o "/home/teste/Documentos/$f" "$raw/$f" && chown teste:teste "/home/teste/Documentos/$f"
 done
 ls -l /home/teste/Documentos
+cat > /usr/local/bin/onlyoffice-abrir-teste <<'SH'
+#!/bin/sh
+exec onlyoffice-desktopeditors /home/teste/Documentos/teste-gmud.xlsx > /tmp/oo.log 2>&1
+SH
+chmod 755 /usr/local/bin/onlyoffice-abrir-teste
 serraos-app lista
 grep -v '#' /var/log/previa-datagrip.log | tail -n 12
 pacman -Qi datagrip 2>/dev/null | grep -E "^(Versão|Version|Tamanho|Installed)" || true
