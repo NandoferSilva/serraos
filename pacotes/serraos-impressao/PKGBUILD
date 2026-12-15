@@ -3,7 +3,7 @@
 # A fila é criada uma vez no PC com:  sudo serraos-impressora configurar
 pkgname=serraos-impressao
 pkgver=0.1.0
-pkgrel=1
+pkgrel=2
 pkgdesc="SerraOS: servidor de impressão da casa (CUPS, Avahi) e a Epson L3210"
 arch=(any)
 url="https://github.com/NandoferSilva/serraos"
