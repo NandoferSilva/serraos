@@ -21,9 +21,16 @@ case ${1:-status} in
       sleep 2
     done
     [[ -n $uri ]] || erro "não encontrei a L3210 no USB. Confira o cabo e se ela está ligada."
-    # o arquivo do perfil direto (-P): não depende do catálogo de drivers do CUPS
-    ppd=$(ls "$PPD_PASTA"/Epson-L3210_Series-epson-escpr-en.ppd* 2>/dev/null | head -1)
-    [[ -n $ppd ]] || erro "não encontrei o perfil da L3210 em $PPD_PASTA (pacote epson-inkjet-printer-escpr)"
+    # o arquivo do perfil direto (-P): não depende do catálogo de drivers do CUPS.
+    # Prefere o driver oficial da Epson (serraos-app instalar epson-l3210); senão, o escpr livre.
+    ppd=$(find /opt/epson-inkjet-printer-202101w -iname '*L3210*.ppd*' 2>/dev/null | sort | head -1)
+    if [[ -n $ppd ]]; then
+      echo "Driver: oficial da Epson ($(basename "$ppd"))"
+    else
+      ppd=$(ls "$PPD_PASTA"/Epson-L3210_Series-epson-escpr-en.ppd* 2>/dev/null | head -1)
+      [[ -n $ppd ]] || erro "não encontrei o perfil da L3210 (pacote epson-inkjet-printer-escpr)"
+      echo "Driver: escpr livre (perfil da L3250)"
+    fi
     if ! lpadmin -p "$FILA" -E -v "$uri" -P "$ppd" \
       -D "Epson L3210" -L "Escritório" \
       -o printer-is-shared=true \
@@ -44,6 +51,7 @@ case ${1:-status} in
       echo "Fila \"$FILA\" ainda não criada (sudo serraos-impressora configurar)."; exit 0
     fi
     lpstat -p "$FILA" -l | sed -n 1,3p
+    echo "Driver: $(lpoptions -p "$FILA" | grep -o "printer-make-and-model='[^']*'" | cut -d"'" -f2)"
     if lpinfo --include-schemes usb -v 2>/dev/null | grep -q 'usb://EPSON/L3210'; then
       echo "Impressora: ligada e conectada"
     else

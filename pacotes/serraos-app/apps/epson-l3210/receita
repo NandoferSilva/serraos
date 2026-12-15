@@ -1,0 +1,12 @@
+# Driver oficial da Epson para a L3210 (pacote "202101w": L3200, L3210, L1210, L1250).
+# O site da Epson não permite download por programa: o arquivo é baixado pelo usuário no
+# navegador, no site oficial, e instalado com:
+#   sudo serraos-app instalar epson-l3210 ~/Downloads/epson-inkjet-printer-202101w_<versão>_amd64.deb
+NOME="Driver Epson L3210 (oficial)"
+PACOTE=epson-inkjet-printer-202101w
+TIPO=arquivo
+PADRAO='epson-inkjet-printer-202101w*.[dr][ep][bm]'
+DESCRICAO="Driver oficial da Epson para a L3210, instalado pelo serraos-app a partir do arquivo baixado no site da Epson"
+URL=https://download.ebz.epson.net/dsc/search/01/search/?OSC=LX
+LICENCA=LicenseRef-Epson
+COMPACTACAO=10

@@ -2,7 +2,7 @@
 # Epson L3210 (USB) para a casa toda (AirPrint/IPP: Mac e Windows sem driver).
 # A fila é criada uma vez no PC com:  sudo serraos-impressora configurar
 pkgname=serraos-impressao
-pkgver=0.1.2
+pkgver=0.1.3
 pkgrel=1
 pkgdesc="SerraOS: servidor de impressão da casa (CUPS, Avahi) e a Epson L3210"
 arch=(any)

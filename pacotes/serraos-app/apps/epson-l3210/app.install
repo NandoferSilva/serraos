@@ -1,0 +1,7 @@
+post_install() {
+  ldconfig
+  systemctl try-restart cups.service 2>/dev/null || true
+  echo ">> Driver da Epson instalado. Agora rode:  sudo serraos-impressora configurar"
+}
+post_upgrade() { post_install; }
+post_remove() { ldconfig; }

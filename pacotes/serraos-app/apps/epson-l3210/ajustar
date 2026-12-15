@@ -1,0 +1,16 @@
+#!/bin/sh
+# Driver Epson: o CUPS precisa achar o perfil (PPD), o filtro e as bibliotecas dele
+set -e
+o="$RAIZ/opt/epson-inkjet-printer-202101w"
+[ -d "$o" ] || { echo "estrutura inesperada no arquivo da Epson" >&2; exit 1; }
+# perfis no catálogo do CUPS
+[ -d "$o/ppds" ] && { install -d "$RAIZ/usr/share/ppd"; ln -s /opt/epson-inkjet-printer-202101w/ppds "$RAIZ/usr/share/ppd/epson-inkjet-printer-202101w"; }
+# filtro onde o CUPS procura
+f=$(cd "$o" && find . -name epson_inkjet_printer_filter -type f | head -1)
+[ -n "$f" ] && { install -d "$RAIZ/usr/lib/cups/filter"; ln -s "/opt/epson-inkjet-printer-202101w/${f#./}" "$RAIZ/usr/lib/cups/filter/epson_inkjet_printer_filter"; }
+# bibliotecas do modelo
+for l in lib64 lib; do
+  [ -d "$o/$l" ] && { install -d "$RAIZ/etc/ld.so.conf.d"; echo "/opt/epson-inkjet-printer-202101w/$l" > "$RAIZ/etc/ld.so.conf.d/epson-inkjet-printer-202101w.conf"; break; }
+done
+# o que o .deb/.rpm traz fora de /opt (ex.: /usr/share/doc) fica; nada de scripts de instalação dele
+exit 0

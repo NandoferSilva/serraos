@@ -22,7 +22,7 @@ carregar() {
   local app=$1
   [[ $app =~ ^[a-z0-9-]+$ && -f $RECEITAS/$app/receita ]] || erro "app desconhecido: $app (veja: serraos-app lista)"
   APP=$app; DIR=$RECEITAS/$app
-  unset NOME PACOTE TIPO REPO DIST COMPONENTE PACOTE_DEB CHAVE_URL IMPRESSAO DESCRICAO URL LICENCA CODIGO PASTA COMPACTACAO
+  unset NOME PACOTE TIPO REPO DIST COMPONENTE PACOTE_DEB CHAVE_URL IMPRESSAO DESCRICAO URL LICENCA CODIGO PASTA COMPACTACAO PADRAO
   # shellcheck disable=SC1091
   . "$DIR/receita"
 }
@@ -104,6 +104,39 @@ baixar_jetbrains() {
   rm -f "$TMP/app.tar.gz"
 }
 
+# ---------- tipo arquivo: o próprio usuário baixa do site oficial ----------
+# Para fabricantes que não deixam baixar por programa (ex.: Epson). O arquivo (.deb ou .rpm)
+# vem da pasta do usuário; nada é baixado aqui e não há atualização automática.
+consultar_arquivo() {
+  [[ -n ${ARQUIVO_LOCAL:-} ]] || erro "este app vem de um arquivo que você baixa no site oficial ($URL).
+   Depois rode: sudo serraos-app instalar <app> ~/Downloads/<arquivo .deb ou .rpm>"
+  [[ -f $ARQUIVO_LOCAL ]] || erro "arquivo não encontrado: $ARQUIVO_LOCAL"
+  local nome; nome=$(basename "$ARQUIVO_LOCAL")
+  # shellcheck disable=SC2053
+  [[ $nome == $PADRAO ]] || erro "esse arquivo não parece ser o certo (esperado: $PADRAO)"
+  case $nome in
+    *.deb)
+      mkdir -p "$TMP/deb"
+      bsdtar -xf "$ARQUIVO_LOCAL" -C "$TMP/deb"
+      NOVA=$(bsdtar -xOf "$TMP"/deb/control.tar.* ./control 2>/dev/null | sed -n 's/^Version: *//p' | head -1)
+      NOVA=${NOVA%%-*} ;;
+    *.rpm)
+      NOVA=$(sed -E 's/^.*-([0-9][0-9.]*)-[0-9]+[^-]*\.rpm$/\1/' <<<"$nome") ;;
+    *) erro "formato não suportado (use o .deb ou o .rpm)" ;;
+  esac
+  [[ $NOVA =~ ^[0-9][0-9.]*$ ]] || erro "não consegui ler a versão do arquivo"
+  echo "Arquivo: $nome (versão $NOVA)"
+  echo "SHA-256: $(sha256sum "$ARQUIVO_LOCAL" | cut -d' ' -f1)"
+}
+
+baixar_arquivo() {
+  mkdir -p "$RAIZ"
+  case $ARQUIVO_LOCAL in
+    *.deb) bsdtar -xf "$TMP"/deb/data.tar.* -C "$RAIZ" ;;
+    *.rpm) bsdtar -xf "$ARQUIVO_LOCAL" -C "$RAIZ" ;;
+  esac
+}
+
 # ---------- montagem do pacote do pacman ----------
 montar() {
   RAIZ="$TMP/pkg"
@@ -167,6 +200,8 @@ instalar_pacote() {
 
 acao_instalar() {
   carregar "$1"; novo_tmp
+  # segundo argumento: --refazer, ou o arquivo baixado (apps do tipo arquivo)
+  if [[ -n ${2:-} && ${2:-} != --refazer ]]; then ARQUIVO_LOCAL=$(realpath "$2"); fi
   "consultar_$TIPO"
   local atual; atual=$(instalada "$PACOTE" || true)
   if [[ $atual == "$NOVA" && ${2:-} != --refazer ]]; then
@@ -183,6 +218,7 @@ acao_atualizar() {
     carregar "$app"
     atual=$(instalada "$PACOTE" || true)
     [[ -n $atual ]] || continue
+    [[ $TIPO == arquivo ]] && continue   # sem fonte automática: atualiza quando o usuário trouxer outro arquivo
     ( novo_tmp
       "consultar_$TIPO"
       if [[ $atual == "$NOVA" ]]; then echo "$NOME em dia ($atual)."; exit 0; fi
@@ -203,9 +239,11 @@ case "${1:-}" in
   atualizar) root "$@"; if [[ -n ${2:-} ]]; then acao_atualizar "$2"; else mapfile -t _a < <(todos); acao_atualizar "${_a[@]}"; fi ;;
   status)
     [[ -n ${2:-} ]] || erro "qual app?"
-    carregar "$2"; novo_tmp; "consultar_$TIPO"
+    carregar "$2"; novo_tmp
+    if [[ $TIPO == arquivo ]]; then echo "Instalado: $(instalada "$PACOTE" || echo '-') (vem de arquivo baixado: $URL)"; exit 0; fi
+    "consultar_$TIPO"
     echo "Instalado: $(instalada "$PACOTE" || echo '-')"
-    echo "Mais novo: $NOVA (assinatura conferida)" ;;
+    echo "Mais novo: $NOVA" ;;
   remover)   root "$@"; carregar "${2:-x}"; pacman -R --noconfirm "$PACOTE" ;;
   *) sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac
