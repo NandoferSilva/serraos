@@ -2,7 +2,7 @@
 // fonte Open-Meteo do SerraOS, mantendo São Paulo. Só mexe se ainda estiver na BBC.
 var feitos = 0;
 panels().forEach(function (painel) {
-    painel.widgets("org.kde.plasma.weather").forEach(function (clima) {
+    painel.widgets().filter(function (w) { return w.type === "org.kde.plasma.weather"; }).forEach(function (clima) {
         clima.currentConfigGroup = ["WeatherStation"];
         var atual = clima.readConfig("provider", "");
         if (atual !== "" && atual !== "bbcukmet") return;

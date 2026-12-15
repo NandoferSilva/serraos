@@ -8,7 +8,7 @@ function lista(c, chave) {
     return (typeof v === "string") ? v.split(",") : v;
 }
 panels().forEach(function (painel) {
-    painel.widgets("org.kde.plasma.systemtray").forEach(function (bandeja) {
+    painel.widgets().filter(function (w) { return w.type === "org.kde.plasma.systemtray"; }).forEach(function (bandeja) {
         var c = desktopById(bandeja.readConfig("SystrayContainmentId"));
         if (!c) return;
         c.currentConfigGroup = ["General"];
