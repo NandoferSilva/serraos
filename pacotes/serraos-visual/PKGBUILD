@@ -3,7 +3,7 @@
 # ícones Fluent + SerraOS, estilo do Plasma transparente (vidro fosco), clima e dia/noite de
 # São Paulo, papel de parede Mantiqueira, fontes do KDE, terminal.
 pkgname=serraos-visual
-pkgver=0.5.3
+pkgver=0.5.4
 pkgrel=1
 pkgdesc="SerraOS: aparência padrão do KDE Plasma"
 arch=(any)

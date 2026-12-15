@@ -1,0 +1,9 @@
+{
+    "Comment": "Temperatura atual e previsão de 7 dias (Open-Meteo), pelo SerraOS",
+    "KPlugin": {
+        "Description": "Clima do Open-Meteo (temperatura atual a cada 15 minutos)",
+        "Icon": "noneyet",
+        "Name": "Open-Meteo (SerraOS)"
+    },
+    "Quality": 1
+}

@@ -33,6 +33,9 @@ serraos-app instalar datagrip > /var/log/previa-datagrip.log 2>&1 && echo "SERRA
 grep -v '#' /var/log/previa-datagrip.log | tail -n 12
 pacman -Qi datagrip 2>/dev/null | grep -E "^(Versão|Version|Tamanho|Installed)" || true
 ls -l /usr/bin/datagrip; tail -n 2 /opt/datagrip/bin/idea.properties; ls /var/tmp; df -h / | tail -1
+echo "=== clima"
+pacman -Q serraos-clima; ls /usr/lib/qt6/plugins/plasma/weather_ions/
+echo "SERRAOS_PREVIA_CLIMA_AGORA: $(curl -s 'https://api.open-meteo.com/v1/forecast?latitude=-23.5475&longitude=-46.63611&current=temperature_2m&timezone=auto' | jq -c .current)"
 echo "=== Conector VPN"
 pacman -Q serraos-vpn openfortivpn
 # servidor de mentira (.invalid nunca existe): o login abre, e a conexão falha com "não encontrei o servidor"
