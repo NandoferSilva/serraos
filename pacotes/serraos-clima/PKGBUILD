@@ -3,8 +3,8 @@
 # para o 6.8 com textos em português; código em fonte/. Temperatura atual a cada 15 min.
 # Presa ao Plasma 6.8 de propósito: no 6.9 a do KDE substitui esta (ver docs/decisoes.md).
 pkgname=serraos-clima
-pkgver=0.1.0
-pkgrel=2
+pkgver=0.1.1
+pkgrel=1
 pkgdesc="SerraOS: clima do Open-Meteo no miniapp de clima do Plasma"
 arch=(x86_64)
 url="https://github.com/NandoferSilva/serraos"
@@ -17,10 +17,13 @@ sha256sums=()
 build() {
   cmake -B build -S "$startdir/fonte" \
     -DCMAKE_BUILD_TYPE=Release \
-    -DCMAKE_INSTALL_PREFIX=/usr
+    -DCMAKE_INSTALL_PREFIX=/usr \
+    -DKDE_INSTALL_USE_QT_SYS_PATHS=ON
   cmake --build build
 }
 
 package() {
   DESTDIR="$pkgdir" cmake --install build
+  # o Plasma só procura fontes de clima aqui
+  test -f "$pkgdir/usr/lib/qt6/plugins/plasma/weather_ions/serraos_openmeteo.so"
 }

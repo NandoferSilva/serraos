@@ -36,6 +36,17 @@ ls -l /usr/bin/datagrip; tail -n 2 /opt/datagrip/bin/idea.properties; ls /var/tm
 echo "=== clima"
 pacman -Q serraos-clima; ls /usr/lib/qt6/plugins/plasma/weather_ions/
 echo "SERRAOS_PREVIA_CLIMA_AGORA: $(curl -s 'https://api.open-meteo.com/v1/forecast?latitude=-23.5475&longitude=-46.63611&current=temperature_2m&timezone=auto' | jq -c .current)"
+# diagnóstico da sessão gráfica (boot seguinte): manda para a serial o que os ajustes e o clima fizeram
+cat > /etc/systemd/system/previa-diag.service <<'UNIT'
+[Unit]
+Description=Prévia: diagnóstico da sessão
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'sleep 240; { echo "=== DIAG"; journalctl -b --no-pager -o short-monotonic | grep -iE "serraos-ajustes|ajustes-sessao|weather|openmeteo|evaluateScript|climas|bandejas" | tail -n 60; cat /home/teste/.local/state/serraos/ajustes-feitos; grep -nE "extraItems|knownItems|provider|placeInfo|SystrayContainmentId" /home/teste/.config/plasma-org.kde.plasma.desktop-appletsrc; systemctl --user -M teste@ list-units --all "app-*" --no-pager 2>&1 | head -30; echo "=== FIM DIAG"; } > /dev/ttyS0 2>&1'
+[Install]
+WantedBy=multi-user.target
+UNIT
+systemctl enable previa-diag.service
 echo "=== Conector VPN"
 pacman -Q serraos-vpn openfortivpn
 # servidor de mentira (.invalid nunca existe): o login abre, e a conexão falha com "não encontrei o servidor"
