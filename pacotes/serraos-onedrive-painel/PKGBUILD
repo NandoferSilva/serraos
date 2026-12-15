@@ -2,7 +2,7 @@
 # perto do relógio, com o estado das duas contas, login, pausar/retomar e abrir as pastas.
 # A sincronização em si é o serraos-onedrive (cliente abraunegg), que roda mesmo sem o painel.
 pkgname=serraos-onedrive-painel
-pkgver=0.1.0
+pkgver=0.1.1
 pkgrel=1
 pkgdesc="SerraOS: Painel do OneDrive (estado, login e pausa das contas)"
 arch=(x86_64)

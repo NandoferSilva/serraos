@@ -100,7 +100,7 @@ void Conta::lerDiario(bool)
         if (caiu > voltou && caiu > fim) {
             definir(u"semconexao"_s, u"Sem conexão com o OneDrive; tentando de novo sozinho."_s);
         } else if (inicio > fim) {
-            QString d = u"Sincronizando…"_s;
+            QString d = u"Procurando mudanças…"_s;
             if (arquivo > inicio) {
                 QString m = mensagem(linhas[arquivo]);
                 m.remove(QRegularExpression(u"\\s*\\.\\.\\..*$"_s));
@@ -112,8 +112,8 @@ void Conta::lerDiario(bool)
             definir(u"sincronizando"_s, d);
         } else if (fim >= 0) {
             const QDateTime t = quando(linhas[fim]);
-            definir(u"emdia"_s, t.isValid() ? u"Em dia · conferido às %1"_s.arg(QLocale().toString(t.time(), u"HH:mm"_s))
-                                            : u"Em dia"_s);
+            definir(u"emdia"_s, t.isValid() ? u"Conferido às %1"_s.arg(QLocale().toString(t.time(), u"HH:mm"_s))
+                                            : QString());
         } else {
             definir(u"iniciando"_s, u"Preparando a sincronização…"_s);
         }

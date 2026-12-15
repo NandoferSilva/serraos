@@ -20,7 +20,7 @@ int main(int argc, char *argv[])
     QApplication::setApplicationName(u"serraos-onedrive-painel"_s);
     QApplication::setApplicationDisplayName(u"OneDrive"_s);
     QApplication::setOrganizationDomain(u"serraos.org"_s);
-    QApplication::setApplicationVersion(u"0.1.0"_s);
+    QApplication::setApplicationVersion(u"0.1.1"_s);
     QGuiApplication::setDesktopFileName(u"org.serraos.onedrive"_s);
     QApplication::setWindowIcon(QIcon::fromTheme(u"serraos-onedrive"_s));
     QApplication::setQuitOnLastWindowClosed(false);
