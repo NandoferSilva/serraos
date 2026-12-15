@@ -4,12 +4,13 @@
 # filtro do escpr é genérico e não tem tabela por modelo — o nome do modelo só identifica).
 pkgname=epson-inkjet-printer-escpr
 pkgver=1.8.10
-pkgrel=1
+pkgrel=2
 pkgdesc="Driver de impressora jato de tinta Epson (ESC/P-R) para o CUPS, com a L3210"
 arch=(x86_64)
 url="https://download.ebz.epson.net/dsc/search/01/search/?OSC=LX"
 license=(GPL-2.0-or-later)
 depends=(cups glibc)
+makedepends=(autoconf automake libtool)
 source=("https://deb.debian.org/debian/pool/main/e/$pkgname/${pkgname}_${pkgver}.orig.tar.gz")
 sha256sums=('05bba6cfff028b46272d8d430dd421491c0c71b9f813ba33d611e3a3dcaa138e')
 
@@ -18,6 +19,8 @@ prepare() {
   sed -e 's/EPL3250/EPL3210/g; s/L3250 Series/L3210 Series/g' \
     Epson-L3250_Series-epson-escpr-en.ppd > Epson-L3210_Series-epson-escpr-en.ppd
   grep -q '1284DeviceID: "MFG:Epson;MDL:L3210 Series;' Epson-L3210_Series-epson-escpr-en.ppd
+  # regenera o configure com o autotools atual (o do tarball pede uma versão que não existe mais)
+  cd .. && autoreconf -fi
 }
 
 build() {
