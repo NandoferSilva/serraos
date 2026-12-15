@@ -169,6 +169,9 @@ baixar_github() {
     || erro "o pacote não tem a assinatura do projeto"
   ( cd "$TMP" && grep -E "  $ARQUIVO\$" SHA256SUMS.txt | sha256sum -c --quiet - ) \
     || erro "o pacote não confere com a lista de somas assinada"
+  # assinatura já conferida aqui com a chave presa na receita; sem o .sig ao lado, o pacman
+  # não tenta conferir de novo com o chaveiro dele (onde a chave do projeto não está)
+  rm -f "$TMP/$ARQUIVO.sig"
   PACOTE_ARQ="$TMP/$ARQUIVO"
 }
 
