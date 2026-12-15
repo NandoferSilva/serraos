@@ -2,8 +2,8 @@
 # na sua pasta ("OneDrive - Pessoal", "OneDrive - Quipux"), com ícone próprio no Dolphin.
 # Login (uma vez por conta):  serraos-onedrive entrar pessoal|empresa
 pkgname=serraos-onedrive
-pkgver=0.1.0
-pkgrel=2
+pkgver=0.1.1
+pkgrel=1
 pkgdesc="SerraOS: OneDrive pessoal e da empresa (cliente abraunegg)"
 arch=(any)
 url="https://github.com/NandoferSilva/serraos"

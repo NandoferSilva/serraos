@@ -63,9 +63,9 @@ case ${1:-status} in
       cat <<TXT
 
 == Login da conta $conta ==
-1. Abra o endereço que vai aparecer abaixo (Ctrl+clique) e entre com a conta $conta.
-2. No fim, o navegador fica numa PÁGINA EM BRANCO: copie o endereço inteiro dela (barra de endereço)
-   e cole aqui, depois Enter.
+O navegador padrão vai abrir sozinho na página de login da Microsoft.
+Entre com a conta $conta; quando a página disser que deu certo, volte aqui (o resto é automático).
+(Se o navegador não abrir, o endereço aparece abaixo para copiar e colar.)
 
 TXT
       # (no fim o cliente avisa que falta --sync/--monitor: é esperado, a sincronização liga em seguida)
