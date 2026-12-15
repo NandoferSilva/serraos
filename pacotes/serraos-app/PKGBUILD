@@ -2,7 +2,7 @@
 # Os apps não são redistribuídos pelo SerraOS: o serraos-app baixa no próprio PC, do repositório
 # oficial de cada empresa, confere a assinatura e instala como pacote do pacman.
 pkgname=serraos-app
-pkgver=0.3.0
+pkgver=0.4.0
 pkgrel=1
 pkgdesc="SerraOS: instala e mantém atualizados apps oficiais de outras empresas (Chrome, ...)"
 arch=(any)

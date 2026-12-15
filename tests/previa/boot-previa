@@ -30,6 +30,10 @@ tail -n 15 /var/log/previa-chrome.log
 pacman -Qi google-chrome 2>/dev/null | grep -E "^(Versão|Version|Tamanho|Installed)" || true
 ls -l /opt/google/chrome/chrome-sandbox 2>&1
 serraos-app instalar datagrip > /var/log/previa-datagrip.log 2>&1 && echo "SERRAOS_PREVIA_DATAGRIP_OK"
+for a in wordcraft gridcraft deckcraft; do
+  serraos-app instalar $a > /var/log/previa-$a.log 2>&1 && echo "SERRAOS_PREVIA_${a^^}_OK" || tail -n 8 /var/log/previa-$a.log
+done
+serraos-app lista
 grep -v '#' /var/log/previa-datagrip.log | tail -n 12
 pacman -Qi datagrip 2>/dev/null | grep -E "^(Versão|Version|Tamanho|Installed)" || true
 ls -l /usr/bin/datagrip; tail -n 2 /opt/datagrip/bin/idea.properties; ls /var/tmp; df -h / | tail -1

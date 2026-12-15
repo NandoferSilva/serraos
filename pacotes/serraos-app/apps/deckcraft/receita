@@ -1,0 +1,10 @@
+# DeckCraft (ArtCraft) — apresentações, abre e salva .pptx. Código aberto (MIT/Apache).
+# O projeto publica o próprio pacote do Arch, assinado com a chave da ArtCraft.
+NOME="DeckCraft"
+PACOTE=ai.storyteller.deckcraft
+TIPO=github
+GITHUB=storytold/deckcraft
+IMPRESSAO=2B76741B414AAD6CD33E631213A005C0B9D7C3ED
+DESCRICAO="Apresentações (como o PowerPoint)"
+URL=https://getartcraft.com/apps/deckcraft
+LICENCA="MIT OR Apache-2.0"

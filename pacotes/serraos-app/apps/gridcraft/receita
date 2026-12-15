@@ -1,0 +1,10 @@
+# GridCraft (ArtCraft) — planilhas, abre e salva .xlsx. Código aberto (MIT/Apache).
+# O projeto publica o próprio pacote do Arch, assinado com a chave da ArtCraft.
+NOME="GridCraft"
+PACOTE=ai.storyteller.gridcraft
+TIPO=github
+GITHUB=storytold/gridcraft
+IMPRESSAO=2B76741B414AAD6CD33E631213A005C0B9D7C3ED
+DESCRICAO="Planilhas (como o Excel)"
+URL=https://getartcraft.com/apps/gridcraft
+LICENCA="MIT OR Apache-2.0"

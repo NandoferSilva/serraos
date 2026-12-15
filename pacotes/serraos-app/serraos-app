@@ -22,7 +22,7 @@ carregar() {
   local app=$1
   [[ $app =~ ^[a-z0-9-]+$ && -f $RECEITAS/$app/receita ]] || erro "app desconhecido: $app (veja: serraos-app lista)"
   APP=$app; DIR=$RECEITAS/$app
-  unset NOME PACOTE TIPO REPO DIST COMPONENTE PACOTE_DEB CHAVE_URL IMPRESSAO DESCRICAO URL LICENCA CODIGO PASTA COMPACTACAO PADRAO
+  unset NOME PACOTE TIPO REPO DIST COMPONENTE PACOTE_DEB CHAVE_URL IMPRESSAO DESCRICAO URL LICENCA CODIGO PASTA COMPACTACAO PADRAO GITHUB
   # shellcheck disable=SC1091
   . "$DIR/receita"
 }
@@ -137,6 +137,45 @@ baixar_arquivo() {
   esac
 }
 
+# ---------- tipo github: o projeto publica o próprio pacote do Arch, assinado ----------
+# Lista de somas (SHA256SUMS.txt) e pacote conferidos com a chave do projeto, presa
+# pela impressão digital na receita; o pacote vai direto para o pacman (sem remontar).
+consultar_github() {
+  curl -fsSL --retry 3 --proto '=https' -H "Accept: application/vnd.github+json" \
+    -o "$TMP/versao.json" "https://api.github.com/repos/$GITHUB/releases/latest"
+  local tag; tag=$(jq -r .tag_name "$TMP/versao.json")
+  [[ $tag =~ ^v?[0-9][0-9.]*$ ]] || erro "versão inesperada: $tag"
+  NOVA=${tag#v}
+  ARQUIVO=$(jq -r '.assets[].name' "$TMP/versao.json" | grep -E -- '-linux-x86_64\.pkg\.tar\.zst$' | head -1)
+  [[ -n $ARQUIVO && $ARQUIVO != */* ]] || erro "a versão $NOVA não tem o pacote do Arch"
+  BASE="https://github.com/$GITHUB/releases/download/$tag"
+}
+
+baixar_github() {
+  local g="$TMP/gpg"; mkdir -p "$g"; chmod 700 "$g"
+  curl -fsSL --retry 3 --proto '=https' -o "$TMP/chave.asc" "$BASE/release-signing-key.asc"
+  gpg --homedir "$g" --batch --quiet --import "$TMP/chave.asc" 2>/dev/null
+  gpg --homedir "$g" --batch --with-colons --fingerprint | grep -q "^fpr:*$IMPRESSAO:" \
+    || erro "a chave do projeto não é a esperada (impressão digital diferente)"
+  gpg --homedir "$g" --batch --export > "$TMP/chave.gpg"
+  echo "Baixando $NOME $NOVA..."
+  curl -fsSL --retry 3 --proto '=https' -o "$TMP/SHA256SUMS.txt" "$BASE/SHA256SUMS.txt"
+  curl -fsSL --retry 3 --proto '=https' -o "$TMP/SHA256SUMS.txt.asc" "$BASE/SHA256SUMS.txt.asc"
+  gpgv --keyring "$TMP/chave.gpg" "$TMP/SHA256SUMS.txt.asc" "$TMP/SHA256SUMS.txt" 2>/dev/null \
+    || erro "a lista de somas não tem a assinatura do projeto"
+  curl -fL --retry 3 --proto '=https' --progress-bar -o "$TMP/$ARQUIVO" "$BASE/$ARQUIVO"
+  curl -fsSL --retry 3 --proto '=https' -o "$TMP/$ARQUIVO.sig" "$BASE/$ARQUIVO.sig"
+  gpgv --keyring "$TMP/chave.gpg" "$TMP/$ARQUIVO.sig" "$TMP/$ARQUIVO" 2>/dev/null \
+    || erro "o pacote não tem a assinatura do projeto"
+  ( cd "$TMP" && grep -E "  $ARQUIVO\$" SHA256SUMS.txt | sha256sum -c --quiet - ) \
+    || erro "o pacote não confere com a lista de somas assinada"
+  PACOTE_ARQ="$TMP/$ARQUIVO"
+}
+
+obter_pacote() {
+  if [[ $TIPO == github ]]; then baixar_github; else montar; fi
+}
+
 # ---------- montagem do pacote do pacman ----------
 montar() {
   RAIZ="$TMP/pkg"
@@ -207,7 +246,7 @@ acao_instalar() {
   if [[ $atual == "$NOVA" && ${2:-} != --refazer ]]; then
     echo "$NOME $NOVA (o mais novo) já está instalado."; return 0
   fi
-  montar; instalar_pacote
+  obter_pacote; instalar_pacote
   rm -rf "$TMP"
   echo "Pronto: $NOME $NOVA instalado."
 }
@@ -223,7 +262,7 @@ acao_atualizar() {
       "consultar_$TIPO"
       if [[ $atual == "$NOVA" ]]; then echo "$NOME em dia ($atual)."; exit 0; fi
       echo "Atualizando $NOME: $atual → $NOVA"
-      montar; instalar_pacote ) || echo "Falha ao atualizar $NOME (tento de novo mais tarde)." >&2
+      obter_pacote; instalar_pacote ) || echo "Falha ao atualizar $NOME (tento de novo mais tarde)." >&2
   done
 }
 

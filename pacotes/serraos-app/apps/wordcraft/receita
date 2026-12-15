@@ -1,0 +1,10 @@
+# WordCraft (ArtCraft) — processador de texto, abre e salva .docx. Código aberto (MIT/Apache).
+# O projeto publica o próprio pacote do Arch, assinado com a chave da ArtCraft.
+NOME="WordCraft"
+PACOTE=ai.storyteller.wordcraft
+TIPO=github
+GITHUB=storytold/wordcraft
+IMPRESSAO=2B76741B414AAD6CD33E631213A005C0B9D7C3ED
+DESCRICAO="Documentos (como o Word)"
+URL=https://getartcraft.com/apps/wordcraft
+LICENCA="MIT OR Apache-2.0"
