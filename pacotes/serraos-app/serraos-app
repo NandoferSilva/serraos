@@ -118,7 +118,7 @@ consultar_arquivo() {
     *.deb)
       mkdir -p "$TMP/deb"
       bsdtar -xf "$ARQUIVO_LOCAL" -C "$TMP/deb"
-      NOVA=$(bsdtar -xOf "$TMP"/deb/control.tar.* ./control 2>/dev/null | sed -n 's/^Version: *//p' | head -1)
+      NOVA=$( { bsdtar -xOf "$TMP"/deb/control.tar.* ./control 2>/dev/null || bsdtar -xOf "$TMP"/deb/control.tar.* control 2>/dev/null; } | sed -n 's/^Version: *//p' | head -1)
       NOVA=${NOVA%%-*} ;;
     *.rpm)
       NOVA=$(sed -E 's/^.*-([0-9][0-9.]*)-[0-9]+[^-]*\.rpm$/\1/' <<<"$nome") ;;
