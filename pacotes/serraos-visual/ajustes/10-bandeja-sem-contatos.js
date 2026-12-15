@@ -21,4 +21,7 @@ panels().forEach(function (painel) {
         feitos++;
     });
 });
-print("bandejas ajustadas: " + feitos);
+var tipos = [];
+panels().forEach(function (p) { p.widgets().forEach(function (w) { tipos.push(w.type); }); });
+// "esperar": o Plasma ainda não carregou os painéis; o ajustes-sessao tenta de novo
+print((panels().length ? "ok" : "esperar") + " bandejas ajustadas: " + feitos + " (painéis: " + panels().length + "; " + tipos.join(" ") + ")");

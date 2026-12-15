@@ -21,12 +21,19 @@ for _ in $(seq 60); do
 done
 sleep 5  # painéis e bandeja terminando de carregar
 
+# cada ajuste responde "ok ..." quando o Plasma já está com os painéis carregados,
+# ou "esperar ..." se ainda não; tenta por até 2 minutos
 for js in "${pendentes[@]}"; do
-  if saida=$(dbus-send --session --print-reply --dest=org.kde.plasmashell /PlasmaShell \
-      org.kde.PlasmaShell.evaluateScript "string:$(cat "$js")" 2>&1); then
-    basename "$js" >> "$FEITOS"
-    echo "serraos-ajustes: $(basename "$js") aplicado ${saida##*string }"
-  else
-    echo "serraos-ajustes: $(basename "$js") falhou: $saida" >&2
-  fi
+  for tentativa in $(seq 12); do
+    saida=$(dbus-send --session --print-reply --dest=org.kde.plasmashell /PlasmaShell \
+      org.kde.PlasmaShell.evaluateScript "string:$(cat "$js")" 2>&1)
+    resposta=${saida#*string \"}; resposta=${resposta%\"*}
+    if [[ $saida == *'string "ok'* ]]; then
+      basename "$js" >> "$FEITOS"
+      echo "serraos-ajustes: $(basename "$js") aplicado: $resposta"
+      break
+    fi
+    echo "serraos-ajustes: $(basename "$js") tentativa $tentativa: $resposta"
+    sleep 10
+  done
 done

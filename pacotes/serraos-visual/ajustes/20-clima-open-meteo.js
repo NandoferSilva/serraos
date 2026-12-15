@@ -14,4 +14,4 @@ panels().forEach(function (painel) {
         feitos++;
     });
 });
-print("climas trocados: " + feitos);
+print((panels().length ? "ok" : "esperar") + " climas trocados: " + feitos);
