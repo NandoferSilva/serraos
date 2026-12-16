@@ -43,6 +43,7 @@ done
 ls -l /home/teste/Documentos
 pacman -Q teams-for-linux electron serraos-teams 2>&1; cat /etc/teams-for-linux/config.json
 serraos-app instalar slack > /var/log/previa-slack.log 2>&1 && echo "SERRAOS_PREVIA_SLACK_OK" || tail -n 12 /var/log/previa-slack.log
+serraos-app instalar apidog > /var/log/previa-apidog.log 2>&1 && echo "SERRAOS_PREVIA_APIDOG_OK" || tail -n 12 /var/log/previa-apidog.log
 cat > /usr/local/bin/onlyoffice-abrir-teste <<'SH'
 #!/bin/sh
 exec onlyoffice-desktopeditors /home/teste/Documentos/teste-gmud.xlsx > /tmp/oo.log 2>&1
