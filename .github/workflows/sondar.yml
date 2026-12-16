@@ -9,20 +9,16 @@ jobs:
     container: archlinux:latest
     steps:
       - uses: actions/checkout@v4
-      - name: Testar o serraos-app com o Slack
+      - name: Slack - barra de menus
         run: |
-          pacman -Syu --noconfirm --needed curl jq gnupg libarchive zstd git github-cli >/dev/null
-          install -Dm755 pacotes/serraos-app/serraos-app /usr/bin/serraos-app
-          mkdir -p /usr/share/serraos && cp -r pacotes/serraos-app/apps /usr/share/serraos/apps
+          pacman -Syu --noconfirm --needed curl libarchive asar git github-cli ripgrep >/dev/null
           {
-            serraos-app status slack
-            serraos-app instalar slack
-            pacman -Qi slack-desktop | head -4
-            pacman -Ql slack-desktop | grep -v "/usr/lib/slack/locales/\|/usr/lib/slack/resources/" | head -40
-            ls -l /usr/lib/slack/chrome-sandbox
-            echo "== bibliotecas faltando:"; for b in /usr/lib/slack/slack /usr/lib/slack/*.so; do ldd "$b" | grep "not found" || true; done; echo "(fim)"
-            cat /usr/share/applications/slack.desktop
-            serraos-app instalar slack
+            curl -fsSL -o s.deb https://packagecloud.io/slacktechnologies/slack/debian/pool/jessie/main/s/slack-desktop/slack-desktop_4.53.304_amd64.deb
+            mkdir d && bsdtar -xf s.deb -C d && mkdir r && bsdtar -xf d/data.tar.* -C r
+            ls r/usr/lib/slack/resources
+            asar extract r/usr/lib/slack/resources/app.asar a
+            echo "== autoHide/menuBar"; rg -o -N ".{0,120}(autoHideMenuBar|setMenuBarVisibility|setAutoHideMenuBar|menuBarVisible|hideMenuBar|MenuBarVisib).{0,160}" a --no-filename | head -30
+            echo "== textos"; rg -o -N -i ".{0,80}(menu bar|barra de menu).{0,80}" a --no-filename | sort -u | head -30
           } 2>&1 | tee relatorio-sondagem.txt
       - name: Publicar
         env:
