@@ -13,9 +13,8 @@ jobs:
         run: |
           pacman -Syu --noconfirm --needed curl git github-cli ripgrep >/dev/null
           {
-            curl -fsSL -A "Mozilla/5.0" -o dl.html https://apidog.com/download/ || echo "pagina falhou"
-            rg -o "https?://[^\"' )]+" dl.html | sort -u | rg -i "deb|appimage|linux|download|\.js" | head -40
-            for js in $(rg -o "https?://[^\"' )]+\.js" dl.html | sort -u | head -30); do curl -fsSL "$js" 2>/dev/null | rg -o "https?://[^\"' )]+(\.deb|\.AppImage|\.yml|linux[^\"' )]*)" ; done | sort -u | head -40
+            curl -fsSL -A "Mozilla/5.0" -o dl.html https://apidog.com/download/
+            for js in $(rg -o "https?://[^\"' )]+\.js" dl.html | sort -u | rg "download|_app|1238|6191|9290"); do echo "### $js"; curl -fsSL "$js" | rg -o -i ".{0,160}(\.deb|appimage|latest-linux|linux_|linux-).{0,160}" | head -8; done
           } 2>&1 | tee relatorio-sondagem.txt
       - name: Publicar
         env:
