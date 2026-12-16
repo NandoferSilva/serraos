@@ -13,6 +13,7 @@ url="https://github.com/IsmaelMartinez/teams-for-linux"
 license=(GPL-3.0-only)
 depends=(electron libnotify xdg-utils hicolor-icon-theme xdg-desktop-portal-kde)
 makedepends=(librsvg)
+options=(!debug !strip)
 source=("teams-for-linux-$pkgver.tar.gz::https://github.com/IsmaelMartinez/teams-for-linux/releases/download/v$pkgver/teams-for-linux-$pkgver.tar.gz"
         teams-for-linux teams-for-linux.desktop config.json serraos-teams.svg)
 sha256sums=('4d61a58cc5d437dddd5cd201835f466e043936d47c2ddeadd149a54d3ae2d7c3' SKIP SKIP SKIP SKIP)
