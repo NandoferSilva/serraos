@@ -20,7 +20,7 @@ jobs:
             pacman -Qi slack-desktop | head -4
             pacman -Ql slack-desktop | grep -v "/usr/lib/slack/locales/\|/usr/lib/slack/resources/" | head -40
             ls -l /usr/lib/slack/chrome-sandbox
-            echo "== bibliotecas faltando:"; for b in /usr/lib/slack/slack /usr/lib/slack/*.so; do ldd "$b" | grep "not found"; done; echo "(fim)"
+            echo "== bibliotecas faltando:"; for b in /usr/lib/slack/slack /usr/lib/slack/*.so; do ldd "$b" | grep "not found" || true; done; echo "(fim)"
             cat /usr/share/applications/slack.desktop
             serraos-app instalar slack
           } 2>&1 | tee relatorio-sondagem.txt

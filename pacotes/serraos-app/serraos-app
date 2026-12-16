@@ -213,6 +213,8 @@ montar() {
     RAIZ="$RAIZ" "$DIR/ajustar"
   fi
   chown -R root:root "$RAIZ"
+  # pastas e arquivos sem escrita para grupo/outros (alguns .deb vêm com 775 e o pacman reclama)
+  chmod -R go-w "$RAIZ"
   if [[ -f $DIR/setuid ]]; then
     while read -r f; do
       if [[ -n $f && -f $RAIZ/$f ]]; then chmod 4755 "$RAIZ/$f"; fi
