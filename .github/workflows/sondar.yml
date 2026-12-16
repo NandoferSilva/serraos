@@ -9,18 +9,17 @@ jobs:
     container: archlinux:latest
     steps:
       - uses: actions/checkout@v4
-      - name: Electron do Arch e teams-for-linux
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Slack (repositório apt oficial)
         run: |
-          pacman -Syu --noconfirm --needed git github-cli jq libarchive >/dev/null
+          pacman -Syu --noconfirm --needed git github-cli gnupg curl >/dev/null
           {
-            echo "== electron no Arch"
-            pacman -Ss '^electron[0-9]*$' | grep -A0 '^extra/electron' || true
-            pacman -Si electron | grep -E '^(Nome|Name|Versão|Version|Depende|Depends)' || true
-            echo "== assets v2.35.0"
-            gh api repos/IsmaelMartinez/teams-for-linux/releases/tags/v2.35.0 --jq '.assets[] | "\(.name) \(.size) \(.digest // "")"'
-            curl -fsSL -o tfl.tar.gz "https://github.com/IsmaelMartinez/teams-for-linux/releases/download/v2.35.0/teams-for-linux-2.35.0.tar.gz" && sha256sum tfl.tar.gz && bsdtar -tf tfl.tar.gz | grep -v "locales/" | head -40
+            curl -fsSL -o slack.asc https://packagecloud.io/slacktechnologies/slack/gpgkey
+            gpg --homedir g --batch --import slack.asc 2>&1 | tail -3; gpg --homedir g --list-keys --with-colons | grep -E "^(pub|fpr|uid)" | head -12
+            for d in jessie stable; do
+              echo "== dist $d"; curl -fsSL -o InRelease-$d https://packagecloud.io/slacktechnologies/slack/debian/dists/$d/InRelease && gpgv --keyring g/pubring.kbx --output Release-$d InRelease-$d 2>&1 | tail -2 && grep -E "^(Date|Components|Architectures)" Release-$d
+            done
+            curl -fsSL https://packagecloud.io/slacktechnologies/slack/debian/dists/jessie/main/binary-amd64/Packages | awk 'BEGIN{RS="";FS="\n"} {for(i=1;i<=NF;i++) if($i~/^(Package|Version|Filename|SHA256|Depends):/) print $i; print "--"}' | tail -14
+            curl -fsSL -o slack-key.gpg https://slack.com/gpg/slack_pubkey_20260921.gpg && gpg --homedir g2 --batch --import slack-key.gpg 2>&1 | tail -2; gpg --homedir g2 --list-keys --with-colons | grep -E "^(fpr|uid)" | head -4
           } 2>&1 | tee relatorio-sondagem.txt
       - name: Publicar
         env:
