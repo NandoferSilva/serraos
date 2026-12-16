@@ -9,12 +9,18 @@ jobs:
     container: archlinux:latest
     steps:
       - uses: actions/checkout@v4
-      - name: Apidog - downloads para Linux
+      - name: Apidog - pacote .deb
         run: |
-          pacman -Syu --noconfirm --needed curl git github-cli ripgrep >/dev/null
+          pacman -Syu --noconfirm --needed curl git github-cli libarchive ripgrep >/dev/null
           {
-            curl -fsSL -A "Mozilla/5.0" -o dl.html https://apidog.com/download/
-            for js in $(rg -o "https?://[^\"' )]+\.js" dl.html | sort -u | rg "download|_app|1238|6191|9290"); do echo "### $js"; curl -fsSL "$js" | rg -o -i ".{0,160}(\.deb|appimage|latest-linux|linux_|linux-).{0,160}" | head -8; done
+            curl -fsSIL https://file-assets.apidog.com/download/Apidog-linux-deb-latest.zip | rg -i "^(http|location|content-length|last-modified|etag|x-amz|x-oss|content-md5)"
+            curl -fsSL -o a.zip https://file-assets.apidog.com/download/Apidog-linux-deb-latest.zip && sha256sum a.zip && bsdtar -tvf a.zip
+            mkdir z && bsdtar -xf a.zip -C z && deb=$(find z -name "*.deb" | head -1) && echo "DEB=$deb" && sha256sum "$deb"
+            mkdir d && bsdtar -xf "$deb" -C d && ls d && mkdir c r && bsdtar -xf d/control.tar.* -C c && cat c/control && ls c
+            bsdtar -xf d/data.tar.* -C r && find r -maxdepth 4 | rg -v "locales/" | head -50
+            find r -name "app-update.yml" -exec cat {} \;
+            find r -name "*.desktop" -exec cat {} \;
+            cat c/postinst 2>/dev/null | head -40
           } 2>&1 | tee relatorio-sondagem.txt
       - name: Publicar
         env:
