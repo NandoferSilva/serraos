@@ -7,4 +7,4 @@ rmdir "$RAIZ/etc" 2>/dev/null || true
 d="$RAIZ/usr/share/applications/slack.desktop"
 [ -f "$d" ] || { echo "ERRO: slack.desktop não encontrado" >&2; exit 1; }
 grep -q '^Comment\[pt_BR\]' "$d" || sed -i '/^Comment=/a Comment[pt_BR]=Mensagens e chamadas da equipe' "$d"
-grep -q '^GenericName' "$d" || sed -i '/^Name=/a GenericName=Chat da equipe' "$d"
+grep -q '^GenericName\[pt_BR\]' "$d" || sed -i '/^Name=/a GenericName[pt_BR]=Chat da equipe' "$d"
