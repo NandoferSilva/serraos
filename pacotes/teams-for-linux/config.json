@@ -1,0 +1,6 @@
+{
+  "notifications": { "method": "electron" },
+  "appearance": { "followSystemTheme": true },
+  "platform": { "spellCheckerLanguages": ["pt-BR", "en-US"] },
+  "tray": { "icon": "/usr/share/teams-for-linux/serraos-teams.png" }
+}

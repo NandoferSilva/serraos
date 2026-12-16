@@ -1,0 +1,35 @@
+# SerraOS — Teams (Etapa 5): o teams-for-linux (cliente comunitário, GPL-3.0, que embrulha o
+# Teams web) rodando no Electron do Arch em vez do Electron embutido, para que as correções de
+# segurança do motor cheguem pelo pacman. Padrões do SerraOS em /etc/teams-for-linux/config.json:
+# notificações do sistema (com a foto de quem mandou), tema do sistema, corretor pt-BR/en-US e
+# o ícone do SerraOS na bandeja. Fechar a janela deixa o Teams na bandeja (padrão do app).
+# Sem atualizador próprio: o dele só age em AppImage; aqui quem atualiza é o pacman.
+pkgname=teams-for-linux
+pkgver=2.35.0
+pkgrel=1
+pkgdesc="SerraOS: Microsoft Teams (teams-for-linux) no Electron do sistema"
+arch=(x86_64)
+url="https://github.com/IsmaelMartinez/teams-for-linux"
+license=(GPL-3.0-only)
+depends=(electron libnotify xdg-utils hicolor-icon-theme xdg-desktop-portal-kde)
+makedepends=(librsvg)
+source=("teams-for-linux-$pkgver.tar.gz::https://github.com/IsmaelMartinez/teams-for-linux/releases/download/v$pkgver/teams-for-linux-$pkgver.tar.gz"
+        teams-for-linux teams-for-linux.desktop config.json serraos-teams.svg)
+sha256sums=('4d61a58cc5d437dddd5cd201835f466e043936d47c2ddeadd149a54d3ae2d7c3' SKIP SKIP SKIP SKIP)
+
+package() {
+  local r="$srcdir/teams-for-linux-$pkgver/resources"
+  install -d "$pkgdir/usr/lib/teams-for-linux"
+  cp -a "$r/app.asar" "$r/app.asar.unpacked" "$pkgdir/usr/lib/teams-for-linux/"
+  # o módulo nativo só na versão N-API (estável entre versões do Electron) e glibc
+  find "$pkgdir/usr/lib/teams-for-linux/app.asar.unpacked" -name '*.musl.node' -delete
+  find "$pkgdir/usr/lib/teams-for-linux/app.asar.unpacked" -name 'node.abi*.node' -delete
+
+  install -Dm755 teams-for-linux "$pkgdir/usr/bin/teams-for-linux"
+  install -Dm644 teams-for-linux.desktop "$pkgdir/usr/share/applications/teams-for-linux.desktop"
+  install -Dm644 config.json "$pkgdir/etc/teams-for-linux/config.json"
+  install -d "$pkgdir/usr/share/teams-for-linux"
+  rsvg-convert -w 256 -h 256 serraos-teams.svg \
+    -o "$pkgdir/usr/share/teams-for-linux/serraos-teams.png"
+  install -Dm644 "$srcdir/teams-for-linux-$pkgver/LICENSE.electron.txt" "$pkgdir/usr/share/licenses/$pkgname/LICENSE.electron.txt"
+}

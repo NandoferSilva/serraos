@@ -1,0 +1,4 @@
+#!/bin/sh
+# Teams do SerraOS: o app teams-for-linux rodando no Electron do Arch (as correções de
+# segurança do motor chegam pelo pacman, junto com o resto do sistema).
+exec /usr/bin/electron /usr/lib/teams-for-linux/app.asar "$@"

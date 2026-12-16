@@ -29,4 +29,4 @@ application/vnd.openxmlformats-officedocument.presentationml.presentation=onlyof
 application/vnd.openxmlformats-officedocument.presentationml.slideshow=onlyoffice-desktopeditors.desktop
 application/vnd.ms-powerpoint=onlyoffice-desktopeditors.desktop
 application/vnd.oasis.opendocument.presentation=onlyoffice-desktopeditors.desktop
-x-scheme-handler/msteams=serraos-teams.desktop
+x-scheme-handler/msteams=teams-for-linux.desktop

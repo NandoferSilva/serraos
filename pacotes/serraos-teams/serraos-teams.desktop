@@ -1,13 +1,12 @@
 [Desktop Entry]
 Type=Application
-Name=Teams
+Name=Teams (navegador)
 GenericName=Chat e reuniões da empresa
-Comment=Microsoft Teams (versão web) numa janela própria
+Comment=Reserva: Microsoft Teams web numa janela do Chrome, com a conta já logada
 Exec=serraos-teams %u
 Icon=serraos-teams
 Terminal=false
 Categories=Network;Chat;InstantMessaging;VideoConference;Office;
 Keywords=Teams;Microsoft;reunião;chamada;chat;vídeo;
-MimeType=x-scheme-handler/msteams;
 StartupNotify=true
 StartupWMClass=chrome-teams.microsoft.com__v2_-Default

@@ -1,9 +1,9 @@
-# SerraOS — Teams (Etapa 5): a versão web do Microsoft Teams numa janela própria do Chrome,
+# SerraOS — Teams (navegador), reserva do app Teams (teams-for-linux): a versão web do Microsoft Teams numa janela própria do Chrome,
 # com ícone e lugar próprios no menu e na barra de tarefas. Abre links "msteams:" das páginas
 # da Microsoft. Precisa do Chrome (serraos-app instalar chrome), que não é dependência do
 # pacman porque é montado no próprio PC.
 pkgname=serraos-teams
-pkgver=0.1.0
+pkgver=0.1.1
 pkgrel=1
 pkgdesc="SerraOS: Microsoft Teams (versão web) numa janela própria"
 arch=(any)

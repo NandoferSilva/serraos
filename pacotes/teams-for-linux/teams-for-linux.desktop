@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Teams
+GenericName=Chat e reuniões da empresa
+Comment=Microsoft Teams com ícone na bandeja e notificações
+Exec=teams-for-linux %U
+Icon=serraos-teams
+Terminal=false
+Categories=Network;Chat;InstantMessaging;VideoConference;Office;
+Keywords=Teams;Microsoft;reunião;chamada;chat;vídeo;
+MimeType=x-scheme-handler/msteams;
+StartupNotify=true
+StartupWMClass=teams-for-linux
