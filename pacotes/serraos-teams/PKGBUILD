@@ -1,0 +1,20 @@
+# SerraOS — Teams (Etapa 5): a versão web do Microsoft Teams numa janela própria do Chrome,
+# com ícone e lugar próprios no menu e na barra de tarefas. Abre links "msteams:" das páginas
+# da Microsoft. Precisa do Chrome (serraos-app instalar chrome), que não é dependência do
+# pacman porque é montado no próprio PC.
+pkgname=serraos-teams
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="SerraOS: Microsoft Teams (versão web) numa janela própria"
+arch=(any)
+url="https://github.com/NandoferSilva/serraos"
+license=(GPL-3.0-or-later)
+depends=(bash libnotify hicolor-icon-theme xdg-desktop-portal-kde)
+source=(serraos-teams serraos-teams.desktop)
+sha256sums=(SKIP SKIP)
+
+package() {
+  install -Dm755 serraos-teams "$pkgdir/usr/bin/serraos-teams"
+  install -Dm644 serraos-teams.desktop "$pkgdir/usr/share/applications/serraos-teams.desktop"
+  install -Dm644 "$startdir/icones/serraos-teams.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/serraos-teams.svg"
+}

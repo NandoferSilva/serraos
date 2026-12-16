@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# SerraOS — Teams: a versão web do Microsoft Teams numa janela própria do Chrome
+# (a Microsoft não tem mais app de Teams para Linux). Usa o perfil normal do Chrome,
+# onde já está a conta da empresa: entra sem pedir senha, com chamadas, vídeo,
+# compartilhamento de tela (pelo portal do KDE) e notificações.
+#   serraos-teams              abre o Teams
+#   serraos-teams <link>       abre um link do Teams (reunião, chat) na janela do Teams
+set -euo pipefail
+
+INICIO="https://teams.microsoft.com/v2/"
+destino=$INICIO
+
+if [[ -n ${1:-} ]]; then
+  link=$1
+  # links "msteams:/l/meetup-join/..." (o botão "Abrir no aplicativo" das páginas da Microsoft)
+  if [[ $link == msteams:* ]]; then
+    link=${link#msteams:}; link=${link#//teams.microsoft.com}; link=${link#/}
+    link="https://teams.microsoft.com/$link"
+  fi
+  # só endereços do próprio Teams viram janela do Teams; qualquer outra coisa é ignorada
+  if [[ $link =~ ^https://teams\.(microsoft|live)\.com/ ]]; then
+    destino=$link
+  fi
+fi
+
+chrome=$(command -v google-chrome-stable || true)
+if [[ -z $chrome ]]; then
+  notify-send -a Teams -i serraos-teams "Teams precisa do Google Chrome" \
+    "Instale com: sudo serraos-app instalar chrome" 2>/dev/null || true
+  echo "O Teams precisa do Google Chrome: sudo serraos-app instalar chrome" >&2
+  exit 1
+fi
+
+exec "$chrome" --app="$destino"
