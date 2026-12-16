@@ -9,17 +9,20 @@ jobs:
     container: archlinux:latest
     steps:
       - uses: actions/checkout@v4
-      - name: Slack (repositório apt oficial)
+      - name: Testar o serraos-app com o Slack
         run: |
-          pacman -Syu --noconfirm --needed git github-cli gnupg curl >/dev/null
+          pacman -Syu --noconfirm --needed curl jq gnupg libarchive zstd git github-cli >/dev/null
+          install -Dm755 pacotes/serraos-app/serraos-app /usr/bin/serraos-app
+          mkdir -p /usr/share/serraos && cp -r pacotes/serraos-app/apps /usr/share/serraos/apps
           {
-            mkdir -m700 g g2; curl -fsSL -o slack.asc https://packagecloud.io/slacktechnologies/slack/gpgkey; head -c 120 slack.asc; echo
-            gpg --homedir g --batch --import slack.asc 2>&1 | tail -3; gpg --homedir g --list-keys --with-colons | grep -E "^(pub|fpr|uid)" | head -12
-            for d in jessie stable; do
-              echo "== dist $d"; curl -fsSL -o InRelease-$d https://packagecloud.io/slacktechnologies/slack/debian/dists/$d/InRelease && gpgv --keyring g/pubring.kbx --output Release-$d InRelease-$d 2>&1 | tail -2 && grep -E "^(Date|Components|Architectures)" Release-$d
-            done
-            curl -fsSL https://packagecloud.io/slacktechnologies/slack/debian/dists/jessie/main/binary-amd64/Packages | awk 'BEGIN{RS="";FS="\n"} {for(i=1;i<=NF;i++) if($i~/^(Package|Version|Filename|SHA256|Depends):/) print $i; print "--"}' | tail -14
-            curl -fsSL -o slack-key.gpg https://slack.com/gpg/slack_pubkey_20260921.gpg && gpg --homedir g2 --batch --import slack-key.gpg 2>&1 | tail -2; gpg --homedir g2 --list-keys --with-colons | grep -E "^(fpr|uid)" | head -4
+            serraos-app status slack
+            serraos-app instalar slack
+            pacman -Qi slack-desktop | head -4
+            pacman -Ql slack-desktop | grep -v "/usr/lib/slack/locales/\|/usr/lib/slack/resources/" | head -40
+            ls -l /usr/lib/slack/chrome-sandbox
+            echo "== bibliotecas faltando:"; for b in /usr/lib/slack/slack /usr/lib/slack/*.so; do ldd "$b" | grep "not found"; done; echo "(fim)"
+            cat /usr/share/applications/slack.desktop
+            serraos-app instalar slack
           } 2>&1 | tee relatorio-sondagem.txt
       - name: Publicar
         env:

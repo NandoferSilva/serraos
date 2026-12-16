@@ -1,0 +1,14 @@
+# Slack — repositório apt oficial da Slack (hospedado no packagecloud, índice assinado)
+NOME="Slack"
+PACOTE=slack-desktop
+TIPO=apt
+REPO=https://packagecloud.io/slacktechnologies/slack/debian
+DIST=jessie
+COMPONENTE=main
+PACOTE_DEB=slack-desktop
+CHAVE_URL=https://packagecloud.io/slacktechnologies/slack/gpgkey
+# chave do repositório da Slack no packagecloud (rsa4096 de 2016); assina com a subchave D537997A…A0B2
+IMPRESSAO=DB085A08CA13B8ACB917E0F6D938EC0D038651BD
+DESCRICAO="Slack (oficial da Slack), instalado pelo serraos-app"
+URL=https://slack.com/downloads/linux
+LICENCA=LicenseRef-Slack

@@ -1,0 +1,10 @@
+#!/bin/sh
+# Slack: o .deb traz uma tarefa diária que recadastra o repositório apt — no SerraOS quem
+# atualiza é o serraos-app, então ela sai. Menu com descrição em português.
+set -e
+rm -rf "$RAIZ/etc/cron.daily"
+rmdir "$RAIZ/etc" 2>/dev/null || true
+d="$RAIZ/usr/share/applications/slack.desktop"
+[ -f "$d" ] || { echo "ERRO: slack.desktop não encontrado" >&2; exit 1; }
+grep -q '^Comment\[pt_BR\]' "$d" || sed -i '/^Comment=/a Comment[pt_BR]=Mensagens e chamadas da equipe' "$d"
+grep -q '^GenericName' "$d" || sed -i '/^Name=/a GenericName=Chat da equipe' "$d"
