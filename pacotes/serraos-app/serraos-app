@@ -193,6 +193,51 @@ baixar_zip() {
   bsdtar -xf "$TMP/app.zip" -C "$TMP/zip"
 }
 
+# ---------- tipo zipdeb: .deb dentro de um .zip "mais recente", num endereço fixo ----------
+# Para fabricantes que só publicam um link "latest" (ex.: Apidog), sem índice, soma ou
+# assinatura. Garantias possíveis: só HTTPS, só do endereço oficial fixo na receita, e a
+# soma MD5 que o próprio servidor informa (ETag) para conferir que o arquivo chegou inteiro.
+# Para não baixar 160 MB todo dia, a consulta diária é só o cabeçalho: se o ETag for o
+# mesmo da instalação, está em dia (o ETag instalado fica em /var/lib/serraos-app).
+ESTADO_ZIPDEB=/var/lib/serraos-app
+consultar_zipdeb() {
+  [[ $ARQUIVO_URL == https://* ]] || erro "receita incompleta"
+  local cab atual
+  cab=$(curl -fsSIL --retry 3 --proto '=https' "$ARQUIVO_URL") || erro "não consegui consultar $NOME"
+  ETAG=$(tr -d '\r' <<<"$cab" | awk 'tolower($1)=="etag:"{gsub(/"/,"",$2); e=$2} END{print e}')
+  atual=$(instalada "$PACOTE" || true)
+  if [[ -n $atual && -n $ETAG && -f $ESTADO_ZIPDEB/$PACOTE.etag && $(<"$ESTADO_ZIPDEB/$PACOTE.etag") == "$ETAG" ]]; then
+    NOVA=$atual; return 0
+  fi
+  echo "Baixando $NOME (é grande; pode levar alguns minutos)..."
+  curl -fL --retry 3 --proto '=https' --progress-bar -o "$TMP/app.zip" "$ARQUIVO_URL"
+  if [[ $ETAG =~ ^[0-9a-f]{32}$ ]]; then
+    echo "$ETAG  $TMP/app.zip" | md5sum -c --quiet - || erro "o arquivo chegou incompleto ou diferente do que o servidor informou"
+  fi
+  mkdir -p "$TMP/zip" "$TMP/deb"
+  bsdtar -xf "$TMP/app.zip" -C "$TMP/zip"
+  local deb; deb=$(find "$TMP/zip" -maxdepth 2 -name '*.deb' | head -1)
+  # shellcheck disable=SC2053
+  [[ -n $deb && $(basename "$deb") == $PADRAO ]] || erro "o arquivo baixado não tem o pacote esperado ($PADRAO)"
+  bsdtar -xf "$deb" -C "$TMP/deb"
+  NOVA=$( { bsdtar -xOf "$TMP"/deb/control.tar.* ./control 2>/dev/null || bsdtar -xOf "$TMP"/deb/control.tar.* control 2>/dev/null; } | sed -n 's/^Version: *//p' | head -1)
+  NOVA=${NOVA%%-*}
+  [[ $NOVA =~ ^[0-9][0-9.]*$ ]] || erro "não consegui ler a versão do pacote"
+  echo "Pacote: $(basename "$deb") (versão $NOVA)"
+}
+
+baixar_zipdeb() {
+  mkdir -p "$RAIZ"
+  bsdtar -xf "$TMP"/deb/data.tar.* -C "$RAIZ"
+}
+
+# guarda o ETag do arquivo instalado (só o tipo zipdeb usa)
+guardar_etag() {
+  [[ $TIPO == zipdeb && -n ${ETAG:-} ]] || return 0
+  install -d -m755 "$ESTADO_ZIPDEB"
+  echo "$ETAG" > "$ESTADO_ZIPDEB/$PACOTE.etag"
+}
+
 obter_pacote() {
   if [[ $TIPO == github ]]; then baixar_github; else montar; fi
 }
@@ -267,9 +312,10 @@ acao_instalar() {
   "consultar_$TIPO"
   local atual; atual=$(instalada "$PACOTE" || true)
   if [[ $atual == "$NOVA" && ${2:-} != --refazer ]]; then
+    guardar_etag
     echo "$NOME $NOVA (o mais novo) já está instalado."; return 0
   fi
-  obter_pacote; instalar_pacote
+  obter_pacote; instalar_pacote; guardar_etag
   rm -rf "$TMP"
   echo "Pronto: $NOME $NOVA instalado."
 }
@@ -283,9 +329,9 @@ acao_atualizar() {
     [[ $TIPO == arquivo ]] && continue   # sem fonte automática: atualiza quando o usuário trouxer outro arquivo
     ( novo_tmp
       "consultar_$TIPO"
-      if [[ $atual == "$NOVA" ]]; then echo "$NOME em dia ($atual)."; exit 0; fi
+      if [[ $atual == "$NOVA" ]]; then guardar_etag; echo "$NOME em dia ($atual)."; exit 0; fi
       echo "Atualizando $NOME: $atual → $NOVA"
-      obter_pacote; instalar_pacote ) || echo "Falha ao atualizar $NOME (tento de novo mais tarde)." >&2
+      obter_pacote; instalar_pacote; guardar_etag ) || echo "Falha ao atualizar $NOME (tento de novo mais tarde)." >&2
   done
 }
 
@@ -306,6 +352,6 @@ case "${1:-}" in
     "consultar_$TIPO"
     echo "Instalado: $(instalada "$PACOTE" || echo '-')"
     echo "Mais novo: $NOVA" ;;
-  remover)   root "$@"; carregar "${2:-x}"; pacman -R --noconfirm "$PACOTE" ;;
+  remover)   root "$@"; carregar "${2:-x}"; pacman -R --noconfirm "$PACOTE"; rm -f "/var/lib/serraos-app/$PACOTE.etag" ;;
   *) sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac

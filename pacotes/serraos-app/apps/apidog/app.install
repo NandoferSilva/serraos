@@ -1,0 +1,3 @@
+post_install() {
+  echo ">> Apidog instalado. Ele atualiza pelo SerraOS (serraos-app), uma vez por dia."
+}

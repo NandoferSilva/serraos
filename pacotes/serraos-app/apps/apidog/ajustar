@@ -1,0 +1,12 @@
+#!/bin/sh
+# Apidog: o atalho em /usr/bin que o postinst do Debian criaria; menu em português e na
+# categoria de desenvolvimento.
+set -e
+[ -x "$RAIZ/opt/Apidog/apidog" ] || { echo "ERRO: /opt/Apidog/apidog não encontrado" >&2; exit 1; }
+install -d "$RAIZ/usr/bin"
+ln -sf /opt/Apidog/apidog "$RAIZ/usr/bin/apidog"
+d="$RAIZ/usr/share/applications/apidog.desktop"
+[ -f "$d" ] || { echo "ERRO: apidog.desktop não encontrado" >&2; exit 1; }
+sed -i 's|^Categories=.*|Categories=Development;Network;|' "$d"
+grep -q '^GenericName' "$d" || sed -i '/^Name=/a GenericName=API client\nGenericName[pt_BR]=Testes e documentação de APIs' "$d"
+grep -q '^Comment\[pt_BR\]' "$d" || sed -i '/^Comment=/a Comment[pt_BR]=Projetar, testar e documentar APIs' "$d"

@@ -1,0 +1,10 @@
+# Apidog — .deb oficial dentro do .zip "mais recente" do site da Apidog (sem índice nem
+# assinatura publicados: só HTTPS, endereço fixo e a soma MD5 informada pelo servidor)
+NOME="Apidog"
+PACOTE=apidog
+TIPO=zipdeb
+ARQUIVO_URL="https://file-assets.apidog.com/download/Apidog-linux-deb-latest.zip"
+PADRAO='apidog_*_amd64.deb'
+DESCRICAO="Apidog (oficial da Apidog), instalado pelo serraos-app"
+URL=https://apidog.com/download/
+LICENCA=LicenseRef-Apidog

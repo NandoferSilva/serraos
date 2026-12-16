@@ -9,18 +9,19 @@ jobs:
     container: archlinux:latest
     steps:
       - uses: actions/checkout@v4
-      - name: Apidog - pacote .deb
+      - name: Testar o serraos-app com o Apidog
         run: |
-          pacman -Syu --noconfirm --needed curl git github-cli libarchive ripgrep >/dev/null
+          pacman -Syu --noconfirm --needed curl jq gnupg libarchive zstd git github-cli >/dev/null
+          install -Dm755 pacotes/serraos-app/serraos-app /usr/bin/serraos-app
+          mkdir -p /usr/share/serraos && cp -r pacotes/serraos-app/apps /usr/share/serraos/apps
           {
-            curl -fsSIL https://file-assets.apidog.com/download/Apidog-linux-deb-latest.zip | rg -i "^(http|location|content-length|last-modified|etag|x-amz|x-oss|content-md5)"
-            curl -fsSL -o a.zip https://file-assets.apidog.com/download/Apidog-linux-deb-latest.zip && sha256sum a.zip && bsdtar -tvf a.zip
-            mkdir z && bsdtar -xf a.zip -C z && deb=$(find z -name "*.deb" | head -1) && echo "DEB=$deb" && sha256sum "$deb"
-            mkdir d && bsdtar -xf "$deb" -C d && ls d && mkdir c r && bsdtar -xf d/control.tar.* -C c && cat c/control && ls c
-            bsdtar -xf d/data.tar.* -C r && find r -maxdepth 4 | rg -v "locales/" | head -50
-            find r -name "app-update.yml" -exec cat {} \;
-            find r -name "*.desktop" -exec cat {} \;
-            cat c/postinst 2>/dev/null | head -40
+            serraos-app instalar apidog > inst.log 2>&1; echo "saida=$?"; grep -v "downloading\|installing\|^extra/\|^core/\|Optional\|^    " inst.log | tail -25
+            pacman -Qi apidog | head -4
+            ls -l /usr/bin/apidog /var/lib/serraos-app/
+            echo "== bibliotecas faltando:"; for b in /opt/Apidog/apidog /opt/Apidog/*.so; do ldd "$b" | grep "not found" || true; done; echo "(fim)"
+            cat /usr/share/applications/apidog.desktop
+            echo "== segunda vez (não deve baixar)"; time serraos-app instalar apidog
+            echo "== atualizar"; serraos-app atualizar apidog
           } 2>&1 | tee relatorio-sondagem.txt
       - name: Publicar
         env:

@@ -1,0 +1,15 @@
+alsa-lib
+at-spi2-core
+gtk3
+libcups
+libdrm
+libnotify
+libsecret
+libxkbcommon
+libxrandr
+libxss
+libxtst
+mesa
+nss
+util-linux-libs
+xdg-utils
