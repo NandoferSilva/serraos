@@ -9,16 +9,13 @@ jobs:
     container: archlinux:latest
     steps:
       - uses: actions/checkout@v4
-      - name: Slack - barra de menus
+      - name: Apidog - downloads para Linux
         run: |
-          pacman -Syu --noconfirm --needed curl libarchive asar git github-cli ripgrep >/dev/null
+          pacman -Syu --noconfirm --needed curl git github-cli ripgrep >/dev/null
           {
-            curl -fsSL -o s.deb https://packagecloud.io/slacktechnologies/slack/debian/pool/jessie/main/s/slack-desktop/slack-desktop_4.53.304_amd64.deb
-            mkdir d && bsdtar -xf s.deb -C d && mkdir r && bsdtar -xf d/data.tar.* -C r
-            ls r/usr/lib/slack/resources
-            asar extract r/usr/lib/slack/resources/app.asar a
-            echo "== autoHide/menuBar"; rg -o -N ".{0,120}(autoHideMenuBar|setMenuBarVisibility|setAutoHideMenuBar|menuBarVisible|hideMenuBar|MenuBarVisib).{0,160}" a --no-filename | head -30
-            echo "== textos"; rg -o -N -i ".{0,80}(menu bar|barra de menu).{0,80}" a --no-filename | sort -u | head -30
+            curl -fsSL -A "Mozilla/5.0" -o dl.html https://apidog.com/download/ || echo "pagina falhou"
+            rg -o "https?://[^\"' )]+" dl.html | sort -u | rg -i "deb|appimage|linux|download|\.js" | head -40
+            for js in $(rg -o "https?://[^\"' )]+\.js" dl.html | sort -u | head -30); do curl -fsSL "$js" 2>/dev/null | rg -o "https?://[^\"' )]+(\.deb|\.AppImage|\.yml|linux[^\"' )]*)" ; done | sort -u | head -40
           } 2>&1 | tee relatorio-sondagem.txt
       - name: Publicar
         env:
