@@ -5,10 +5,11 @@
 #   - barra de título do sistema (o tema do SerraOS), em vez da barra própria deles;
 #   - nomes e descrições em português no menu;
 #   - não se oferece para abrir .txt, .md e PDF (esses são do Notepad Next e do Okular);
-#   - dicionários só de português, inglês e espanhol (os outros 45 ocupavam ~200 MB).
+#   - dicionários só de português, inglês e espanhol (os outros 45 ocupavam ~200 MB);
+#   - planilhas em português do Brasil: "Planilha1", não "Folha1" (traducao-planilha.py).
 pkgname=onlyoffice-desktopeditors
 pkgver=10.0.0
-pkgrel=1
+pkgrel=2
 pkgdesc="ONLYOFFICE: editores de documentos, planilhas e apresentações compatíveis com o Office"
 arch=(x86_64)
 url="https://www.onlyoffice.com/desktop.aspx"
@@ -20,6 +21,7 @@ depends=(glibc gcc-libs alsa-lib at-spi2-core cairo curl dbus expat fontconfig f
          hicolor-icon-theme ttf-dejavu ttf-liberation ttf-carlito)
 optdepends=('gst-libav: vídeos e áudios dentro de apresentações'
             'gst-plugins-ugly: mais formatos de vídeo em apresentações')
+makedepends=(python)
 options=(!strip !debug)
 source=("onlyoffice-$pkgver.deb::https://github.com/ONLYOFFICE/DesktopEditors/releases/download/v$pkgver/onlyoffice-desktopeditors_amd64.deb")
 sha256sums=('2190edb4022a2ac2f6eee0f78815520f0e4ece1e8a1097c645a6f9b225c8b59c')
@@ -38,6 +40,9 @@ package() {
   # dicionários: só os que se usam aqui
   find "$app/dictionaries" -mindepth 1 -maxdepth 1 -type d \
     ! -name pt_BR ! -name pt_PT ! -name en_US ! -name en_GB ! -name es_ES -exec rm -rf {} +
+
+  # planilhas: termos do Brasil na tradução pt
+  python3 "$startdir/traducao-planilha.py" "$app/editors/web-apps/apps/spreadsheeteditor/main/locale/pt.json"
 
   # teclado virtual do Qt (precisa do Qt Quick, que não vem junto); não se usa num PC de mesa
   rm -f "$app/platforminputcontexts/libqtvirtualkeyboardplugin.so"
