@@ -9,19 +9,18 @@ jobs:
     container: archlinux:latest
     steps:
       - uses: actions/checkout@v4
-      - name: Testar o serraos-app com o Apidog
+      - name: Apidog - como abre o navegador
         run: |
-          pacman -Syu --noconfirm --needed curl jq gnupg libarchive zstd git github-cli >/dev/null
-          install -Dm755 pacotes/serraos-app/serraos-app /usr/bin/serraos-app
-          mkdir -p /usr/share/serraos && cp -r pacotes/serraos-app/apps /usr/share/serraos/apps
+          pacman -Syu --noconfirm --needed curl git github-cli libarchive asar ripgrep >/dev/null
           {
-            serraos-app instalar apidog > inst.log 2>&1; echo "saida=$?"; grep -v "downloading\|installing\|^extra/\|^core/\|Optional\|^    " inst.log | tail -25
-            pacman -Qi apidog | head -4
-            ls -l /usr/bin/apidog /var/lib/serraos-app/
-            echo "== bibliotecas faltando:"; for b in /opt/Apidog/apidog /opt/Apidog/*.so; do ldd "$b" | grep "not found" || true; done; echo "(fim)"
-            cat /usr/share/applications/apidog.desktop
-            echo "== segunda vez (não deve baixar)"; time serraos-app instalar apidog
-            echo "== atualizar"; serraos-app atualizar apidog
+            curl -fsSL -o a.zip https://file-assets.apidog.com/download/Apidog-linux-deb-latest.zip
+            mkdir z d r && bsdtar -xf a.zip -C z && bsdtar -xf z/*.deb -C d && bsdtar -xf d/data.tar.* -C r
+            find r/opt/Apidog/resources/app.asar.unpacked -maxdepth 4 | head -40
+            asar extract r/opt/Apidog/resources/app.asar a
+            ls a; cat a/package.json | head -40
+            echo "== openExternal/xdg-open/open"; rg -o -N ".{0,140}(openExternal|xdg-open|require\(.open.\)|shell\.open).{0,140}" a --glob '!**/node_modules/**' --no-filename | head -25
+            echo "== protocolo apidog://"; rg -o -N ".{0,100}(setAsDefaultProtocolClient|open-url|second-instance).{0,120}" a --glob '!**/node_modules/**' --no-filename | head -15
+            echo "== google login"; rg -o -N -i ".{0,120}(oauth/google|login/google|google.*login|loginWithGoogle).{0,160}" a --glob '!**/node_modules/**' --no-filename | head -15
           } 2>&1 | tee relatorio-sondagem.txt
       - name: Publicar
         env:
