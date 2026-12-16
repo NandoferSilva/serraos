@@ -9,20 +9,19 @@ jobs:
     container: archlinux:latest
     steps:
       - uses: actions/checkout@v4
-      - name: Nomes internos das fontes Aptos
+      - name: Electron do Arch e teams-for-linux
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          pacman -Syu --noconfirm --needed curl libarchive python-fonttools git github-cli >/dev/null
-          curl -fsSL --retry 3 -o aptos.zip "https://download.microsoft.com/download/8/6/0/860a94fa-7feb-44ef-ac79-c072d9113d69/Microsoft%20Aptos%20Fonts.zip"
-          mkdir z && bsdtar -xf aptos.zip -C z
-          python3 - z/*.ttf > relatorio-sondagem.txt <<'PY'
-          import sys
-          from fontTools.ttLib import TTFont
-          for f in sys.argv[1:]:
-              t = TTFont(f); n = t["name"]
-              g = lambda i: n.getDebugName(i)
-              print(f.split("/")[-1], "|1:", g(1), "|2:", g(2), "|16:", g(16), "|17:", g(17), "|21:", g(21), "|22:", g(22), "|wt:", t["OS/2"].usWeightClass, "|fsType:", t["OS/2"].fsType)
-          PY
-          cat relatorio-sondagem.txt
+          pacman -Syu --noconfirm --needed git github-cli jq libarchive >/dev/null
+          {
+            echo "== electron no Arch"
+            pacman -Ss '^electron[0-9]*$' | grep -A0 '^extra/electron' || true
+            pacman -Si electron | grep -E '^(Nome|Name|Versão|Version|Depende|Depends)' || true
+            echo "== assets v2.35.0"
+            gh api repos/IsmaelMartinez/teams-for-linux/releases/tags/v2.35.0 --jq '.assets[] | "\(.name) \(.size) \(.digest // "")"'
+            curl -fsSL -o tfl.tar.gz "https://github.com/IsmaelMartinez/teams-for-linux/releases/download/v2.35.0/teams-for-linux-2.35.0.tar.gz" && sha256sum tfl.tar.gz && bsdtar -tf tfl.tar.gz | grep -v "locales/" | head -40
+          } 2>&1 | tee relatorio-sondagem.txt
       - name: Publicar
         env:
           GH_TOKEN: ${{ github.token }}
