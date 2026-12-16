@@ -9,20 +9,20 @@ jobs:
     container: archlinux:latest
     steps:
       - uses: actions/checkout@v4
-      - name: Testar o serraos-app com as fontes Aptos
+      - name: Nomes internos das fontes Aptos
         run: |
-          pacman -Syu --noconfirm --needed curl jq gnupg libarchive zstd fontconfig git github-cli >/dev/null
-          install -Dm755 pacotes/serraos-app/serraos-app /usr/bin/serraos-app
-          mkdir -p /usr/share/serraos && cp -r pacotes/serraos-app/apps /usr/share/serraos/apps
-          {
-            serraos-app lista
-            serraos-app status fontes-aptos
-            serraos-app instalar fontes-aptos
-            pacman -Qi ttf-ms-aptos | head -4
-            fc-list : family | grep -i aptos | sort -u
-            serraos-app instalar fontes-aptos
-            serraos-app atualizar
-          } 2>&1 | tee relatorio-sondagem.txt
+          pacman -Syu --noconfirm --needed curl libarchive python-fonttools git github-cli >/dev/null
+          curl -fsSL --retry 3 -o aptos.zip "https://download.microsoft.com/download/8/6/0/860a94fa-7feb-44ef-ac79-c072d9113d69/Microsoft%20Aptos%20Fonts.zip"
+          mkdir z && bsdtar -xf aptos.zip -C z
+          python3 - z/*.ttf > relatorio-sondagem.txt <<'PY'
+          import sys
+          from fontTools.ttLib import TTFont
+          for f in sys.argv[1:]:
+              t = TTFont(f); n = t["name"]
+              g = lambda i: n.getDebugName(i)
+              print(f.split("/")[-1], "|1:", g(1), "|2:", g(2), "|16:", g(16), "|17:", g(17), "|21:", g(21), "|22:", g(22), "|wt:", t["OS/2"].usWeightClass, "|fsType:", t["OS/2"].fsType)
+          PY
+          cat relatorio-sondagem.txt
       - name: Publicar
         env:
           GH_TOKEN: ${{ github.token }}
