@@ -13,7 +13,7 @@ jobs:
         run: |
           pacman -Syu --noconfirm --needed git github-cli gnupg curl >/dev/null
           {
-            curl -fsSL -o slack.asc https://packagecloud.io/slacktechnologies/slack/gpgkey
+            mkdir -m700 g g2; curl -fsSL -o slack.asc https://packagecloud.io/slacktechnologies/slack/gpgkey; head -c 120 slack.asc; echo
             gpg --homedir g --batch --import slack.asc 2>&1 | tail -3; gpg --homedir g --list-keys --with-colons | grep -E "^(pub|fpr|uid)" | head -12
             for d in jessie stable; do
               echo "== dist $d"; curl -fsSL -o InRelease-$d https://packagecloud.io/slacktechnologies/slack/debian/dists/$d/InRelease && gpgv --keyring g/pubring.kbx --output Release-$d InRelease-$d 2>&1 | tail -2 && grep -E "^(Date|Components|Architectures)" Release-$d
