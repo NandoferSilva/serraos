@@ -25,34 +25,9 @@ id teste
 pacman -Ql claude-desktop | grep -E "mime|libexec|modules-load"; ls -la /usr/share/OVMF/ | head; pacman -Qo /usr/share/OVMF; ls -l /usr/lib/claude-desktop/chrome-sandbox; grep -l "mime/packages" /usr/share/libalpm/hooks/* 2>/dev/null
 echo "=== Apps oficiais (serraos-app)"
 serraos-app lista || true
-serraos-app instalar chrome > /var/log/previa-chrome.log 2>&1 && echo "SERRAOS_PREVIA_CHROME_OK"
-tail -n 15 /var/log/previa-chrome.log
-pacman -Qi google-chrome 2>/dev/null | grep -E "^(Versão|Version|Tamanho|Installed)" || true
-ls -l /opt/google/chrome/chrome-sandbox 2>&1
-serraos-app instalar datagrip > /var/log/previa-datagrip.log 2>&1 && echo "SERRAOS_PREVIA_DATAGRIP_OK"
-echo "=== escritório (ONLYOFFICE + fontes Aptos)"
-pacman -S --noconfirm onlyoffice-desktopeditors > /var/log/previa-onlyoffice.log 2>&1 && echo "SERRAOS_PREVIA_ONLYOFFICE_OK" || tail -n 15 /var/log/previa-onlyoffice.log
-pacman -Qi onlyoffice-desktopeditors 2>/dev/null | grep -E "^(Versão|Version|Tamanho|Installed)" || true
-tail -n 1 /usr/bin/onlyoffice-desktopeditors; grep -E "^(Name|GenericName\[pt_BR\])=" /usr/share/applications/onlyoffice-desktopeditors.desktop
 serraos-app instalar fontes-aptos > /var/log/previa-aptos.log 2>&1 && echo "SERRAOS_PREVIA_APTOS_OK" || tail -n 8 /var/log/previa-aptos.log
 fc-list : family | grep -i aptos | sort -u
-raw=https://raw.githubusercontent.com/NandoferSilva/serraos/main/tests/previa/arquivos
-for f in teste-gmud.xlsx teste-status.pptx; do
-  curl -fsSL -o "/home/teste/Documentos/$f" "$raw/$f" && chown teste:teste "/home/teste/Documentos/$f"
-done
-ls -l /home/teste/Documentos
-pacman -Q teams-for-linux electron serraos-teams 2>&1; cat /etc/teams-for-linux/config.json
-serraos-app instalar slack > /var/log/previa-slack.log 2>&1 && echo "SERRAOS_PREVIA_SLACK_OK" || tail -n 12 /var/log/previa-slack.log
-serraos-app instalar apidog > /var/log/previa-apidog.log 2>&1 && echo "SERRAOS_PREVIA_APIDOG_OK" || tail -n 12 /var/log/previa-apidog.log
-cat > /usr/local/bin/onlyoffice-abrir-teste <<'SH'
-#!/bin/sh
-exec onlyoffice-desktopeditors /home/teste/Documentos/teste-gmud.xlsx > /tmp/oo.log 2>&1
-SH
-chmod 755 /usr/local/bin/onlyoffice-abrir-teste
 serraos-app lista
-grep -v '#' /var/log/previa-datagrip.log | tail -n 12
-pacman -Qi datagrip 2>/dev/null | grep -E "^(Versão|Version|Tamanho|Installed)" || true
-ls -l /usr/bin/datagrip; tail -n 2 /opt/datagrip/bin/idea.properties; ls /var/tmp; df -h / | tail -1
 echo "=== impressão"
 pacman -Q serraos-impressao epson-inkjet-printer-escpr; ls /usr/share/ppd/epson-inkjet-printer-escpr/ | grep -i L32
 systemctl is-enabled cups.service avahi-daemon.service
@@ -71,14 +46,6 @@ ExecStart=/bin/sh -c 'sleep 240; { echo "=== DIAG"; journalctl -b --no-pager -o 
 WantedBy=multi-user.target
 UNIT
 systemctl enable previa-diag.service
-echo "=== Conector VPN"
-pacman -Q serraos-vpn openfortivpn
-# servidor de mentira (.invalid nunca existe): o login abre, e a conexão falha com "não encontrei o servidor"
-/usr/lib/serraos/vpn-ajuda servidor vpn.exemplo.invalid 10443 && cat /etc/serraos/vpn.conf
-/usr/lib/serraos/vpn-ajuda servidor 'x;y' 1 || echo "SERRAOS_PREVIA_VPN_VALIDA_OK"
-# simula a volta do login SAML (o navegador chamaria este endereço)
-printf '#!/bin/sh\ncurl -s "http://127.0.0.1:8020/?id=0123456789abcdef0123456789abcdef"\n' > /usr/local/bin/vpn-falso-login
-chmod 755 /usr/local/bin/vpn-falso-login
 echo "=== inicialização"
 grep '^KERNEL_CMDLINE' /etc/default/limine
 grep -m2 -E '^(NAME|ID)=' /etc/os-release; head -1 /etc/issue

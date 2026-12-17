@@ -84,23 +84,25 @@ Pendência menor: identidade do sistema (o boot do instalador ainda diz "Arch Li
 - [ ] Tela de login com a mesma paisagem escolhida (hoje fica sempre a Mantiqueira; precisa de permissão de administrador, pelo mesmo caminho que as Configurações do Sistema usam)
 - [ ] Revisar o que aparecer na instalação no PC
 
-## Etapa 5 — Trabalho
+## Etapa 5 — Apps do dia a dia (antes: Trabalho)
 
-Ordem combinada em 14/12/2026. Apps de outras empresas: baixados no próprio PC, do repositório oficial, com assinatura conferida (`serraos-app`); nada disso é redistribuído pelo SerraOS.
+**Virada de 17/12/2026:** a TI da Quipux passou a liberar a VPN só para máquinas da empresa, então o trabalho fica todo no Mac. O SerraOS passa a ser o sistema pessoal do Fernando: "o meu Windows, sem a parte chata do Windows" (propaganda, empurrar produtos). Os apps de trabalho saíram do sistema e estão guardados em `arquivo/` (sem manutenção): Conector VPN, DataGrip, Teams (teams-for-linux e a versão no Chrome), Slack, Apidog, ONLYOFFICE e o Chrome. SQL Developer e AnyDesk saíram da lista. O portão "um dia de trabalho completo" foi substituído (ver abaixo).
 
-- [x] Chrome (`sudo serraos-app instalar chrome`; atualiza uma vez por dia) — instalado no PC, conta Google sincronizada (14/12/2026)
-- [x] Conector VPN (serraos-vpn 0.1.2: openfortivpn + login SAML Microsoft 365 no Chrome) — conectado no PC de primeira, página interna ok, DNS volta ao desconectar, abre com o sistema (14/12/2026)
-- [x] DataGrip (`sudo serraos-app instalar datagrip`; tipo jetbrains: soma SHA-256 oficial por HTTPS; sem atualizador interno) — instalado no PC, conexão Oracle pela VPN ok (14/12/2026)
-- [x] Notepad Next (pacote da fábrica, v0.15; pt_BR completo; Cascadia Mono; editor padrão de textos) — validado no PC: macro, seleção em coluna, SQL (15/12/2026); servidores ficam para o app SSH próprio (backlog)
-- [x] Impressora Epson L3210 — servidor de impressão no PC (CUPS + Avahi, compartilhada); driver oficial da Epson 202101w 1.0.3 (arquivo baixado pelo Fernando, SHA-256 a88f0701e3c44afa785029765677bcdf1a7bd7aa1d546b2c2fa1ea346085db1e): página de teste ok no PC (15/12/2026). Mac ok (Bonjour) com o PC na tela de login; botão do gabinete desliga certinho. Windows 11 do notebook da esposa ok (Microsoft IPP Class Driver, padrão) (15/12/2026)
-- [ ] OneDrive pessoal e da empresa (serraos-onedrive + cliente abraunegg; Painel do OneDrive depois) — pessoal conectada e sincronizando, Painel do OneDrive validado no PC (bandeja, pausar/retomar, abrir pasta) (15/12/2026); empresa aguardando aprovação da TI da Quipux (pedido feito 15/12/2026), por enquanto pelo navegador
-- [x] Escritório: ONLYOFFICE 10.0.0 (pacote da fábrica a partir do .deb oficial, barra de título do sistema, planilhas com "Planilha" em vez de "Folha") + fontes Aptos da Microsoft pelo serraos-app (tipo zip, soma fixa); app padrão de .docx/.xlsx/.pptx (serraos-desktop 0.1.18). Testado no PC em 15/12/2026 com ida e volta para o Office do Mac: .docx, .xlsx e .pptx ok; título com Aptos Display quebrando linha no slide: defeito do ONLYOFFICE (dá prioridade ao fontRef do estilo da forma sobre a fonte de título do lstStyle); contornado no modelo do Status Report com a fonte de título explícita no texto (idêntico no PowerPoint), confirmado no PC. Dois cliques abrem .docx/.xlsx/.pptx no ONLYOFFICE e aba nova sai "Planilha2" (15/12/2026). ArtCraft testada em 15/12/2026 e descartada por enquanto (rever quando amadurecer)
-- [x] Teams: teams-for-linux 2.35.0 no Electron do Arch (electron 44; o app é feito para o 45) com padrões do SerraOS em /etc/teams-for-linux/config.json (notificações do sistema, tema do sistema, corretor pt-BR, ícone do SerraOS na bandeja; fechar = bandeja). O app no Chrome (serraos-teams) fica como reserva "Teams (navegador)": no teste de 16/12/2026 entrou direto, chat, vídeo, compartilhar tela e arquivos ok, mas sem segundo plano, sem foto nas notificações e sem lembrar o tamanho da janela — testado no PC em 16/12/2026: login, chat, notificações com foto, contador, fechar para a bandeja, reunião com vídeo, compartilhar tela e tamanho da janela ok; 2.35.0-2 com os menus em português, conferido no PC
-- [x] Slack: oficial da Slack pelo serraos-app (tipo apt; repositório packagecloud com índice assinado, chave DB085A08…38651BD), 4.53.304; sem a tarefa cron que recadastra o repositório; bandeja e início com o sistema pelas opções do próprio Slack; testado no PC em 16/12/2026 (login, chat, notificações, bandeja, menus em português); barra de menus some em Janela > Sempre mostrar barra de menu
-- [ ] Apidog (o Fernando não usa o Postman): oficial pelo serraos-app, tipo zipdeb novo (o .deb dentro do zip "latest" do site; sem assinatura publicada: só HTTPS, endereço fixo e MD5 do ETag; consulta diária só pelo cabeçalho) — 2.8.56; login com Google ok no PC (16/12/2026); ponte até o app próprio de APIs
-- [ ] SQL Developer
-- [ ] Da lista do Mac (14/12/2026): Outlook, OneNote e Microsoft 365 Copilot como apps web; AnyDesk; gerenciador SSH do Konsole (Termius descartado: interface própria em Electron, não segue o tema do sistema); Telegram
-- [x] Equivalentes do KDE instalados com a área de trabalho: Okular, Merkuro, Marknote, KClock, KRecorder, Arianna, Kasts, Marble, Kamoso, Filelight, KWeather, Knights
-- [ ] Portão: um dia de trabalho completo no SerraOS
-- [ ] (Backlog) App SSH próprio no lugar do Termius: servidores salvos, chave .ppk, terminal e arquivos — depois de concluir a Etapa 5
-- [x] Clima travado: o miniapp marcou 31 °C por horas (no PC e na VM) enquanto a BBC mostrava menos — fonte de observação da BBC parada? Resolvido: serraos-clima (Open-Meteo) no PC, trocado sozinho pelo ajuste de sessão; atualiza a cada 30 min, o mínimo do KDE (15/12/2026)
+- [x] Notepad Next (pacote da fábrica, v0.15; pt_BR completo; Cascadia Mono; editor padrão de textos) — validado no PC (15/12/2026)
+- [x] Impressora Epson L3210 — servidor de impressão no PC (CUPS + Avahi, compartilhada); driver oficial da Epson 202101w 1.0.3 (arquivo baixado pelo Fernando, SHA-256 a88f0701e3c44afa785029765677bcdf1a7bd7aa1d546b2c2fa1ea346085db1e): Mac (Bonjour) e Windows 11 do notebook da esposa ok, com o PC na tela de login (15/12/2026)
+- [x] OneDrive pessoal (serraos-onedrive + cliente abraunegg + Painel do OneDrive) — sincronizando, Painel validado no PC (15/12/2026). A conta da empresa saiu do plano.
+- [x] Fontes Aptos da Microsoft pelo serraos-app (tipo zip, soma fixa) — ficam para o escritório próprio
+- [x] Telegram (telegram-desktop do Arch, cliente oficial em Qt)
+- [x] Equivalentes do KDE instalados com a área de trabalho: Okular, Merkuro, Marknote, KClock, KRecorder, Filelight, KWeather
+- [x] Clima: serraos-clima (Open-Meteo), trocado sozinho pelo ajuste de sessão (15/12/2026)
+- [ ] Limpeza no PC (17/12/2026): remover os pacotes de trabalho e os restos na pasta pessoal; retirar os pacotes do repositório (workflow "Retirar pacotes")
+- [ ] Novo portão: alguns dias usando o SerraOS para tudo o que o Fernando faria no Windows em casa; o que fizer falta vira item
+
+Aprendizados que ficam dos apps arquivados: tipos do serraos-app (apt, jetbrains, github, zip, zipdeb, arquivo), ajustes de sessão por usuário, apps Qt com bandeja (VPN, OneDrive), traduzir e ajustar apps de terceiros na fábrica.
+
+## Próximos passos (combinado em 17/12/2026)
+
+- Apps próprios como coração do projeto, começando pelo **escritório** (editor de textos primeiro, compatível com o Office)
+- Jogos e Waydroid
+- Backlog: cliente de APIs próprio (uso simples: GET/POST, JSON/SOAP), Central de Aparência v2
+- Futuro: levar o SerraOS ao PC principal (RTX 5080 → driver NVIDIA, kernel próprio para aquele hardware, dual boot com o Windows), quando estiver completo no PC secundário
