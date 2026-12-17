@@ -51,10 +51,16 @@ jobs:
             -p "$REPO_NOME.db.tar.zst" -p "$REPO_NOME.db.tar.zst.sig" \
             -p "$REPO_NOME.files.tar.zst" -p "$REPO_NOME.files.tar.zst.sig"
           chown -R construtor /trab
-          # inclui os pacotes de depuração (nome-debug), se existirem
-          lista=()
-          for p in $PACOTES; do lista+=("$p"); lista+=("$p-debug"); done
-          sudo -u construtor repo-remove --sign --key "$CHAVE_ID" "$REPO_NOME.db.tar.zst" "${lista[@]}" || true
+          # só os nomes que estão no índice (inclui os de depuração, nome-debug, se existirem)
+          bsdtar -tf "$REPO_NOME.db.tar.zst" | sed -n 's|^\(.*\)-[^-]*-[^-]*/desc$|\1|p' | sort -u > /tmp/no-indice
+          lista=(); no_indice=()
+          for p in $PACOTES; do
+            lista+=("$p" "$p-debug")
+            for n in "$p" "$p-debug"; do grep -qx "$n" /tmp/no-indice && no_indice+=("$n"); done
+          done
+          if [ ${#no_indice[@]} -gt 0 ]; then
+            sudo -u construtor repo-remove --sign --key "$CHAVE_ID" "$REPO_NOME.db.tar.zst" "${no_indice[@]}"
+          fi
           for f in db files; do
             rm -f "$REPO_NOME.$f" "$REPO_NOME.$f.sig"
             cp "$REPO_NOME.$f.tar.zst" "$REPO_NOME.$f"; cp "$REPO_NOME.$f.tar.zst.sig" "$REPO_NOME.$f.sig"
@@ -63,7 +69,7 @@ jobs:
           # apaga os arquivos dos pacotes retirados
           gh release view repo -R "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' > /tmp/arquivos
           for p in "${lista[@]}"; do
-            grep -E "^${p//+/\\+}-[^-]+-[^-]+-(x86_64|any)\.pkg\.tar\.zst(\.sig)?$" /tmp/arquivos | while read -r a; do
+            { grep -E "^${p//+/\\+}-[^-]+-[^-]+-(x86_64|any)\.pkg\.tar\.zst(\.sig)?$" /tmp/arquivos || true; } | while read -r a; do
               echo "apagando $a"; gh release delete-asset repo "$a" -R "$GITHUB_REPOSITORY" -y
             done
           done
