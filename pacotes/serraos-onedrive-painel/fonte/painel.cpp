@@ -12,7 +12,6 @@ Painel::Painel(QObject *parent) : QObject(parent)
 {
     m_contas = {
         new Conta(u"pessoal"_s, u"Pessoal"_s, u"OneDrive - Pessoal"_s, u"serraos-onedrive"_s, this),
-        new Conta(u"empresa"_s, u"Quipux"_s, u"OneDrive - Quipux"_s, u"serraos-onedrive-empresa"_s, this),
     };
     for (Conta *c : m_contas) {
         connect(c, &Conta::mudou, this, [this] { Q_EMIT mudou(); atualizarBandeja(); });

@@ -8,9 +8,9 @@ Kirigami.ApplicationWindow {
     id: janela
     title: "OneDrive"
     width: Kirigami.Units.gridUnit * 30
-    height: Kirigami.Units.gridUnit * 27
+    height: Kirigami.Units.gridUnit * 18
     minimumWidth: Kirigami.Units.gridUnit * 24
-    minimumHeight: Kirigami.Units.gridUnit * 20
+    minimumHeight: Kirigami.Units.gridUnit * 15
     visible: false
 
     property bool fecharEscondendo: false
