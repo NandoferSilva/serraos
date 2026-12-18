@@ -49,6 +49,11 @@ jobs:
             exit 1
           fi
           echo "CHAVE_ID=$id" >> "$GITHUB_ENV"
+          # o pacman do contêiner confia na chave da fábrica (para instalar os pacotes ".antes")
+          sudo -u construtor gpg --export "$id" > /tmp/fabrica.pub
+          pacman-key --init >/dev/null 2>&1 || true
+          pacman-key --add /tmp/fabrica.pub
+          pacman-key --lsign-key "$id"
 
       - name: Ver o que já está publicado
         run: |
