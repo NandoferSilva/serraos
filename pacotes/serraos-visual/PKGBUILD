@@ -4,7 +4,7 @@
 # São Paulo, papel de parede Mantiqueira, fontes do KDE, terminal; vidro fosco nas janelas (Darkly)
 # e as três ilhas com a mesma altura (17/12/2026).
 pkgname=serraos-visual
-pkgver=0.6.3
+pkgver=0.6.4
 pkgrel=1
 pkgdesc="SerraOS: aparência padrão do KDE Plasma"
 arch=(any)

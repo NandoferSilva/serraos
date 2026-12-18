@@ -9,8 +9,10 @@ function lista(c, chave) {
 }
 panels().forEach(function (painel) {
     painel.widgets().filter(function (w) { return w.type === "org.kde.plasma.systemtray"; }).forEach(function (bandeja) {
-        var c = desktopById(bandeja.readConfig("SystrayContainmentId"));
-        if (!c) return;
+        // Plasma antigo: a bandeja tinha uma "contenção" própria; no Plasma atual a
+        // configuração fica no próprio widget
+        var id = bandeja.readConfig("SystrayContainmentId", "");
+        var c = (id !== "" && desktopById(id)) || bandeja;
         c.currentConfigGroup = ["General"];
         var ligados = lista(c, "extraItems").filter(function (x) { return x && x !== alvo; });
         var conhecidos = lista(c, "knownItems");
