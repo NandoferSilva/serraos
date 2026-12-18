@@ -105,3 +105,12 @@ Navegadores (Chrome e Firefox) ficam na via rápida de segurança: a fábrica pu
 - Ficam (opções do KDE): papel de parede, fontes, cor de destaque, troca claro/escuro pelo sol, três ilhas, clima Open-Meteo, notificações no canto, apps fixados, perfil do Konsole. Os temas globais SerraOS Claro/Escuro ficam só como pacote dessas escolhas.
 - Limpeza junto: conta da empresa e Chrome fora do OneDrive (login no navegador padrão), tipos de receita da Quipux fora do serraos-app, restos de diagnóstico na prévia e na sondagem.
 - Regra daqui em diante: antes de mexer no visual, conferir se o KDE já oferece a opção; código nosso só para o que não existe.
+- Esclarecimento do Fernando (18/12/2026): a meta de interface igual em todos os apps continua. O que mudou é só a referência: em vez de um visual nosso, o do próprio KDE (Breeze). App que destoar do Breeze continua sendo problema a corrigir.
+
+## 18/12/2026 — Jogos e Waydroid (antes Etapa 6 e parte da 7)
+- Só a Steam (com Proton); Epic fica para depois. A própria Steam faz o papel de central de jogos (a Central de Jogos própria sai do plano por enquanto).
+- GameMode + troca para o agendador scx_lavd durante o jogo; MangoHud escondido (Shift direito + F12).
+- Controle do Xbox por Bluetooth do PC e por cabo: kernel ganha uhid e hid_microsoft (e perde os módulos da VPN).
+- Emuladores agora: ES-DE (tela de console, em tela cheia) com núcleos do RetroArch para Mega Drive, Super Nintendo, Nintendo 64 e PS1; ROMs e BIOS por conta do Fernando.
+- Waydroid com Google Play e tradução ARM; sem lista de apps definida (ele vai testando).
+- Fortnite: roda no Linux em beta desde 02/12/2026, mas o antitrapaça (EAC Linux v2) exige kernel assinado por chaves reconhecidas pela Epic; com chaves e kernel próprios, provavelmente não funciona. Fica para investigar depois, se ele quiser.
