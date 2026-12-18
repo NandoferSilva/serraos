@@ -102,7 +102,8 @@ Aprendizados que ficam dos apps arquivados: tipos do serraos-app (apt, jetbrains
 
 ## Próximos passos (combinado em 17/12/2026)
 
-- Apps próprios como coração do projeto, começando pelo **escritório** (editor de textos primeiro, compatível com o Office)
-- Jogos e Waydroid
+- Antes de tudo (pedido de 17/12/2026, noite): as três ilhas da barra com a mesma altura da central, e vidro fosco (transparência com desfoque) na lateral e no topo das janelas, como no macOS — começando pelo Dolphin
+- Jogos e Waydroid (ordem invertida em 17/12/2026: do mais fácil para o mais difícil)
+- Apps próprios como coração do projeto: o **escritório** (editor de textos primeiro, compatível com o Office)
 - Backlog: cliente de APIs próprio (uso simples: GET/POST, JSON/SOAP), Central de Aparência v2
 - Futuro: levar o SerraOS ao PC principal (RTX 5080 → driver NVIDIA, kernel próprio para aquele hardware, dual boot com o Windows), quando estiver completo no PC secundário
