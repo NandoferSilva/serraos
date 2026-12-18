@@ -16,4 +16,6 @@ Apps que saíram do SerraOS em 17/12/2026, quando o trabalho passou a ficar todo
 | `serraos-app-apps/apidog` | Receita do Apidog (tipo zipdeb) |
 
 Para trazer um de volta: mover a pasta de volta para `pacotes/` (ou `pacotes/serraos-app/apps/`),
-subir a versão e conferir se ainda constrói.
+subir a versão e conferir se ainda constrói. As receitas do serraos-app usam os tipos `apt`,
+`jetbrains` e `zipdeb`, que saíram do serraos-app em 18/12/2026: recuperar o trecho do
+serraos-app 0.7.0 no histórico do git.

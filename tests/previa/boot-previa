@@ -6,14 +6,8 @@ echo "SERRAOS_PREVIA_INSTALANDO"
 pacman -Syu --noconfirm serraos-desktop serraos-papeis-de-parede > /var/log/previa-pacman.log 2>&1
 rc=$?
 tail -n 40 /var/log/previa-pacman.log
-pacman -Q serraos-desktop serraos-visual serraos-fontes fluent-icon-theme plasma-workspace 2>&1
+pacman -Q serraos-desktop serraos-visual serraos-fontes plasma-workspace 2>&1
 systemctl is-enabled plasmalogin.service
-echo "=== referências"
-echo "--- apps"; for f in /usr/share/applications/*.desktop; do grep -q "^NoDisplay=true" "$f" || echo "APP $(basename "$f") | $(grep -m1 "^Name=" "$f")"; done
-grep -rn -i -E "Automatic|LookAndFeel" /usr/share/config.kcfg/lookandfeelsettings.kcfg /usr/share/config.kcfg/landingpage_kdeglobalssettings.kcfg 2>/dev/null | head -20
-pacman -Ql plasma-login-manager | grep -E "/etc/|kcfg|\.conf$" | head -20
-for k in $(pacman -Ql plasma-login-manager | awk '/\.kcfg$/{print $2}'); do echo "--- $k"; grep -E "group name|entry name|default" "$k" | head -60; done
-ls /usr/share/plasma/look-and-feel/
 echo "=== Claude Desktop (baixado da Anthropic no próprio PC)"
 # um arquivo "pessoal" que o Claude NÃO pode enxergar (teste da parede)
 install -d -o teste -g teste /home/teste/Documentos
@@ -21,8 +15,6 @@ echo "segredo" > /home/teste/Documentos/segredo.txt; chown teste:teste /home/tes
 serraos-claude instalar > /var/log/previa-claude.log 2>&1 && echo "SERRAOS_PREVIA_CLAUDE_OK"
 tail -n 25 /var/log/previa-claude.log
 pacman -Qi claude-desktop 2>/dev/null | grep -E "^(Versão|Version|Tamanho|Installed)" || true
-id teste
-pacman -Ql claude-desktop | grep -E "mime|libexec|modules-load"; ls -la /usr/share/OVMF/ | head; pacman -Qo /usr/share/OVMF; ls -l /usr/lib/claude-desktop/chrome-sandbox; grep -l "mime/packages" /usr/share/libalpm/hooks/* 2>/dev/null
 echo "=== Apps oficiais (serraos-app)"
 serraos-app lista || true
 serraos-app instalar fontes-aptos > /var/log/previa-aptos.log 2>&1 && echo "SERRAOS_PREVIA_APTOS_OK" || tail -n 8 /var/log/previa-aptos.log
@@ -38,22 +30,13 @@ echo "SERRAOS_PREVIA_CLIMA_AGORA: $(curl -s 'https://api.open-meteo.com/v1/forec
 # diagnóstico dentro da sessão: o fotografar.py abre num Konsole e fotografa
 cat > /usr/local/bin/previa-diag <<'DIAGSH'
 #!/bin/sh
-echo "--- ajustes feitos"; cat ~/.local/state/serraos/ajustes-feitos
-echo "--- log dos ajustes"; journalctl --user -b --no-pager -o cat | grep serraos-ajustes | tail -n 14
-echo "--- bandeja e alturas"; grep -n -E "scaleIconsToFit|iconSize" ~/.config/plasma-org.kde.plasma.desktop-appletsrc; grep -n -E "thickness" ~/.config/plasmashellrc
+echo "--- tema (kdedefaults = o que o tema global aplicou)"
+grep -h -E "widgetStyle|ColorScheme|^Theme|LookAndFeel|Automatic" ~/.config/kdedefaults/kdeglobals ~/.config/kdeglobals 2>/dev/null
+grep -h -A2 kdecoration2 ~/.config/kdedefaults/kwinrc 2>/dev/null; grep -h -A1 "\[Theme\]" ~/.config/kdedefaults/plasmarc 2>/dev/null
+echo "--- barras"; grep -n thickness ~/.config/plasmashellrc
+echo "--- widgets"; grep -h "^plugin=" ~/.config/plasma-org.kde.plasma.desktop-appletsrc | sort | uniq -c
 DIAGSH
 chmod 755 /usr/local/bin/previa-diag
-# diagnóstico da sessão gráfica (boot seguinte): manda para a serial o que os ajustes e o clima fizeram
-cat > /etc/systemd/system/previa-diag.service <<'UNIT'
-[Unit]
-Description=Prévia: diagnóstico da sessão
-[Service]
-Type=oneshot
-ExecStart=/bin/sh -c 'sleep 240; { echo "=== DIAG"; journalctl -b --no-pager -o short-monotonic | grep -iE "serraos-ajustes|ajustes-sessao|weather|openmeteo|evaluateScript|climas|bandejas" | tail -n 60; cat /home/teste/.local/state/serraos/ajustes-feitos; pacman -Q darkly; grep -n widgetStyle /home/teste/.config/kdeglobals /etc/xdg/kdeglobals; grep -n -A2 kdecoration2 /home/teste/.config/kwinrc; grep -nE "thickness|PlasmaViews" /home/teste/.config/plasmashellrc | head -20; grep -nE "extraItems|knownItems|provider|placeInfo|SystrayContainmentId" /home/teste/.config/plasma-org.kde.plasma.desktop-appletsrc; systemctl --user -M teste@ list-units --all "app-*" --no-pager 2>&1 | head -30; echo "=== FIM DIAG"; } > /dev/ttyS0 2>&1'
-[Install]
-WantedBy=multi-user.target
-UNIT
-systemctl enable previa-diag.service
 echo "=== inicialização"
 grep '^KERNEL_CMDLINE' /etc/default/limine
 grep -m2 -E '^(NAME|ID)=' /etc/os-release; head -1 /etc/issue

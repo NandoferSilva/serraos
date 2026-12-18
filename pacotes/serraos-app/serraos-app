@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
-# serraos-app — apps oficiais de outras empresas no SerraOS (Chrome, Slack, ...).
+# serraos-app — apps oficiais de outras empresas no SerraOS (hoje: driver da Epson e fontes Aptos).
 #
-# O SerraOS não redistribui apps de terceiros: cada PC baixa a sua cópia direto do
-# repositório oficial da empresa, confere a assinatura e monta um pacote do pacman.
+# O SerraOS não redistribui apps de terceiros: cada PC usa a sua cópia, vinda do site
+# oficial da empresa, conferida e montada como pacote do pacman.
+# Tipos de receita: arquivo (o usuário baixa no site) e zip (endereço fixo + SHA-256 fixa).
+# Os tipos apt, jetbrains, github e zipdeb (Chrome, Slack, DataGrip, Apidog…) saíram em
+# 18/12/2026 com os apps de trabalho; estão no histórico do git, se algum voltar.
 # Cada app tem uma "receita" em /usr/share/serraos/apps/<app>/.
 #
 #   serraos-app lista                  apps disponíveis e o que está instalado
@@ -22,7 +25,7 @@ carregar() {
   local app=$1
   [[ $app =~ ^[a-z0-9-]+$ && -f $RECEITAS/$app/receita ]] || erro "app desconhecido: $app (veja: serraos-app lista)"
   APP=$app; DIR=$RECEITAS/$app
-  unset NOME PACOTE TIPO REPO DIST COMPONENTE PACOTE_DEB CHAVE_URL IMPRESSAO DESCRICAO URL LICENCA CODIGO PASTA COMPACTACAO PADRAO GITHUB ARQUIVO_URL SHA256 VERSAO
+  unset NOME PACOTE TIPO DESCRICAO URL LICENCA COMPACTACAO PADRAO ARQUIVO_URL SHA256 VERSAO
   # shellcheck disable=SC1091
   . "$DIR/receita"
 }
@@ -31,77 +34,6 @@ novo_tmp() {
   # no disco (/var/tmp), não na memória: alguns apps passam de 1 GB
   TMP=$(mktemp -d /var/tmp/serraos-app.XXXXXX)
   trap 'rm -rf "$TMP"' EXIT
-  install -d -m700 "$TMP/gnupg"
-}
-
-# ---------- tipo apt: repositório Debian assinado ----------
-consultar_apt() {
-  curl -fsSL --retry 3 -o "$TMP/chave.asc" "$CHAVE_URL"
-  # só a chave da empresa (pela impressão digital fixa na receita), mesmo que o arquivo traga outras
-  gpg --homedir "$TMP/gnupg" --quiet --import "$TMP/chave.asc" 2>/dev/null || true
-  gpg --homedir "$TMP/gnupg" --list-keys --with-colons "$IMPRESSAO" >/dev/null 2>&1 \
-    || erro "a chave baixada não contém a chave oficial ($IMPRESSAO)"
-  gpg --homedir "$TMP/gnupg" --export "$IMPRESSAO" > "$TMP/chave.gpg"
-  local base="$REPO/dists/$DIST"
-  if curl -fsSL --retry 3 -o "$TMP/InRelease" "$base/InRelease" 2>/dev/null; then
-    gpgv --keyring "$TMP/chave.gpg" --output "$TMP/Release" "$TMP/InRelease" 2>/dev/null || erro "assinatura do índice não confere"
-  else
-    curl -fsSL --retry 3 -o "$TMP/Release" "$base/Release"
-    curl -fsSL --retry 3 -o "$TMP/Release.gpg" "$base/Release.gpg"
-    gpgv --keyring "$TMP/chave.gpg" "$TMP/Release.gpg" "$TMP/Release" 2>/dev/null || erro "assinatura do índice não confere"
-  fi
-  local indice="$COMPONENTE/binary-amd64/Packages" esperado
-  esperado=$(awk -v f="$indice" '/^SHA256:/{s=1;next} /^[A-Za-z]/{s=0} s && $3==f {print $1}' "$TMP/Release")
-  [[ -n $esperado ]] || erro "índice amd64 não encontrado"
-  curl -fsSL --retry 3 -o "$TMP/Packages" "$base/$indice"
-  echo "$esperado  $TMP/Packages" | sha256sum -c --quiet - || erro "índice de pacotes não confere"
-  read -r NOVA ARQUIVO SHA < <(awk -v p="Package: $PACOTE_DEB" 'BEGIN{RS=""; FS="\n"}
-    $1 == p { v = f = s = ""
-      for (i = 1; i <= NF; i++) {
-        if ($i ~ /^Version: /)  v = substr($i, 10)
-        if ($i ~ /^Filename: /) f = substr($i, 11)
-        if ($i ~ /^SHA256: /)   s = substr($i, 9)
-      }
-      print v, f, s }' "$TMP/Packages" | sort -V | tail -n 1)
-  [[ -n ${NOVA:-} && -n ${ARQUIVO:-} && -n ${SHA:-} ]] || erro "$PACOTE_DEB não está no índice"
-  [[ $ARQUIVO == pool/* && $ARQUIVO != *..* ]] || erro "caminho inesperado no índice: $ARQUIVO"
-  NOVA=${NOVA//-/_}; NOVA=${NOVA//\~/_}; NOVA=${NOVA//:/_}
-}
-
-baixar_apt() {
-  echo "Baixando $NOME $NOVA..."
-  curl -fL --retry 3 --progress-bar -o "$TMP/app.deb" "$REPO/$ARQUIVO"
-  echo "$SHA  $TMP/app.deb" | sha256sum -c --quiet - || erro "o arquivo baixado não confere com o índice assinado"
-  mkdir -p "$TMP/deb" "$RAIZ"
-  bsdtar -xf "$TMP/app.deb" -C "$TMP/deb"
-  bsdtar -xf "$TMP"/deb/data.tar.* -C "$RAIZ"
-}
-
-# ---------- tipo jetbrains: DataGrip e outras IDEs da JetBrains ----------
-# A JetBrains não assina os .tar.gz do Linux com chave GPG: a conferência é pela soma
-# SHA-256 oficial, tudo por HTTPS e só dos endereços da JetBrains.
-consultar_jetbrains() {
-  local api="https://data.services.jetbrains.com/products/releases?code=$CODIGO&latest=true&type=release"
-  curl -fsSL --retry 3 --proto '=https' -o "$TMP/versao.json" "$api"
-  read -r NOVA ARQUIVO SOMA < <(jq -r --arg c "$CODIGO" '.[$c][0] | [.version, .downloads.linux.link, .downloads.linux.checksumLink] | @tsv' "$TMP/versao.json")
-  [[ -n ${NOVA:-} && ${NOVA:-} != null ]] || erro "a JetBrains não informou a versão nova"
-  [[ $NOVA =~ ^[0-9][0-9A-Za-z.]*$ ]] || erro "versão inesperada: $NOVA"
-  local base="https://download.jetbrains.com/"
-  [[ $ARQUIVO == "$base"* && $SOMA == "$base"* && $ARQUIVO != *..* && $ARQUIVO == *.tar.gz ]] \
-    || erro "endereço de download inesperado: $ARQUIVO"
-  curl -fsSL --retry 3 --proto '=https' -o "$TMP/soma" "$SOMA"
-  read -r SHA nomearq < "$TMP/soma"
-  [[ $SHA =~ ^[0-9a-f]{64}$ && ${nomearq#\*} == "$(basename "$ARQUIVO")" ]] || erro "soma de verificação inesperada"
-}
-
-baixar_jetbrains() {
-  echo "Baixando $NOME $NOVA (é grande; pode levar alguns minutos)..."
-  curl -fL --retry 3 --proto '=https' --progress-bar -o "$TMP/app.tar.gz" "$ARQUIVO"
-  echo "$SHA  $TMP/app.tar.gz" | sha256sum -c --quiet - || erro "o arquivo baixado não confere com a soma oficial da JetBrains"
-  echo "Preparando..."
-  mkdir -p "$RAIZ/opt/$PASTA"
-  bsdtar -xzf "$TMP/app.tar.gz" --strip-components 1 -C "$RAIZ/opt/$PASTA"
-  rm -f "$TMP/app.tar.gz"
 }
 
 # ---------- tipo arquivo: o próprio usuário baixa do site oficial ----------
@@ -137,43 +69,6 @@ baixar_arquivo() {
   esac
 }
 
-# ---------- tipo github: o projeto publica o próprio pacote do Arch, assinado ----------
-# Lista de somas (SHA256SUMS.txt) e pacote conferidos com a chave do projeto, presa
-# pela impressão digital na receita; o pacote vai direto para o pacman (sem remontar).
-consultar_github() {
-  curl -fsSL --retry 3 --proto '=https' -H "Accept: application/vnd.github+json" \
-    -o "$TMP/versao.json" "https://api.github.com/repos/$GITHUB/releases/latest"
-  local tag; tag=$(jq -r .tag_name "$TMP/versao.json")
-  [[ $tag =~ ^v?[0-9][0-9.]*$ ]] || erro "versão inesperada: $tag"
-  NOVA=${tag#v}
-  ARQUIVO=$(jq -r '.assets[].name' "$TMP/versao.json" | grep -E -- '-linux-x86_64\.pkg\.tar\.zst$' | head -1)
-  [[ -n $ARQUIVO && $ARQUIVO != */* ]] || erro "a versão $NOVA não tem o pacote do Arch"
-  BASE="https://github.com/$GITHUB/releases/download/$tag"
-}
-
-baixar_github() {
-  local g="$TMP/gpg"; mkdir -p "$g"; chmod 700 "$g"
-  curl -fsSL --retry 3 --proto '=https' -o "$TMP/chave.asc" "$BASE/release-signing-key.asc"
-  gpg --homedir "$g" --batch --quiet --import "$TMP/chave.asc" 2>/dev/null
-  gpg --homedir "$g" --batch --with-colons --fingerprint | grep -q "^fpr:*$IMPRESSAO:" \
-    || erro "a chave do projeto não é a esperada (impressão digital diferente)"
-  gpg --homedir "$g" --batch --export > "$TMP/chave.gpg"
-  echo "Baixando $NOME $NOVA..."
-  curl -fsSL --retry 3 --proto '=https' -o "$TMP/SHA256SUMS.txt" "$BASE/SHA256SUMS.txt"
-  curl -fsSL --retry 3 --proto '=https' -o "$TMP/SHA256SUMS.txt.asc" "$BASE/SHA256SUMS.txt.asc"
-  gpgv --keyring "$TMP/chave.gpg" "$TMP/SHA256SUMS.txt.asc" "$TMP/SHA256SUMS.txt" 2>/dev/null \
-    || erro "a lista de somas não tem a assinatura do projeto"
-  curl -fL --retry 3 --proto '=https' --progress-bar -o "$TMP/$ARQUIVO" "$BASE/$ARQUIVO"
-  curl -fsSL --retry 3 --proto '=https' -o "$TMP/$ARQUIVO.sig" "$BASE/$ARQUIVO.sig"
-  gpgv --keyring "$TMP/chave.gpg" "$TMP/$ARQUIVO.sig" "$TMP/$ARQUIVO" 2>/dev/null \
-    || erro "o pacote não tem a assinatura do projeto"
-  ( cd "$TMP" && grep -E "  $ARQUIVO\$" SHA256SUMS.txt | sha256sum -c --quiet - ) \
-    || erro "o pacote não confere com a lista de somas assinada"
-  # assinatura já conferida aqui com a chave presa na receita; sem o .sig ao lado, o pacman
-  # não tenta conferir de novo com o chaveiro dele (onde a chave do projeto não está)
-  rm -f "$TMP/$ARQUIVO.sig"
-  PACOTE_ARQ="$TMP/$ARQUIVO"
-}
 
 # ---------- tipo zip: arquivo fixo no site oficial (ex.: fontes da Microsoft) ----------
 # Sem assinatura do fabricante: a conferência é pela soma SHA-256 fixa na receita, só por
@@ -193,55 +88,6 @@ baixar_zip() {
   bsdtar -xf "$TMP/app.zip" -C "$TMP/zip"
 }
 
-# ---------- tipo zipdeb: .deb dentro de um .zip "mais recente", num endereço fixo ----------
-# Para fabricantes que só publicam um link "latest" (ex.: Apidog), sem índice, soma ou
-# assinatura. Garantias possíveis: só HTTPS, só do endereço oficial fixo na receita, e a
-# soma MD5 que o próprio servidor informa (ETag) para conferir que o arquivo chegou inteiro.
-# Para não baixar 160 MB todo dia, a consulta diária é só o cabeçalho: se o ETag for o
-# mesmo da instalação, está em dia (o ETag instalado fica em /var/lib/serraos-app).
-ESTADO_ZIPDEB=/var/lib/serraos-app
-consultar_zipdeb() {
-  [[ $ARQUIVO_URL == https://* ]] || erro "receita incompleta"
-  local cab atual
-  cab=$(curl -fsSIL --retry 3 --proto '=https' "$ARQUIVO_URL") || erro "não consegui consultar $NOME"
-  ETAG=$(tr -d '\r' <<<"$cab" | awk 'tolower($1)=="etag:"{gsub(/"/,"",$2); e=$2} END{print e}')
-  atual=$(instalada "$PACOTE" || true)
-  if [[ -n $atual && -n $ETAG && -f $ESTADO_ZIPDEB/$PACOTE.etag && $(<"$ESTADO_ZIPDEB/$PACOTE.etag") == "$ETAG" ]]; then
-    NOVA=$atual; return 0
-  fi
-  echo "Baixando $NOME (é grande; pode levar alguns minutos)..."
-  curl -fL --retry 3 --proto '=https' --progress-bar -o "$TMP/app.zip" "$ARQUIVO_URL"
-  if [[ $ETAG =~ ^[0-9a-f]{32}$ ]]; then
-    echo "$ETAG  $TMP/app.zip" | md5sum -c --quiet - || erro "o arquivo chegou incompleto ou diferente do que o servidor informou"
-  fi
-  mkdir -p "$TMP/zip" "$TMP/deb"
-  bsdtar -xf "$TMP/app.zip" -C "$TMP/zip"
-  local deb; deb=$(find "$TMP/zip" -maxdepth 2 -name '*.deb' | head -1)
-  # shellcheck disable=SC2053
-  [[ -n $deb && $(basename "$deb") == $PADRAO ]] || erro "o arquivo baixado não tem o pacote esperado ($PADRAO)"
-  bsdtar -xf "$deb" -C "$TMP/deb"
-  NOVA=$( { bsdtar -xOf "$TMP"/deb/control.tar.* ./control 2>/dev/null || bsdtar -xOf "$TMP"/deb/control.tar.* control 2>/dev/null; } | sed -n 's/^Version: *//p' | head -1)
-  NOVA=${NOVA%%-*}
-  [[ $NOVA =~ ^[0-9][0-9.]*$ ]] || erro "não consegui ler a versão do pacote"
-  echo "Pacote: $(basename "$deb") (versão $NOVA)"
-}
-
-baixar_zipdeb() {
-  mkdir -p "$RAIZ"
-  bsdtar -xf "$TMP"/deb/data.tar.* -C "$RAIZ"
-}
-
-# guarda o ETag do arquivo instalado (só o tipo zipdeb usa)
-guardar_etag() {
-  [[ $TIPO == zipdeb && -n ${ETAG:-} ]] || return 0
-  install -d -m755 "$ESTADO_ZIPDEB"
-  echo "$ETAG" > "$ESTADO_ZIPDEB/$PACOTE.etag"
-}
-
-obter_pacote() {
-  if [[ $TIPO == github ]]; then baixar_github; else montar; fi
-}
-
 # ---------- montagem do pacote do pacman ----------
 montar() {
   RAIZ="$TMP/pkg"
@@ -253,18 +99,13 @@ montar() {
     find "$RAIZ/usr/share/doc" -iname 'copyright*' -exec cp {} "$RAIZ/usr/share/licenses/$PACOTE/" \; || true
     rm -rf "$RAIZ/usr/share/doc"
   fi
-  # ajustes da receita (ícones, links, sandbox...)
+  # ajustes da receita (ícones, links...)
   if [[ -x $DIR/ajustar ]]; then
     RAIZ="$RAIZ" "$DIR/ajustar"
   fi
   chown -R root:root "$RAIZ"
   # pastas e arquivos sem escrita para grupo/outros (alguns .deb vêm com 775 e o pacman reclama)
   chmod -R go-w "$RAIZ"
-  if [[ -f $DIR/setuid ]]; then
-    while read -r f; do
-      if [[ -n $f && -f $RAIZ/$f ]]; then chmod 4755 "$RAIZ/$f"; fi
-    done < "$DIR/setuid"
-  fi
 
   local tamanho
   tamanho=$(du -sb --apparent-size "$RAIZ" | cut -f1)
@@ -312,10 +153,9 @@ acao_instalar() {
   "consultar_$TIPO"
   local atual; atual=$(instalada "$PACOTE" || true)
   if [[ $atual == "$NOVA" && ${2:-} != --refazer ]]; then
-    guardar_etag
     echo "$NOME $NOVA (o mais novo) já está instalado."; return 0
   fi
-  obter_pacote; instalar_pacote; guardar_etag
+  montar; instalar_pacote
   rm -rf "$TMP"
   echo "Pronto: $NOME $NOVA instalado."
 }
@@ -329,9 +169,9 @@ acao_atualizar() {
     [[ $TIPO == arquivo ]] && continue   # sem fonte automática: atualiza quando o usuário trouxer outro arquivo
     ( novo_tmp
       "consultar_$TIPO"
-      if [[ $atual == "$NOVA" ]]; then guardar_etag; echo "$NOME em dia ($atual)."; exit 0; fi
+      if [[ $atual == "$NOVA" ]]; then echo "$NOME em dia ($atual)."; exit 0; fi
       echo "Atualizando $NOME: $atual → $NOVA"
-      obter_pacote; instalar_pacote; guardar_etag ) || echo "Falha ao atualizar $NOME (tento de novo mais tarde)." >&2
+      montar; instalar_pacote ) || echo "Falha ao atualizar $NOME (tento de novo mais tarde)." >&2
   done
 }
 
@@ -352,6 +192,6 @@ case "${1:-}" in
     "consultar_$TIPO"
     echo "Instalado: $(instalada "$PACOTE" || echo '-')"
     echo "Mais novo: $NOVA" ;;
-  remover)   root "$@"; carregar "${2:-x}"; pacman -R --noconfirm "$PACOTE"; rm -f "/var/lib/serraos-app/$PACOTE.etag" ;;
+  remover)   root "$@"; carregar "${2:-x}"; pacman -R --noconfirm "$PACOTE" ;;
   *) sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac

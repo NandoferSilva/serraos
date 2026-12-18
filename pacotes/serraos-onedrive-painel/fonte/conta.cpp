@@ -171,13 +171,11 @@ void Conta::entrar()
         if (status == QProcess::NormalExit && codigo == 0 && logado()) {
             Q_EMIT avisar(u"OneDrive — "_s + m_nome, u"Conta conectada. Sincronizando em ~/"_s + m_pasta + u'.');
             definir(u"iniciando"_s, u"Preparando a sincronização…"_s);
-        } else if (saida.contains(u"administrator"_s, Qt::CaseInsensitive) || saida.contains(u"consent"_s, Qt::CaseInsensitive)) {
-            definir(u"semlogin"_s, u"A empresa precisa aprovar o app antes (pedido à TI)."_s);
         } else {
             definir(u"semlogin"_s, u"O login não foi concluído. Pode tentar de novo."_s);
         }
     });
-    definir(u"entrando"_s, u"Faça o login na janela anônima do navegador que abriu…"_s);
+    definir(u"entrando"_s, u"Faça o login na janela do navegador que abriu…"_s);
     p->start(u"serraos-onedrive"_s, {u"entrar"_s, m_id});
     p->closeWriteChannel();
     // sem resposta em 10 min: desiste

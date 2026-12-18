@@ -183,8 +183,8 @@ Kirigami.ApplicationWindow {
                 wrapMode: Text.Wrap
                 opacity: 0.6
                 font: Kirigami.Theme.smallFont
-                text: "As pastas ficam inteiras neste PC e sincronizam sozinhas, mesmo com este painel fechado. "
-                      + "O login abre numa janela anônima do navegador, sem mexer nas contas já logadas nele."
+                text: "A pasta fica inteira neste PC e sincroniza sozinha, mesmo com este painel fechado. "
+                      + "O login abre no seu navegador padrão."
             }
         }
     }

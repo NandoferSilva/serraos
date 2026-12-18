@@ -3,10 +3,14 @@
   "KPlugin": {
     "Id": "org.serraos.claro",
     "Name": "SerraOS Claro",
-    "Description": "Visual do SerraOS (claro): ícones Fluent, três ilhas flutuantes, papéis de parede de serra",
-    "Authors": [{ "Name": "SerraOS" }],
+    "Description": "Visual do SerraOS (claro): KDE puro (Breeze), três ilhas flutuantes e o papel de parede Mantiqueira",
+    "Authors": [
+      {
+        "Name": "SerraOS"
+      }
+    ],
     "License": "MIT",
-    "Version": "0.2"
+    "Version": "0.3"
   },
   "X-Plasma-APIVersion": "2"
 }

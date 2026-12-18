@@ -1,22 +1,25 @@
+# SerraOS claro: tudo Breeze, o visual padrão do KDE.
+# Ao trocar de tema (troca automática no nascer/pôr do sol), o KDE grava estes valores em
+# ~/.config/kdedefaults, então cada item tem que estar aqui explicitamente.
 [kdeglobals][KDE]
-widgetStyle=Darkly
+widgetStyle=Breeze
 
 [kdeglobals][General]
 ColorScheme=BreezeLight
 accentColorFromWallpaper=true
 
 [kdeglobals][Icons]
-Theme=SerraOS
+Theme=breeze
 
 [plasmarc][Theme]
-name=serraos
+name=default
 
 [kcminputrc][Mouse]
 cursorTheme=breeze_cursors
 
 [kwinrc][org.kde.kdecoration2]
-library=org.kde.darkly
-theme=Darkly
+library=org.kde.breeze
+theme=Breeze
 
 [ksplashrc][KSplash]
-Theme=org.serraos.claro
+Theme=org.kde.breeze.desktop

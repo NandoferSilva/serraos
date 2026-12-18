@@ -1,17 +1,18 @@
 #!/usr/bin/env bash
-# SerraOS — OneDrive: duas contas lado a lado, cada uma na sua pasta, sincronizando sozinhas.
-#   serraos-onedrive entrar pessoal|empresa   faz o login (uma vez) e liga a sincronização
-#   serraos-onedrive status                   mostra como está cada conta
-#   serraos-onedrive pausar|retomar [conta]   para / volta a sincronizar (sem conta = as duas)
-#   serraos-onedrive sair pessoal|empresa     desliga e esquece o login (os arquivos ficam no PC)
+# SerraOS — OneDrive pessoal sincronizando sozinho na pasta "OneDrive - Pessoal".
+#   serraos-onedrive entrar [pessoal]          faz o login (uma vez) e liga a sincronização
+#   serraos-onedrive status                    mostra como está a conta
+#   serraos-onedrive pausar|retomar [pessoal]  para / volta a sincronizar
+#   serraos-onedrive sair [pessoal]            desliga e esquece o login (os arquivos ficam no PC)
 # Roda como o próprio usuário (sem sudo). O cliente é o OneDrive Client for Linux (abraunegg).
 set -euo pipefail
 CONF=${XDG_CONFIG_HOME:-$HOME/.config}/serraos-onedrive
 erro() { echo "ERRO: $*" >&2; exit 1; }
 [[ $EUID -ne 0 ]] || erro "rode sem sudo (o OneDrive é da sua conta de usuário)"
 
-pasta_de() { case $1 in pessoal) echo "OneDrive - Pessoal" ;; empresa) echo "OneDrive - Quipux" ;; *) erro "conta deve ser: pessoal ou empresa" ;; esac; }
-icone_de() { case $1 in pessoal) echo serraos-onedrive ;; empresa) echo serraos-onedrive-empresa ;; esac; }
+# uma conta só ("pessoal"); o nome continua no comando, no serviço e na pasta de configuração
+pasta_de() { case $1 in pessoal) echo "OneDrive - Pessoal" ;; *) erro "conta deve ser: pessoal" ;; esac; }
+icone_de() { echo serraos-onedrive; }
 servico() { echo "serraos-onedrive@$1.service"; }
 logado() { [[ -s $CONF/$1/refresh_token ]]; }
 
@@ -57,20 +58,19 @@ PY
 
 case ${1:-status} in
   entrar)
-    conta=${2:-}; pasta_de "$conta" >/dev/null
+    conta=${2:-pessoal}; pasta_de "$conta" >/dev/null
     preparar "$conta"
     if ! logado "$conta"; then
       cat <<TXT
 
 == Login da conta $conta ==
-Uma janela ANÔNIMA do navegador vai abrir sozinha na página de login da Microsoft
-(anônima para não mexer nas contas que já estão logadas no navegador).
-Entre com a conta $conta; quando a página disser que deu certo, volte aqui (o resto é automático).
+O navegador padrão vai abrir sozinho na página de login da Microsoft.
+Entre com a sua conta; quando a página disser que deu certo, volte aqui (o resto é automático).
 (Se o navegador não abrir, o endereço aparece abaixo para copiar e colar.)
 
 TXT
       # (no fim o cliente avisa que falta --sync/--monitor: é esperado, a sincronização liga em seguida)
-      BROWSER=/usr/lib/serraos/onedrive-navegador onedrive --confdir "$CONF/$conta" --disable-notifications || true
+      BROWSER=xdg-open onedrive --confdir "$CONF/$conta" --disable-notifications || true
       logado "$conta" || erro "o login não foi concluído (nada mudou; pode tentar de novo)"
     fi
     systemctl --user daemon-reload
@@ -78,7 +78,7 @@ TXT
     echo "Pronto: conta $conta conectada. Sincronizando em ~/$(pasta_de "$conta")"
     ;;
   status)
-    for conta in pessoal empresa; do
+    for conta in pessoal; do
       printf '%-8s ' "$conta"
       if ! logado "$conta"; then echo "sem login (serraos-onedrive entrar $conta)"; continue; fi
       estado=$(systemctl --user is-active "$(servico "$conta")" || true)
@@ -88,11 +88,11 @@ TXT
     ;;
   pausar|retomar)
     acao=stop; [[ $1 == retomar ]] && acao=start
-    for conta in ${2:-pessoal empresa}; do logado "$conta" && systemctl --user "$acao" "$(servico "$conta")"; done
+    for conta in ${2:-pessoal}; do logado "$conta" && systemctl --user "$acao" "$(servico "$conta")"; done
     echo "OK"
     ;;
   sair)
-    conta=${2:-}; pasta_de "$conta" >/dev/null
+    conta=${2:-pessoal}; pasta_de "$conta" >/dev/null
     systemctl --user disable --now "$(servico "$conta")" 2>/dev/null || true
     onedrive --confdir "$CONF/$conta" --logout >/dev/null 2>&1 || true
     echo "Conta $conta desconectada. Os arquivos continuam em ~/$(pasta_de "$conta")."

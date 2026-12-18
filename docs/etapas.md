@@ -61,9 +61,8 @@ Pendência menor: identidade do sistema (o boot do instalador ainda diz "Arch Li
 - [x] Área de trabalho: Plasma 6.8 + Plasma Login Manager, som, Bluetooth, rede, vídeo, apps do KDE, Firefox, sem loja (`serraos-desktop`)
 - [x] Fontes: Inter no sistema, Cascadia no terminal, Selawik no lugar da Segoe UI, equivalentes do Office, renderização tipo ClearType (`serraos-fontes`)
 - [x] Logo "Sol na serra", papéis de parede dia/noite (Picos Nevados, Mantiqueira, Ipê, Serra do Mar), padrão Mantiqueira
-- [x] Três ilhas flutuantes; claro/escuro automático por São Paulo; cor de destaque do papel de parede; vidro fosco (estilo SerraOS)
-- [x] Ícones Fluent + tema SerraOS (terminal por tema; bandeja escura no claro e clara no escuro)
-- [x] Menu AppGrid (estilo Deepin), só com os apps que o Fernando usa
+- [x] Três ilhas flutuantes; claro/escuro automático por São Paulo; cor de destaque do papel de parede
+- [x] **KDE puro (18/12/2026):** Breeze em tudo (estilo de apps, decoração, estilo do Plasma, ícones, tela de carregamento) e menu Kickoff. Antes eram Fluent, AppGrid, estilo SerraOS mais transparente e, por um dia, Darkly (vidro nas janelas) — ver decisoes.md
 - [x] Brilho do monitor pelo sistema (DDC/CI, `ddcutil`) — conferir no PC
 - [x] Tela de inicialização com o logo (Plymouth, `serraos-inicio`) e nome "SerraOS" no lugar de "Arch Linux" — 13/12/2026, prévia em VM
 - [x] Tela de login revisada (paisagem desfocada, relógio, usuário, senha) — 13/12/2026
@@ -102,7 +101,7 @@ Aprendizados que ficam dos apps arquivados: tipos do serraos-app (apt, jetbrains
 
 ## Próximos passos (combinado em 17/12/2026)
 
-- Antes de tudo (pedido de 17/12/2026, noite): as três ilhas da barra com a mesma altura da central, e vidro fosco (transparência com desfoque) na lateral e no topo das janelas, como no macOS — começando pelo Dolphin
+- ~~Barras com a mesma altura e vidro fosco nas janelas~~ → trocado em 18/12/2026 por **KDE puro** e limpeza do código (ilhas todas com 44, como as laterais tinham antes)
 - Jogos e Waydroid (ordem invertida em 17/12/2026: do mais fácil para o mais difícil)
 - Apps próprios como coração do projeto: o **escritório** (editor de textos primeiro, compatível com o Office)
 - Backlog: cliente de APIs próprio (uso simples: GET/POST, JSON/SOAP), Central de Aparência v2

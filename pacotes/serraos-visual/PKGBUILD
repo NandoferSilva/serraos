@@ -1,49 +1,33 @@
-# SerraOS — visual (Etapa 4)
-# Temas globais SerraOS Claro/Escuro (troca automática dia/noite), três ilhas flutuantes,
-# ícones Fluent + SerraOS, estilo do Plasma transparente (vidro fosco), clima e dia/noite de
-# São Paulo, papel de parede Mantiqueira, fontes do KDE, terminal; vidro fosco nas janelas (Darkly)
-# e as três ilhas com a mesma altura (17/12/2026).
+# SerraOS — visual: KDE puro (Breeze em tudo, decidido em 18/12/2026). Só o que o próprio KDE
+# oferece nas Configurações: temas globais SerraOS Claro/Escuro (Breeze + troca automática pelo
+# sol de São Paulo), três ilhas flutuantes, menu Kickoff, papel de parede Mantiqueira, fontes,
+# cor de destaque do papel de parede e o perfil do Konsole.
 pkgname=serraos-visual
-pkgver=0.6.4
+pkgver=0.7.0
 pkgrel=1
 pkgdesc="SerraOS: aparência padrão do KDE Plasma"
 arch=(any)
 url="https://github.com/NandoferSilva/serraos"
 license=(MIT)
-depends=(dbus serraos-fontes serraos-papeis-de-parede fluent-icon-theme plasma6-applets-appgrid darkly plasma-workspace knighttime konsole)
-_etc=(kdeglobals kwinrc kscreenlockerrc knighttimerc ksplashrc plasmarc konsolerc darklyrc)
+depends=(serraos-fontes serraos-papeis-de-parede breeze breeze-icons plasma-workspace knighttime konsole)
+_etc=(kdeglobals kscreenlockerrc knighttimerc konsolerc)
 source=("${_etc[@]}" SerraOS.profile)
-sha256sums=(SKIP SKIP SKIP SKIP SKIP SKIP SKIP SKIP SKIP)
+sha256sums=(SKIP SKIP SKIP SKIP SKIP)
 
 package() {
-  local f v lnf
+  local f v s lnf
   for f in "${_etc[@]}"; do install -Dm644 "$f" "$pkgdir/etc/xdg/$f"; done
   install -Dm644 SerraOS.profile "$pkgdir/usr/share/konsole/SerraOS.profile"
-  # Ajustes aplicados uma vez por usuário no Plasma já aberto (ex.: itens da bandeja)
-  install -Dm755 "$startdir/ajustes/ajustes-sessao" "$pkgdir/usr/lib/serraos/ajustes-sessao"
-  install -Dm644 "$startdir/ajustes/serraos-ajustes.desktop" "$pkgdir/etc/xdg/autostart/serraos-ajustes.desktop"
-  install -Dm644 -t "$pkgdir/usr/share/serraos/ajustes" "$startdir"/ajustes/*.js
-  # Logo em PNG (o SVG usa recorte circular, que o Qt não desenha nos ícones)
-  local s
+  # Logo em PNG para o botão do menu (o SVG usa recorte circular, que o Qt não desenha nos ícones)
   for s in 16 22 24 32 48 64 96 128 256 512; do
     install -Dm644 "$startdir/../../arte/logo/png/serraos-$s.png" "$pkgdir/usr/share/icons/hicolor/${s}x${s}/apps/serraos.png"
-    install -Dm644 "$startdir/../../arte/logo/png/serraos-noite-$s.png" "$pkgdir/usr/share/icons/hicolor/${s}x${s}/apps/serraos-noite.png"
   done
-  # Estilo do Plasma SerraOS (Breeze com fundos mais transparentes)
-  install -d "$pkgdir/usr/share/plasma/desktoptheme"
-  cp -r "$startdir/estilo-plasma/serraos" "$pkgdir/usr/share/plasma/desktoptheme/serraos"
-  # Ícones SerraOS (claro e escuro) por cima do Fluent
-  install -d "$pkgdir/usr/share/icons"
-  cp -r "$startdir/icones/SerraOS" "$startdir/icones/SerraOS-dark" "$pkgdir/usr/share/icons/"
-  chmod -R u=rwX,go=rX "$pkgdir/usr/share/plasma/desktoptheme/serraos" "$pkgdir/usr/share/icons/SerraOS" "$pkgdir/usr/share/icons/SerraOS-dark"
   for v in claro escuro; do
     lnf="$pkgdir/usr/share/plasma/look-and-feel/org.serraos.$v"
     install -Dm644 "$startdir/lnf/$v/metadata.json" "$lnf/metadata.json"
     install -Dm644 "$startdir/lnf/$v/defaults" "$lnf/contents/defaults"
     install -Dm644 "$startdir/lnf/comum/layouts/org.kde.plasma.desktop-layout.js" \
       "$lnf/contents/layouts/org.kde.plasma.desktop-layout.js"
-    install -Dm644 "$startdir/lnf/comum/splash/Splash.qml" "$lnf/contents/splash/Splash.qml"
-    install -Dm644 "$startdir/lnf/comum/splash/images/serraos.png" "$lnf/contents/splash/images/serraos.png"
     # miniaturas do tema (Configurações rápidas / Tema global): geradas por arte/lnf-previa/gerar.py
     install -Dm644 "$startdir/../../arte/lnf-previa/$v/preview.png" "$lnf/contents/previews/preview.png"
     install -Dm644 "$startdir/../../arte/lnf-previa/$v/fullscreenpreview.jpg" "$lnf/contents/previews/fullscreenpreview.jpg"

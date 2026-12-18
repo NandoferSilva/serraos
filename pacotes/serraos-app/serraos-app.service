@@ -1,5 +1,5 @@
 [Unit]
-Description=SerraOS: atualizar apps oficiais de outras empresas (Chrome, ...)
+Description=SerraOS: atualizar apps oficiais de outras empresas
 After=network-online.target
 Wants=network-online.target
 

@@ -2,9 +2,9 @@
 Type=Application
 Name=OneDrive
 GenericName=Painel do OneDrive
-Comment=Estado da sincronização das contas pessoal e da empresa
+Comment=Estado da sincronização do OneDrive pessoal
 Exec=serraos-onedrive-painel
 Icon=serraos-onedrive
 Categories=Qt;KDE;Network;FileTransfer;
-Keywords=onedrive;microsoft;nuvem;sincronizar;sync;arquivos;quipux;
+Keywords=onedrive;microsoft;nuvem;sincronizar;sync;arquivos;
 StartupNotify=true

@@ -1,7 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=SerraOS — ajustes da sessão
-Exec=/usr/lib/serraos/ajustes-sessao
-NoDisplay=true
-OnlyShowIn=KDE;
-X-KDE-autostart-phase=2

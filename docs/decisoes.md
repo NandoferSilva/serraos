@@ -97,3 +97,11 @@ Navegadores (Chrome e Firefox) ficam na via rápida de segurança: a fábrica pu
 - Ajuste nosso (`titulo-por-app.py`): título translúcido só nos apps da lista `TranslucentTitleBarApps` (darklyrc), para não ficar um título de vidro em cima de um cabeçalho sólido.
 - Manutenção: a decoração depende da versão do Plasma; a cada Plasma novo, subir o pkgrel do `darkly`.
 - Lição: o KDE guarda os padrões do tema aplicado em ~/.config/kdedefaults; mudar /etc/xdg não basta num PC já em uso — é preciso reaplicar o tema global.
+
+## 18/12/2026 — Volta ao KDE puro e limpeza do código
+- O Fernando não gostou do resultado (ícones da bandeja grandes, barras altas) e teve medo de as mudanças em série estarem sujando o código e quebrando o que funcionava (a troca claro/escuro tinha parado: o `plasma-apply-lookandfeel` manual desliga o automático).
+- Decisão: KDE puro, ajustando só o que o próprio KDE oferece nas Configurações. Breeze em estilo de apps, decoração, estilo do Plasma, ícones e tela de carregamento; menu Kickoff; ilhas todas com 44. Escolhas dele para ícones, menu e tela de carregamento.
+- Saíram da fábrica: `darkly`, `fluent-icon-theme`, `plasma6-applets-appgrid`, o estilo do Plasma "serraos", os ícones SerraOS e os "ajustes de sessão" (scripts rodando a cada login).
+- Ficam (opções do KDE): papel de parede, fontes, cor de destaque, troca claro/escuro pelo sol, três ilhas, clima Open-Meteo, notificações no canto, apps fixados, perfil do Konsole. Os temas globais SerraOS Claro/Escuro ficam só como pacote dessas escolhas.
+- Limpeza junto: conta da empresa e Chrome fora do OneDrive (login no navegador padrão), tipos de receita da Quipux fora do serraos-app, restos de diagnóstico na prévia e na sondagem.
+- Regra daqui em diante: antes de mexer no visual, conferir se o KDE já oferece a opção; código nosso só para o que não existe.

@@ -1,4 +1,4 @@
-// SerraOS — Painel do OneDrive: uma conta (pessoal ou empresa)
+// SerraOS — Painel do OneDrive: uma conta do OneDrive (hoje só a pessoal)
 #pragma once
 #include <QDateTime>
 #include <QObject>

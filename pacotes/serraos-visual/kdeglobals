@@ -1,3 +1,5 @@
+# SerraOS: KDE puro (Breeze em tudo). Aqui só o que o KDE oferece nas Configurações:
+# fontes, cor de destaque tirada do papel de parede e o tema global claro/escuro automático.
 [General]
 ColorScheme=BreezeLight
 accentColorFromWallpaper=true
@@ -11,8 +13,6 @@ XftHintStyle=hintslight
 XftSubPixel=rgb
 
 [KDE]
-# estilo de apps com vidro fosco na lateral e no topo (ver darklyrc)
-widgetStyle=Darkly
 LookAndFeelPackage=org.serraos.claro
 DefaultLightLookAndFeel=org.serraos.claro
 DefaultDarkLookAndFeel=org.serraos.escuro
@@ -21,6 +21,3 @@ AutomaticDarkLightLookAndFeel=true
 
 [WM]
 activeFont=Inter,10,-1,5,600,0,0,0,0,0,0,0,0,0,0,1
-
-[Icons]
-Theme=SerraOS

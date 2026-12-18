@@ -1,14 +1,14 @@
 # SerraOS — apps oficiais de outras empresas: driver da Epson e fontes Aptos (o resto foi para arquivo/ em 17/12/2026).
-# Os apps não são redistribuídos pelo SerraOS: o serraos-app baixa no próprio PC, do repositório
-# oficial de cada empresa, confere a assinatura e instala como pacote do pacman.
+# Os apps não são redistribuídos pelo SerraOS: cada PC usa a própria cópia, vinda do site oficial
+# de cada empresa, conferida e instalada como pacote do pacman.
 pkgname=serraos-app
-pkgver=0.7.0
+pkgver=0.8.0
 pkgrel=1
-pkgdesc="SerraOS: instala e mantém atualizados apps oficiais de outras empresas (Chrome, ...)"
+pkgdesc="SerraOS: instala apps oficiais de outras empresas (driver da Epson, fontes Aptos)"
 arch=(any)
 url="https://github.com/NandoferSilva/serraos"
 license=(GPL-3.0-or-later)
-depends=(bash curl gnupg libarchive zstd gzip pacman jq)
+depends=(bash curl libarchive zstd gzip pacman)
 source=(serraos-app serraos-app.service serraos-app.timer)
 sha256sums=(SKIP SKIP SKIP)
 

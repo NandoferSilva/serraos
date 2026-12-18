@@ -30,7 +30,7 @@ Todo dia o **canal** (`canal.yml`) guarda uma foto dos índices de pacotes do Ar
 
 ## Dados pessoais
 
-Nenhum dado pessoal entra neste repositório. Endereço da VPN, e-mails, senhas e chaves privadas ficam só no PC ou nos segredos do GitHub.
+Nenhum dado pessoal entra neste repositório. E-mails, senhas e chaves privadas ficam só no PC ou nos segredos do GitHub.
 
 ## Andamento
 

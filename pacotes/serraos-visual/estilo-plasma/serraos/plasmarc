@@ -1,9 +1,0 @@
-[AdaptiveTransparency]
-enabled=true
-
-# Papel de parede padrão quando nenhum foi escolhido (tela de login, novos usuários)
-[Wallpaper]
-defaultWallpaperTheme=SerraOS-mantiqueira
-defaultFileSuffix=.jpg
-defaultWidth=2560
-defaultHeight=1440

@@ -1,2 +1,0 @@
-Origem: KDE/libplasma src/desktoptheme/breeze/translucent, commit d8b601fbf4cdfb61e145fddc39b501d7c47950e4 (LGPL).
-Mudança: opacidade dos fundos de 0.85 para 0.62 (barra e dicas) e 0.80 (janelas da bandeja e notificações, 14/12/2026 — 0.62 deixava o texto das notificações difícil de ler sobre a paisagem). O menu (AppGrid) tem opacidade própria.
