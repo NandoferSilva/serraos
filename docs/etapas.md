@@ -95,7 +95,7 @@ Pendência menor: identidade do sistema (o boot do instalador ainda diz "Arch Li
 - [x] Telegram (telegram-desktop do Arch, cliente oficial em Qt)
 - [x] Equivalentes do KDE instalados com a área de trabalho: Okular, Merkuro, Marknote, KClock, KRecorder, Filelight, KWeather
 - [x] Clima: serraos-clima (Open-Meteo), trocado sozinho pelo ajuste de sessão (15/12/2026)
-- [ ] Limpeza no PC (17/12/2026): remover os pacotes de trabalho e os restos na pasta pessoal; retirar os pacotes do repositório (workflow "Retirar pacotes")
+- [x] Limpeza no PC (17/12/2026): pacotes de trabalho removidos (13 pacotes, ~6,2 GB), restos da pasta pessoal e do sistema apagados, Firefox como navegador padrão; pacotes retirados do repositório (workflow "Retirar pacotes")
 - [ ] Novo portão: alguns dias usando o SerraOS para tudo o que o Fernando faria no Windows em casa; o que fizer falta vira item
 
 Aprendizados que ficam dos apps arquivados: tipos do serraos-app (apt, jetbrains, github, zip, zipdeb, arquivo), ajustes de sessão por usuário, apps Qt com bandeja (VPN, OneDrive), traduzir e ajustar apps de terceiros na fábrica.
