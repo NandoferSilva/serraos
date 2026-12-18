@@ -15,13 +15,9 @@ jobs:
           pacman -Syu --noconfirm --needed curl git github-cli libarchive >/dev/null
           {
             set +e
-            pacman -Fy >/dev/null 2>&1
-            echo "== steam: regras e deps"; pacman -Fl steam | grep -iE "rules|udev"; pacman -Si steam | grep -iE "^(Depends|Depende|Optional|Dependências)" ; pacman -Si game-devices-udev steam-devices 2>&1 | head -3
-            echo "== gamemode: arquivos"; pacman -Fl gamemode | grep -E "ini|bin/|systemd" | head
-            echo "== waydroid: arquivos e deps"; pacman -Fl waydroid | grep -E "bin/|systemd|net|lxc" | head -20; pacman -Si waydroid | grep -iE "Depends|Depende"
-            echo "== scx_loader config"; pacman -Fl scx-tools | grep -iE "toml|etc|share/scx" ; pacman -Fl scx-scheds | grep -iE "systemd|service"
-            echo "== ES-DE (AUR)"; curl -fsSL "https://aur.archlinux.org/cgit/aur.git/plain/PKGBUILD?h=emulationstation-de"
-            echo "== ES-DE tags"; git ls-remote --tags https://gitlab.com/es-de/emulationstation-de.git | tail -6
+            echo "== AUR freeimage"; curl -fsSL "https://aur.archlinux.org/cgit/aur.git/plain/PKGBUILD?h=freeimage"
+            echo "== AUR freeimage arquivos"; curl -fsSL "https://aur.archlinux.org/cgit/aur.git/tree/?h=freeimage" | grep -o 'tree/[^?"]*?h=freeimage' | sort -u
+            echo "== ES-DE: FreeImage no CMake"; git clone -q --depth 1 --branch v3.5.0 https://gitlab.com/es-de/emulationstation-de.git esde && grep -rn -i "freeimage" esde/CMakeLists.txt esde/CMake/Packages/*.cmake 2>/dev/null | head; ls esde/external | head -30
           } 2>&1 | tee relatorio-sondagem.txt
       - name: Publicar
         env:
