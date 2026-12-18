@@ -51,6 +51,9 @@ jobs:
         run: |
           set -euo pipefail
           # Só resolve e lista o que seria baixado: prova que nenhum pacote da lista sumiu do Arch
+          # (o SerraOS usa também o [multilib], por causa da Steam)
+          grep -q '^\[multilib\]' /etc/pacman.conf || printf '\n[multilib]\nInclude = /etc/pacman.d/mirrorlist\n' >> /etc/pacman.conf
+          pacman -Sy >/dev/null
           if pacman -Si serraos/serraos-desktop >/dev/null 2>&1; then
             pacman -Sp --noconfirm serraos-desktop > lista.txt
             echo "$(wc -l < lista.txt) pacotes para a área de trabalho"
