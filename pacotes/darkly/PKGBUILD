@@ -7,7 +7,7 @@
 # subir o pkgrel para a fábrica recompilar; até lá o KWin volta à decoração padrão (Breeze).
 pkgname=darkly
 pkgver=0.5.49
-pkgrel=1
+pkgrel=2
 _commit=3393474aa8b69d5e82b883d309f8fcb854c06dea  # tag v0.5.49
 pkgdesc="Estilo de apps e decoração de janelas para o KDE, derivados do Breeze, com transparência"
 arch=(x86_64)
@@ -15,9 +15,14 @@ url="https://github.com/Bali10050/Darkly"
 license=(GPL-2.0-or-later)
 depends=(qt6-base qt6-declarative kcoreaddons kcolorscheme kconfig kguiaddons ki18n kiconthemes
          kwindowsystem kcmutils kirigami frameworkintegration kdecoration)
-makedepends=(cmake extra-cmake-modules git)
+makedepends=(cmake extra-cmake-modules git python)
 source=("Darkly::git+https://github.com/Bali10050/Darkly.git#commit=$_commit")
 sha256sums=(SKIP)
+
+prepare() {
+  # SerraOS: barra de título translúcida só nos apps da lista (ver titulo-por-app.py)
+  python3 "$startdir/titulo-por-app.py" Darkly/kdecoration/darklydecoration.cpp
+}
 
 build() {
   cmake -B build -S Darkly \
