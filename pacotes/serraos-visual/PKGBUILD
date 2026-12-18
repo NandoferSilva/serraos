@@ -1,18 +1,19 @@
 # SerraOS — visual (Etapa 4)
 # Temas globais SerraOS Claro/Escuro (troca automática dia/noite), três ilhas flutuantes,
 # ícones Fluent + SerraOS, estilo do Plasma transparente (vidro fosco), clima e dia/noite de
-# São Paulo, papel de parede Mantiqueira, fontes do KDE, terminal.
+# São Paulo, papel de parede Mantiqueira, fontes do KDE, terminal; vidro fosco nas janelas (Darkly)
+# e as três ilhas com a mesma altura (17/12/2026).
 pkgname=serraos-visual
-pkgver=0.5.6
+pkgver=0.6.0
 pkgrel=1
 pkgdesc="SerraOS: aparência padrão do KDE Plasma"
 arch=(any)
 url="https://github.com/NandoferSilva/serraos"
 license=(MIT)
-depends=(dbus serraos-fontes serraos-papeis-de-parede fluent-icon-theme plasma6-applets-appgrid plasma-workspace knighttime konsole)
-_etc=(kdeglobals kwinrc kscreenlockerrc knighttimerc ksplashrc plasmarc konsolerc)
+depends=(dbus serraos-fontes serraos-papeis-de-parede fluent-icon-theme plasma6-applets-appgrid darkly plasma-workspace knighttime konsole)
+_etc=(kdeglobals kwinrc kscreenlockerrc knighttimerc ksplashrc plasmarc konsolerc darklyrc)
 source=("${_etc[@]}" SerraOS.profile)
-sha256sums=(SKIP SKIP SKIP SKIP SKIP SKIP SKIP SKIP)
+sha256sums=(SKIP SKIP SKIP SKIP SKIP SKIP SKIP SKIP SKIP)
 
 package() {
   local f v lnf

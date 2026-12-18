@@ -1,5 +1,6 @@
 // SerraOS — área de trabalho com três ilhas flutuantes na parte de baixo:
-// clima (esquerda), dock com o menu Iniciar (centro), sistema e relógio (direita).
+// clima (esquerda), dock com o menu Iniciar (centro), sistema e relógio (direita),
+// todas com a mesma altura (56; até 17/12/2026 as laterais tinham 44).
 
 var telas = desktopsForActivity(currentActivity());
 for (var i = 0; i < telas.length; i++) {
@@ -20,7 +21,7 @@ function ilha(alinhamento, altura) {
 }
 
 // Esquerda: clima
-var esquerda = ilha("left", 44);
+var esquerda = ilha("left", 56);
 var clima = esquerda.addWidget("org.kde.plasma.weather");
 clima.currentConfigGroup = ["WeatherStation"];
 // Fonte Open-Meteo do SerraOS (pacote serraos-clima). Atualiza a cada 30 min (mínimo do KDE).
@@ -72,7 +73,7 @@ tarefas.writeConfig("launchers", [
 ]);
 
 // Direita: bandeja do sistema + relógio
-var direita = ilha("right", 44);
+var direita = ilha("right", 56);
 // (itens da bandeja que o SerraOS desliga: /usr/share/serraos/ajustes, aplicados no 1º login)
 direita.addWidget("org.kde.plasma.systemtray");
 var relogio = direita.addWidget("org.kde.plasma.digitalclock");

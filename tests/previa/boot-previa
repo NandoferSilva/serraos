@@ -41,7 +41,7 @@ cat > /etc/systemd/system/previa-diag.service <<'UNIT'
 Description=Prévia: diagnóstico da sessão
 [Service]
 Type=oneshot
-ExecStart=/bin/sh -c 'sleep 240; { echo "=== DIAG"; journalctl -b --no-pager -o short-monotonic | grep -iE "serraos-ajustes|ajustes-sessao|weather|openmeteo|evaluateScript|climas|bandejas" | tail -n 60; cat /home/teste/.local/state/serraos/ajustes-feitos; grep -nE "extraItems|knownItems|provider|placeInfo|SystrayContainmentId" /home/teste/.config/plasma-org.kde.plasma.desktop-appletsrc; systemctl --user -M teste@ list-units --all "app-*" --no-pager 2>&1 | head -30; echo "=== FIM DIAG"; } > /dev/ttyS0 2>&1'
+ExecStart=/bin/sh -c 'sleep 240; { echo "=== DIAG"; journalctl -b --no-pager -o short-monotonic | grep -iE "serraos-ajustes|ajustes-sessao|weather|openmeteo|evaluateScript|climas|bandejas" | tail -n 60; cat /home/teste/.local/state/serraos/ajustes-feitos; pacman -Q darkly; grep -n widgetStyle /home/teste/.config/kdeglobals /etc/xdg/kdeglobals; grep -n -A2 kdecoration2 /home/teste/.config/kwinrc; grep -nE "thickness|PlasmaViews" /home/teste/.config/plasmashellrc | head -20; grep -nE "extraItems|knownItems|provider|placeInfo|SystrayContainmentId" /home/teste/.config/plasma-org.kde.plasma.desktop-appletsrc; systemctl --user -M teste@ list-units --all "app-*" --no-pager 2>&1 | head -30; echo "=== FIM DIAG"; } > /dev/ttyS0 2>&1'
 [Install]
 WantedBy=multi-user.target
 UNIT

@@ -1,5 +1,5 @@
 [kdeglobals][KDE]
-widgetStyle=Breeze
+widgetStyle=Darkly
 
 [kdeglobals][General]
 ColorScheme=BreezeLight
@@ -15,8 +15,8 @@ name=serraos
 cursorTheme=breeze_cursors
 
 [kwinrc][org.kde.kdecoration2]
-library=org.kde.breeze
-theme=Breeze
+library=org.kde.darkly
+theme=Darkly
 
 [ksplashrc][KSplash]
 Theme=org.serraos.claro

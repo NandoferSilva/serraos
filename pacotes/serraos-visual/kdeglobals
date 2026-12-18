@@ -11,6 +11,8 @@ XftHintStyle=hintslight
 XftSubPixel=rgb
 
 [KDE]
+# estilo de apps com vidro fosco na lateral e no topo (ver darklyrc)
+widgetStyle=Darkly
 LookAndFeelPackage=org.serraos.claro
 DefaultLightLookAndFeel=org.serraos.claro
 DefaultDarkLookAndFeel=org.serraos.escuro

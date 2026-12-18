@@ -7,5 +7,6 @@ BlurStrength=11
 NoiseStrength=1
 
 [org.kde.kdecoration2]
-library=org.kde.breeze
-theme=Breeze
+# Darkly: barra de título translúcida (vidro fosco), ver darklyrc
+library=org.kde.darkly
+theme=Darkly
