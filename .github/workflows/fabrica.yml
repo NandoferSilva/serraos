@@ -63,7 +63,12 @@ jobs:
           exec > >(tee -a /tmp/fabrica.log) 2>&1
           chown -R construtor "$GITHUB_WORKSPACE"
           install -d -o construtor /saida
-          for dir in pacotes/*/; do
+          # Pacotes com ".antes" são dependências de outros pacotes da fábrica (ex.: freeimage
+          # para o ES-DE): vêm primeiro e ficam instalados no contêiner (os já publicados são
+          # baixados do repositório).
+          ordem=$(for d in pacotes/*/; do [ -f "$d/.antes" ] && echo "$d"; done; for d in pacotes/*/; do [ -f "$d/.antes" ] || echo "$d"; done)
+          install -d /tmp/antes
+          for dir in $ordem; do
             [ -f "$dir/PKGBUILD" ] || continue
             info=$(cd "$dir" && sudo -u construtor makepkg --printsrcinfo)
             ver=$(awk -F' = ' '/^\tpkgver = /{print $2; exit}' <<<"$info")
@@ -73,6 +78,10 @@ jobs:
             alvo="$nome-${ep:+$ep:}$ver-$rel"
             if grep -qxF "$alvo" /tmp/publicados.txt; then
               echo "$alvo já publicado, pulando."
+              if [ -f "$dir/.antes" ]; then
+                gh release download repo -R "$GITHUB_REPOSITORY" -p "$alvo-*.pkg.tar.zst" -D /tmp/antes --clobber
+                pacman -U --noconfirm --asdeps /tmp/antes/"$alvo"-*.pkg.tar.zst
+              fi
               continue
             fi
             # Chaves PGP de quem assina o código-fonte (ex.: kernel), via WKD/keyserver
@@ -85,6 +94,7 @@ jobs:
             [ -f "$dir/.sem-dependencias" ] && deps=--nodeps
             (cd "$dir" && sudo -u construtor env PKGDEST=/saida GPGKEY="$CHAVE_ID" \
               makepkg "$deps" --noconfirm --cleanbuild --sign)
+            if [ -f "$dir/.antes" ]; then pacman -U --noconfirm --asdeps /saida/"$alvo"-*.pkg.tar.zst; fi
             echo "::endgroup::"
           done
           ls -l /saida
