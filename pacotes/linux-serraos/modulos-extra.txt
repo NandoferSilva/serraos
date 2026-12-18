@@ -1,5 +1,5 @@
 # Módulos que o kernel do SerraOS sempre mantém, além dos usados hoje no PC.
-# Um nome por linha. Garantem pendrives, discos externos, VPN, firewall,
+# Um nome por linha. Garantem pendrives, discos externos, controles, firewall,
 # Android, VMs e o teste do instalador em máquina virtual.
 
 # Disco, criptografia e sistema de arquivos
@@ -47,11 +47,9 @@ cdc_ether
 rndis_host
 tun
 
-# VPN (openfortivpn usa PPP)
-ppp_generic
-ppp_async
-ppp_deflate
-ppp_mppe
+# Controles de videogame: Xbox por Bluetooth (BLE usa o uhid; hid_microsoft arruma os botões)
+uhid
+hid_microsoft
 
 # Firewall (nftables)
 nf_tables
@@ -66,10 +64,20 @@ nf_nat
 nf_conntrack
 nfnetlink
 
-# Contêineres e Android
+# Contêineres e Android (a rede do Waydroid usa regras do iptables sobre o nftables)
 veth
 bridge
 br_netfilter
+nft_compat
+xt_MASQUERADE
+xt_conntrack
+xt_tcpudp
+xt_CHECKSUM
+xt_comment
+xt_addrtype
+iptable_nat
+iptable_filter
+iptable_mangle
 
 # Máquinas virtuais (hospedeiro)
 kvm

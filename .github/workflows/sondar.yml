@@ -11,10 +11,21 @@ jobs:
       - uses: actions/checkout@v4
       - name: Sondar
         run: |
+          printf '\n[multilib]\nInclude = /etc/pacman.d/mirrorlist\n' >> /etc/pacman.conf
           pacman -Syu --noconfirm --needed curl git github-cli libarchive >/dev/null
           {
-            # trocar por o que precisar investigar (o relatório vai para a release "diagnostico")
-            pacman -Q | wc -l
+            echo "== pacotes"
+            for p in steam lib32-vulkan-radeon lib32-mesa gamemode lib32-gamemode mangohud lib32-mangohud scx-scheds scx-tools \
+                     retroarch retroarch-assets-ozone libretro-core-info libretro-genesis-plus-gx libretro-snes9x libretro-mupen64plus-next \
+                     libretro-beetle-psx-hw libretro-parallel-n64 waydroid python-gbinder lxc dnsmasq iptables-nft emulationstation-de; do
+              printf '%-28s ' "$p"; pacman -Si "$p" 2>/dev/null | awk -F': ' '/^(Repository|Repositório|Version|Versão)/{printf "%s ", $2}'; echo
+            done
+            echo "== scx: arquivos"; pacman -Fy >/dev/null 2>&1; pacman -Fl scx-scheds 2>/dev/null | grep -E "bin/|systemd|etc/" | head -20; pacman -Fl scx-tools 2>/dev/null | grep -E "bin/|systemd|etc/|dbus" | head -20
+            echo "== steam: udev"; pacman -Fl steam | grep -i udev
+            echo "== gamemode: arquivos"; pacman -Fl gamemode | grep -E "ini|bin/" | head
+            echo "== waydroid: arquivos"; pacman -Fl waydroid 2>/dev/null | grep -E "bin/|systemd|net" | head -20
+            echo "== ES-DE (AUR)"; curl -fsSL "https://aur.archlinux.org/cgit/aur.git/plain/PKGBUILD?h=emulationstation-de" | head -80
+            echo "== ES-DE tags"; git ls-remote --tags https://gitlab.com/es-de/emulationstation-de.git | tail -6
           } 2>&1 | tee relatorio-sondagem.txt
       - name: Publicar
         env:
