@@ -18,4 +18,4 @@ DrawTitleBarSeparator=false
 # Só nestes apps (classe da janela contém o nome). Nos apps em QML/Kirigami (Haruna, Merkuro,
 # Configurações…) o conteúdo não fica translúcido, então o título fica sólido, como o resto.
 # (pacote darkly, ajuste do SerraOS: titulo-por-app.py)
-TranslucentTitleBarApps=dolphin,konsole,notepadnext,okular,gwenview,kate,kwrite,ark,kcalc,kfind,filelight,kdeconnect-app,partitionmanager,kinfocenter
+TranslucentTitleBarApps=dolphin,konsole,notepadnext,okular,gwenview,kate,kwrite,ark,kcalc,kfind,filelight,partitionmanager
