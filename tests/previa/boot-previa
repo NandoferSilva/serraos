@@ -34,6 +34,8 @@ echo "--- tema (kdedefaults = o que o tema global aplicou)"
 grep -h -E "widgetStyle|ColorScheme|^Theme|LookAndFeel|Automatic" ~/.config/kdedefaults/kdeglobals ~/.config/kdeglobals 2>/dev/null
 grep -h -A2 kdecoration2 ~/.config/kdedefaults/kwinrc 2>/dev/null; grep -h -A1 "\[Theme\]" ~/.config/kdedefaults/plasmarc 2>/dev/null
 echo "--- barras"; grep -n thickness ~/.config/plasmashellrc
+echo "--- jogos"; scxctl get; cat /sys/kernel/sched_ext/state /sys/kernel/sched_ext/root/ops 2>&1; env | grep -E "^MANGOHUD"; pacman -Q steam emulationstation-de retroarch mangohud scx-scheds 2>&1
+echo "--- controle"; modinfo -n uhid hid_microsoft xpad 2>&1 | sed 's|.*/||'
 echo "--- widgets"; grep -h "^plugin=" ~/.config/plasma-org.kde.plasma.desktop-appletsrc | sort | uniq -c
 DIAGSH
 chmod 755 /usr/local/bin/previa-diag

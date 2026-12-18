@@ -1,0 +1,7 @@
+post_install() {
+  systemctl enable scx_loader.service 2>/dev/null || true
+  echo ">> SerraOS: jogos instalados. Reinicie (ou saia e entre na sessão) para o medidor de FPS e o agendador valerem."
+}
+post_upgrade() {
+  systemctl enable scx_loader.service 2>/dev/null || true
+}

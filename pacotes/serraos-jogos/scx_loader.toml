@@ -1,0 +1,6 @@
+# SerraOS — agendador do kernel: scx_lavd o tempo todo (sched_ext), no modo automático.
+# O lavd foi feito para jogos e uso interativo: dá prioridade ao que responde à tela e se
+# ajusta sozinho entre desempenho e economia. Se ele falhar, o kernel volta sozinho ao
+# agendador padrão (EEVDF). Para desligar: sudo systemctl disable --now scx_loader
+default_sched = "scx_lavd"
+default_mode = "Auto"

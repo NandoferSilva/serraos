@@ -1,0 +1,27 @@
+# SerraOS — jogos (18/12/2026): Steam com Proton, agendador scx_lavd (feito para jogos) sempre
+# ligado, MangoHud escondido (Shift direito + F12) e os videogames antigos pelo ES-DE com os
+# núcleos do RetroArch (Mega Drive, Super Nintendo, Nintendo 64, PS1).
+# Tudo pacote oficial do Arch, menos o ES-DE (compilado pela fábrica).
+pkgname=serraos-jogos
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="SerraOS: Steam, desempenho nos jogos, medidor de FPS e videogames antigos"
+arch=(any)
+url="https://github.com/NandoferSilva/serraos"
+license=(MIT)
+depends=(
+  steam lib32-vulkan-radeon lib32-mesa
+  scx-scheds scx-tools
+  mangohud lib32-mangohud
+  emulationstation-de retroarch retroarch-assets-ozone libretro-core-info
+  libretro-genesis-plus-gx libretro-snes9x libretro-mupen64plus-next libretro-beetle-psx-hw
+)
+install=serraos-jogos.install
+source=(scx_loader.toml MangoHud.conf 60-serraos-jogos.conf)
+sha256sums=(SKIP SKIP SKIP)
+
+package() {
+  install -Dm644 scx_loader.toml "$pkgdir/etc/scx_loader/config.toml"
+  install -Dm644 MangoHud.conf "$pkgdir/usr/share/serraos/jogos/MangoHud.conf"
+  install -Dm644 60-serraos-jogos.conf "$pkgdir/usr/lib/environment.d/60-serraos-jogos.conf"
+}

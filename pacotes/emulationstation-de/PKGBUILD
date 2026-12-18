@@ -1,0 +1,28 @@
+# ES-DE (EmulationStation Desktop Edition): a tela no estilo console, em tela cheia, que lista e
+# abre os jogos de videogames antigos (Mega Drive, Super Nintendo, Nintendo 64, PS1) pelos
+# núcleos do RetroArch. Código aberto (MIT), compilado pela fábrica a partir de uma versão fixa
+# (a receita segue a do próprio autor no AUR, com o código vindo do Git, preso no commit da tag).
+pkgname=emulationstation-de
+pkgver=3.5.0
+pkgrel=1
+_commit=50e4b600ae533d772bae3ff880d11a09b05dbe84  # tag v3.5.0
+pkgdesc="ES-DE: tela no estilo console para jogos de videogames antigos"
+arch=(x86_64)
+url="https://es-de.org"
+license=(MIT)
+depends=(bluez-libs curl ffmpeg freeimage freetype2 gettext harfbuzz icu libgit2 poppler pugixml sdl2)
+makedepends=(cmake git pkgconf)
+source=("es-de::git+https://gitlab.com/es-de/emulationstation-de.git#commit=$_commit")
+sha256sums=(SKIP)
+
+build() {
+  # como na receita do autor: sem os CXXFLAGS do makepkg
+  export CXXFLAGS=""
+  cmake -B build -S es-de -DAUR_BUILD=on -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
+  cmake --build build
+}
+
+package() {
+  DESTDIR="$pkgdir" cmake --install build
+  install -Dm644 es-de/LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}
