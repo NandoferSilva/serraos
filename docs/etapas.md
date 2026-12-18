@@ -101,7 +101,7 @@ Aprendizados que ficam dos apps arquivados: tipos do serraos-app (apt, jetbrains
 
 ## Próximos passos (combinado em 17/12/2026)
 
-- ~~Barras com a mesma altura e vidro fosco nas janelas~~ → trocado em 18/12/2026 por **KDE puro** e limpeza do código (ilhas todas com 44, como as laterais tinham antes)
+- ~~Barras com a mesma altura e vidro fosco nas janelas~~ → trocado em 18/12/2026 por **KDE puro** e limpeza do código (ilhas todas com 44, como as laterais tinham antes). Fechado no PC em 18/12/2026: barras iguais, troca automática para o escuro no pôr do sol funcionando. Novas conversas sobre a interface ficam para o fim, a pedido do Fernando.
 - Jogos e Waydroid (ordem invertida em 17/12/2026: do mais fácil para o mais difícil)
 - Apps próprios como coração do projeto: o **escritório** (editor de textos primeiro, compatível com o Office)
 - Backlog: cliente de APIs próprio (uso simples: GET/POST, JSON/SOAP), Central de Aparência v2
