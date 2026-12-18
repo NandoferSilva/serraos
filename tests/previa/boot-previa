@@ -35,6 +35,14 @@ serraos-impressora status
 echo "=== clima"
 pacman -Q serraos-clima; ls /usr/lib/qt6/plugins/plasma/weather_ions/
 echo "SERRAOS_PREVIA_CLIMA_AGORA: $(curl -s 'https://api.open-meteo.com/v1/forecast?latitude=-23.5475&longitude=-46.63611&current=temperature_2m&timezone=auto' | jq -c .current)"
+# diagnóstico dentro da sessão: o fotografar.py abre num Konsole e fotografa
+cat > /usr/local/bin/previa-diag <<'DIAGSH'
+#!/bin/sh
+echo "--- ajustes feitos"; cat ~/.local/state/serraos/ajustes-feitos
+echo "--- log dos ajustes"; journalctl --user -b --no-pager -o cat | grep serraos-ajustes | tail -n 14
+echo "--- bandeja e alturas"; grep -n -E "scaleIconsToFit|iconSize" ~/.config/plasma-org.kde.plasma.desktop-appletsrc; grep -n -E "thickness" ~/.config/plasmashellrc
+DIAGSH
+chmod 755 /usr/local/bin/previa-diag
 # diagnóstico da sessão gráfica (boot seguinte): manda para a serial o que os ajustes e o clima fizeram
 cat > /etc/systemd/system/previa-diag.service <<'UNIT'
 [Unit]
