@@ -9,7 +9,7 @@ Cada etapa só começa quando o portão da anterior é cumprido e aprovado pelo 
 | 3 | Instalação no PC de testes | Medição da CachyOS, Secure Boot, criptografia TPM, snapshots | Volta de snapshot pelo boot funciona | Concluída |
 | 4 | Interface | Tema, ilhas, fontes, papéis de parede, login, Central de Aparência, Claude Desktop | Tema e fontes aprovados | Concluída |
 | 5 | Trabalho | VPN, DataGrip, Notepad Next, ONLYOFFICE, OneDrive, impressora | Um dia de trabalho completo | Em andamento |
-| 6 | Jogos e mídia | Steam, Proton, Central de Jogos, MangoHud, ES-DE, codecs, Kdenlive | Benchmarks acima da CachyOS | — |
+| 6 | Jogos e mídia | Steam, Proton, Central de Jogos, MangoHud, ES-DE, codecs, Kdenlive | Benchmarks acima da CachyOS | Concluída (jogos) em 19/12/2026 |
 | 7 | Extras | WhatsApp, Waydroid, VMs, widgets, Central do Sistema completa | Nenhuma pendência aberta | — |
 
 ## Etapa 1 — Fundação
@@ -103,6 +103,8 @@ Aprendizados que ficam dos apps arquivados: tipos do serraos-app (apt, jetbrains
 
 - ~~Barras com a mesma altura e vidro fosco nas janelas~~ → trocado em 18/12/2026 por **KDE puro** e limpeza do código (ilhas todas com 44, como as laterais tinham antes). Fechado no PC em 18/12/2026: barras iguais, troca automática para o escuro no pôr do sol funcionando. Novas conversas sobre a interface ficam para o fim, a pedido do Fernando.
 - Jogos e Waydroid (ordem invertida em 17/12/2026: do mais fácil para o mais difícil)
+- 19/12/2026: **jogos fechados no PC.** Steam/Proton, controle (Bluetooth e cabo), ES-DE com os quatro consoles em tela cheia, MangoHud escondido até Shift direito + F12. Benchmarks empatados com a CachyOS depois de ligar o NTSync (ver medicoes.md). Melhoria visual do ES-DE fica para depois.
+- 19/12/2026: **interface volta a ser o foco** (identidade Pure Glass, desenhada com o ChatGPT; Claude valida e implementa). Waydroid, escritório e o resto esperam a interface ficar pronta.
 - Apps próprios como coração do projeto: o **escritório** (editor de textos primeiro, compatível com o Office)
 - Backlog: cliente de APIs próprio (uso simples: GET/POST, JSON/SOAP), Central de Aparência v2
 - Futuro: levar o SerraOS ao PC principal (RTX 5080 → driver NVIDIA, kernel próprio para aquele hardware, dual boot com o Windows), quando estiver completo no PC secundário
