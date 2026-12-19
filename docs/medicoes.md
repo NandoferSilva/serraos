@@ -44,6 +44,6 @@ Forza Horizon 5 e Borderlands 3 (planejados antes) foram trocados: pedem 177 GB 
 Versões na medição CachyOS: Cyberpunk 2.51; SotTR v1.0 build 492.0_64. Rodada de aquecimento descartada antes das 3 válidas.
 Os dois jogos ficaram limitados pela placa de vídeo (SotTR: 99% limitado pela GPU), então o FPS médio deve mudar pouco entre os sistemas; a diferença do kernel aparece mais nos números de CPU e nos mínimos.
 
-SerraOS medido em 19/12/2026 (kernel 7.3.8-4, scx_lavd ligado, MangoHud carregado e escondido). Atenção: no SerraOS o SotTR rodou com "Tela cheia exclusiva: Não" (na CachyOS: Sim). Resultado: Cyberpunk empatado; SotTR 8,7% mais lento, com o CPU do jogo 25% mais lento e a GPU igual — o gargalo passou a ser o processador. Em investigação.
+SerraOS medido em 19/12/2026 (kernel 7.3.8-4, scx_lavd ligado, MangoHud carregado e escondido). Atenção: no SerraOS o SotTR rodou com "Tela cheia exclusiva: Não" (na CachyOS: Sim). Resultado: Cyberpunk empatado; SotTR 8,7% mais lento, com o CPU do jogo 25% mais lento e a GPU igual — o gargalo passou a ser o processador. Causa encontrada: o módulo NTSync não carregava, e o Proton 11 caía no método antigo de sincronização. Com o NTSync ligado e "Tela cheia exclusiva: Sim" (19/12/2026, uma rodada): SotTR 99 FPS, CPU jogo 134 (95%: 100), CPU render 251, GPU 102, limite da GPU 99% — empatado com a CachyOS. Correção: serraos-jogos 0.1.3 carrega o NTSync no boot.
 
 Observação: os 12,3 s de firmware são da BIOS (antes do sistema). Não dependem do sistema operacional.
