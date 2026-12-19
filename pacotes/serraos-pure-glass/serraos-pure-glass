@@ -2,21 +2,21 @@
 # SerraOS — Pure Glass 0.4 (protótipo reversível)
 #
 #   serraos-pure-glass ativar      barra no topo, dock embaixo, Super abre a Central de Aplicativos
-#   serraos-pure-glass desativar   volta exatamente ao layout e ao atalho de antes
+#   serraos-pure-glass desativar   volta exatamente ao layout de antes
 #   serraos-pure-glass estado      mostra se está ativo e quanto a Central ocupa de memória
 #
-# Antes de ativar, guarda os painéis e o atalho da tecla Super em
-# ~/.local/share/serraos-pure-glass/copia. Rodar como o próprio usuário (sem sudo).
+# Antes de ativar, guarda os painéis em ~/.local/share/serraos-pure-glass/copia.
+# Os atalhos não são alterados: a tecla Super continua sendo do Plasma, que aciona o
+# lançador que estiver no painel (no protótipo, o símbolo da Serra).
+# Rodar como o próprio usuário (sem sudo).
 set -u
 dados="$HOME/.local/share/serraos-pure-glass"
 copia="$dados/copia"
 share=/usr/share/serraos/pure-glass
-super_central="org.serraos.Central,/Central,org.serraos.Central,Alternar"
 
 [ "$(id -u)" -eq 0 ] && { echo "Rode sem sudo, como o seu usuário."; exit 1; }
 
 dbus() { dbus-send --session --type=method_call "$@"; }
-kwin_reler() { dbus --dest=org.kde.KWin /KWin org.kde.KWin.reconfigure; }
 
 ativar() {
     if [ -f "$dados/ativo" ]; then
@@ -27,13 +27,12 @@ ativar() {
     for f in plasma-org.kde.plasma.desktop-appletsrc plasmashellrc; do
         [ -f "$HOME/.config/$f" ] && cp -a "$HOME/.config/$f" "$copia/$f"
     done
-    kreadconfig6 --file kwinrc --group ModifierOnlyShortcuts --key Meta > "$copia/super-original"
-    echo "Cópia do layout e do atalho guardada em $copia"
+    echo "Cópia do layout guardada em $copia"
 
     # Central carregada (ativação pelo D-Bus) e iniciada também nas próximas sessões
     install -Dm644 "$share/serraos-central-autostart.desktop" "$HOME/.config/autostart/serraos-central.desktop"
     dbus --print-reply --dest=org.serraos.Central /Central org.serraos.Central.Aberta >/dev/null \
-        || { echo "A Central de Aplicativos não iniciou."; exit 1; }
+        || { echo "A Central de Aplicativos não iniciou."; rm -f "$HOME/.config/autostart/serraos-central.desktop"; exit 1; }
 
     if ! dbus --print-reply --dest=org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript \
             "string:$(cat "$share/layout.js")" >/dev/null; then
@@ -41,9 +40,6 @@ ativar() {
         rm -f "$HOME/.config/autostart/serraos-central.desktop"
         exit 1
     fi
-
-    kwriteconfig6 --file kwinrc --group ModifierOnlyShortcuts --key Meta "$super_central"
-    kwin_reler
     touch "$dados/ativo"
     echo "Pure Glass ativo: Super (sozinho) ou o símbolo da Serra abrem a Central de Aplicativos."
 }
@@ -55,15 +51,6 @@ desativar() {
     fi
     dbus --dest=org.serraos.Central /Central org.serraos.Central.Sair 2>/dev/null
     rm -f "$HOME/.config/autostart/serraos-central.desktop"
-
-    original=$(cat "$copia/super-original" 2>/dev/null)
-    if [ -n "$original" ]; then
-        kwriteconfig6 --file kwinrc --group ModifierOnlyShortcuts --key Meta "$original"
-    else
-        kwriteconfig6 --file kwinrc --group ModifierOnlyShortcuts --key Meta --delete
-    fi
-    kwin_reler
-
     # painéis: para o Plasma, devolve os arquivos guardados e liga de novo
     systemctl --user stop plasma-plasmashell.service
     for f in plasma-org.kde.plasma.desktop-appletsrc plasmashellrc; do
@@ -71,16 +58,20 @@ desativar() {
     done
     systemctl --user start plasma-plasmashell.service
     rm -f "$dados/ativo"
-    echo "Layout e atalho anteriores restaurados."
+    echo "Layout anterior restaurado."
 }
 
 estado() {
     if [ -f "$dados/ativo" ]; then echo "Pure Glass: ativo"; else echo "Pure Glass: desativado"; fi
-    echo "Tecla Super: $(kreadconfig6 --file kwinrc --group ModifierOnlyShortcuts --key Meta || true)"
     local pid
     pid=$(pgrep -u "$(id -u)" -x serraos-central | head -1)
     if [ -n "$pid" ]; then
-        echo "Central de Aplicativos: carregada (memória: $(( $(awk '/VmRSS/{print $2}' /proc/$pid/status) / 1024 )) MB, CPU acumulada: $(ps -o times= -p "$pid" | tr -d ' ') s)"
+        local rss pss
+        rss=$(awk '/^Rss:/{print int($2/1024)}' /proc/$pid/smaps_rollup)
+        pss=$(awk '/^Pss:/{print int($2/1024)}' /proc/$pid/smaps_rollup)
+        echo "Central de Aplicativos: carregada"
+        echo "  memória própria (PSS): $pss MB  (RSS, contando bibliotecas divididas com o Plasma: $rss MB)"
+        echo "  processador acumulado: $(ps -o times= -p "$pid" | tr -d ' ') s"
     else
         echo "Central de Aplicativos: não carregada"
     fi

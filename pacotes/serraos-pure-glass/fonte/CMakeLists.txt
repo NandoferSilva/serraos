@@ -23,5 +23,4 @@ target_link_libraries(serraos-central PRIVATE
     KF6::Service KF6::KIOGui KF6::WindowSystem LayerShellQt::Interface)
 
 install(TARGETS serraos-central RUNTIME DESTINATION bin)
-install(FILES org.serraos.central.desktop DESTINATION share/applications)
 install(FILES org.serraos.Central.service DESTINATION share/dbus-1/services)

@@ -1,8 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Central de Aplicativos
-Comment=Todos os aplicativos do SerraOS, com busca
-Exec=dbus-send --session --type=method_call --dest=org.serraos.Central /Central org.serraos.Central.Alternar
-Icon=serraos
-NoDisplay=true
-StartupNotify=false

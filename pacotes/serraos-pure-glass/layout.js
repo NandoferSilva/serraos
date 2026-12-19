@@ -26,7 +26,8 @@ if (fixados.length === 0) {
 }
 for (var k = 0; k < antigos.length; k++) antigos[k].remove();
 
-// Topo: símbolo da Serra (abre a Central de Aplicativos), relógio no centro, bandeja à direita.
+// Topo: símbolo da Serra (abre a Central de Aplicativos; o Plasma também o aciona pela tecla
+// Super, como faria com o menu do KDE), relógio no centro, bandeja à direita.
 // Dois espaçadores flexíveis: o Plasma calcula o tamanho deles para o relógio ficar no
 // centro do painel, qualquer que seja a largura da bandeja.
 var topo = new Panel;
@@ -37,9 +38,7 @@ topo.lengthMode = "fill";
 topo.hiding = "none";
 topo.opacity = "adaptive"; // transparente com a área de trabalho livre, sólida com janela maximizada
 
-var serra = topo.addWidget("org.kde.plasma.icon");
-serra.currentConfigGroup = ["General"];
-serra.writeConfig("url", "file:///usr/share/applications/org.serraos.central.desktop");
+topo.addWidget("org.serraos.central");
 
 topo.addWidget("org.kde.plasma.panelspacer");
 var relogio = topo.addWidget("org.kde.plasma.digitalclock");
