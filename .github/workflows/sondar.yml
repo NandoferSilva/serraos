@@ -15,9 +15,12 @@ jobs:
           pacman -Syu --noconfirm --needed curl git github-cli libarchive >/dev/null
           {
             set +e
-            echo "== AUR freeimage"; curl -fsSL "https://aur.archlinux.org/cgit/aur.git/plain/PKGBUILD?h=freeimage"
-            echo "== AUR freeimage arquivos"; curl -fsSL "https://aur.archlinux.org/cgit/aur.git/tree/?h=freeimage" | grep -o 'tree/[^?"]*?h=freeimage' | sort -u
-            echo "== ES-DE: FreeImage no CMake"; git clone -q --depth 1 --branch v3.5.0 https://gitlab.com/es-de/emulationstation-de.git esde && grep -rn -i "freeimage" esde/CMakeLists.txt esde/CMake/Packages/*.cmake 2>/dev/null | head; ls esde/external | head -30
+            git clone -q --depth 1 --branch v3.5.0 https://gitlab.com/es-de/emulationstation-de.git esde 2>/dev/null
+            f=esde/resources/systems/linux/es_systems.xml
+            echo "== total com -L"; grep -c "%EMULATOR_RETROARCH% -L" $f
+            echo "== outros usos"; grep -o "%EMULATOR_RETROARCH%[^<]*" $f | grep -v "^%EMULATOR_RETROARCH% -L" | head
+            echo "== genesis/psx"; grep -n -A12 "<name>genesis</name>" $f | grep command | head -4; grep -n -A14 "<name>psx</name>" $f | grep command | head -6
+            echo "== retroarch: autoconfig"; pacman -Sy >/dev/null; pacman -Fy >/dev/null 2>&1; pacman -Fl retroarch | grep -i autoconfig | head -3; pacman -Ss autoconfig | head
           } 2>&1 | tee relatorio-sondagem.txt
       - name: Publicar
         env:
