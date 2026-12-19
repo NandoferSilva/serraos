@@ -15,12 +15,14 @@ jobs:
           pacman -Syu --noconfirm --needed curl git github-cli libarchive >/dev/null
           {
             set +e
-            git clone -q --depth 1 --branch v3.5.0 https://gitlab.com/es-de/emulationstation-de.git esde 2>/dev/null
-            f=esde/resources/systems/linux/es_systems.xml
-            echo "== total com -L"; grep -c "%EMULATOR_RETROARCH% -L" $f
-            echo "== outros usos"; grep -o "%EMULATOR_RETROARCH%[^<]*" $f | grep -v "^%EMULATOR_RETROARCH% -L" | head
-            echo "== genesis/psx"; grep -n -A12 "<name>genesis</name>" $f | grep command | head -4; grep -n -A14 "<name>psx</name>" $f | grep command | head -6
-            echo "== retroarch: autoconfig"; pacman -Sy >/dev/null; pacman -Fy >/dev/null 2>&1; pacman -Fl retroarch | grep -i autoconfig | head -3; pacman -Ss autoconfig | head
+            pacman -Sy >/dev/null
+            echo "== versões atuais no Arch"
+            for p in plasma-workspace plasma-desktop kwin kdecoration breeze aurorae layer-shell-qt kwindowsystem kirigami qqc2-desktop-style libplasma frameworkintegration qt6-base qt6-declarative qt6-wayland mesa vulkan-radeon breeze-gtk kde-gtk-config xdg-desktop-portal-kde plasma-integration kvantum; do
+              printf '%-24s ' "$p"; pacman -Si "$p" 2>/dev/null | awk -F': ' '/^(Version|Versão)/{print $2}' | head -1; [ -z "$(pacman -Si "$p" 2>/dev/null)" ] && echo "(não existe)"
+            done
+            echo "== arquivos do layer-shell-qt"; pacman -Fy >/dev/null 2>&1; pacman -Fl layer-shell-qt | grep -E "include|qml|\.so" | head
+            echo "== aurorae (motor de decorações SVG)"; pacman -Fl aurorae 2>/dev/null | grep -E "\.so|qml" | head -5
+            echo "== libtaskmanager"; pacman -Fl plasma-workspace | grep -iE "taskmanager" | head -8
           } 2>&1 | tee relatorio-sondagem.txt
       - name: Publicar
         env:
