@@ -114,3 +114,4 @@ Navegadores (Chrome e Firefox) ficam na via rápida de segurança: a fábrica pu
 - Emuladores agora: ES-DE (tela de console, em tela cheia) com núcleos do RetroArch para Mega Drive, Super Nintendo, Nintendo 64 e PS1; ROMs e BIOS por conta do Fernando.
 - Waydroid com Google Play e tradução ARM; sem lista de apps definida (ele vai testando).
 - Fortnite: roda no Linux em beta desde 02/12/2026, mas o antitrapaça (EAC Linux v2) exige kernel assinado por chaves reconhecidas pela Epic; com chaves e kernel próprios, provavelmente não funciona. Fica para investigar depois, se ele quiser.
+- 18/12/2026: Bitwarden (app oficial, pacote do Arch) entra no sistema a pedido do Fernando: é onde ficam as senhas dele. Visual próprio (Electron), como o Telegram; no Firefox, a extensão oficial faz o preenchimento nos sites.
