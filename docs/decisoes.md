@@ -115,3 +115,4 @@ Navegadores (Chrome e Firefox) ficam na via rápida de segurança: a fábrica pu
 - Waydroid com Google Play e tradução ARM; sem lista de apps definida (ele vai testando).
 - Fortnite: roda no Linux em beta desde 02/12/2026, mas o antitrapaça (EAC Linux v2) exige kernel assinado por chaves reconhecidas pela Epic; com chaves e kernel próprios, provavelmente não funciona. Fica para investigar depois, se ele quiser.
 - 18/12/2026: Bitwarden (app oficial, pacote do Arch) entra no sistema a pedido do Fernando: é onde ficam as senhas dele. Visual próprio (Electron), como o Telegram; no Firefox, a extensão oficial faz o preenchimento nos sites.
+- 18/12/2026: qBittorrent (pacote oficial do Arch, Qt: segue o Breeze) para torrent/magnet, no lugar do Free Download Manager que o Fernando usa no Windows (código fechado, fora dos repositórios). Padrão para .torrent e links magnet.

@@ -15,3 +15,5 @@ text/x-ini-file=NotepadNext.desktop
 application/x-wine-extension-ini=NotepadNext.desktop
 text/x-shellscript=NotepadNext.desktop
 text/markdown=NotepadNext.desktop
+application/x-bittorrent=org.qbittorrent.qBittorrent.desktop
+x-scheme-handler/magnet=org.qbittorrent.qBittorrent.desktop
