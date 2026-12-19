@@ -3,7 +3,7 @@
 # núcleos do RetroArch (Mega Drive, Super Nintendo, Nintendo 64, PS1).
 # Tudo pacote oficial do Arch, menos o ES-DE (compilado pela fábrica).
 pkgname=serraos-jogos
-pkgver=0.1.0
+pkgver=0.1.1
 pkgrel=1
 pkgdesc="SerraOS: Steam, desempenho nos jogos, medidor de FPS e videogames antigos"
 arch=(any)
@@ -14,14 +14,15 @@ depends=(
   scx-scheds scx-tools
   mangohud lib32-mangohud
   emulationstation-de retroarch retroarch-assets-ozone libretro-core-info
-  libretro-genesis-plus-gx libretro-snes9x libretro-mupen64plus-next libretro-beetle-psx-hw
+  libretro-genesis-plus-gx libretro-snes9x libretro-mupen64plus-next libretro-beetle-psx libretro-beetle-psx-hw
 )
 install=serraos-jogos.install
-source=(scx_loader.toml MangoHud.conf 60-serraos-jogos.conf)
-sha256sums=(SKIP SKIP SKIP)
+source=(scx_loader.toml MangoHud.conf 60-serraos-jogos.conf retroarch.cfg)
+sha256sums=(SKIP SKIP SKIP SKIP)
 
 package() {
   install -Dm644 scx_loader.toml "$pkgdir/etc/scx_loader/config.toml"
   install -Dm644 MangoHud.conf "$pkgdir/usr/share/serraos/jogos/MangoHud.conf"
+  install -Dm644 retroarch.cfg "$pkgdir/usr/share/serraos/jogos/retroarch.cfg"
   install -Dm644 60-serraos-jogos.conf "$pkgdir/usr/lib/environment.d/60-serraos-jogos.conf"
 }

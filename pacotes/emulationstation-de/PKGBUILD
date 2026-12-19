@@ -4,7 +4,7 @@
 # (a receita segue a do próprio autor no AUR, com o código vindo do Git, preso no commit da tag).
 pkgname=emulationstation-de
 pkgver=3.5.0
-pkgrel=1
+pkgrel=2
 _commit=50e4b600ae533d772bae3ff880d11a09b05dbe84  # tag v3.5.0
 pkgdesc="ES-DE: tela no estilo console para jogos de videogames antigos"
 arch=(x86_64)
@@ -14,6 +14,14 @@ depends=(bluez-libs curl ffmpeg freeimage freetype2 gettext harfbuzz icu libgit2
 makedepends=(cmake git pkgconf)
 source=("es-de::git+https://gitlab.com/es-de/emulationstation-de.git#commit=$_commit")
 sha256sums=(SKIP)
+
+prepare() {
+  # SerraOS: todo jogo do RetroArch aberto pelo ES-DE usa também os ajustes do SerraOS
+  # (tela cheia, controle pelo SDL, menu em português), do pacote serraos-jogos
+  sed -i 's|%EMULATOR_RETROARCH% |%EMULATOR_RETROARCH% --appendconfig /usr/share/serraos/jogos/retroarch.cfg |g' \
+    es-de/resources/systems/linux/es_systems.xml
+  grep -q "appendconfig /usr/share/serraos" es-de/resources/systems/linux/es_systems.xml
+}
 
 build() {
   # como na receita do autor: sem os CXXFLAGS do makepkg
