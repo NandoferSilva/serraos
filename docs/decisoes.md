@@ -122,3 +122,7 @@ Navegadores (Chrome e Firefox) ficam na via rápida de segurança: a fábrica pu
 O SotTR rodava 8,7% abaixo da CachyOS com o processador como gargalo: o módulo `ntsync` (o kernel tem, como módulo) não carregava, e o Proton 11 voltava ao método antigo de sincronização. O `serraos-jogos` agora carrega o módulo pelo `modules-load.d`; o acesso ao `/dev/ntsync` o systemd já libera. Resultado: empate com a CachyOS. O scx_lavd ficou ligado durante o teste e não era a causa.
 
 O MangoHud aparecia ligado nos jogos da Steam porque o contêiner da Steam não enxerga `/usr/share` do sistema e ignorava o arquivo de configuração. A configuração passou para a variável `MANGOHUD_CONFIG`, que entra no contêiner. Ele continua carregado em todo app Vulkan, mas escondido; não incomoda.
+
+## 19/12/2026 — Interface: o plano é do ChatGPT
+
+A regra do "KDE puro" (18/12) deixa de valer. A identidade visual (Pure Glass) e o plano de implementação vêm do ChatGPT, que já mapeou o que o KDE oferece e o que precisa ser desenvolvido. O papel do Claude: validar tecnicamente, chegar a um consenso com ele quando algo não for viável (explicando o motivo e propondo alternativa) e implementar. Modificações no KDE e apps próprios estão liberados quando forem o caminho para chegar no visual desejado.
