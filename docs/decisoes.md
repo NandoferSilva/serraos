@@ -109,7 +109,7 @@ Navegadores (Chrome e Firefox) ficam na via rápida de segurança: a fábrica pu
 
 ## 18/12/2026 — Jogos e Waydroid (antes Etapa 6 e parte da 7)
 - Só a Steam (com Proton); Epic fica para depois. A própria Steam faz o papel de central de jogos (a Central de Jogos própria sai do plano por enquanto).
-- GameMode + troca para o agendador scx_lavd durante o jogo; MangoHud escondido (Shift direito + F12).
+- Agendador scx_lavd sempre ligado, no modo automático (o GameMode foi descartado no mesmo dia: só liga com opção digitada em cada jogo); MangoHud escondido (Shift direito + F12).
 - Controle do Xbox por Bluetooth do PC e por cabo: kernel ganha uhid e hid_microsoft (e perde os módulos da VPN).
 - Emuladores agora: ES-DE (tela de console, em tela cheia) com núcleos do RetroArch para Mega Drive, Super Nintendo, Nintendo 64 e PS1; ROMs e BIOS por conta do Fernando.
 - Waydroid com Google Play e tradução ARM; sem lista de apps definida (ele vai testando).
