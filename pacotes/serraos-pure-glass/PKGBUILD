@@ -1,0 +1,30 @@
+# SerraOS — Pure Glass 0.4 (protótipo, 19/12/2026): barra fina no topo, dock flutuante
+# embaixo e a Central de Aplicativos (Super ou o símbolo da Serra). Design do ChatGPT
+# (direção criativa); reversível com "serraos-pure-glass desativar". Código em fonte/.
+pkgname=serraos-pure-glass
+pkgver=0.4.0
+pkgrel=1
+pkgdesc="SerraOS: protótipo Pure Glass (barra, dock e Central de Aplicativos)"
+arch=(x86_64)
+url="https://github.com/NandoferSilva/serraos"
+license=(GPL-3.0-or-later)
+depends=(qt6-base qt6-declarative kirigami qqc2-desktop-style kservice kio kwindowsystem
+         layer-shell-qt plasma-workspace kconfig dbus)
+makedepends=(cmake extra-cmake-modules)
+source=()
+sha256sums=()
+
+build() {
+  cmake -B build -S "$startdir/fonte" \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_INSTALL_PREFIX=/usr
+  cmake --build build
+}
+
+package() {
+  DESTDIR="$pkgdir" cmake --install build
+  install -Dm755 "$startdir/serraos-pure-glass" "$pkgdir/usr/bin/serraos-pure-glass"
+  install -Dm644 "$startdir/layout.js" "$pkgdir/usr/share/serraos/pure-glass/layout.js"
+  install -Dm644 "$startdir/serraos-central-autostart.desktop" \
+    "$pkgdir/usr/share/serraos/pure-glass/serraos-central-autostart.desktop"
+}

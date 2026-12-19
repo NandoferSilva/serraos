@@ -7,6 +7,23 @@ pacman -Syu --noconfirm serraos-desktop serraos-papeis-de-parede > /var/log/prev
 rc=$?
 tail -n 40 /var/log/previa-pacman.log
 pacman -Q serraos-desktop serraos-visual serraos-fontes plasma-workspace 2>&1
+echo "=== Pure Glass (protótipo)"
+pacman -S --noconfirm serraos-pure-glass > /var/log/previa-pure-glass.log 2>&1 && echo "SERRAOS_PREVIA_PUREGLASS_OK" || tail -n 15 /var/log/previa-pure-glass.log
+pacman -Q serraos-pure-glass layer-shell-qt 2>&1
+# app "instalado" durante o teste (a Central precisa mostrar sem reiniciar)
+cat > /usr/local/bin/previa-app-teste <<'APPSH'
+#!/bin/sh
+mkdir -p ~/.local/share/applications
+printf '[Desktop Entry]\nType=Application\nName=Aplicativo Novo da Serra\nExec=true\nIcon=applications-other\nCategories=Utility;\n' > ~/.local/share/applications/serra-teste.desktop
+APPSH
+chmod 755 /usr/local/bin/previa-app-teste
+cat > /usr/local/bin/previa-desfoque <<'DESFSH'
+#!/bin/sh
+# previa-desfoque ligar|desligar — liga ou desliga o efeito de desfoque do KWin
+if [ "$1" = ligar ]; then m=loadEffect; else m=unloadEffect; fi
+dbus-send --session --type=method_call --dest=org.kde.KWin /Effects org.kde.kwin.Effects.$m string:blur
+DESFSH
+chmod 755 /usr/local/bin/previa-desfoque
 systemctl is-enabled plasmalogin.service
 echo "=== Claude Desktop (baixado da Anthropic no próprio PC)"
 # um arquivo "pessoal" que o Claude NÃO pode enxergar (teste da parede)

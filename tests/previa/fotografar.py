@@ -11,6 +11,7 @@ mon, serial, saida, senha = sys.argv[1:5]
 os.makedirs(saida, exist_ok=True)
 
 TECLAS = {" ": "spc", "-": "minus", ".": "dot", "_": "shift-minus", "/": "slash"}
+ROTEIRO = os.environ.get("ROTEIRO", "completo")
 
 
 def hmp(cmd):
@@ -51,6 +52,22 @@ def digitar(texto):
         time.sleep(0.08)
 
 
+def rajada(comandos, intervalo):
+    """Vários sendkey seguidos numa conexão só (digitação rápida, como uma pessoa)."""
+    s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    s.connect(mon)
+    s.settimeout(2)
+    try:
+        s.recv(4096)
+    except OSError:
+        pass
+    for c in comandos:
+        s.sendall((c + "\n").encode())
+        time.sleep(intervalo)
+    time.sleep(0.5)
+    s.close()
+
+
 def esperar_serial(trecho, limite):
     fim = time.time() + limite
     while time.time() < fim:
@@ -88,6 +105,13 @@ digitar(senha)
 hmp("sendkey ret")
 time.sleep(90)
 foto("02-area-de-trabalho")
+if ROTEIRO == "pure-glass":
+    import roteiro_pure_glass
+    roteiro_pure_glass.rodar(hmp, foto, digitar, rajada)
+    hmp("system_powerdown")
+    time.sleep(20)
+    hmp("quit")
+    sys.exit(0)
 hmp("sendkey meta_l")
 time.sleep(5)
 foto("03-menu")

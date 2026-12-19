@@ -11,6 +11,10 @@ on:
     branches: [main]
     paths: [".github/workflows/previa.yml", "tests/previa/**"]
   workflow_dispatch:
+    inputs:
+      roteiro:
+        description: "Roteiro de fotos: completo ou pure-glass"
+        default: completo
 
 permissions:
   contents: write
@@ -69,7 +73,7 @@ jobs:
             -vga none -device virtio-vga,xres=2560,yres=1440 \
             -monitor unix:"$PWD/monitor.sock",server,nowait &
           vm=$!
-          python3 tests/previa/fotografar.py "$PWD/monitor.sock" serial-grafico.log "$PWD/previa" "$senha" || true
+          ROTEIRO="${{ github.event.inputs.roteiro || 'completo' }}" python3 tests/previa/fotografar.py "$PWD/monitor.sock" serial-grafico.log "$PWD/previa" "$senha" || true
           wait $vm || true
           ls -la previa
 

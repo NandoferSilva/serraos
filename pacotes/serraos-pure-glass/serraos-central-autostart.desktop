@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Central de Aplicativos (SerraOS)
+Comment=Deixa a Central carregada para abrir na hora pela tecla Super
+Exec=serraos-central
+NoDisplay=true
+X-KDE-autostart-phase=2
