@@ -21,7 +21,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        anchors.margins: item.tokens.px(8)
+        anchors.margins: item.tokens.realceMargem
         radius: item.tokens.realceRaio
         visible: item.selecionado || sobre.hovered
         color: item.selecionado ? item.tokens.selecaoFundo : item.tokens.hover
@@ -42,7 +42,7 @@ Item {
 
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
-            width: item.width - item.tokens.px(24)
+            width: item.width - item.tokens.nomeRecuo
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.Wrap
             maximumLineCount: 2

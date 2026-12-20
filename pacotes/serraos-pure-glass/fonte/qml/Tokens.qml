@@ -1,5 +1,5 @@
 // SerraOS — Pure Glass: tokens visuais da Central de Aplicativos.
-// Valores da direção criativa (0.5), em px na referência 2560 × 1440 a 100%. Todo tamanho,
+// Valores da direção criativa (0.5.1), em px na referência 2560 × 1440 a 100%. Todo tamanho,
 // cor e duração da Central sai daqui. A escala acompanha o tamanho do texto do sistema
 // (10 pt = 1) e encolhe se a área útil não comportar a Central.
 import QtQuick
@@ -18,42 +18,44 @@ QtObject {
     // ---- escala
     readonly property real fatorTexto: Math.max(0.8, Math.min(1.5, pontosTexto / 10))
     readonly property real fatorCabe: (larguraUtil <= 0 || alturaUtil <= 0) ? 1
-        : Math.min(1, larguraUtil * 0.94 / (1600 * fatorTexto), alturaUtil * 0.94 / (960 * fatorTexto))
+        : Math.min(1, larguraUtil * 0.94 / (refLargura * fatorTexto), alturaUtil * 0.94 / (refAltura * fatorTexto))
     readonly property real escala: fatorTexto * fatorCabe
     function px(v) { return Math.round(v * escala) }
 
     // ---- geometria
-    readonly property int largura: px(1600)
-    readonly property int altura: px(960)
-    readonly property int raio: px(32)
-    readonly property int margem: px(48)
+    readonly property int refLargura: 1280
+    readonly property int refAltura: 768
+    readonly property int largura: px(refLargura)
+    readonly property int altura: px(refAltura)
+    readonly property int raio: px(28)
+    readonly property int margem: px(36)
     readonly property int colunas: 6
     readonly property int linhas: 3
 
-    readonly property int buscaAltura: px(64)
-    readonly property int buscaRaio: px(32)
-    readonly property int buscaFonte: px(24)
-    readonly property int buscaLargura: px(1310)
-    readonly property int buscaIcone: px(24)
-    readonly property int buscaRecuo: px(24)
+    readonly property int buscaAltura: px(56)
+    readonly property int buscaRaio: px(28)
+    readonly property int buscaFonte: px(22)
+    readonly property int buscaLargura: px(1050)
+    readonly property int buscaIcone: px(22)
+    readonly property int buscaRecuo: px(22)
 
-    readonly property int filtroAltura: px(40)
-    readonly property int filtroRaio: px(20)
-    readonly property int filtroFonte: px(18)
-    readonly property int filtroRecuo: px(26)
-    readonly property int filtroEspaco: px(12)
+    readonly property int filtroAltura: px(36)
+    readonly property int filtroRaio: px(18)
+    readonly property int filtroFonte: px(16)
+    readonly property int filtroRecuo: px(22)
+    readonly property int filtroEspaco: px(10)
 
-    readonly property int icone: px(112)
-    readonly property int nomeFonte: px(20)
-    readonly property int nomeEspaco: px(12)
-    readonly property int realceRaio: px(24)
-    readonly property int selecaoBorda: Math.max(1, px(2))
+    readonly property int icone: px(96)
+    readonly property int nomeFonte: px(18)
+    readonly property int nomeEspaco: px(10)
+    readonly property int realceRaio: px(20)
+    readonly property int selecaoBorda: 1 // contorno de 1 px na cor de destaque (opaca)
 
-    readonly property int espacoBuscaFiltros: px(24)
-    readonly property int espacoFiltrosGrade: px(36)
-    readonly property int espacoGradePaginas: px(12)
-    readonly property int ponto: Math.max(4, px(8))
-    readonly property int pontoEspaco: px(12)
+    readonly property int espacoBuscaFiltros: px(20)
+    readonly property int espacoFiltrosGrade: px(28)
+    readonly property int espacoGradePaginas: px(10)
+    readonly property int ponto: Math.max(4, px(7))
+    readonly property int pontoEspaco: px(10)
 
     readonly property int gradeLargura: largura - 2 * margem
     readonly property int gradeAltura: altura - 2 * margem - buscaAltura - espacoBuscaFiltros - filtroAltura
@@ -81,5 +83,10 @@ QtObject {
     // realce do hover e da seleção pelo teclado (derivados do texto e do destaque)
     readonly property color hover: escuro ? Qt.rgba(1, 1, 1, 0.06) : Qt.rgba(0, 0, 0, 0.04)
     readonly property color selecaoFundo: hex(escuro ? "#48B8AA" : "#147F76", 0.16)
+    readonly property int sombraDesfoque: px(40)
+    readonly property int sombraDeslocamento: px(10)
+    readonly property int realceMargem: px(6)
+    readonly property int nomeRecuo: px(20)
+    readonly property int buscaIconeEspaco: px(12)
     readonly property color sombra: Qt.rgba(0, 0, 0, desfoque ? 0.22 : 0.28)
 }

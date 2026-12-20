@@ -1,4 +1,4 @@
-// SerraOS — Central de Aplicativos (Pure Glass 0.5)
+// SerraOS — Central de Aplicativos (Pure Glass 0.5.1)
 // Duas superfícies do Wayland (layer shell), configuradas no C++:
 //  - escudo: tela inteira e transparente; existe só com a central aberta e fecha ao clique
 //  - janela: a área útil (entre a barra e a dock), com a central no centro
@@ -138,8 +138,8 @@ QtObject {
         RectangularShadow {
             anchors.fill: cartao
             radius: cartao.radius
-            blur: t.px(48)
-            offset.y: t.px(12)
+            blur: t.sombraDesfoque
+            offset.y: t.sombraDeslocamento
             color: t.sombra
             opacity: cartao.opacity
         }
@@ -194,7 +194,7 @@ QtObject {
                     placeholderTextColor: t.textoSecundario
                     selectionColor: t.destaque
                     selectedTextColor: t.escuro ? "#0B1A1F" : "#FFFFFF"
-                    leftPadding: t.buscaRecuo + t.buscaIcone + t.px(14)
+                    leftPadding: t.buscaRecuo + t.buscaIcone + t.buscaIconeEspaco
                     rightPadding: t.buscaRecuo
                     verticalAlignment: TextInput.AlignVCenter
                     activeFocusOnTab: true

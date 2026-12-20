@@ -55,6 +55,9 @@ def rodar(hmp, foto, digitar, rajada):
     hmp("sendkey meta_l-d")  # mostra a área de trabalho
     time.sleep(3)
     capturar("c5-tema-claro")
+    krunner("previa-desfoque desligar", 4)
+    capturar("c5b-claro-sem-vidro")
+    krunner("previa-desfoque ligar", 4)
     krunner("serraos-aparencia --tema escuro", 20)
     capturar("c6-tema-escuro")
     krunner("previa-desfoque desligar", 4)
@@ -71,6 +74,16 @@ def rodar(hmp, foto, digitar, rajada):
     time.sleep(2)
     hmp("sendkey meta_l-d")
     time.sleep(2)
+    # Texto maior (12 pt): a central cresce junto, sem cortes nem sobreposição
+    krunner("serraos-aparencia --texto 12", 8)
+    super_()
+    time.sleep(3)
+    digitar("co")
+    time.sleep(1)
+    foto("c12-texto-12")
+    hmp("sendkey esc")
+    time.sleep(2)
+    krunner("serraos-aparencia --texto 10", 8)
     # Print com a central aberta: a seleção do Spectacle deve receber o mouse/teclado
     super_()
     time.sleep(3)
