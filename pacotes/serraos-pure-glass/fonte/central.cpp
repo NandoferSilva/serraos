@@ -49,6 +49,15 @@ void Central::configurar(QQuickWindow *escudo, QQuickWindow *janela)
     c->setExclusiveZone(0);
     c->setKeyboardInteractivity(LS::KeyboardInteractivityExclusive);
     c->setWantsToBeOnActiveScreen(true);
+
+    // mede quanto a central leva para aparecer depois do pedido (Super ou clique)
+    connect(janela, &QQuickWindow::frameSwapped, this, [this] {
+        if (m_medindo) {
+            m_medindo = false;
+            m_tempoAbertura = int(m_relogio.elapsed());
+            qInfo("Central de Aplicativos: aberta em %d ms", m_tempoAbertura);
+        }
+    });
 }
 
 void Central::Alternar()
@@ -61,6 +70,8 @@ void Central::Mostrar()
     if (m_aberta || !m_janela || !m_escudo) {
         return;
     }
+    m_relogio.start();
+    m_medindo = true;
     m_apps->conferirMudancas();
     const bool desfoque = KWindowEffects::isEffectAvailable(KWindowEffects::BlurBehind);
     if (desfoque != m_desfoque) {

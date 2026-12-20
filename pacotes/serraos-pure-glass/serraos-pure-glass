@@ -72,6 +72,11 @@ estado() {
         echo "Central de Aplicativos: carregada"
         echo "  memória própria (PSS): $pss MB  (RSS, contando bibliotecas divididas com o Plasma: $rss MB)"
         echo "  processador acumulado: $(ps -o times= -p "$pid" | tr -d ' ') s"
+        local t
+        t=$(dbus --print-reply --dest=org.serraos.Central /Central org.serraos.Central.TempoAbertura 2>/dev/null | awk '/int32/{print $2}')
+        if [ -n "$t" ] && [ "$t" -ge 0 ]; then
+            echo "  última abertura: $t ms (do pedido até a central aparecer)"
+        fi
     else
         echo "Central de Aplicativos: não carregada"
     fi

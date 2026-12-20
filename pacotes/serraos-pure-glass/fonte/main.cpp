@@ -2,7 +2,7 @@
 //
 // Fica carregada em segundo plano (sem desenhar nada) e abre pelo D-Bus:
 //   org.serraos.Central /Central  Alternar | Mostrar | Fechar | Aberta | Sair
-// A tecla Super (KWin, ModifierOnlyShortcuts) e o botão da Serra chamam Alternar.
+// O símbolo da Serra no painel chama Alternar (clique ou tecla Super).
 // Opções: --mostrar (abre logo ao iniciar).
 #include "apps.h"
 #include "central.h"

@@ -1,8 +1,9 @@
 // SerraOS — Central de Aplicativos: abre e fecha as duas superfícies (escudo e central)
-// e responde no D-Bus (org.serraos.Central), chamado pela tecla Super (KWin) e pelo
-// botão da Serra no painel.
+// e responde no D-Bus (org.serraos.Central), chamado pelo símbolo da Serra no painel
+// (clique, ou a tecla Super, que o Plasma entrega ao lançador do painel).
 #pragma once
 
+#include <QElapsedTimer>
 #include <QObject>
 #include <QPointer>
 #include <QRectF>
@@ -33,6 +34,8 @@ public Q_SLOTS:
     Q_SCRIPTABLE void Fechar();
     Q_SCRIPTABLE bool Aberta() const { return m_aberta; }
     Q_SCRIPTABLE void Sair();
+    // Milissegundos entre o pedido de abertura e o primeiro quadro na tela (última abertura)
+    Q_SCRIPTABLE int TempoAbertura() const { return m_tempoAbertura; }
 
 Q_SIGNALS:
     void abertaMudou();
@@ -48,4 +51,7 @@ private:
     qreal m_raio = 0;
     bool m_aberta = false;
     bool m_desfoque = false;
+    QElapsedTimer m_relogio;
+    int m_tempoAbertura = -1;
+    bool m_medindo = false;
 };
