@@ -3,16 +3,16 @@
 # sol de São Paulo), três ilhas flutuantes, menu Kickoff, papel de parede Mantiqueira, fontes,
 # cor de destaque do papel de parede e o perfil do Konsole.
 pkgname=serraos-visual
-pkgver=0.7.0
+pkgver=0.7.1
 pkgrel=1
 pkgdesc="SerraOS: aparência padrão do KDE Plasma"
 arch=(any)
 url="https://github.com/NandoferSilva/serraos"
 license=(MIT)
 depends=(serraos-fontes serraos-papeis-de-parede breeze breeze-icons plasma-workspace knighttime konsole)
-_etc=(kdeglobals kscreenlockerrc knighttimerc konsolerc)
+_etc=(kdeglobals kscreenlockerrc knighttimerc konsolerc ksmserverrc)
 source=("${_etc[@]}" SerraOS.profile)
-sha256sums=(SKIP SKIP SKIP SKIP SKIP)
+sha256sums=(SKIP SKIP SKIP SKIP SKIP SKIP)
 
 package() {
   local f v s lnf

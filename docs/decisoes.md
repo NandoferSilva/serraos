@@ -136,3 +136,7 @@ Pacote `serraos-pure-glass` (fora do serraos-desktop enquanto for protótipo). `
 - Relógio no centro: dois espaçadores flexíveis; o próprio espaçador do Plasma calcula o tamanho para centralizar o item do meio.
 - VM (software, sem GPU): todos os critérios passaram, menos a primeira letra digitada 60 ms depois de soltar o Super (foi para o editor). A abertura é medida (`serraos-pure-glass estado`) para decidir no PC.
 - 20/12/2026 — teste no PC: digitação rápida após o Super toda na busca; Enter, setas, Tab, Esc, Super e clique fora aprovados. O símbolo da Serra não aparecia (o widget ficava sem tamanho no painel); corrigido na 0.4.5 com a mesma estrutura do widget "Mostrar área de trabalho" do Plasma, conferido na VM. O `estado` agora acha a Central pelo D-Bus.
+
+## 20/12/2026 — Sessão começa limpa
+
+O KDE reabria os apps da sessão anterior (o Konsole aparecia sozinho ao ligar). Escolha do Fernando: começar sem nenhum app. `serraos-visual` instala `/etc/xdg/ksmserverrc` com `loginMode=emptySession`.

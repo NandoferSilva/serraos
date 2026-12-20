@@ -1,0 +1,3 @@
+# SerraOS — ao entrar, a sessão começa limpa (o KDE não reabre os apps da sessão anterior)
+[General]
+loginMode=emptySession
