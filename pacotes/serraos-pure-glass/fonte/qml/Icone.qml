@@ -6,13 +6,14 @@ import SerraOS.Dados
 
 Item {
     id: item
+    // tokens visuais da Central (Tokens.qml); o nome não pode ser "t", senão a ligação
+    // "tokens: t" feita na grade apontaria para a própria propriedade
     property QtObject tokens
     property int indice: 0
     property bool selecionado: false
     property bool focoNaGrade: false
     signal escolhido()
 
-    readonly property var t: tokens
     readonly property string nome: (Apps.revisao, Apps.nome(indice))
 
     Accessible.role: Accessible.Button
@@ -20,35 +21,35 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        anchors.margins: item.t.px(8)
-        radius: item.t.realceRaio
+        anchors.margins: item.tokens.px(8)
+        radius: item.tokens.realceRaio
         visible: item.selecionado || sobre.hovered
-        color: item.selecionado ? item.t.selecaoFundo : item.t.hover
-        border.width: item.selecionado ? item.t.selecaoBorda : 0
-        border.color: item.t.destaque
+        color: item.selecionado ? item.tokens.selecaoFundo : item.tokens.hover
+        border.width: item.selecionado ? item.tokens.selecaoBorda : 0
+        border.color: item.tokens.destaque
     }
 
     Column {
         anchors.centerIn: parent
-        spacing: item.t.nomeEspaco
+        spacing: item.tokens.nomeEspaco
 
         Kirigami.Icon {
             anchors.horizontalCenter: parent.horizontalCenter
             source: (Apps.revisao, Apps.icone(item.indice)) || "application-x-executable"
-            width: Math.min(item.t.icone, item.height * 0.55)
+            width: Math.min(item.tokens.icone, item.height * 0.55)
             height: width
         }
 
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
-            width: item.width - item.t.px(24)
+            width: item.width - item.tokens.px(24)
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.Wrap
             maximumLineCount: 2
             elide: Text.ElideRight
             font.family: Kirigami.Theme.defaultFont.family
-            font.pixelSize: item.t.nomeFonte
-            color: item.t.texto
+            font.pixelSize: item.tokens.nomeFonte
+            color: item.tokens.texto
             text: item.nome
         }
     }
