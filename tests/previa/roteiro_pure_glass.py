@@ -22,6 +22,10 @@ def rodar(hmp, foto, digitar, rajada):
     hmp("sendkey alt-f4")
     time.sleep(4)
     foto("21-desktop")
+    krunner("konsole --hold -e previa-diag-pg", 8)
+    foto("21b-diag")
+    hmp("sendkey alt-f4")
+    time.sleep(3)
 
     # Editor em foco; Super e "term" digitado rápido (a 1ª letra ~60 ms depois de soltar o Super)
     krunner("notepadnext", 12)

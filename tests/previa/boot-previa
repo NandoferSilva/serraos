@@ -24,6 +24,16 @@ if [ "$1" = ligar ]; then m=loadEffect; else m=unloadEffect; fi
 dbus-send --session --type=method_call --dest=org.kde.KWin /Effects org.kde.kwin.Effects.$m string:blur
 DESFSH
 chmod 755 /usr/local/bin/previa-desfoque
+cat > /usr/local/bin/previa-diag-pg <<'DIAGPG'
+#!/bin/sh
+# diagnóstico do Pure Glass: widgets do painel, o símbolo da Serra e erros no diário
+echo "== widgets nos painéis"; grep "^plugin=" ~/.config/plasma-org.kde.plasma.desktop-appletsrc | sort | uniq -c
+echo "== símbolo da Serra instalado"; ls /usr/share/plasma/plasmoids/org.serraos.central/contents/ui
+echo "== ícone"; ls /usr/share/icons/hicolor/*/apps/serraos.* 2>&1 | head -3
+echo "== diário (plasmashell e central)"
+journalctl --user -b --no-pager -o cat | grep -i -E "org.serraos|serraos-central|serraos|launchermenu" | tail -n 25
+DIAGPG
+chmod 755 /usr/local/bin/previa-diag-pg
 systemctl is-enabled plasmalogin.service
 echo "=== Claude Desktop (baixado da Anthropic no próprio PC)"
 # um arquivo "pessoal" que o Claude NÃO pode enxergar (teste da parede)
