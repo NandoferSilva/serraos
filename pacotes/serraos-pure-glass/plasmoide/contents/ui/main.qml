@@ -30,21 +30,30 @@ PlasmoidItem {
         function onActivated() { raiz.alternar() }
     }
 
-    compactRepresentation: MouseArea {
-        id: botao
-        // tamanho no painel (sem isto o widget fica com largura zero e o símbolo some)
-        readonly property bool horizontal: Plasmoid.formFactor === PlasmaCore.Types.Horizontal
-        readonly property bool vertical: Plasmoid.formFactor === PlasmaCore.Types.Vertical
-        Layout.minimumWidth: horizontal ? height : (vertical ? 0 : Kirigami.Units.iconSizes.medium)
-        Layout.minimumHeight: vertical ? width : (horizontal ? 0 : Kirigami.Units.iconSizes.medium)
-        Layout.preferredWidth: Layout.minimumWidth
-        Layout.preferredHeight: Layout.minimumHeight
-        hoverEnabled: true
-        onClicked: raiz.alternar()
-        Kirigami.Icon {
+    // Mesmo formato da representação padrão do Plasma: o ícone é a raiz (tem tamanho
+    // próprio, então o painel reserva espaço para ele) e a área de clique fica dentro.
+    compactRepresentation: Kirigami.Icon {
+        id: simbolo
+        Layout.minimumWidth: Plasmoid.formFactor === PlasmaCore.Types.Horizontal ? height
+                           : Plasmoid.formFactor === PlasmaCore.Types.Vertical ? 0 : Kirigami.Units.gridUnit * 3
+        Layout.minimumHeight: Plasmoid.formFactor === PlasmaCore.Types.Vertical ? width
+                            : Plasmoid.formFactor === PlasmaCore.Types.Horizontal ? 0 : Kirigami.Units.gridUnit * 3
+        source: "serraos"
+        active: area.containsMouse
+        activeFocusOnTab: true
+        Accessible.name: "Central de Aplicativos"
+        Accessible.role: Accessible.Button
+        Keys.onPressed: (e) => {
+            if (e.key === Qt.Key_Space || e.key === Qt.Key_Return || e.key === Qt.Key_Enter) {
+                raiz.alternar()
+                e.accepted = true
+            }
+        }
+        MouseArea {
+            id: area
             anchors.fill: parent
-            source: "serraos"
-            active: botao.containsMouse
+            hoverEnabled: true
+            onClicked: raiz.alternar()
         }
     }
 }

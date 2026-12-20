@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Central de Aplicativos
+Comment=Todos os aplicativos do SerraOS, com busca
+Exec=serraos-central --mostrar
+Icon=serraos
+NoDisplay=true
+StartupNotify=false
