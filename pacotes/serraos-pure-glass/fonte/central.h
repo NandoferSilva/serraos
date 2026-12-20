@@ -49,6 +49,7 @@ Q_SIGNALS:
 
 private:
     void aplicarDesfoque();
+    void reiniciarSeAtualizada();
 
     Apps *m_apps;
     QPointer<QQuickWindow> m_escudo, m_janela;
@@ -60,4 +61,6 @@ private:
     int m_tempoAbertura = -1;
     std::atomic<bool> m_medindo = false;
     QList<qint64> m_quadros;
+    bool m_ativaNestaAbertura = false; // a janela já recebeu o teclado nesta abertura
+    bool m_atualizada = false;         // o pacote foi atualizado: reiniciar quando fechar
 };
