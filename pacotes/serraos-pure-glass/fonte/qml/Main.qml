@@ -258,6 +258,7 @@ QtObject {
                             Apoio {
                                 anchors.fill: parent
                                 intensidade: pilula.ativo ? 0 : t.apoio
+                                escuro: t.escuro
                                 difusao: t.apoioDesfoque
                             }
                             Text {
@@ -353,6 +354,7 @@ QtObject {
                         width: vazio.paintedWidth + 2 * t.apoioRecuo
                         height: vazio.paintedHeight + t.apoioRecuo
                         intensidade: t.apoio
+                        escuro: t.escuro
                         difusao: t.apoioDesfoque
                     }
                     Text {
@@ -384,6 +386,7 @@ QtObject {
                         width: pontos.width + 2 * t.apoioRecuo
                         height: t.ponto + t.apoioRecuo
                         intensidade: t.apoio
+                        escuro: t.escuro
                         difusao: t.apoioDesfoque
                     }
                     Row {

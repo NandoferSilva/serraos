@@ -42,6 +42,7 @@ Item {
 
     Apoio {
         intensidade: item.tokens.apoio
+        escuro: item.tokens.escuro
         difusao: item.tokens.apoioDesfoque
         x: nomeTexto.x + (nomeTexto.width - nomeTexto.paintedWidth) / 2 - item.tokens.apoioRecuo
         y: nomeTexto.y - item.tokens.apoioRecuo / 2

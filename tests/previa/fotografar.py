@@ -105,9 +105,12 @@ digitar(senha)
 hmp("sendkey ret")
 time.sleep(90)
 foto("02-area-de-trabalho")
-if ROTEIRO == "pure-glass":
+if ROTEIRO in ("pure-glass", "pure-glass-leitura"):
     import roteiro_pure_glass
-    roteiro_pure_glass.rodar(hmp, foto, digitar, rajada)
+    if ROTEIRO == "pure-glass-leitura":
+        roteiro_pure_glass.leitura(hmp, foto, digitar, rajada)
+    else:
+        roteiro_pure_glass.rodar(hmp, foto, digitar, rajada)
     hmp("system_powerdown")
     time.sleep(20)
     hmp("quit")

@@ -274,3 +274,41 @@ def rodar(hmp, foto, digitar, rajada):
     foto("43-super-original")
     hmp("sendkey esc")
     time.sleep(2)
+
+
+def leitura(hmp, foto, digitar, rajada):
+    """Roteiro curto: só os cenários de contraste (fundos difíceis, Média e Alta)."""
+    teclas = {" ": "spc", "-": "minus", ".": "dot", "_": "shift-minus", "/": "slash"}
+
+    def rodar_cmd(comando, espera):
+        hmp("sendkey alt-spc")
+        time.sleep(2.5)
+        rajada([f"sendkey {teclas.get(c, c)}" for c in comando] + ["sendkey ret"], 0.06)
+        time.sleep(espera)
+
+    def capturar(nome):
+        hmp("sendkey meta_l 40")
+        time.sleep(3)
+        foto(nome)
+        hmp("sendkey esc")
+        time.sleep(2)
+
+    rodar_cmd("konsole --hold -e serraos-pure-glass ativar", 25)
+    hmp("sendkey alt-f4")
+    time.sleep(4)
+    rodar_cmd("previa-desfoque ligar", 4)
+    for tema, fundos in (("claro", ("preto", "editor", "misto")), ("escuro", ("branco", "misto"))):
+        rodar_cmd(f"serraos-aparencia --tema {tema}", 15)
+        for fundo in fundos:
+            rodar_cmd(f"previa-fundo {fundo}", 5)
+            for nivel in ("medium", "high"):
+                rodar_cmd(f"previa-nivel {nivel}", 3)
+                capturar(f"l-{tema}-{fundo}-{nivel}")
+            hmp("sendkey alt-f4")
+            time.sleep(2)
+    hmp("sendkey meta_l-d")
+    time.sleep(2)
+    for tema in ("claro", "escuro"):
+        rodar_cmd(f"serraos-aparencia --tema {tema}", 15)
+        rodar_cmd("previa-nivel high", 3)
+        capturar(f"l-{tema}-papel-high")
