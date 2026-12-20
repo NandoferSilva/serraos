@@ -72,6 +72,10 @@ def rodar(hmp, foto, digitar, rajada):
     hmp("sendkey meta_l-d")
     time.sleep(2)
     krunner("serraos-aparencia --tema auto", 20)
+    krunner("konsole --hold -e previa-diag-pg", 8)
+    foto("c9-diag")
+    hmp("sendkey alt-f4")
+    time.sleep(3)
 
     # Editor em foco; Super e "term" digitado rápido (a 1ª letra ~60 ms depois de soltar o Super)
     krunner("notepadnext", 12)
