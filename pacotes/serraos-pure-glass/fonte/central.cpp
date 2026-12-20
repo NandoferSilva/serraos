@@ -10,6 +10,8 @@
 #include <QRegion>
 #include <QTimer>
 
+#include <ctime>
+
 using namespace Qt::Literals::StringLiterals;
 
 Central::Central(Apps *apps, QObject *pai)
@@ -54,7 +56,9 @@ void Central::configurar(QQuickWindow *escudo, QQuickWindow *janela)
     // vem da linha de desenho; o instante é tomado ali mesmo e registrado na linha principal.
     connect(janela, &QQuickWindow::frameSwapped, this, [this] {
         if (m_medindo.exchange(false)) {
-            const qint64 agora = QElapsedTimer::msecsSinceReference();
+            timespec ts;
+            clock_gettime(CLOCK_MONOTONIC, &ts); // mesmo relógio do tecla-teste
+            const qint64 agora = qint64(ts.tv_sec) * 1000 + ts.tv_nsec / 1000000;
             const int ms = int(m_relogio.elapsed());
             QMetaObject::invokeMethod(this, [this, agora, ms] {
                 m_tempoAbertura = ms;
