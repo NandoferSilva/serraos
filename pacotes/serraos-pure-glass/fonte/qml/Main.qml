@@ -1,7 +1,8 @@
-// SerraOS — Central de Aplicativos (protótipo Pure Glass 0.4)
+// SerraOS — Central de Aplicativos (Pure Glass 0.5)
 // Duas superfícies do Wayland (layer shell), configuradas no C++:
 //  - escudo: tela inteira e transparente; existe só com a central aberta e fecha ao clique
-//  - janela: a área útil (entre a barra e a dock), com o cartão de vidro no centro
+//  - janela: a área útil (entre a barra e a dock), com a central no centro
+// Tamanhos, cores e durações vêm de Tokens.qml.
 import QtQuick
 import QtQuick.Window
 import QtQuick.Layouts
@@ -85,24 +86,24 @@ QtObject {
         Kirigami.Theme.colorSet: Kirigami.Theme.Window
         Kirigami.Theme.inherit: false
 
-        readonly property real u: Kirigami.Units.gridUnit
-        readonly property real margem: u * 1.75
-        // tamanho natural de cada ícone da grade; encolhe se a área útil for pequena
-        readonly property real celulaL0: u * 7.5
-        readonly property real celulaA0: u * 7
-        readonly property real extraA: margem * 2 + campo.implicitHeight + filtros.implicitHeight + u * 4
-        readonly property real escala: Math.min(1, (width * 0.92 - margem * 2) / (raiz.colunas * celulaL0),
-                                                   (height * 0.9 - extraA) / (raiz.linhas * celulaA0))
-        readonly property real celulaL: celulaL0 * escala
-        readonly property real celulaA: celulaA0 * escala
+        Tokens {
+            id: t
+            larguraUtil: janela.width
+            alturaUtil: janela.height
+            desfoque: Central.desfoque
+            pontosTexto: Kirigami.Theme.defaultFont.pointSize
+            escuro: {
+                const c = Kirigami.Theme.backgroundColor
+                return (0.299 * c.r + 0.587 * c.g + 0.114 * c.b) < 0.5
+            }
+        }
 
-        function cor(c, a) { return Qt.rgba(c.r, c.g, c.b, a) }
         function encaminharTexto(e) {
-            const t = e.text
-            if (t.length === 1 && t.charCodeAt(0) > 32
+            const s = e.text
+            if (s.length === 1 && s.charCodeAt(0) > 32
                     && !(e.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))) {
                 campo.forceActiveFocus()
-                campo.insert(campo.cursorPosition, t)
+                campo.insert(campo.cursorPosition, s)
                 e.accepted = true
             }
         }
@@ -127,7 +128,7 @@ QtObject {
             }
         }
 
-        // clique fora do cartão (dentro da área útil) fecha
+        // clique fora da central (dentro da área útil) fecha
         MouseArea {
             anchors.fill: parent
             acceptedButtons: Qt.AllButtons
@@ -137,33 +138,31 @@ QtObject {
         RectangularShadow {
             anchors.fill: cartao
             radius: cartao.radius
-            blur: janela.u * 2
-            offset.y: janela.u * 0.4
-            color: Qt.rgba(0, 0, 0, Central.desfoque ? 0.18 : 0.28)
+            blur: t.px(48)
+            offset.y: t.px(12)
+            color: t.sombra
             opacity: cartao.opacity
         }
 
         Rectangle {
             id: cartao
             anchors.centerIn: parent
-            width: raiz.colunas * janela.celulaL + janela.margem * 2
-            height: janela.extraA + raiz.linhas * janela.celulaA
-            radius: janela.u * 1.25
-            // vidro fosco quando o KWin oferece desfoque; opaco quando não
-            color: Central.desfoque ? janela.cor(Kirigami.Theme.backgroundColor, 0.72) : Kirigami.Theme.backgroundColor
+            width: t.largura
+            height: t.altura
+            radius: t.raio
+            color: t.fundo
             border.width: 1
-            border.color: janela.cor(Kirigami.Theme.textColor, 0.12)
+            border.color: t.borda
 
             onXChanged: janela.atualizarCartao()
             onYChanged: janela.atualizarCartao()
             onWidthChanged: janela.atualizarCartao()
             onHeightChanged: janela.atualizarCartao()
 
-            // abertura discreta; com "animações desligadas" no KDE a duração é zero
             NumberAnimation on opacity {
                 id: surgir
                 from: 0; to: 1
-                duration: Kirigami.Units.shortDuration
+                duration: t.duracaoAbertura
                 easing.type: Easing.OutCubic
             }
 
@@ -179,60 +178,93 @@ QtObject {
                 }
             }
 
-            ColumnLayout {
+            Column {
                 anchors.fill: parent
-                anchors.margins: janela.margem
-                spacing: janela.u * 0.75
+                anchors.margins: t.margem
 
+                // ---- busca (pílula)
                 QQC2.TextField {
                     id: campo
-                    Layout.alignment: Qt.AlignHCenter
-                    Layout.preferredWidth: Math.min(parent.width, janela.u * 28)
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: Math.min(parent.width, t.buscaLargura)
+                    height: t.buscaAltura
+                    font.pixelSize: t.buscaFonte
+                    color: t.texto
                     placeholderText: "Buscar aplicativos"
-                    leftPadding: lupa.width + janela.u
+                    placeholderTextColor: t.textoSecundario
+                    selectionColor: t.destaque
+                    selectedTextColor: t.escuro ? "#0B1A1F" : "#FFFFFF"
+                    leftPadding: t.buscaRecuo + t.buscaIcone + t.px(14)
+                    rightPadding: t.buscaRecuo
+                    verticalAlignment: TextInput.AlignVCenter
                     activeFocusOnTab: true
                     Accessible.name: "Buscar aplicativos"
                     onTextChanged: Apps.busca = text
                     Keys.onPressed: (e) => raiz.navegar(e)
+                    background: Rectangle {
+                        radius: t.buscaRaio
+                        color: t.buscaFundo
+                    }
 
                     Kirigami.Icon {
-                        id: lupa
                         source: "search"
-                        width: Kirigami.Units.iconSizes.small
+                        width: t.buscaIcone
                         height: width
+                        color: t.textoSecundario
+                        isMask: true
                         anchors.left: parent.left
-                        anchors.leftMargin: janela.u * 0.5
+                        anchors.leftMargin: t.buscaRecuo
                         anchors.verticalCenter: parent.verticalCenter
-                        opacity: 0.6
                     }
                 }
 
-                RowLayout {
+                Item { width: 1; height: t.espacoBuscaFiltros }
+
+                // ---- filtros (pílulas)
+                Row {
                     id: filtros
-                    Layout.alignment: Qt.AlignHCenter
-                    spacing: janela.u * 0.4
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    height: t.filtroAltura
+                    spacing: t.filtroEspaco
 
                     Repeater {
-                        id: botoesFiltro
+                        id: pilulas
                         model: Apps.filtros
-                        delegate: QQC2.Button {
+                        delegate: Rectangle {
+                            id: pilula
                             required property int index
                             required property string modelData
-                            text: modelData
-                            checkable: true
-                            checked: Apps.filtro === index
-                            flat: !checked
+                            readonly property bool ativo: Apps.filtro === index
+                            width: rotulo.implicitWidth + 2 * t.filtroRecuo
+                            height: t.filtroAltura
+                            radius: t.filtroRaio
+                            color: ativo ? t.filtroAtivo : (sobre.hovered ? t.hover : "transparent")
+                            border.width: activeFocus ? t.selecaoBorda : 0
+                            border.color: t.destaque
                             activeFocusOnTab: true
+                            Accessible.role: Accessible.RadioButton
                             Accessible.name: "Filtro " + modelData
-                            onClicked: Apps.filtro = index
+                            Accessible.checked: ativo
+
+                            Text {
+                                id: rotulo
+                                anchors.centerIn: parent
+                                text: pilula.modelData
+                                font.family: Kirigami.Theme.defaultFont.family
+                                font.pixelSize: t.filtroFonte
+                                font.weight: pilula.ativo ? Font.DemiBold : Font.Normal
+                                color: pilula.ativo ? t.texto : t.textoSecundario
+                            }
+                            HoverHandler { id: sobre }
+                            TapHandler { onTapped: Apps.filtro = pilula.index }
                             Keys.onPressed: (e) => {
                                 if (e.key === Qt.Key_Left && index > 0) {
-                                    botoesFiltro.itemAt(index - 1).forceActiveFocus(); e.accepted = true
-                                } else if (e.key === Qt.Key_Right && index < botoesFiltro.count - 1) {
-                                    botoesFiltro.itemAt(index + 1).forceActiveFocus(); e.accepted = true
-                                } else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) {
+                                    pilulas.itemAt(index - 1).forceActiveFocus(); e.accepted = true
+                                } else if (e.key === Qt.Key_Right && index < pilulas.count - 1) {
+                                    pilulas.itemAt(index + 1).forceActiveFocus(); e.accepted = true
+                                } else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter || e.key === Qt.Key_Space) {
                                     Apps.filtro = index; e.accepted = true
-                                } else if (e.key !== Qt.Key_Space) {
+                                } else {
                                     janela.encaminharTexto(e)
                                 }
                             }
@@ -240,25 +272,17 @@ QtObject {
                     }
                 }
 
+                Item { width: 1; height: t.espacoFiltrosGrade }
+
+                // ---- grade (tamanho fixo: não muda com a busca nem com a página)
                 Item {
                     id: grade
-                    Layout.alignment: Qt.AlignHCenter
-                    Layout.preferredWidth: raiz.colunas * janela.celulaL
-                    Layout.preferredHeight: raiz.linhas * janela.celulaA
+                    width: t.gradeLargura
+                    height: t.gradeAltura
                     activeFocusOnTab: true
                     Accessible.name: "Aplicativos"
                     Keys.onPressed: (e) => {
                         if (!raiz.navegar(e)) janela.encaminharTexto(e)
-                    }
-
-                    // contorno discreto quando a grade tem o foco do teclado (Tab)
-                    Rectangle {
-                        anchors.fill: parent
-                        anchors.margins: -janela.u * 0.25
-                        radius: janela.u * 0.75
-                        color: "transparent"
-                        border.width: grade.activeFocus ? 1 : 0
-                        border.color: janela.cor(Kirigami.Theme.focusColor, 0.6)
                     }
 
                     ListView {
@@ -289,11 +313,12 @@ QtObject {
                                 model: Math.max(0, Math.min(raiz.porPagina, Apps.quantidade - folha.base))
                                 delegate: Icone {
                                     required property int index
+                                    tokens: t
                                     indice: folha.base + index
-                                    width: janela.celulaL
-                                    height: janela.celulaA
-                                    u: janela.u
+                                    width: t.celulaLargura
+                                    height: t.celulaAltura
                                     selecionado: raiz.selecionado === indice
+                                    focoNaGrade: grade.activeFocus
                                     onEscolhido: {
                                         raiz.selecionado = indice
                                         Apps.abrir(indice)
@@ -308,33 +333,38 @@ QtObject {
                         function onPaginaChanged() { folhas.currentIndex = raiz.pagina }
                     }
 
-                    QQC2.Label {
+                    Text {
                         anchors.centerIn: parent
-                        width: parent.width * 0.8
+                        width: parent.width * 0.7
                         horizontalAlignment: Text.AlignHCenter
                         wrapMode: Text.Wrap
                         visible: Apps.quantidade === 0
-                        opacity: 0.75
+                        font.family: Kirigami.Theme.defaultFont.family
+                        font.pixelSize: t.nomeFonte
+                        color: t.textoSecundario
                         text: Apps.busca.trim() !== ""
                               ? "Nenhum aplicativo encontrado para “" + Apps.busca.trim() + "”."
                               : "Nenhum aplicativo nesta categoria."
                     }
                 }
 
-                // páginas
+                Item { width: 1; height: t.espacoGradePaginas }
+
+                // ---- paginação discreta
                 Row {
-                    Layout.alignment: Qt.AlignHCenter
-                    spacing: janela.u * 0.5
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    height: t.ponto
+                    spacing: t.pontoEspaco
                     opacity: raiz.paginas > 1 ? 1 : 0
                     Repeater {
                         model: raiz.paginas
                         delegate: Rectangle {
                             required property int index
-                            width: janela.u * 0.5
-                            height: width
+                            width: t.ponto
+                            height: t.ponto
                             radius: width / 2
-                            color: Kirigami.Theme.textColor
-                            opacity: index === raiz.pagina ? 0.85 : 0.25
+                            color: index === raiz.pagina ? t.texto : t.textoSecundario
+                            opacity: index === raiz.pagina ? 0.9 : 0.4
                             TapHandler {
                                 onTapped: raiz.selecionado = index * raiz.porPagina
                             }

@@ -50,14 +50,31 @@ void Central::configurar(QQuickWindow *escudo, QQuickWindow *janela)
     c->setKeyboardInteractivity(LS::KeyboardInteractivityExclusive);
     c->setWantsToBeOnActiveScreen(true);
 
-    // mede quanto a central leva para aparecer depois do pedido (Super ou clique)
+    // Mede quanto a central leva para aparecer depois do pedido (Super ou clique). O sinal
+    // vem da linha de desenho; o instante é tomado ali mesmo e registrado na linha principal.
     connect(janela, &QQuickWindow::frameSwapped, this, [this] {
-        if (m_medindo) {
-            m_medindo = false;
-            m_tempoAbertura = int(m_relogio.elapsed());
-            qInfo("Central de Aplicativos: aberta em %d ms", m_tempoAbertura);
+        if (m_medindo.exchange(false)) {
+            const qint64 agora = QElapsedTimer::msecsSinceReference();
+            const int ms = int(m_relogio.elapsed());
+            QMetaObject::invokeMethod(this, [this, agora, ms] {
+                m_tempoAbertura = ms;
+                m_quadros.append(agora);
+                if (m_quadros.size() > 100) {
+                    m_quadros.removeFirst();
+                }
+                qInfo("Central de Aplicativos: aberta em %d ms", ms);
+            }, Qt::QueuedConnection);
         }
-    });
+    }, Qt::DirectConnection);
+}
+
+QString Central::Quadros() const
+{
+    QStringList l;
+    for (qint64 q : m_quadros) {
+        l << QString::number(q);
+    }
+    return l.join(u' ');
 }
 
 void Central::Alternar()

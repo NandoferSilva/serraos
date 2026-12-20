@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(serraos-central VERSION 0.4.0 LANGUAGES CXX)
+project(serraos-central VERSION 0.5.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -16,7 +16,7 @@ qt_add_executable(serraos-central main.cpp central.cpp central.h apps.cpp apps.h
 qt_add_qml_module(serraos-central
     URI SerraOS.Central
     VERSION 1.0
-    QML_FILES qml/Main.qml qml/Icone.qml
+    QML_FILES qml/Main.qml qml/Icone.qml qml/Tokens.qml
 )
 target_link_libraries(serraos-central PRIVATE
     Qt6::Widgets Qt6::Qml Qt6::Quick Qt6::QuickControls2 Qt6::DBus

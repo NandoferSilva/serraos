@@ -42,7 +42,7 @@ Q_SIGNALS:
 private:
     struct App {
         QString id, nome, icone, chave; // chave: texto sem acentos para a busca
-        int grupo; // 1..4 (Trabalho, Internet, Multimídia, Utilitários); 0 = sem categoria mapeada
+        int grupo; // 1..5 (Trabalho, Internet, Multimídia, Jogos, Utilitários); 0 = sem categoria mapeada
     };
     void filtrar();
 

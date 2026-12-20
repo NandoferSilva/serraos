@@ -4,6 +4,7 @@
 #   serraos-pure-glass ativar      barra no topo, dock embaixo, Super abre a Central de Aplicativos
 #   serraos-pure-glass desativar   volta exatamente ao layout de antes
 #   serraos-pure-glass estado      mostra se está ativo e quanto a Central ocupa de memória
+#   serraos-pure-glass medir [N]   abre e fecha a Central N vezes pelo Super (pede a senha)
 #
 # Antes de ativar, guarda os painéis em ~/.local/share/serraos-pure-glass/copia.
 # Os atalhos não são alterados: a tecla Super continua sendo do Plasma, que aciona o
@@ -84,9 +85,50 @@ estado() {
     fi
 }
 
+pss_central() {
+    local pid
+    pid=$(dbus --print-reply --dest=org.freedesktop.DBus /org/freedesktop/DBus \
+        org.freedesktop.DBus.GetConnectionUnixProcessID string:org.serraos.Central 2>/dev/null | awk '/uint32/{print $2}')
+    [ -n "$pid" ] && awk '/^Pss:/{print int($2/1024)}' /proc/$pid/smaps_rollup
+}
+
+# Latência completa: do Super solto (teclado virtual) até o primeiro quadro da Central na tela
+medir() {
+    local n=$1 antes depois quadros
+    dbus --print-reply --dest=org.serraos.Central /Central org.serraos.Central.Aberta >/dev/null \
+        || { echo "A Central de Aplicativos não está respondendo."; exit 1; }
+    antes=$(pss_central)
+    echo "Vou abrir e fechar a Central $n vezes pela tecla Super. Não use o teclado nem o mouse até terminar."
+    local supers
+    supers=$(sudo /usr/lib/serraos/pure-glass/tecla-teste "$n") || exit 1
+    sleep 0.5
+    quadros=$(dbus --print-reply --dest=org.serraos.Central /Central org.serraos.Central.Quadros | awk -F'"' '/string/{print $2}')
+    depois=$(pss_central)
+    SUPERS="$supers" QUADROS="$quadros" python3 - <<'PY'
+import os
+supers = [float(x) for x in os.environ["SUPERS"].split()]
+quadros = sorted(float(x) for x in os.environ["QUADROS"].split())
+tempos = []
+for i, s in enumerate(supers):
+    limite = supers[i + 1] if i + 1 < len(supers) else float("inf")
+    depois = [q for q in quadros if s <= q < limite]
+    if depois:
+        tempos.append(depois[0] - s)
+        print(f"  {i + 1:2d}: {depois[0] - s:6.1f} ms")
+    else:
+        print(f"  {i + 1:2d}: não abriu")
+if tempos:
+    tempos.sort()
+    print(f"Super solto -> Central na tela: média {sum(tempos) / len(tempos):.1f} ms, "
+          f"menor {tempos[0]:.1f} ms, maior {tempos[-1]:.1f} ms ({len(tempos)} de {len(supers)} aberturas)")
+PY
+    echo "Memória própria da Central: $antes MB antes, $depois MB depois"
+}
+
 case "${1:-}" in
     ativar) ativar ;;
     desativar) desativar ;;
     estado) estado ;;
-    *) sed -n '4,6s/^# *//p' "$0"; exit 1 ;;
+    medir) medir "${2:-10}" ;;
+    *) sed -n '4,7s/^# *//p' "$0"; exit 1 ;;
 esac

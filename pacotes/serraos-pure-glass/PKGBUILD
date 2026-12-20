@@ -1,15 +1,15 @@
-# SerraOS — Pure Glass 0.4 (protótipo, 19/12/2026): barra fina no topo, dock flutuante
+# SerraOS — Pure Glass 0.5 (protótipo; 0.4 em 19/12/2026, 0.5 em 20/12/2026): barra fina no topo, dock flutuante
 # embaixo e a Central de Aplicativos (Super ou o símbolo da Serra). Design do ChatGPT
 # (direção criativa); reversível com "serraos-pure-glass desativar". Código em fonte/.
 pkgname=serraos-pure-glass
-pkgver=0.4.5
+pkgver=0.5.0
 pkgrel=1
 pkgdesc="SerraOS: protótipo Pure Glass (barra, dock e Central de Aplicativos)"
 arch=(x86_64)
 url="https://github.com/NandoferSilva/serraos"
 license=(GPL-3.0-or-later)
 depends=(qt6-base qt6-declarative kirigami qqc2-desktop-style kservice kio kwindowsystem
-         layer-shell-qt plasma-workspace kconfig dbus)
+         layer-shell-qt plasma-workspace kconfig dbus python)
 makedepends=(cmake extra-cmake-modules)
 source=()
 sha256sums=()
@@ -26,6 +26,7 @@ package() {
   install -Dm755 "$startdir/serraos-pure-glass" "$pkgdir/usr/bin/serraos-pure-glass"
   install -d "$pkgdir/usr/share/plasma/plasmoids/org.serraos.central"
   cp -r "$startdir/plasmoide/." "$pkgdir/usr/share/plasma/plasmoids/org.serraos.central/"
+  install -Dm755 "$startdir/tecla-teste" "$pkgdir/usr/lib/serraos/pure-glass/tecla-teste"
   install -Dm644 "$startdir/layout.js" "$pkgdir/usr/share/serraos/pure-glass/layout.js"
   install -Dm644 "$startdir/serraos-central-autostart.desktop" \
     "$pkgdir/usr/share/serraos/pure-glass/serraos-central-autostart.desktop"

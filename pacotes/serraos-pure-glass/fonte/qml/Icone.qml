@@ -1,16 +1,18 @@
-// SerraOS — um aplicativo na grade da Central (ícone e nome legível)
+// SerraOS — um aplicativo na grade da Central: ícone e nome, sem cartão permanente.
+// Realce discreto no hover; a seleção (teclado e busca) tem fundo e contorno no destaque.
 import QtQuick
-import QtQuick.Controls as QQC2
 import org.kde.kirigami as Kirigami
 import SerraOS.Dados
 
 Item {
     id: item
+    property QtObject tokens
     property int indice: 0
     property bool selecionado: false
-    property real u: Kirigami.Units.gridUnit
+    property bool focoNaGrade: false
     signal escolhido()
 
+    readonly property var t: tokens
     readonly property string nome: (Apps.revisao, Apps.nome(indice))
 
     Accessible.role: Accessible.Button
@@ -18,41 +20,39 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        anchors.margins: item.u * 0.2
-        radius: item.u * 0.6
-        visible: item.selecionado || toque.hovered
-        color: Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g,
-                       Kirigami.Theme.highlightColor.b, item.selecionado ? 0.28 : 0.12)
-        border.width: item.selecionado ? 1 : 0
-        border.color: Kirigami.Theme.highlightColor
+        anchors.margins: item.t.px(8)
+        radius: item.t.realceRaio
+        visible: item.selecionado || sobre.hovered
+        color: item.selecionado ? item.t.selecaoFundo : item.t.hover
+        border.width: item.selecionado ? item.t.selecaoBorda : 0
+        border.color: item.t.destaque
     }
 
-    Kirigami.Icon {
-        id: icone
-        source: (Apps.revisao, Apps.icone(item.indice)) || "application-x-executable"
-        width: Math.min(Kirigami.Units.iconSizes.huge, item.height * 0.55)
-        height: width
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.top: parent.top
-        anchors.topMargin: item.height * 0.1
+    Column {
+        anchors.centerIn: parent
+        spacing: item.t.nomeEspaco
+
+        Kirigami.Icon {
+            anchors.horizontalCenter: parent.horizontalCenter
+            source: (Apps.revisao, Apps.icone(item.indice)) || "application-x-executable"
+            width: Math.min(item.t.icone, item.height * 0.55)
+            height: width
+        }
+
+        Text {
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: item.width - item.t.px(24)
+            horizontalAlignment: Text.AlignHCenter
+            wrapMode: Text.Wrap
+            maximumLineCount: 2
+            elide: Text.ElideRight
+            font.family: Kirigami.Theme.defaultFont.family
+            font.pixelSize: item.t.nomeFonte
+            color: item.t.texto
+            text: item.nome
+        }
     }
 
-    QQC2.Label {
-        anchors.top: icone.bottom
-        anchors.topMargin: item.u * 0.35
-        anchors.horizontalCenter: parent.horizontalCenter
-        width: parent.width - item.u * 0.6
-        horizontalAlignment: Text.AlignHCenter
-        wrapMode: Text.Wrap
-        maximumLineCount: 2
-        elide: Text.ElideRight
-        text: item.nome
-    }
-
-    HoverHandler {
-        id: toque
-    }
-    TapHandler {
-        onTapped: item.escolhido()
-    }
+    HoverHandler { id: sobre }
+    TapHandler { onTapped: item.escolhido() }
 }

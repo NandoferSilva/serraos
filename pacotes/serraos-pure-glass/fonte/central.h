@@ -4,6 +4,8 @@
 #pragma once
 
 #include <QElapsedTimer>
+#include <QList>
+#include <atomic>
 #include <QObject>
 #include <QPointer>
 #include <QRectF>
@@ -36,6 +38,9 @@ public Q_SLOTS:
     Q_SCRIPTABLE void Sair();
     // Milissegundos entre o pedido de abertura e o primeiro quadro na tela (última abertura)
     Q_SCRIPTABLE int TempoAbertura() const { return m_tempoAbertura; }
+    // Instantes (relógio monotônico do sistema, em ms) do primeiro quadro de cada abertura,
+    // separados por espaço: o "serraos-pure-glass medir" compara com o instante do Super.
+    Q_SCRIPTABLE QString Quadros() const;
 
 Q_SIGNALS:
     void abertaMudou();
@@ -53,5 +58,6 @@ private:
     bool m_desfoque = false;
     QElapsedTimer m_relogio;
     int m_tempoAbertura = -1;
-    bool m_medindo = false;
+    std::atomic<bool> m_medindo = false;
+    QList<qint64> m_quadros;
 };

@@ -22,13 +22,17 @@ static QString semAcentos(const QString &s)
     return r;
 }
 
+// Grupo de cada app pela primeira categoria do .desktop que bate (na ordem abaixo; Jogos
+// primeiro, porque a Steam também se declara Network). 0 = sem categoria mapeada.
+// Índices iguais à lista de filtros: 1 Trabalho, 2 Internet, 3 Multimídia, 4 Jogos, 5 Utilitários.
 static int grupoDe(const QStringList &categorias)
 {
     static const QList<QPair<int, QStringList>> mapa = {
+        {4, {u"Game"_s}},
         {1, {u"Office"_s, u"Development"_s}},
         {2, {u"Network"_s, u"WebBrowser"_s, u"Email"_s, u"Chat"_s, u"InstantMessaging"_s, u"FileTransfer"_s, u"P2P"_s}},
         {3, {u"AudioVideo"_s, u"Audio"_s, u"Video"_s, u"Graphics"_s, u"Photography"_s}},
-        {4, {u"Utility"_s, u"System"_s, u"Settings"_s}},
+        {5, {u"Utility"_s, u"System"_s, u"Settings"_s}},
     };
     for (const auto &[grupo, nomes] : mapa) {
         for (const QString &n : nomes) {
@@ -49,7 +53,7 @@ Apps::Apps(QObject *pai)
 
 QStringList Apps::filtros() const
 {
-    return {u"Todos"_s, u"Trabalho"_s, u"Internet"_s, u"Multimídia"_s, u"Utilitários"_s};
+    return {u"Todos"_s, u"Trabalho"_s, u"Internet"_s, u"Multimídia"_s, u"Jogos"_s, u"Utilitários"_s};
 }
 
 void Apps::conferirMudancas()
@@ -92,7 +96,7 @@ void Apps::definirBusca(const QString &texto)
 
 void Apps::definirFiltro(int filtro)
 {
-    if (filtro != m_filtro && filtro >= 0 && filtro < 5) {
+    if (filtro != m_filtro && filtro >= 0 && filtro < 6) {
         m_filtro = filtro;
         filtrar();
     }
