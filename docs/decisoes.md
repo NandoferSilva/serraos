@@ -140,3 +140,7 @@ Pacote `serraos-pure-glass` (fora do serraos-desktop enquanto for protótipo). `
 ## 20/12/2026 — Sessão começa limpa
 
 O KDE reabria os apps da sessão anterior (o Konsole aparecia sozinho ao ligar). Escolha do Fernando: começar sem nenhum app. `serraos-visual` instala `/etc/xdg/ksmserverrc` com `loginMode=emptySession`.
+
+## 20/12/2026 — Pure Glass 0.5: visual da Central pelos tokens da direção criativa
+
+`qml/Tokens.qml` concentra geometria (Central 1600 × 960, cantos 32, ícones 112, busca 64/32/24, filtros 40/20/18, nomes 20), cores Pure Glass Dark/Light (vidro com opacidade só no fundo; fundo sólido sem desfoque) e a duração de abertura (150 ms × fator de animação do KDE). Escala pelo tamanho do texto do sistema (10 pt = 1) e encolhe se a área útil não comportar. Filtro Jogos (categoria Game tem prioridade, porque a Steam também se declara Network). `serraos-pure-glass medir [N]` mede do Super solto (teclado virtual uinput, com sudo) até o primeiro quadro da Central, e a memória antes/depois. Ocultar apps da grade fica para uma etapa separada.
