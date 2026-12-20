@@ -34,6 +34,63 @@ echo "== diário (plasmashell e central)"
 journalctl --user -b --no-pager -o cat | grep -i -E "org.serraos|serraos-central|serraos|launchermenu" | tail -n 25
 DIAGPG
 chmod 755 /usr/local/bin/previa-diag-pg
+# transparência (0.5.2): nível, apoio de leitura e fundos de teste
+cat > /usr/local/bin/previa-nivel <<'NIVSH'
+#!/bin/sh
+exec serraos-aparencia --transparencia "$1"
+NIVSH
+cat > /usr/local/bin/previa-apoio <<'APOSH'
+#!/bin/sh
+# previa-apoio ligar|desligar — liga ou desliga o apoio de leitura (só para comparar)
+if [ "$1" = ligar ]; then v=true; else v=false; fi
+kwriteconfig6 --file serraos-pure-glassrc --group Materiais --key ApoioLeitura --notify "$v"
+APOSH
+mkdir -p /usr/local/share/previa
+cat > /usr/local/share/previa/fundo.qml <<'FUNDOQML'
+import QtQuick
+import QtQuick.Window
+Window {
+    id: w
+    readonly property string tipo: Qt.application.arguments[Qt.application.arguments.length - 1]
+    visible: true
+    visibility: Window.Maximized
+    title: "fundo de teste: " + tipo
+    color: tipo === "branco" ? "white" : "black"
+    Row {
+        visible: w.tipo === "misto"
+        anchors.fill: parent
+        Repeater {
+            model: 10
+            Rectangle {
+                width: w.width / 10; height: w.height
+                color: ["#000000", "#ffffff", "#1d6fd1", "#f2c200", "#0b3d2e"][index % 5]
+            }
+        }
+    }
+    Column {
+        visible: w.tipo === "editor"
+        x: 24; y: 16; spacing: 2
+        Repeater {
+            model: 64
+            Text {
+                text: (index + 1) + "   const resultado_" + index + " = calcular(entrada, " + index * 7 + ");   // alto contraste"
+                color: index % 4 === 0 ? "#ffff00" : (index % 4 === 1 ? "#00ffff" : "#ffffff")
+                font.family: "monospace"; font.pixelSize: 19
+            }
+        }
+    }
+}
+FUNDOQML
+cat > /usr/local/bin/previa-fundo <<'FUNDOSH'
+#!/bin/sh
+# previa-fundo branco|preto|misto|editor — janela maximizada de fundo para os testes de leitura
+exec /usr/lib/qt6/bin/qml /usr/local/share/previa/fundo.qml -- "$1"
+FUNDOSH
+cat > /usr/local/bin/previa-central-sair <<'SAIRSH'
+#!/bin/sh
+dbus-send --session --type=method_call --dest=org.serraos.Central /Central org.serraos.Central.Sair
+SAIRSH
+chmod 755 /usr/local/bin/previa-nivel /usr/local/bin/previa-apoio /usr/local/bin/previa-fundo /usr/local/bin/previa-central-sair
 systemctl is-enabled plasmalogin.service
 echo "=== Claude Desktop (baixado da Anthropic no próprio PC)"
 # um arquivo "pessoal" que o Claude NÃO pode enxergar (teste da parede)

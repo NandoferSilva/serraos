@@ -1,5 +1,6 @@
 // SerraOS — um aplicativo na grade da Central: ícone e nome, sem cartão permanente.
 // Realce discreto no hover; a seleção (teclado e busca) tem fundo e contorno no destaque.
+// O nome tem sempre espaço para duas linhas, então ícones e primeiras linhas se alinham.
 import QtQuick
 import org.kde.kirigami as Kirigami
 import SerraOS.Dados
@@ -15,6 +16,7 @@ Item {
     signal escolhido()
 
     readonly property string nome: (Apps.revisao, Apps.nome(indice))
+    readonly property real conteudoAltura: icone.height + tokens.nomeEspaco + tokens.nomeAltura
 
     Accessible.role: Accessible.Button
     Accessible.name: nome
@@ -29,29 +31,40 @@ Item {
         border.color: item.tokens.destaque
     }
 
-    Column {
-        anchors.centerIn: parent
-        spacing: item.tokens.nomeEspaco
+    Kirigami.Icon {
+        id: icone
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: Math.max(0, (item.height - item.conteudoAltura) / 2)
+        source: (Apps.revisao, Apps.icone(item.indice)) || "application-x-executable"
+        width: Math.min(item.tokens.icone, item.height * 0.55)
+        height: width
+    }
 
-        Kirigami.Icon {
-            anchors.horizontalCenter: parent.horizontalCenter
-            source: (Apps.revisao, Apps.icone(item.indice)) || "application-x-executable"
-            width: Math.min(item.tokens.icone, item.height * 0.55)
-            height: width
-        }
+    Apoio {
+        intensidade: item.tokens.apoio
+        difusao: item.tokens.apoioDesfoque
+        x: nomeTexto.x + (nomeTexto.width - nomeTexto.paintedWidth) / 2 - item.tokens.apoioRecuo
+        y: nomeTexto.y - item.tokens.apoioRecuo / 2
+        width: nomeTexto.paintedWidth + 2 * item.tokens.apoioRecuo
+        height: nomeTexto.paintedHeight + item.tokens.apoioRecuo
+    }
 
-        Text {
-            anchors.horizontalCenter: parent.horizontalCenter
-            width: item.width - item.tokens.nomeRecuo
-            horizontalAlignment: Text.AlignHCenter
-            wrapMode: Text.Wrap
-            maximumLineCount: 2
-            elide: Text.ElideRight
-            font.family: Kirigami.Theme.defaultFont.family
-            font.pixelSize: item.tokens.nomeFonte
-            color: item.tokens.texto
-            text: item.nome
-        }
+    Text {
+        id: nomeTexto
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.top: icone.bottom
+        anchors.topMargin: item.tokens.nomeEspaco
+        width: item.width - item.tokens.nomeRecuo
+        height: item.tokens.nomeAltura
+        horizontalAlignment: Text.AlignHCenter
+        verticalAlignment: Text.AlignTop
+        wrapMode: Text.Wrap
+        maximumLineCount: 2
+        elide: Text.ElideRight
+        font.family: Kirigami.Theme.defaultFont.family
+        font.pixelSize: item.tokens.nomeFonte
+        color: item.tokens.texto
+        text: item.nome
     }
 
     HoverHandler { id: sobre }

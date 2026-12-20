@@ -1,4 +1,4 @@
-"""Prévia em VM: roteiro do protótipo Pure Glass 0.4 (critérios de aceite do ChatGPT).
+"""Prévia em VM: roteiro do protótipo Pure Glass (0.4 a 0.5.2 r3; critérios da direção criativa).
 
 Chamado pelo fotografar.py com ROTEIRO=pure-glass, depois do login.
 """
@@ -36,55 +36,109 @@ def rodar(hmp, foto, digitar, rajada):
         hmp("sendkey esc")
         time.sleep(2)
 
-    # ---- capturas pedidas pela direção criativa (0.5)
-    foto("c1-desktop-livre")
-    capturar("c2-sobre-papel-de-parede")
-    krunner("notepadnext", 12)
-    hmp("sendkey meta_l-pgup")  # maximiza: janela clara atrás da central
-    time.sleep(3)
-    capturar("c3-sobre-janela-clara")
-    krunner("konsole", 8)
-    hmp("sendkey meta_l-pgup")
-    time.sleep(3)
-    capturar("c4-sobre-janela-escura")
+    # Digitação rápida no KRunner (uma conexão só) para os muitos comandos deste roteiro
+    teclas = {" ": "spc", "-": "minus", ".": "dot", "_": "shift-minus", "/": "slash"}
+
+    def rodar_cmd(comando, espera):
+        hmp("sendkey alt-spc")
+        time.sleep(2.5)
+        rajada([f"sendkey {teclas.get(c, c)}" for c in comando] + ["sendkey ret"], 0.06)
+        time.sleep(espera)
+
+    def area_livre():
+        hmp("sendkey meta_l-d")
+        time.sleep(2)
+
+    # ---- 0.5.2 r3: transparência
+    # primeiro uso (VM nova, sem preferência salva): deve ser Média
+    capturar("t00-primeiro-uso-padrao")
+    rodar_cmd("konsole --hold -e serraos-pure-glass estado", 8)
+    foto("t01-estado-primeiro-uso")
     hmp("sendkey alt-f4")
     time.sleep(3)
-    krunner("serraos-aparencia --tema claro", 20)
-    hmp("sendkey meta_l-pgdn")  # restaura o editor (papel de parede visível em volta)
-    time.sleep(2)
-    hmp("sendkey meta_l-d")  # mostra a área de trabalho
+
+    # seletor na Central de Aparência (e troca pelo teclado: Tab até o grupo, seta para a direita)
+    rodar_cmd("serraos-aparencia", 10)
+    hmp("sendkey meta_l-pgup")
     time.sleep(3)
-    capturar("c5-tema-claro")
-    krunner("previa-desfoque desligar", 4)
-    capturar("c5b-claro-sem-vidro")
-    krunner("previa-desfoque ligar", 4)
-    krunner("serraos-aparencia --tema escuro", 20)
-    capturar("c6-tema-escuro")
-    krunner("previa-desfoque desligar", 4)
-    capturar("c7-sem-transparencia")
-    krunner("previa-desfoque ligar", 4)
-    super_()
-    time.sleep(3)
-    digitar("co")
-    time.sleep(1)
+    foto("t02-seletor")
+    for _ in range(6):
+        hmp("sendkey tab")
+        time.sleep(0.4)
+    foto("t03-seletor-foco")
     hmp("sendkey right")
-    time.sleep(1)
-    foto("c8-busca-e-selecao")
-    hmp("sendkey esc")
     time.sleep(2)
-    hmp("sendkey meta_l-d")
-    time.sleep(2)
-    # Texto maior (12 pt): a central cresce junto, sem cortes nem sobreposição
-    krunner("serraos-aparencia --texto 12", 8)
+    foto("t04-seletor-teclado")
+    hmp("sendkey alt-f4")
+    time.sleep(3)
+
+    # as 8 combinações de tema e nível, sobre o papel de parede
+    for tema in ("claro", "escuro"):
+        rodar_cmd(f"serraos-aparencia --tema {tema}", 15)
+        area_livre()
+        for nivel in ("off", "low", "medium", "high"):
+            rodar_cmd(f"previa-nivel {nivel}", 3)
+            capturar(f"t1-{tema}-{nivel}")
+
+    # Média e Alta sobre fundos difíceis, nos dois temas
+    for tema in ("claro", "escuro"):
+        rodar_cmd(f"serraos-aparencia --tema {tema}", 15)
+        for fundo in ("branco", "preto", "misto", "editor"):
+            rodar_cmd(f"previa-fundo {fundo}", 5)
+            for nivel in ("medium", "high"):
+                rodar_cmd(f"previa-nivel {nivel}", 3)
+                capturar(f"t2-{tema}-{fundo}-{nivel}")
+            hmp("sendkey alt-f4")
+            time.sleep(2)
+
+    # tema claro: apoio de leitura desligado x ligado (só para comparar)
+    rodar_cmd("serraos-aparencia --tema claro", 15)
+    rodar_cmd("previa-apoio desligar", 3)
+    for fundo in ("preto", "misto", "editor"):
+        rodar_cmd(f"previa-fundo {fundo}", 5)
+        for nivel in ("medium", "high"):
+            rodar_cmd(f"previa-nivel {nivel}", 3)
+            capturar(f"t3-claro-{fundo}-{nivel}-sem-apoio")
+        hmp("sendkey alt-f4")
+        time.sleep(2)
+    rodar_cmd("previa-apoio ligar", 3)
+
+    # Alta com o desfoque do KWin desligado: fundo sólido; ao religar, volta a Alta
+    area_livre()
+    rodar_cmd("previa-nivel high", 3)
+    rodar_cmd("previa-desfoque desligar", 4)
+    capturar("t4-alta-sem-desfoque")
+    rodar_cmd("previa-desfoque ligar", 4)
+    capturar("t4-alta-desfoque-de-volta")
+    # Desativada com o desfoque ligado para o resto do sistema
+    rodar_cmd("previa-nivel off", 3)
+    capturar("t4-desativada-com-desfoque-no-kwin")
+    # escolha explícita persiste: reinicia a Central e confere (Alta)
+    rodar_cmd("previa-nivel high", 3)
+    rodar_cmd("previa-central-sair", 3)
+    capturar("t5-alta-depois-de-reiniciar")
+    rodar_cmd("konsole --hold -e serraos-pure-glass estado", 8)
+    foto("t5-estado")
+    hmp("sendkey alt-f4")
+    time.sleep(3)
+
+    # Texto maior (12 pt), Média, sobre o editor de alto contraste
+    rodar_cmd("previa-nivel medium", 3)
+    rodar_cmd("serraos-aparencia --texto 12", 8)
+    rodar_cmd("previa-fundo editor", 5)
     super_()
     time.sleep(3)
     digitar("co")
     time.sleep(1)
-    foto("c12-texto-12")
+    foto("t6-texto-12-media-editor")
     hmp("sendkey esc")
     time.sleep(2)
-    krunner("serraos-aparencia --texto 10", 8)
+    hmp("sendkey alt-f4")
+    time.sleep(2)
+    rodar_cmd("serraos-aparencia --texto 10", 8)
+
     # Print com a central aberta: a seleção do Spectacle deve receber o mouse/teclado
+    area_livre()
     super_()
     time.sleep(3)
     hmp("sendkey print")
@@ -94,9 +148,8 @@ def rodar(hmp, foto, digitar, rajada):
     time.sleep(2)
     hmp("sendkey esc")
     time.sleep(2)
-    foto("c11-depois-do-print")
-    krunner("serraos-aparencia --tema auto", 20)
-    krunner("konsole --hold -e previa-diag-pg", 8)
+    rodar_cmd("serraos-aparencia --tema auto", 15)
+    rodar_cmd("konsole --hold -e previa-diag-pg", 8)
     foto("c9-diag")
     hmp("sendkey alt-f4")
     time.sleep(3)

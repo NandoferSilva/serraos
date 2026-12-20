@@ -6,6 +6,11 @@
 // Texto: muda o tamanho das fontes do KDE e avisa os apps abertos.
 #include "aparencia.h"
 
+#include <QFile>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+
 #include <KConfigGroup>
 #include <QDBusConnection>
 #include <QDBusMessage>
@@ -48,8 +53,56 @@ Aparencia::Aparencia(QObject *parent)
         }
     });
 
+    // Transparência do Pure Glass: a escolha pode mudar por fora (linha de comando, outro
+    // programa); o aviso do KConfig mantém a tela em dia, sem consultas periódicas
+    m_pureGlass = KSharedConfig::openConfig(u"serraos-pure-glassrc"_s, KConfig::SimpleConfig);
+    m_vigiaPureGlass = KConfigWatcher::create(m_pureGlass);
+    connect(m_vigiaPureGlass.data(), &KConfigWatcher::configChanged, this, [this](const KConfigGroup &grupo) {
+        if (grupo.name() == "Materiais"_L1) {
+            m_pureGlass->reparseConfiguration();
+            Q_EMIT transparenciaMudou();
+        }
+    });
+
     carregarPapeis();
     lerPapelAtual();
+    carregarMateriais();
+}
+
+// ---------- transparência (Pure Glass) ----------
+
+void Aparencia::carregarMateriais()
+{
+    QFile arquivo(u"/usr/share/serraos/pure-glass/materiais.json"_s);
+    if (!arquivo.open(QIODevice::ReadOnly)) {
+        return; // Pure Glass não instalado: a seção não aparece
+    }
+    const QJsonObject tabela = QJsonDocument::fromJson(arquivo.readAll()).object();
+    m_nivelPadrao = tabela.value(u"padrao"_s).toString(u"medium"_s);
+    m_niveis = tabela.value(u"niveis"_s).toArray().toVariantList();
+    m_materialCentral = tabela.value(u"materiais"_s).toObject().value(u"central-aplicativos"_s).toObject().toVariantMap();
+}
+
+QString Aparencia::transparencia() const
+{
+    return KConfigGroup(m_pureGlass, u"Materiais"_s).readEntry("Transparencia", m_nivelPadrao);
+}
+
+bool Aparencia::definirTransparencia(const QString &nivel)
+{
+    bool conhecido = false;
+    for (const QVariant &n : std::as_const(m_niveis)) {
+        conhecido |= n.toMap().value(u"id"_s).toString() == nivel;
+    }
+    if (!conhecido) {
+        return false;
+    }
+    // salva só o nível escolhido, por usuário, e avisa quem estiver ouvindo (a Central)
+    KConfigGroup grupo(m_pureGlass, u"Materiais"_s);
+    grupo.writeEntry("Transparencia", nivel, KConfig::Notify);
+    m_pureGlass->sync();
+    Q_EMIT transparenciaMudou();
+    return true;
 }
 
 // ---------- tema ----------

@@ -91,6 +91,15 @@ QtObject {
             larguraUtil: janela.width
             alturaUtil: janela.height
             desfoque: Central.desfoque
+            transparencia: Central.transparencia
+            vidroClaro: Central.vidroClaro
+            vidroEscuro: Central.vidroEscuro
+            solidoClaro: Central.solidoClaro
+            solidoEscuro: Central.solidoEscuro
+            alfaClaro: Central.alfaClaro
+            alfaEscuro: Central.alfaEscuro
+            apoioClaro: Central.apoioClaro
+            apoioEscuro: Central.apoioEscuro
             pontosTexto: Kirigami.Theme.defaultFont.pointSize
             escuro: {
                 const c = Kirigami.Theme.backgroundColor
@@ -191,7 +200,7 @@ QtObject {
                     font.pixelSize: t.buscaFonte
                     color: t.texto
                     placeholderText: "Buscar aplicativos"
-                    placeholderTextColor: t.textoSecundario
+                    placeholderTextColor: t.textoApoiado
                     selectionColor: t.destaque
                     selectedTextColor: t.escuro ? "#0B1A1F" : "#FFFFFF"
                     leftPadding: t.buscaRecuo + t.buscaIcone + t.buscaIconeEspaco
@@ -210,7 +219,7 @@ QtObject {
                         source: "search"
                         width: t.buscaIcone
                         height: width
-                        color: t.textoSecundario
+                        color: t.textoApoiado
                         isMask: true
                         anchors.left: parent.left
                         anchors.leftMargin: t.buscaRecuo
@@ -246,6 +255,11 @@ QtObject {
                             Accessible.name: "Filtro " + modelData
                             Accessible.checked: ativo
 
+                            Apoio {
+                                anchors.fill: parent
+                                intensidade: pilula.ativo ? 0 : t.apoio
+                                difusao: t.apoioDesfoque
+                            }
                             Text {
                                 id: rotulo
                                 anchors.centerIn: parent
@@ -253,7 +267,7 @@ QtObject {
                                 font.family: Kirigami.Theme.defaultFont.family
                                 font.pixelSize: t.filtroFonte
                                 font.weight: pilula.ativo ? Font.DemiBold : Font.Normal
-                                color: pilula.ativo ? t.texto : t.textoSecundario
+                                color: pilula.ativo ? t.texto : t.textoApoiado
                             }
                             HoverHandler { id: sobre }
                             TapHandler { onTapped: Apps.filtro = pilula.index }
@@ -333,7 +347,16 @@ QtObject {
                         function onPaginaChanged() { folhas.currentIndex = raiz.pagina }
                     }
 
+                    Apoio {
+                        visible: Apps.quantidade === 0 && intensidade > 0
+                        anchors.centerIn: vazio
+                        width: vazio.paintedWidth + 2 * t.apoioRecuo
+                        height: vazio.paintedHeight + t.apoioRecuo
+                        intensidade: t.apoio
+                        difusao: t.apoioDesfoque
+                    }
                     Text {
+                        id: vazio
                         anchors.centerIn: parent
                         width: parent.width * 0.7
                         horizontalAlignment: Text.AlignHCenter
@@ -341,7 +364,7 @@ QtObject {
                         visible: Apps.quantidade === 0
                         font.family: Kirigami.Theme.defaultFont.family
                         font.pixelSize: t.nomeFonte
-                        color: t.textoSecundario
+                        color: t.texto
                         text: Apps.busca.trim() !== ""
                               ? "Nenhum aplicativo encontrado para “" + Apps.busca.trim() + "”."
                               : "Nenhum aplicativo nesta categoria."
@@ -350,23 +373,36 @@ QtObject {
 
                 Item { width: 1; height: t.espacoGradePaginas }
 
-                // ---- paginação discreta
-                Row {
+                // ---- paginação discreta (a página atual é mais larga: indicação além da cor)
+                Item {
                     anchors.horizontalCenter: parent.horizontalCenter
+                    width: pontos.width
                     height: t.ponto
-                    spacing: t.pontoEspaco
                     opacity: raiz.paginas > 1 ? 1 : 0
-                    Repeater {
-                        model: raiz.paginas
-                        delegate: Rectangle {
-                            required property int index
-                            width: t.ponto
-                            height: t.ponto
-                            radius: width / 2
-                            color: index === raiz.pagina ? t.texto : t.textoSecundario
-                            opacity: index === raiz.pagina ? 0.9 : 0.4
-                            TapHandler {
-                                onTapped: raiz.selecionado = index * raiz.porPagina
+                    Apoio {
+                        anchors.centerIn: parent
+                        width: pontos.width + 2 * t.apoioRecuo
+                        height: t.ponto + t.apoioRecuo
+                        intensidade: t.apoio
+                        difusao: t.apoioDesfoque
+                    }
+                    Row {
+                        id: pontos
+                        spacing: t.pontoEspaco
+                        Repeater {
+                            model: raiz.paginas
+                            delegate: Rectangle {
+                                required property int index
+                                readonly property bool atual: index === raiz.pagina
+                                width: atual ? t.ponto * 2.5 : t.ponto
+                                height: t.ponto
+                                radius: height / 2
+                                color: atual ? t.texto : t.textoApoiado
+                                Accessible.role: Accessible.PageTab
+                                Accessible.name: "Página " + (index + 1)
+                                TapHandler {
+                                    onTapped: raiz.selecionado = index * raiz.porPagina
+                                }
                             }
                         }
                     }

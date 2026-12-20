@@ -64,6 +64,9 @@ desativar() {
 
 estado() {
     if [ -f "$dados/ativo" ]; then echo "Pure Glass: ativo"; else echo "Pure Glass: desativado"; fi
+    local nivel
+    nivel=$(kreadconfig6 --file serraos-pure-glassrc --group Materiais --key Transparencia)
+    echo "Transparência: ${nivel:-medium (padrão, nenhuma escolha salva)}"
     local pid
     # o processo que tem o nome org.serraos.Central no D-Bus (sem iniciar a Central)
     pid=$(dbus --print-reply --dest=org.freedesktop.DBus /org/freedesktop/DBus \

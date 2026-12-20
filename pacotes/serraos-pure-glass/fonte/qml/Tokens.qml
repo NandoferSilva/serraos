@@ -1,5 +1,7 @@
 // SerraOS — Pure Glass: tokens visuais da Central de Aplicativos.
-// Valores da direção criativa (0.5.1), em px na referência 2560 × 1440 a 100%. Todo tamanho,
+// Valores da direção criativa (0.5.1 e 0.5.2 r3), em px na referência 2560 × 1440 a 100%.
+// Cores do vidro, níveis de transparência e apoio de leitura vêm da tabela compartilhada
+// (materiais.json, lida pela Central em C++ e entregue aqui pelas entradas abaixo). Todo tamanho,
 // cor e duração da Central sai daqui. A escala acompanha o tamanho do texto do sistema
 // (10 pt = 1) e encolhe se a área útil não comportar a Central.
 import QtQuick
@@ -14,6 +16,15 @@ QtObject {
     property bool desfoque: false
     property bool escuro: false
     property real pontosTexto: 10
+    property string transparencia: "medium"   // off, low, medium, high
+    property color vidroClaro: "#F0F4F7"
+    property color vidroEscuro: "#182832"
+    property color solidoClaro: "#F5F7F9"
+    property color solidoEscuro: "#202B34"
+    property real alfaClaro: 1
+    property real alfaEscuro: 1
+    property real apoioClaro: 0
+    property real apoioEscuro: 0
 
     // ---- escala
     readonly property real fatorTexto: Math.max(0.8, Math.min(1.5, pontosTexto / 10))
@@ -71,14 +82,24 @@ QtObject {
         const c = Qt.color(h)
         return Qt.rgba(c.r, c.g, c.b, a === undefined ? 1 : a)
     }
-    readonly property color vidro: escuro ? hex("#182832", 0.68) : hex("#F0F4F7", 0.76)
-    readonly property color solido: escuro ? hex("#202B34") : hex("#F5F7F9")
-    readonly property color fundo: desfoque ? vidro : solido   // opacidade só no fundo
-    readonly property color texto: escuro ? hex("#EDF2F6") : hex("#202B34")
+    // vidro ligado = nível diferente de Desativada e o KWin com desfoque disponível
+    readonly property bool vidroLigado: desfoque && transparencia !== "off"
+    readonly property real alfaVidro: escuro ? alfaEscuro : alfaClaro   // opacidade do fundo
+    readonly property color vidro: { const c = escuro ? vidroEscuro : vidroClaro; return Qt.rgba(c.r, c.g, c.b, alfaVidro) }
+    readonly property color solido: escuro ? solidoEscuro : solidoClaro
+    readonly property color fundo: vidroLigado ? vidro : solido   // opacidade só no fundo
+    // apoio de leitura (claro suave sob nomes e filtros inativos), só com vidro ligado
+    readonly property real apoio: vidroLigado ? (escuro ? apoioEscuro : apoioClaro) : 0
+    readonly property color texto: escuro ? hex("#EDF2F6") : hex("#152029")
     readonly property color textoSecundario: escuro ? hex("#AAB9C5") : hex("#586974")
+    // texto de apoio (filtros inativos, dica da busca, páginas): com vidro Médio/Alto no claro,
+    // o cinza secundário perde contraste sobre fundos escuros, então usa o texto principal
+    readonly property color textoApoiado: apoio > 0 ? texto : textoSecundario
     readonly property color destaque: escuro ? hex("#48B8AA") : hex("#147F76")
     readonly property color borda: escuro ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(0, 0, 0, 0.10)
-    readonly property color buscaFundo: escuro ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(0, 0, 0, 0.05)
+    // no claro com vidro Médio/Alto, a busca ganha um fundo branco a 30% para não sumir sobre fundos escuros
+    readonly property color buscaFundo: escuro ? Qt.rgba(1, 1, 1, 0.08)
+        : (apoio > 0 ? Qt.rgba(1, 1, 1, 0.30) : Qt.rgba(0, 0, 0, 0.05))
     readonly property color filtroAtivo: escuro ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(0, 0, 0, 0.08)
     // realce do hover e da seleção pelo teclado (derivados do texto e do destaque)
     readonly property color hover: escuro ? Qt.rgba(1, 1, 1, 0.06) : Qt.rgba(0, 0, 0, 0.04)
@@ -88,5 +109,9 @@ QtObject {
     readonly property int realceMargem: px(6)
     readonly property int nomeRecuo: px(20)
     readonly property int buscaIconeEspaco: px(12)
-    readonly property color sombra: Qt.rgba(0, 0, 0, desfoque ? 0.22 : 0.28)
+    readonly property color sombra: Qt.rgba(0, 0, 0, vidroLigado ? 0.22 : 0.28)
+    readonly property int apoioDesfoque: px(14)        // borda difusa do apoio (sem contorno marcado)
+    readonly property int apoioRecuo: px(6)
+    // nomes: espaço sempre reservado para duas linhas
+    readonly property real nomeAltura: Math.ceil(nomeFonte * 1.3) * 2
 }

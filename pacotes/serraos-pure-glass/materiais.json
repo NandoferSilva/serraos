@@ -1,0 +1,26 @@
+{
+    "_comentario": "SerraOS Pure Glass — tabela de materiais (fonte única para a Central de Aplicativos e a Central de Aparência). Transparência em %; o alfa do fundo é 1 - transparência/100. Valores aprovados na 0.5.2 revisão 3.",
+    "padrao": "medium",
+    "niveis": [
+        { "id": "off", "nome": "Desativada" },
+        { "id": "low", "nome": "Baixa" },
+        { "id": "medium", "nome": "Média" },
+        { "id": "high", "nome": "Alta" }
+    ],
+    "materiais": {
+        "central-aplicativos": {
+            "vidro": { "claro": "#F0F4F7", "escuro": "#182832" },
+            "solido": { "claro": "#F5F7F9", "escuro": "#202B34" },
+            "transparencia": {
+                "off": { "claro": 0, "escuro": 0 },
+                "low": { "claro": 24, "escuro": 32 },
+                "medium": { "claro": 52, "escuro": 43 },
+                "high": { "claro": 60, "escuro": 54 }
+            },
+            "apoioLeitura": {
+                "claro": { "off": 0, "low": 0, "medium": 0.18, "high": 0.28 },
+                "escuro": { "off": 0, "low": 0, "medium": 0, "high": 0 }
+            }
+        }
+    }
+}

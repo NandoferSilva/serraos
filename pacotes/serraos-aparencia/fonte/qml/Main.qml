@@ -64,7 +64,7 @@ Kirigami.ApplicationWindow {
                     spacing: 0
                     Kirigami.Heading { text: "Aparência"; level: 1 }
                     QQC2.Label {
-                        text: "Tema, papel de parede e tamanho do texto do SerraOS."
+                        text: aparencia.transparenciaDisponivel ? "Tema, transparência, papel de parede e tamanho do texto do SerraOS." : "Tema, papel de parede e tamanho do texto do SerraOS."
                         opacity: 0.7
                     }
                 }
@@ -99,6 +99,80 @@ Kirigami.ApplicationWindow {
                     modo: "auto"; titulo: "Automático"
                     descricao: "Escurece no pôr do sol"
                     imagemDia: janela.papelEmUso.dia; imagemNoite: janela.papelEmUso.noite
+                }
+            }
+
+            // ---------- transparência (Pure Glass) ----------
+            Kirigami.Heading {
+                visible: aparencia.transparenciaDisponivel
+                text: "Transparência"; level: 2; Layout.topMargin: Kirigami.Units.gridUnit
+            }
+            QQC2.Label {
+                visible: aparencia.transparenciaDisponivel
+                Layout.fillWidth: true
+                text: "Ajusta quanto do fundo aparece na Central de Aplicativos."
+                wrapMode: Text.WordWrap
+                opacity: 0.7
+            }
+            RowLayout {
+                visible: aparencia.transparenciaDisponivel
+                Layout.fillWidth: true
+                spacing: Kirigami.Units.gridUnit
+
+                // seleção exclusiva: um botão de rádio por nível (o círculo marcado indica a
+                // escolha além da cor); setas para cima/baixo trocam e aplicam na hora
+                ColumnLayout {
+                    id: niveis
+                    Layout.alignment: Qt.AlignTop
+                    spacing: Kirigami.Units.smallSpacing
+                    Accessible.role: Accessible.Grouping
+                    Accessible.name: "Transparência"
+                    QQC2.ButtonGroup { id: grupoNiveis }
+                    Repeater {
+                        id: opcoes
+                        model: aparencia.niveisTransparencia
+                        QQC2.RadioButton {
+                            required property var modelData
+                            required property int index
+                            text: modelData.nome
+                            checked: aparencia.transparencia === modelData.id
+                            QQC2.ButtonGroup.group: grupoNiveis
+                            Accessible.name: "Transparência " + modelData.nome
+                            Accessible.description: "Ajusta quanto do fundo aparece na Central de Aplicativos."
+                            onToggled: if (checked) aparencia.definirTransparencia(modelData.id)
+                            function escolher(i) {
+                                const alvo = opcoes.itemAt(i)
+                                if (!alvo) return
+                                alvo.forceActiveFocus(Qt.TabFocusReason)
+                                aparencia.definirTransparencia(alvo.modelData.id)
+                            }
+                            Keys.onUpPressed: escolher(index - 1)
+                            Keys.onDownPressed: escolher(index + 1)
+                            Keys.onLeftPressed: escolher(index - 1)
+                            Keys.onRightPressed: escolher(index + 1)
+                        }
+                    }
+                }
+
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.maximumWidth: Kirigami.Units.gridUnit * 22
+                    Layout.preferredHeight: width * 9 / 16
+                    radius: Kirigami.Units.cornerRadius * 2
+                    color: "transparent"
+                    border.width: 1
+                    border.color: Qt.alpha(Kirigami.Theme.textColor, 0.15)
+                    clip: true
+                    Accessible.role: Accessible.Graphic
+                    Accessible.name: "Amostra da Central de Aplicativos com a transparência escolhida"
+                    AmostraVidro {
+                        anchors.fill: parent
+                        anchors.margins: 1
+                        escuro: aparencia.escuroAgora
+                        imagem: aparencia.escuroAgora ? janela.papelEmUso.noite : janela.papelEmUso.dia
+                        nivel: aparencia.transparencia
+                        material: aparencia.materialCentral
+                    }
                 }
             }
 

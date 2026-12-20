@@ -8,7 +8,10 @@
 #include <QDBusConnection>
 #include <QDBusConnectionInterface>
 #include <QDBusServiceWatcher>
+#include <QFile>
 #include <QFileSystemWatcher>
+#include <QJsonArray>
+#include <QJsonDocument>
 #include <QProcess>
 #include <QPainterPath>
 #include <QQuickWindow>
@@ -23,6 +26,23 @@ Central::Central(Apps *apps, QObject *pai)
     : QObject(pai)
     , m_apps(apps)
 {
+    // Tabela de materiais (fonte única, também lida pela Central de Aparência)
+    QFile arquivoTabela(u"/usr/share/serraos/pure-glass/materiais.json"_s);
+    if (arquivoTabela.open(QIODevice::ReadOnly)) {
+        m_tabela = QJsonDocument::fromJson(arquivoTabela.readAll()).object();
+    }
+    // Preferência do usuário: só o nível escolhido. Mudanças chegam pelo aviso do KConfig
+    // (a Central de Aparência grava com Notify), sem consultas periódicas.
+    m_preferencia = KSharedConfig::openConfig(u"serraos-pure-glassrc"_s, KConfig::SimpleConfig);
+    m_vigia = KConfigWatcher::create(m_preferencia);
+    connect(m_vigia.data(), &KConfigWatcher::configChanged, this, [this](const KConfigGroup &grupo) {
+        if (grupo.name() == u"Materiais"_s) {
+            m_preferencia->reparseConfiguration();
+            lerMaterial();
+        }
+    });
+    lerMaterial();
+
     // Abriu um app: a central fecha (o foco vai para o app que o KWin ativar)
     connect(m_apps, &Apps::aberto, this, [this] {
         Fechar();
@@ -44,6 +64,32 @@ Central::Central(Apps *apps, QObject *pai)
         m_atualizada = true;
         QTimer::singleShot(3000, this, &Central::reiniciarSeAtualizada); // espera o pacman terminar
     });
+}
+
+void Central::lerMaterial()
+{
+    const KConfigGroup grupo = m_preferencia->group(u"Materiais"_s);
+    const QString padrao = m_tabela.value(u"padrao"_s).toString(u"medium"_s);
+    QString nivel = grupo.readEntry("Transparencia", padrao);
+    const QJsonObject material = m_tabela.value(u"materiais"_s).toObject().value(u"central-aplicativos"_s).toObject();
+    const QJsonObject niveis = material.value(u"transparencia"_s).toObject();
+    if (!niveis.contains(nivel)) {
+        nivel = padrao; // valor desconhecido no arquivo: usa o padrão sem regravar a preferência
+    }
+    // apoio de leitura: só para comparar nos testes (ApoioLeitura=false o desliga)
+    const bool apoioLigado = grupo.readEntry("ApoioLeitura", true);
+    const char *temas[2] = {"claro", "escuro"};
+    for (int i = 0; i < 2; ++i) {
+        const QString tema = QLatin1String(temas[i]);
+        m_vidro[i] = QColor(material.value(u"vidro"_s).toObject().value(tema).toString(u"#808080"_s));
+        m_solido[i] = QColor(material.value(u"solido"_s).toObject().value(tema).toString(u"#808080"_s));
+        // opacidade do fundo = 1 - transparência/100 (sem tabela: opaco)
+        m_alfa[i] = 1.0 - niveis.value(nivel).toObject().value(tema).toDouble(0) / 100.0;
+        m_apoio[i] = apoioLigado ? material.value(u"apoioLeitura"_s).toObject().value(tema).toObject().value(nivel).toDouble(0) : 0;
+    }
+    m_transparencia = nivel;
+    Q_EMIT materialMudou();
+    aplicarDesfoque();
 }
 
 void Central::reiniciarSeAtualizada()
@@ -191,7 +237,8 @@ void Central::aplicarDesfoque()
     if (!m_janela || !m_aberta) {
         return;
     }
-    if (!m_desfoque || m_cartao.isEmpty()) {
+    // Desativada, ou o KWin sem desfoque: fundo sólido e nenhum pedido de desfoque
+    if (!vidroLigado() || m_cartao.isEmpty()) {
         KWindowEffects::enableBlurBehind(m_janela, false);
         return;
     }
