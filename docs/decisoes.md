@@ -126,3 +126,12 @@ O MangoHud aparecia ligado nos jogos da Steam porque o contêiner da Steam não 
 ## 19/12/2026 — Interface: o plano é do ChatGPT
 
 A regra do "KDE puro" (18/12) deixa de valer. A identidade visual (Pure Glass) e o plano de implementação vêm do ChatGPT, que já mapeou o que o KDE oferece e o que precisa ser desenvolvido. O papel do Claude: validar tecnicamente, chegar a um consenso com ele quando algo não for viável (explicando o motivo e propondo alternativa) e implementar. Modificações no KDE e apps próprios estão liberados quando forem o caminho para chegar no visual desejado.
+
+## 19/12/2026 — Pure Glass 0.4: protótipo da barra, dock e Central de Aplicativos
+
+Pacote `serraos-pure-glass` (fora do serraos-desktop enquanto for protótipo). `serraos-pure-glass ativar` guarda os painéis e monta a barra de 36 px no topo (símbolo da Serra, relógio no centro, bandeja) e a dock flutuante de 64 px; `desativar` devolve os arquivos guardados.
+
+- Central de Aplicativos: programa próprio (C++/QML) que fica carregado e abre pelo D-Bus (`org.serraos.Central`). Duas superfícies layer-shell: o escudo (tela inteira, transparente, fecha ao clique) e a central (área útil, teclado exclusivo enquanto aberta). Lista pelo KApplicationTrader, abertura pelo KIO ApplicationLauncherJob, vidro pelo KWindowEffects (opaca sem desfoque), atualização da lista pelo KSycoca.
+- Tecla Super: a primeira tentativa (ModifierOnlyShortcuts no kwinrc) não funciona mais — desde o Plasma 6 o Super sozinho é um atalho do kglobalaccel, e o do Plasma aciona o widget do painel que se declara lançador. Por isso o símbolo da Serra é um widget próprio que se declara `org.kde.plasma.launchermenu`: o Super segue sendo do Plasma e nenhum atalho é alterado.
+- Relógio no centro: dois espaçadores flexíveis; o próprio espaçador do Plasma calcula o tamanho para centralizar o item do meio.
+- VM (software, sem GPU): todos os critérios passaram, menos a primeira letra digitada 60 ms depois de soltar o Super (foi para o editor). A abertura é medida (`serraos-pure-glass estado`) para decidir no PC.
