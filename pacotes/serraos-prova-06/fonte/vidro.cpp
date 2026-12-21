@@ -1,12 +1,46 @@
 #include "vidro.h"
 
 #include <KConfigGroup>
-#include <KWindowEffects>
 
-#include <QDBusConnection>
-#include <QDBusMessage>
+#include <QDebug>
+#include <algorithm>
+#include <QGuiApplication>
+#include <QWaylandClientExtensionTemplate>
+
+#include "qwayland-ext-background-effect-v1.h"
 
 using namespace Qt::StringLiterals;
+
+class GerenteDeEfeitos : public QWaylandClientExtensionTemplate<GerenteDeEfeitos>, public QtWayland::ext_background_effect_manager_v1
+{
+    Q_OBJECT
+public:
+    GerenteDeEfeitos()
+        : QWaylandClientExtensionTemplate<GerenteDeEfeitos>(1)
+    {
+        initialize();
+        connect(this, &GerenteDeEfeitos::activeChanged, this, [this] {
+            if (!isActive()) {
+                desfoque = false;
+                Q_EMIT mudou();
+            }
+        });
+    }
+    ~GerenteDeEfeitos() override
+    {
+        if (isActive()) {
+            destroy();
+        }
+    }
+    void ext_background_effect_manager_v1_capabilities(uint32_t flags) override
+    {
+        desfoque = flags & capability_blur;
+        Q_EMIT mudou();
+    }
+    bool desfoque = false;
+Q_SIGNALS:
+    void mudou();
+};
 
 Vidro::Vidro(QObject *parent)
     : QObject(parent)
@@ -23,7 +57,24 @@ Vidro::Vidro(QObject *parent)
         m_topo->reparseConfiguration();
         ler();
     });
+    if (QGuiApplication::platformName().startsWith(u"wayland"_s)) {
+        m_efeitos = std::make_unique<GerenteDeEfeitos>();
+        connect(m_efeitos.get(), &GerenteDeEfeitos::mudou, this, [this] {
+            definirDesfoque(m_efeitos->desfoque, "aviso do KWin (ext-background-effect-v1)");
+        });
+    }
     ler();
+}
+
+Vidro::~Vidro() = default;
+
+void Vidro::definirDesfoque(bool d, const char *origem)
+{
+    if (d != m_desfoque) {
+        m_desfoque = d;
+        qWarning().noquote() << "serraos-prova-06: desfoque" << (d ? "disponível" : "indisponível") << "·" << origem;
+        Q_EMIT mudou();
+    }
 }
 
 void Vidro::ler()
@@ -34,21 +85,8 @@ void Vidro::ler()
     }
     m_nivel = n;
     m_proprio = KConfigGroup(m_topo, u"Dock"_s).readEntry("VidroProprio", true);
-    conferirDesfoque();
+    m_tamanhoLancador = std::clamp(KConfigGroup(m_topo, u"Dock"_s).readEntry("TamanhoLancador", 44), 24, 56);
     Q_EMIT mudou();
 }
 
-void Vidro::conferirDesfoque()
-{
-    bool d = KWindowEffects::isEffectAvailable(KWindowEffects::BlurBehind);
-    if (!d) {
-        QDBusMessage p = QDBusMessage::createMethodCall(u"org.kde.KWin"_s, u"/Effects"_s, u"org.kde.kwin.Effects"_s, u"isEffectLoaded"_s);
-        p << u"blur"_s;
-        const QDBusMessage r = QDBusConnection::sessionBus().call(p, QDBus::Block, 200);
-        d = r.type() == QDBusMessage::ReplyMessage && !r.arguments().isEmpty() && r.arguments().constFirst().toBool();
-    }
-    if (d != m_desfoque) {
-        m_desfoque = d;
-        Q_EMIT mudou();
-    }
-}
+#include "vidro.moc"

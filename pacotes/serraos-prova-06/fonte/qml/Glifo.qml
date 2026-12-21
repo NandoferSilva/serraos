@@ -1,6 +1,7 @@
-// SerraOS — prova 0.6 r6: símbolo do clima no topo (desenhos da prévia, viewBox 28,
+// SerraOS — prova 0.6 r7: símbolo do clima no topo (desenhos da prévia, viewBox 28,
 // traço-base 1,95). Mantém os detalhes coloridos (sol, lua) e troca só o traço e a nuvem
-// conforme a tinta.
+// conforme a tinta. Com "borda", uma silhueta do mesmo desenho, na cor oposta e com o traço
+// 2,4 unidades mais grosso (~1 px de cada lado a 23 px), vai por baixo do símbolo.
 import QtQuick
 import QtQuick.Effects
 import org.kde.kirigami as Kirigami
@@ -12,7 +13,12 @@ Item {
     property string tipo: "sol-nuvem"  // sol | sol-nuvem | nuvem | lua | chuva | trovoada | neve | sem-dados
     property string tinta: "branco"
     property string guarda: "normal"
-    readonly property real escala: Math.max(1, Kirigami.Theme.defaultFont.pointSize / 10)
+    property color cor: tinta === "branco" ? "#FFFFFF" : "#1C1D20"
+    property string acabamento: "normal"
+    property color corBorda: "transparent"
+    property real opacidadeBorda: 0
+    readonly property bool comBorda: acabamento === "borda" && tinta !== "tema" && opacidadeBorda > 0
+    readonly property real escala: Math.max(1, Paisagem.tamanhoTexto / 10)
     property real tamanho: 23 * escala
 
     implicitWidth: tamanho
@@ -21,7 +27,7 @@ Item {
     readonly property bool claroSobre: tinta === "branco"
         || (tinta === "tema" && Kirigami.ColorUtils.brightnessForColor(Kirigami.Theme.backgroundColor) === Kirigami.ColorUtils.Dark)
     readonly property string traco: tinta === "tema" ? hex(Kirigami.Theme.textColor)
-        : tinta === "branco" ? "#ffffff" : (guarda === "funda" ? "#061422" : "#1c1d20")
+        : hex(cor)
     readonly property string raio: claroSobre ? "#ffd48c" : "#633500"
     readonly property string nuvemCor: claroSobre ? "#48617d" : "#f4f9fe"
     readonly property string destaque: traco
@@ -53,19 +59,34 @@ Item {
     readonly property string svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28" fill="none" stroke="' + traco
         + '" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round">' + desenho() + '</svg>'
 
+    // silhueta para a borda externa (todas as cores trocadas pela da borda, traço +2,4)
+    readonly property string svgBorda: {
+        const c = hex(corBorda)
+        return svg.replace(/#[0-9a-fA-F]{6}/g, c)
+                  .replace(/stroke="none"/g, 'stroke="' + c + '"')
+                  .replace(/stroke-width="([0-9.]+)"/g, (m, w) => 'stroke-width="' + (parseFloat(w) + 2.4).toFixed(2) + '"')
+    }
+    Image {
+        anchors.fill: parent
+        visible: raiz.comBorda
+        opacity: raiz.opacidadeBorda
+        source: visible ? "data:image/svg+xml;utf8," + encodeURIComponent(raiz.svgBorda) : ""
+        sourceSize: Qt.size(raiz.tamanho * 2, raiz.tamanho * 2)
+        smooth: true
+    }
     Image {
         id: imagem
         anchors.fill: parent
         source: "data:image/svg+xml;utf8," + encodeURIComponent(raiz.svg)
         sourceSize: Qt.size(raiz.tamanho * 2, raiz.tamanho * 2)
         smooth: true
-        visible: raiz.tinta === "tema"
+        visible: raiz.tinta === "tema" || raiz.comBorda
     }
     // prévia r6: branco = drop-shadow(0 1px .8px #020e1c a 61%); grafite = (0 .6px .44px branco a 39%)
     MultiEffect {
         anchors.fill: imagem
         source: imagem
-        visible: raiz.tinta !== "tema"
+        visible: raiz.tinta !== "tema" && !raiz.comBorda
         autoPaddingEnabled: true
         shadowEnabled: true
         blurMax: 4

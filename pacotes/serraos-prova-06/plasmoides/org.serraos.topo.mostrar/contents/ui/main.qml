@@ -1,4 +1,4 @@
-// SerraOS — prova 0.6 r6: extremo direito do topo.
+// SerraOS — prova 0.6 r7: extremo direito do topo.
 //  - Traço fino que mostra a área de trabalho (o "Mostrar área de trabalho" do KWin: o
 //    segundo clique devolve só as janelas que ele escondeu; as já minimizadas continuam).
 //  - Escolhe branco ou grafite para a região da direita (bandeja + traço) e aplica à bandeja do
@@ -19,7 +19,7 @@ PlasmoidItem {
     toolTipMainText: area.mostrando ? "Restaurar janelas" : "Mostrar área de trabalho"
     toolTipSubText: ""
 
-    readonly property real escala: Math.max(1, Kirigami.Theme.defaultFont.pointSize / 10)
+    readonly property real escala: Math.max(1, Paisagem.tamanhoTexto / 10)
     Layout.minimumWidth: Math.round(26 * escala)
     Layout.preferredWidth: Layout.minimumWidth
     Layout.maximumWidth: Layout.minimumWidth
@@ -34,8 +34,9 @@ PlasmoidItem {
     }
 
     readonly property string tinta: fundo.opaco ? "tema" : regiao.tinta
-    readonly property color corTinta: tinta === "branco" ? "#FFFFFF"
-        : tinta === "grafite" ? (regiao.guarda === "funda" ? "#061422" : "#1C1D20") : Kirigami.Theme.textColor
+    readonly property color corTinta: tinta === "tema" ? Kirigami.Theme.textColor : regiao.cor
+    readonly property bool comBorda: tinta !== "tema" && regiao.acabamento === "borda" && regiao.opacidadeBorda > 0
+    readonly property bool bordaClara: Kirigami.ColorUtils.brightnessForColor(regiao.corBorda) === Kirigami.ColorUtils.Light
 
     // a bandeja do sistema neste painel (procura como o espaçador do Plasma procura a fileira)
     property Item bandeja: null
@@ -62,13 +63,39 @@ PlasmoidItem {
         onTriggered: raiz.acharBandeja()
     }
 
+    // ícones simbólicos visíveis da bandeja (os que mudam de cor); os coloridos ficam como são
+    property var simbolos: []
+    function juntarSimbolos(item, lista) {
+        if (!item) {
+            return lista
+        }
+        for (const f of item.children) {
+            if (("isMask" in f) && ("source" in f) && ("color" in f)) {
+                if (f.isMask && f.visible && f.width > 0 && f.opacity > 0) {
+                    lista.push(f)
+                }
+            } else if (f.visible) {
+                juntarSimbolos(f, lista)
+            }
+        }
+        return lista
+    }
+
     Regiao {
         id: regiao
+        grupo: "bandeja"
         alvo: raiz
         extra: raiz.bandeja
-        recuo: 6
-        limite: 3   // símbolos essenciais
+        // símbolos essenciais: alvo 3:1 em cada ícone simbólico e no traço
+        celulas: function () {
+            const lista = raiz.simbolos.map((ic, i) => ({ item: ic, x: 0, y: 0, w: ic.width, h: ic.height, limite: 3.0, nome: "ícone" + (i + 1) }))
+            if (raiz.tracoItem) {
+                lista.push({ item: raiz.tracoItem, x: -1, y: 0, w: raiz.tracoItem.width + 2, h: raiz.tracoItem.height, limite: 3.0, nome: "traço" })
+            }
+            return lista
+        }
     }
+    property Item tracoItem: null
 
     Component {
         id: sombraBranca
@@ -92,6 +119,38 @@ PlasmoidItem {
             shadowColor: Qt.rgba(1, 1, 1, 0.39)
         }
     }
+    // borda externa fina da bandeja: o próprio desenho dos ícones, achatado na cor da borda e
+    // deslocado 1 px em 8 direções, numa camada com a opacidade escolhida; os ícones por cima
+    Component {
+        id: bordaBandeja
+        Item {
+            id: efeito
+            property var source
+            Item {
+                anchors.fill: parent
+                opacity: raiz.opacidadeBordaBandeja
+                layer.enabled: true
+                Repeater {
+                    model: [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]]
+                    delegate: MultiEffect {
+                        required property var modelData
+                        x: modelData[0]
+                        y: modelData[1]
+                        width: efeito.width
+                        height: efeito.height
+                        source: efeito.source
+                        saturation: -1
+                        brightness: raiz.bordaClara ? 1 : -1
+                    }
+                }
+            }
+            MultiEffect {
+                anchors.fill: parent
+                source: efeito.source
+            }
+        }
+    }
+    readonly property real opacidadeBordaBandeja: regiao.opacidadeBorda
     // Ícones da bandeja: a cor vai em cada Kirigami.Icon (propriedade "color"). O KDE só
     // recolore os ícones simbólicos (os de folha de estilo, como os do Breeze); os ícones
     // coloridos de terceiros continuam como são.
@@ -112,13 +171,18 @@ PlasmoidItem {
         if (!bandeja) {
             return
         }
+        const novos = juntarSimbolos(bandeja, [])
+        if (novos.length !== simbolos.length || novos.some((x, i) => x !== simbolos[i])) {
+            simbolos = novos
+            regiao.agendar()
+        }
         if (tinta === "tema") {
             pintar(bandeja, corTinta, true)
             bandeja.layer.enabled = false
             return
         }
         pintar(bandeja, corTinta, false)
-        bandeja.layer.effect = tinta === "branco" ? sombraBranca : sombraGrafite
+        bandeja.layer.effect = comBorda ? bordaBandeja : (tinta === "branco" ? sombraBranca : sombraGrafite)
         bandeja.layer.enabled = true
     }
     Timer {
@@ -133,6 +197,7 @@ PlasmoidItem {
         function onImplicitWidthChanged() { repintar.restart() }
     }
     onCorTintaChanged: tingirBandeja()
+    onComBordaChanged: tingirBandeja()
     onTintaChanged: tingirBandeja()
     onBandejaChanged: repintar.restart()
     Component.onDestruction: {
@@ -158,6 +223,7 @@ PlasmoidItem {
         }
         readonly property bool aceso: botao.containsMouse || area.mostrando || botao.activeFocus
 
+        Component.onCompleted: raiz.tracoItem = traco
         Rectangle {
             id: traco
             anchors.centerIn: parent

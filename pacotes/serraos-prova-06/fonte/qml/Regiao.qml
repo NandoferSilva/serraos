@@ -1,6 +1,8 @@
-// SerraOS — prova 0.6 r6: escolhe branco ou grafite para um grupo do topo lendo, no próprio
-// arquivo do papel de parede, a faixa de 20 px atrás dele (percentis 5 e 95, como a prévia).
-// Recalcula só quando o papel de parede, o tema, a tela ou a largura do grupo mudam.
+// SerraOS — prova 0.6 r7: escolhe a cor de um grupo do topo (tempo, hora ou bandeja) com a regra
+// única do Paisagem.avaliar. O grupo informa as suas células (cada algarismo numa caixa estável,
+// o símbolo do tempo, cada ícone da bandeja) em coordenadas do próprio item; aqui viram
+// coordenadas da tela. Recalcula só por evento: papel de parede, tema, tela, tamanho do texto ou
+// posição/largura do grupo.
 import QtQuick
 import QtQuick.Window
 import org.serraos.topo
@@ -8,41 +10,45 @@ import org.serraos.topo
 Item {
     id: raiz
 
-    property Item alvo
-    property Item extra: null      // outro item que entra na mesma faixa (a bandeja, no "mostrar")
-    property real recuo: 6
-    property real limite: 4.5
+    property string grupo: "grupo"
+    property Item alvo                 // item que se move com o grupo (para observar a posição)
+    property Item extra: null          // outro item observado (a bandeja, no "mostrar")
+    // function () → [{ item, x, y, w, h, limite, nome }] (x/y/w/h no sistema do item)
+    property var celulas: function () { return [] }
     visible: false
     readonly property var janela: Window.window
 
-    property var resultado: ({ tinta: Paisagem.modo === "grafite" ? "grafite" : "branco", guarda: "normal", disponivel: false })
+    property var resultado: ({ tinta: Paisagem.modo === "grafite" ? "grafite" : "branco", cor: Paisagem.modo === "grafite" ? "#1C1D20" : "#FFFFFF",
+                               acabamento: "normal", opacidadeBorda: 0, disponivel: false })
     readonly property string tinta: resultado.tinta || "branco"
-    readonly property string guarda: resultado.guarda || "normal"
+    readonly property color cor: resultado.cor || "#FFFFFF"
+    readonly property string acabamento: resultado.acabamento || "normal"
+    readonly property color corBorda: resultado.corBorda || "transparent"
+    readonly property real opacidadeBorda: resultado.opacidadeBorda || 0
+    // compatibilidade com o desenho da r6 (guarda "borda" liga o contorno)
+    readonly property string guarda: acabamento === "borda" ? "borda" : "normal"
 
-    function naTela(item) {
+    function naTela(item, x, y, w, h) {
         const j = Window.window
         if (!j || !item) {
             return null
         }
-        const p = item.mapToItem(null, 0, 0)
-        return Qt.rect(p.x + j.x - Screen.virtualX, p.y + j.y - Screen.virtualY, item.width, item.height)
+        const p = item.mapToItem(null, x, y)
+        return { x: p.x + j.x - Screen.virtualX, y: p.y + j.y - Screen.virtualY, w: w, h: h }
     }
 
     function medir() {
-        if (!alvo || alvo.width <= 0) {
+        const lista = []
+        for (const c of celulas()) {
+            const r = naTela(c.item, c.x, c.y, c.w, c.h)
+            if (r && r.w > 0 && r.h > 0) {
+                lista.push({ x: r.x, y: r.y, w: r.w, h: r.h, limite: c.limite, nome: c.nome })
+            }
+        }
+        if (lista.length === 0) {
             return
         }
-        let r = naTela(alvo)
-        if (!r) {
-            return
-        }
-        if (extra && extra.visible && extra.width > 0) {
-            const e = naTela(extra)
-            const x0 = Math.min(r.x, e.x), x1 = Math.max(r.x + r.width, e.x + e.width)
-            r = Qt.rect(x0, r.y, x1 - x0, r.height)
-        }
-        const centro = r.y + r.height / 2
-        resultado = Paisagem.analisar(r.x + recuo, centro - 10, Math.max(1, r.width - 2 * recuo), 20, Screen.width, Screen.height, limite)
+        resultado = Paisagem.avaliar(grupo, lista, Screen.width, Screen.height, Screen.devicePixelRatio)
     }
 
     Timer {
@@ -77,6 +83,7 @@ Item {
     Connections {
         target: Paisagem
         function onMudou() { raiz.agendar() }
+        function onTextoMudou() { raiz.agendar() }
     }
     Connections {
         target: raiz.janela

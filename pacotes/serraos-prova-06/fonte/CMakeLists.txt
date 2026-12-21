@@ -11,7 +11,10 @@ include(KDEInstallDirs)
 include(KDECMakeSettings)
 include(ECMQmlModule)
 
-find_package(Qt6 REQUIRED COMPONENTS Core Gui Quick Qml DBus Network)
+find_package(Qt6 REQUIRED COMPONENTS Core Gui Quick Qml DBus Network WaylandClient)
+find_package(PkgConfig REQUIRED)
+pkg_get_variable(PROTOCOLOS_WAYLAND wayland-protocols pkgdatadir)
+pkg_check_modules(WAYLAND_CLIENT REQUIRED IMPORTED_TARGET wayland-client)
 find_package(KF6 REQUIRED COMPONENTS CoreAddons Config WindowSystem KirigamiPlatform)
 find_package(PlasmaWeather 6.8 REQUIRED)
 
@@ -22,6 +25,8 @@ target_sources(serraostopo PRIVATE
     area.cpp area.h
     ajustes.cpp ajustes.h
     vidro.cpp vidro.h)
+qt6_generate_wayland_protocol_client_sources(serraostopo FILES
+    ${PROTOCOLOS_WAYLAND}/staging/ext-background-effect/ext-background-effect-v1.xml)
 ecm_target_qml_sources(serraostopo SOURCES
     qml/TextoTopo.qml
     qml/Glifo.qml
@@ -29,7 +34,7 @@ ecm_target_qml_sources(serraostopo SOURCES
     qml/FundoDoPainel.qml
     qml/Foco.qml)
 target_link_libraries(serraostopo PRIVATE
-    Qt6::Quick Qt6::Qml Qt6::DBus Qt6::Network
+    Qt6::Quick Qt6::Qml Qt6::DBus Qt6::Network Qt6::WaylandClient PkgConfig::WAYLAND_CLIENT
     KF6::ConfigCore KF6::CoreAddons KF6::WindowSystem KF6::KirigamiPlatform
     Plasma::Weather::Data Plasma::Weather::Ion)
 ecm_finalize_qml_module(serraostopo DESTINATION ${KDE_INSTALL_QMLDIR})

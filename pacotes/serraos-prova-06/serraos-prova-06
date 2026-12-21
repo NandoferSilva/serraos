@@ -1,5 +1,5 @@
 #!/bin/bash
-# SerraOS — prova 0.6 r6 (reversível; para a VM de testes)
+# SerraOS — prova 0.6 r7 (reversível; para a VM de testes)
 #
 #   serraos-prova-06 diagnostico   estado atual: versões, painéis, lançador, favoritos, atalhos
 #   serraos-prova-06 ativar        topo livre + lançador na Dock (guarda o layout anterior)
@@ -8,6 +8,10 @@
 #   serraos-prova-06 cor auto|branco|grafite    cor do topo (automática pelo papel de parede)
 #   serraos-prova-06 branco 1|2    acabamento do branco (1 · Anterior, 2 · Nítido)
 #   serraos-prova-06 vidro-dock sim|nao         vidro próprio da Dock (níveis da preferência)
+#   serraos-prova-06 teste hora HH:MM|real       simula os algarismos da hora (sem mexer no relógio)
+#   serraos-prova-06 teste temperatura N|real    simula a temperatura (ex.: -12)
+#   serraos-prova-06 lancador 32|40|44           tamanho do símbolo do lançador (célula de 60 px)
+#   serraos-prova-06 registro [rótulo]           últimas escolhas de cor de cada grupo (diário)
 #
 # Parte do Pure Glass 0.5.12 ativo (serraos-pure-glass ativar). Rodar como o próprio usuário.
 set -u
@@ -175,8 +179,9 @@ desativar() {
 }
 
 estado() {
-    local espera=$1
+    local espera=$1 rotulo=${2:-}
     {
+    [ -n "$rotulo" ] && echo "== custo: $rotulo"
     if [ -f "$dados/ativo" ]; then echo "Prova 0.6: ativa"; else echo "Prova 0.6: desativada"; fi
     local pid
     pid=$(systemctl --user show -p MainPID --value plasma-plasmashell.service)
@@ -201,5 +206,22 @@ case "${1:-}" in
     branco) kwriteconfig6 --file serraos-topo-livrerc --group Topo --key Branco --notify "${2:-2}" ;;
     vidro-dock) if [ "${2:-sim}" = sim ]; then v=true; else v=false; fi
         kwriteconfig6 --file serraos-topo-livrerc --group Dock --key VidroProprio --notify "$v" ;;
-    *) sed -n '4,11s/^# *//p' "$0"; exit 1 ;;
+    teste)
+        case "${2:-}" in
+            hora) chave=Hora ;;
+            temperatura) chave=Temperatura ;;
+            *) echo "uso: serraos-prova-06 teste hora|temperatura valor|real"; exit 1 ;;
+        esac
+        if [ "${3:-real}" = real ]; then
+            kwriteconfig6 --file serraos-topo-livrerc --group Teste --key "$chave" --notify --delete
+        else
+            kwriteconfig6 --file serraos-topo-livrerc --group Teste --key "$chave" --notify "$3"
+        fi ;;
+    lancador) kwriteconfig6 --file serraos-topo-livrerc --group Dock --key TamanhoLancador --notify "${2:-44}" ;;
+    registro)
+        {
+        echo "== registro${2:+: $2}"
+        journalctl --user -b --no-pager -o cat 2>/dev/null | grep "serraos-prova-06: \(tempo\|hora\|bandeja\|desfoque\|tamanho\)" | grep -v "registro" | tail -n 12 | sed 's/^/  /'
+        } 2>&1 | saida ;;
+    *) sed -n '4,15s/^# *//p' "$0"; exit 1 ;;
 esac

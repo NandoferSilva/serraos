@@ -1,4 +1,4 @@
-// SerraOS — prova 0.6 r6 (só na VM): parte do layout do Pure Glass 0.5.12 que estiver ativo.
+// SerraOS — prova 0.6 r7 (só na VM): parte do layout do Pure Glass 0.5.12 que estiver ativo.
 //  Topo: sem fundo, 40 px; clima à esquerda, hora no centro físico, bandeja existente (mesma
 //  instância: itens ocultos, ícones de terceiros e atalhos preservados) e o traço de "mostrar
 //  área de trabalho" no extremo direito.
@@ -43,7 +43,10 @@ clima.writeConfig("lugar", __LUGAR__);
 clima.writeConfig("nomeLugar", __NOME__);
 clima.writeConfig("fahrenheit", __FAHRENHEIT__);
 
+// r7: hora entre dois espaçadores nativos (modo "ótimo" do Plasma centraliza o que fica entre eles)
+var espaco1 = topo.addWidget("org.kde.plasma.panelspacer");
 var hora = topo.addWidget("org.serraos.topo.relogio");
+var espaco2 = topo.addWidget("org.kde.plasma.panelspacer");
 var mostrar = topo.addWidget("org.serraos.topo.mostrar");
 
 // bandeja: intervalo visual próximo de 15 px entre os símbolos (4 px × 3)
@@ -51,7 +54,8 @@ bandeja.currentConfigGroup = ["General"];
 bandeja.writeConfig("iconSpacing", 3);
 
 topo.currentConfigGroup = ["General"];
-topo.writeConfig("AppletOrder", [clima.id, hora.id, bandeja.id, mostrar.id].join(";"));
+var ordemTopo = [clima.id, espaco1.id, hora.id, espaco2.id, bandeja.id, mostrar.id];
+topo.writeConfig("AppletOrder", ordemTopo.join(";"));
 
 // --- Dock
 var lancador = dock.addWidget("org.serraos.lancador");
@@ -63,5 +67,5 @@ for (var k = 0; k < dids.length; k++) {
 dock.currentConfigGroup = ["General"];
 dock.writeConfig("AppletOrder", ordem.join(";"));
 
-print("ORDEM " + topo.id + " " + [clima.id, hora.id, bandeja.id, mostrar.id].join(";") + " " + dock.id + " " + ordem.join(";"));
+print("ORDEM " + topo.id + " " + ordemTopo.join(";") + " " + dock.id + " " + ordem.join(";"));
 print("SerraOS prova 0.6: topo " + topo.id + " (clima " + clima.id + ", hora " + hora.id + ", bandeja " + bandeja.id + ", mostrar " + mostrar.id + "); Dock " + dock.id + " (" + ordem.join(",") + ")");

@@ -1,4 +1,4 @@
-// SerraOS — prova 0.6 r6: clima no alto à esquerda, direto sobre o papel de parede.
+// SerraOS — prova 0.6 r7: clima no alto à esquerda, direto sobre o papel de parede.
 // Símbolo de ~23 px, intervalo de 6 px e a temperatura ("22°"). Clique abre o detalhe; sem
 // local configurado, o próprio detalhe oferece a busca do local. Sem dados recentes, mostra
 // o símbolo de indisponível e "—". O nome acessível traz a condição e a unidade.
@@ -34,7 +34,9 @@ PlasmoidItem {
 
     readonly property string unidade: Plasmoid.configuration.fahrenheit ? "°F" : "°C"
     readonly property bool temDados: clima.estado === Clima.Pronto && clima.temperatura !== undefined
-    readonly property string temperaturaCurta: temDados ? Math.round(clima.temperatura) + "°" : "—"
+    // [Teste] Temperatura em serraos-topo-livrerc simula o número (ex.: -12) sem mexer nos dados
+    readonly property string temperaturaCurta: Paisagem.temperaturaTeste !== "" ? Paisagem.temperaturaTeste + "°"
+        : temDados ? Math.round(clima.temperatura) + "°" : "—"
     readonly property string descricao: {
         switch (clima.estado) {
         case Clima.Configurar: return "local não configurado"
@@ -53,7 +55,7 @@ PlasmoidItem {
     compactRepresentation: MouseArea {
         id: compacto
 
-        readonly property real escala: Math.max(1, Kirigami.Theme.defaultFont.pointSize / 10)
+        readonly property real escala: Math.max(1, Paisagem.tamanhoTexto / 10)
         readonly property string tinta: fundo.opaco ? "tema" : regiao.tinta
 
         Layout.minimumWidth: linha.implicitWidth + 14 * escala
@@ -73,10 +75,16 @@ PlasmoidItem {
             }
         }
 
+        // células: o símbolo (alvo 3:1) e cada caractere de "-88°" (alvo 4,5:1), numa caixa
+        // estável que já cabe temperaturas negativas de dois algarismos
         Regiao {
             id: regiao
-            alvo: linha
-            recuo: 0
+            grupo: "tempo"
+            alvo: compacto
+            celulas: function () {
+                return [{ item: glifo, x: 1, y: 1, w: glifo.width - 2, h: glifo.height - 2, limite: 3.0, nome: "símbolo" }]
+                    .concat(numero.celulas(4.5, "temp"))
+            }
         }
 
         // realce só durante a interação (como os botões da prévia)
@@ -100,13 +108,22 @@ PlasmoidItem {
                 anchors.verticalCenter: parent.verticalCenter
                 tipo: raiz.tipoAtual(glifo)
                 tinta: compacto.tinta
-                guarda: regiao.guarda
+                cor: regiao.cor
+                acabamento: regiao.acabamento
+                corBorda: regiao.corBorda
+                opacidadeBorda: regiao.opacidadeBorda
             }
             TextoTopo {
+                id: numero
                 anchors.verticalCenter: parent.verticalCenter
                 texto: raiz.temperaturaCurta
+                modelo: "-88°"
+                alinhamento: Text.AlignLeft
                 tinta: compacto.tinta
-                guarda: regiao.guarda
+                cor: regiao.cor
+                acabamento: regiao.acabamento
+                corBorda: regiao.corBorda
+                opacidadeBorda: regiao.opacidadeBorda
             }
         }
 

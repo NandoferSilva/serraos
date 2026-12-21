@@ -1,5 +1,8 @@
-// SerraOS — prova 0.6 r6: preferência de vidro do usuário (a mesma da Central de Aplicativos,
+// SerraOS — prova 0.6 r7: preferência de vidro do usuário (a mesma da Central de Aplicativos,
 // ~/.config/serraos-pure-glassrc [Materiais] Transparencia) para a Dock. Aviso pelo KConfig.
+// Desfoque disponível: o KWin 6.8 anuncia pelo protocolo Wayland ext-background-effect-v1
+// (evento "capabilities", reenviado a cada carga ou descarga do efeito). É o mesmo aviso que a
+// libplasma usa. Nada de consulta periódica.
 #pragma once
 
 #include <KConfigWatcher>
@@ -7,6 +10,10 @@
 
 #include <QObject>
 #include <QQmlEngine>
+
+#include <memory>
+
+class GerenteDeEfeitos;
 
 class Vidro : public QObject
 {
@@ -16,13 +23,16 @@ class Vidro : public QObject
     Q_PROPERTY(QString nivel READ nivel NOTIFY mudou)       // off | low | medium | high
     Q_PROPERTY(bool desfoque READ desfoque NOTIFY mudou)    // efeito de desfoque do KWin carregado
     Q_PROPERTY(bool proprio READ proprio NOTIFY mudou)      // [Dock] VidroProprio em serraos-topo-livrerc
+    Q_PROPERTY(int tamanhoLancador READ tamanhoLancador NOTIFY mudou) // [Dock] TamanhoLancador (px, padrão 44)
 
 public:
     explicit Vidro(QObject *parent = nullptr);
     QString nivel() const { return m_nivel; }
     bool desfoque() const { return m_desfoque; }
     bool proprio() const { return m_proprio; }
-    Q_INVOKABLE void conferirDesfoque();
+    int tamanhoLancador() const { return m_tamanhoLancador; }
+    Q_INVOKABLE void conferirDesfoque() {}
+    ~Vidro() override;
 
 Q_SIGNALS:
     void mudou();
@@ -32,6 +42,9 @@ private:
     KSharedConfigPtr m_pref, m_topo;
     KConfigWatcher::Ptr m_vigia, m_vigiaTopo;
     QString m_nivel = QStringLiteral("medium");
-    bool m_desfoque = true;
+    void definirDesfoque(bool d, const char *origem);
+    std::unique_ptr<GerenteDeEfeitos> m_efeitos;
+    bool m_desfoque = false; // sólido até o KWin confirmar o desfoque
     bool m_proprio = true;
+    int m_tamanhoLancador = 44;
 };

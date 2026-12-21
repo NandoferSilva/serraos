@@ -63,10 +63,14 @@ PlasmoidItem {
             color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.10)
             visible: area.containsMouse
         }
+        // r7: sem arredondar para os tamanhos-padrão de ícone (o Kirigami.Icon, por padrão,
+        // levava 44 → 32 px). [Dock] TamanhoLancador em serraos-topo-livrerc (padrão 44) para
+        // comparar 32/40/44; a célula e a área de clique continuam 60 px.
         Kirigami.Icon {
             anchors.centerIn: parent
-            width: 44
-            height: 44
+            width: Vidro.tamanhoLancador
+            height: Vidro.tamanhoLancador
+            roundToIconSize: false
             source: Plasmoid.icon
             active: area.containsMouse
         }
@@ -144,7 +148,6 @@ PlasmoidItem {
         if (!fundoDock) {
             fundoDock = fundoComponente.createObject(conteiner)
         }
-        Vidro.conferirDesfoque()
         const p = conteiner.mapToItem(null, 0, 0)
         Ajustes.desfoque(conteiner, Qt.rect(p.x, p.y, conteiner.width, conteiner.height), 20, comVidro)
     }
