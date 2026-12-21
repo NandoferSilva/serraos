@@ -1087,3 +1087,88 @@ def r7(hmp, foto, digitar, rajada):
     foto("r7-restaurado")
     rodar_cmd("serraos-prova-06 diagnostico", 8)
     tema("auto")
+
+
+def r7b(hmp, foto, digitar, rajada):
+    """0.6 r7, complemento: algarismos simulados com os dois-pontos (11:11 e 20:08), temperatura
+    negativa, centro físico da hora (bandeja curta e longa), canto ativo com aproximação gradual
+    e o custo rotulado nas mesmas condições."""
+    teclas = {" ": "spc", "-": "minus", ".": "dot", "_": "shift-minus", "/": "slash", ",": "comma"}
+
+    def rodar_cmd(comando, espera):
+        hmp("sendkey alt-spc")
+        time.sleep(2.5)
+        rajada([f"sendkey {teclas.get(c, c)}" for c in comando] + ["sendkey ret"], 0.06)
+        time.sleep(espera)
+
+    def mover(x, y):
+        ponteiro([{"type": "abs", "data": {"axis": "x", "value": round(x * 32767 / 2559)}},
+                  {"type": "abs", "data": {"axis": "y", "value": round(y * 32767 / 1439)}}])
+
+    def tema(t):
+        rodar_cmd(f"serraos-aparencia --tema {t}", 15)
+
+    def papel(p, espera=7):
+        rodar_cmd(f"previa-papel {p}", espera)
+
+    def cena(nome):
+        foto(nome)
+        rodar_cmd(f"serraos-prova-06 registro {nome}", 3)
+
+    mover(2300, 900)
+    rodar_cmd("konsole --hold -e serraos-pure-glass ativar", 25)
+    hmp("sendkey alt-f4")
+    time.sleep(4)
+    rodar_cmd("previa-desfoque ligar", 4)
+    tema("escuro")
+    papel("serra-noite")
+    rodar_cmd("systemctl --user restart plasma-plasmashell", 60)
+    rodar_cmd("serraos-prova-06 estado 60 pure-glass-repouso", 66)
+    rodar_cmd("previa-custo-troca pure-glass-troca-de-imagem cafezal", 26)
+    papel("serra-noite")
+    rodar_cmd("konsole --hold -e serraos-prova-06 ativar", 30)
+    hmp("sendkey alt-f4")
+    time.sleep(5)
+    rodar_cmd("systemctl --user restart plasma-plasmashell", 60)
+    rodar_cmd("serraos-prova-06 estado 60 prova-repouso", 66)
+    rodar_cmd("previa-custo-troca prova-troca-de-imagem cafezal", 26)
+
+    tema("claro")
+    for p in ("metade", "faixas", "litoral"):
+        papel(p)
+        for h in ("1111", "2008"):
+            rodar_cmd(f"serraos-prova-06 teste hora {h}", 3)
+            cena(f"r7b-hora-{h}-{p}")
+    rodar_cmd("serraos-prova-06 teste hora real", 3)
+    rodar_cmd("serraos-prova-06 teste temperatura -12", 3)
+    for p in ("claro", "escuro", "metade"):
+        papel(p)
+        cena(f"r7b-temp-negativa-{p}")
+    rodar_cmd("serraos-prova-06 teste temperatura real", 3)
+
+    # centro físico da hora, bandeja curta e longa (fundo liso: o texto aparece inteiro)
+    papel("claro")
+    cena("r7b-centro-bandeja-curta")
+    rodar_cmd("previa-bandeja longa", 5)
+    cena("r7b-centro-bandeja-longa")
+    rodar_cmd("previa-bandeja curta", 5)
+
+    # canto ativo: aproximação gradual até o canto e espera (como uma pessoa empurrando o mouse)
+    papel("serra-noite")
+    for i in range(12, -1, -1):
+        mover(i * 6, i * 4)
+        time.sleep(0.04)
+    for _ in range(15):
+        mover(0, 0)
+        time.sleep(0.07)
+    time.sleep(2)
+    foto("r7b-canto-ativo")
+    hmp("sendkey esc")
+    time.sleep(2)
+    mover(2300, 900)
+
+    rodar_cmd("konsole --hold -e serraos-prova-06 desativar", 25)
+    hmp("sendkey alt-f4")
+    time.sleep(5)
+    foto("r7b-restaurado")
+    tema("auto")

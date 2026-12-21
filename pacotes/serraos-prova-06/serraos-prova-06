@@ -201,7 +201,7 @@ case "${1:-}" in
     diagnostico) diagnostico ;;
     ativar) ativar ;;
     desativar) desativar ;;
-    estado) estado "${2:-30}" ;;
+    estado) estado "${2:-30}" "${3:-}" ;;
     cor) kwriteconfig6 --file serraos-topo-livrerc --group Topo --key Cor --notify "${2:-auto}" ;;
     branco) kwriteconfig6 --file serraos-topo-livrerc --group Topo --key Branco --notify "${2:-2}" ;;
     vidro-dock) if [ "${2:-sim}" = sim ]; then v=true; else v=false; fi
@@ -212,10 +212,14 @@ case "${1:-}" in
             temperatura) chave=Temperatura ;;
             *) echo "uso: serraos-prova-06 teste hora|temperatura valor|real"; exit 1 ;;
         esac
-        if [ "${3:-real}" = real ]; then
+        valor=${3:-real}
+        # "1111" vira "11:11" (o teclado da VM não digita ":" pelo monitor do QEMU)
+        if [ "$chave" = Hora ] && [[ $valor =~ ^[0-9]{4}$ ]]; then valor="${valor:0:2}:${valor:2:2}"; fi
+        if [ "$valor" = real ]; then
             kwriteconfig6 --file serraos-topo-livrerc --group Teste --key "$chave" --notify --delete
         else
-            kwriteconfig6 --file serraos-topo-livrerc --group Teste --key "$chave" --notify "$3"
+            # "--" antes do valor: um número negativo não pode virar opção
+            kwriteconfig6 --file serraos-topo-livrerc --group Teste --key "$chave" --notify -- "$valor"
         fi ;;
     lancador) kwriteconfig6 --file serraos-topo-livrerc --group Dock --key TamanhoLancador --notify "${2:-44}" ;;
     registro)

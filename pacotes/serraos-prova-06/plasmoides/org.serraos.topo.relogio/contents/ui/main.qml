@@ -3,6 +3,7 @@
 // na hora. Atualiza uma vez por minuto, no virar do minuto.
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Window
 import org.kde.plasma.plasmoid
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.components as PlasmaComponents3
@@ -53,6 +54,39 @@ PlasmoidItem {
         readonly property real escala: Math.max(1, Paisagem.tamanhoTexto / 10)
         readonly property string tinta: fundo.opaco ? "tema" : regiao.tinta
 
+        // Os espaçadores centralizam o botão no painel com arredondamento de 1 px; o conteúdo
+        // (realce e hora) corrige até ±4 px para cair no centro físico da tela.
+        property real ajuste: 0
+        function reajustar() {
+            const j = Window.window
+            if (!j) {
+                return
+            }
+            const p = compacto.mapToItem(null, compacto.width / 2, 0)
+            const d = Math.round((Screen.virtualX + Screen.width / 2) - (j.x + p.x))
+            ajuste = Math.max(-4, Math.min(4, d))
+        }
+        Timer {
+            id: esperaAjuste
+            interval: 0
+            onTriggered: compacto.reajustar()
+        }
+        Component.onCompleted: {
+            let p = compacto
+            for (let i = 0; p && i < 6; ++i, p = p.parent) {
+                p.xChanged.connect(esperaAjuste.restart)
+                p.widthChanged.connect(esperaAjuste.restart)
+            }
+            esperaAjuste.restart()
+        }
+        readonly property var janela: Window.window
+        Connections {
+            target: compacto.janela
+            ignoreUnknownSignals: true
+            function onWidthChanged() { esperaAjuste.restart() }
+            function onXChanged() { esperaAjuste.restart() }
+        }
+
         Layout.minimumWidth: Math.round(texto.implicitWidth + 22 * escala)
         Layout.preferredWidth: Layout.minimumWidth
         Layout.maximumWidth: Layout.minimumWidth
@@ -72,6 +106,7 @@ PlasmoidItem {
 
         Rectangle {
             anchors.centerIn: parent
+            anchors.horizontalCenterOffset: compacto.ajuste
             width: parent.width
             height: Math.min(parent.height, Math.round(30 * compacto.escala))
             radius: 8
@@ -83,6 +118,7 @@ PlasmoidItem {
         TextoTopo {
             id: texto
             anchors.centerIn: parent
+            anchors.horizontalCenterOffset: compacto.ajuste
             texto: raiz.horaMostrada
             modelo: raiz.usaAmPm ? "88:88 AM" : "88:88"
             tinta: compacto.tinta
@@ -111,6 +147,7 @@ PlasmoidItem {
             target: texto
             function onImplicitWidthChanged() { regiao.agendar() }
         }
+        onAjusteChanged: regiao.agendar()
     }
 
     fullRepresentation: PlasmaExtras.Representation {
