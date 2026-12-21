@@ -1,0 +1,11 @@
+{
+    "KPlugin": {
+        "Authors": [{ "Name": "SerraOS" }],
+        "Description": "SerraOS · prova 0.6 r8: só o estilo das tarefas da Dock (indicadores); todo o resto vem do estilo anterior",
+        "Id": "serraos-dock-indicadores",
+        "License": "LGPL",
+        "Name": "SerraOS Dock (indicadores)",
+        "Version": "0.3.0"
+    },
+    "X-Plasma-API": "5.0"
+}

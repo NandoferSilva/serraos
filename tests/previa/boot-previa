@@ -61,7 +61,41 @@ cat > /usr/local/bin/previa-sair <<'SAIRSH'
 # previa-sair — encerra a sessão sem perguntar (para testar um novo login)
 exec dbus-send --session --dest=org.kde.Shutdown --type=method_call /Shutdown org.kde.Shutdown.logout
 SAIRSH
-chmod 755 /usr/local/bin/previa-sobrescrever /usr/local/bin/previa-custo-troca /usr/local/bin/previa-sair
+cat > /usr/local/bin/previa-trocas <<'TROCSH'
+#!/bin/sh
+# previa-trocas N A B — N idas e voltas entre os papéis A e B (termina em A), 4 s entre trocas
+i=0
+while [ "$i" -lt "$1" ]; do
+  previa-papel "$3"; sleep 4; previa-papel "$2"; sleep 4; i=$((i + 1))
+done
+echo "trocas de papel: $1 idas e voltas ($2 ↔ $3)" > /dev/ttyS0 2>/dev/null
+TROCSH
+cat > /usr/local/bin/previa-ciclos-bandeja <<'BCSH'
+#!/bin/sh
+# previa-ciclos-bandeja N — alterna bandeja longa e curta N vezes
+i=0
+while [ "$i" -lt "$1" ]; do previa-bandeja longa; sleep 2; previa-bandeja curta; sleep 2; i=$((i + 1)); done
+echo "bandeja: $1 ciclos longa/curta" > /dev/ttyS0 2>/dev/null
+BCSH
+cat > /usr/local/share/previa/atencao.qml <<'ATQML'
+import QtQuick
+import QtQuick.Window
+// janela que se minimiza e, 5 s depois, pede para ser ativada: o KWin marca "pedindo atenção"
+Window {
+    id: janela
+    width: 480; height: 200; visible: true
+    title: "Teste de atenção"
+    color: "#202830"
+    Text { anchors.centerIn: parent; color: "white"; font.pixelSize: 22; text: "Teste de atenção (SerraOS)" }
+    Timer { interval: 1500; running: true; onTriggered: janela.showMinimized() }
+    Timer { interval: 6500; running: true; onTriggered: janela.requestActivate() }
+}
+ATQML
+cat > /usr/local/bin/previa-atencao <<'ATSH'
+#!/bin/sh
+setsid /usr/lib/qt6/bin/qml /usr/local/share/previa/atencao.qml >/dev/null 2>&1 &
+ATSH
+chmod 755 /usr/local/bin/previa-sobrescrever /usr/local/bin/previa-custo-troca /usr/local/bin/previa-sair /usr/local/bin/previa-trocas /usr/local/bin/previa-ciclos-bandeja /usr/local/bin/previa-atencao
 cat > /usr/local/bin/previa-rede <<'REDESH'
 #!/bin/sh
 # previa-rede ligar|desligar

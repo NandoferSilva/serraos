@@ -28,12 +28,12 @@ Item {
     readonly property real escala: Math.max(1, Paisagem.tamanhoTexto / 10)
 
     readonly property color corFinal: tinta === "tema" ? Kirigami.Theme.textColor : cor
-    readonly property bool comBorda: acabamento === "borda" && tinta !== "tema" && opacidadeBorda > 0
+    readonly property bool comBorda: acabamento === "borda" && tinta !== "tema" && opacidadeBorda > 0 && !Paisagem.semEfeitos
 
     // prévia r6: branco 2 · Nítido = 0 1px .65px #03101f a 46% + 0 1.5px 2.5px #020b18 a 31%;
     // branco 1 · Anterior (r5) = 0 1px 3px #07121e a 56%;
     // grafite (opção 4) = 0 1px .45px branco a 35% + 0 1px 1px #16120e a 10%
-    readonly property var sombras: (tinta === "tema" || comBorda) ? []
+    readonly property var sombras: (tinta === "tema" || comBorda || Paisagem.semEfeitos) ? []
         : (tinta === "branco" && Paisagem.branco === 1) ? [{ c: Qt.rgba(7 / 255, 18 / 255, 30 / 255, 0.56), dy: 1, r: 3 }]
         : tinta === "branco" ? [{ c: Qt.rgba(3 / 255, 16 / 255, 31 / 255, 0.46), dy: 1, r: 0.65 },
                                 { c: Qt.rgba(2 / 255, 11 / 255, 24 / 255, 0.31), dy: 1.5, r: 2.5 }]

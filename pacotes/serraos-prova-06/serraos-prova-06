@@ -12,6 +12,7 @@
 #   serraos-prova-06 teste temperatura N|real    simula a temperatura (ex.: -12)
 #   serraos-prova-06 lancador 32|40|44           tamanho do símbolo do lançador (célula de 60 px)
 #   serraos-prova-06 registro [rótulo]           últimas escolhas de cor de cada grupo (diário)
+#   serraos-prova-06 tarefas indicadores|blocos  estilo das tarefas da Dock (separado, reversível)
 #
 # Parte do Pure Glass 0.5.12 ativo (serraos-pure-glass ativar). Rodar como o próprio usuário.
 set -u
@@ -123,7 +124,11 @@ ativar() {
         echo "Ative primeiro o Pure Glass (serraos-pure-glass ativar): a prova parte dele."; exit 1
     fi
     mkdir -p "$copia"
-    find "${copia:?}" -maxdepth 1 -type f -delete
+    # cópias anteriores não são apagadas: vão para um histórico com data
+    if [ -n "$(ls -A "$copia" 2>/dev/null)" ]; then
+        local hist="$dados/historico/copia-$(date +%Y%m%d-%H%M%S)"
+        mkdir -p "$hist" && mv "$copia"/* "$hist"/ && echo "Cópia anterior guardada em $hist"
+    fi
     for f in plasma-org.kde.plasma.desktop-appletsrc plasmashellrc serraos-topo-livrerc; do
         [ -f "$HOME/.config/$f" ] && cp -a "$HOME/.config/$f" "$copia/$f"
     done
@@ -160,9 +165,33 @@ PY
     echo "Prova 0.6 ativa. Para voltar: serraos-prova-06 desativar"
 }
 
+perdas() {
+    # o que foi mudado durante a prova e volta ao estado da cópia ao restaurar
+    python3 - "$copia/plasma-org.kde.plasma.desktop-appletsrc" "$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc" <<'PY'
+import configparser, sys
+def ler(f):
+    c = configparser.RawConfigParser(strict=False, interpolation=None); c.optionxform = str
+    try: c.read(f, encoding="utf-8")
+    except Exception: pass
+    return {(s, k): v for s in c.sections() for k, v in c.items(s)}
+a, b = ler(sys.argv[1]), ler(sys.argv[2])
+papel = [(k, a.get(k), b.get(k)) for k in set(a) | set(b) if k[1] == "Image" and a.get(k) != b.get(k)]
+fav = [(k, a.get(k), b.get(k)) for k in set(a) | set(b) if k[1] == "launchers" and a.get(k) != b.get(k)]
+outras = [k for k in set(a) | set(b) if a.get(k) != b.get(k) and k[1] not in ("Image", "launchers")]
+print("Ao restaurar, voltam ao estado de antes da prova:")
+for k, x, y in papel: print(f"  papel de parede: {y} → {x}")
+for k, x, y in fav: print(f"  favoritos da Dock: {y} → {x}")
+print(f"  outras chaves do layout que mudaram durante a prova: {len(outras)} (painéis e miniaplicativos da prova, ordem, tamanhos)")
+PY
+}
+
 desativar() {
     if [ ! -f "$dados/ativo" ]; then
         echo "A prova 0.6 não está ativa."; exit 0
+    fi
+    perdas 2>&1 | saida
+    if [ -f "$dados/estilo-anterior" ]; then
+        tarefas blocos
     fi
     systemctl --user stop plasma-plasmashell.service
     for f in plasma-org.kde.plasma.desktop-appletsrc plasmashellrc; do
@@ -192,9 +221,49 @@ estado() {
         sleep "$espera"
         t1=$(awk '{print $14+$15}' "/proc/$pid/stat")
         pss=$(awk '/^Pss:/{print int($2/1024)}' "/proc/$pid/smaps_rollup")
-        echo "plasmashell: memória própria (PSS) $pss MB; processador em $espera s parado: $(( (t1 - t0) * 1000 / hz )) ms; linhas de execução: $(ls "/proc/$pid/task" | wc -l)"
+        local priv rss kw kwpss clima regs
+        priv=$(awk '/^Private_(Clean|Dirty):/{s+=$2} END{print int(s/1024)}' "/proc/$pid/smaps_rollup")
+        rss=$(awk '/^Rss:/{print int($2/1024)}' "/proc/$pid/smaps_rollup")
+        kw=$(pidof kwin_wayland | awk '{print $1}')
+        kwpss=$([ -n "$kw" ] && awk '/^Pss:/{print int($2/1024)}' "/proc/$kw/smaps_rollup" 2>/dev/null)
+        clima=$(journalctl --user _PID="$pid" -o cat --no-pager 2>/dev/null | grep -c "clima pronto")
+        regs=$(journalctl --user _PID="$pid" -o cat --no-pager 2>/dev/null | grep -c "serraos-prova-06: \(tempo\|hora\|bandeja\):")
+        echo "plasmashell: memória própria (PSS) $pss MB; privada $priv MB; RSS $rss MB; processador em $espera s parado: $(( (t1 - t0) * 1000 / hz )) ms; linhas de execução: $(ls "/proc/$pid/task" | wc -l); KWin PSS ${kwpss:-?} MB; clima carregado: $([ "$clima" -gt 0 ] && echo sim || echo não); registros de cor nesta sessão: $regs"
     fi
     } 2>&1 | saida
+}
+
+# Estilo do Plasma "SerraOS Dock (indicadores)": só o widgets/tasks.svg; todo o resto vem do
+# estilo em uso (FallbackTheme). Separado, reversível; o estilo anterior fica guardado.
+tarefas() {
+    local nome=serraos-dock-indicadores destino="$HOME/.local/share/plasma/desktoptheme/serraos-dock-indicadores"
+    local atual
+    atual=$(kreadconfig6 --file plasmarc --group Theme --key name --default default)
+    case "$1" in
+        indicadores)
+            if [ "$atual" != "$nome" ]; then
+                [ -f "$dados/estilo-anterior" ] || echo "$atual" > "$dados/estilo-anterior"
+            fi
+            local base
+            base=$(cat "$dados/estilo-anterior" 2>/dev/null || echo default)
+            mkdir -p "$destino/widgets"
+            cp "$share/estilo-dock/metadata.json" "$destino/metadata.json"
+            cp "$share/estilo-dock/widgets/tasks.svg" "$destino/widgets/tasks.svg"
+            # as preferências do estilo de base (transparência adaptativa, contraste, desfoque) e a herança
+            local rc
+            rc=$(find /usr/share/plasma/desktoptheme/"$base" "$HOME/.local/share/plasma/desktoptheme/$base" -maxdepth 1 -name plasmarc 2>/dev/null | head -1)
+            { [ -n "$rc" ] && grep -v '^FallbackTheme=' "$rc" | sed '/^\[Settings\]/d'; printf '\n[Settings]\nFallbackTheme=%s\n' "$base"; } > "$destino/plasmarc"
+            plasma-apply-desktoptheme "$nome" >/dev/null 2>&1
+            echo "estilo das tarefas: indicadores (herda de $base)" | saida ;;
+        blocos)
+            local antes
+            antes=$(cat "$dados/estilo-anterior" 2>/dev/null || echo default)
+            plasma-apply-desktoptheme "$antes" >/dev/null 2>&1
+            rm -f "$dados/estilo-anterior"
+            echo "estilo das tarefas: blocos (estilo $antes restaurado)" | saida ;;
+        *)
+            echo "estilo do Plasma em uso: $atual" | saida ;;
+    esac
 }
 
 case "${1:-}" in
@@ -221,6 +290,21 @@ case "${1:-}" in
             # "--" antes do valor: um número negativo não pode virar opção
             kwriteconfig6 --file serraos-topo-livrerc --group Teste --key "$chave" --notify -- "$valor"
         fi ;;
+    tarefas) tarefas "${2:-estado}" ;;
+    diagnostico-variante)
+        # serraos-prova-06 diagnostico-variante normal|sem-efeitos|sem-clima|sem-leitura|devolver
+        for k in SemEfeitos SemClima SemLeitura DevolverMemoria; do
+            kwriteconfig6 --file serraos-topo-livrerc --group Diagnostico --key "$k" --delete
+        done
+        case "${2:-normal}" in
+            sem-efeitos) kwriteconfig6 --file serraos-topo-livrerc --group Diagnostico --key SemEfeitos true ;;
+            sem-clima) kwriteconfig6 --file serraos-topo-livrerc --group Diagnostico --key SemClima true ;;
+            sem-leitura) kwriteconfig6 --file serraos-topo-livrerc --group Diagnostico --key SemLeitura true ;;
+            devolver) kwriteconfig6 --file serraos-topo-livrerc --group Diagnostico --key DevolverMemoria true ;;
+        esac
+        echo "variante de diagnóstico: ${2:-normal} (vale a partir do próximo início do Plasma)" | saida ;;
+    sem-leitura-borda) if [ "${2:-sim}" = sim ]; then v=true; else v=false; fi
+        kwriteconfig6 --file serraos-topo-livrerc --group Topo --key SemLeituraBorda --notify "$v" ;;
     lancador) kwriteconfig6 --file serraos-topo-livrerc --group Dock --key TamanhoLancador --notify "${2:-44}" ;;
     registro)
         {

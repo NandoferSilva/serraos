@@ -1272,3 +1272,192 @@ def r7d(hmp, foto, digitar, rajada):
     time.sleep(5)
     foto("r7d-restaurado")
     rodar_cmd("serraos-aparencia --tema auto", 15)
+
+
+def r8(hmp, foto, digitar, rajada):
+    """0.6 r8: (A) custo da prova 0.2.6 → 0.3.0 contra a base 0.5.12 em sessões equivalentes
+    (3 repetições), ciclos de troca de papel, calendário e bandeja, e variantes de diagnóstico
+    (sem efeitos, sem clima, sem leitura, devolvendo memória); estado "sem leitura" com e sem borda
+    e a escolha manual. (B) estilo das tarefas: blocos (nativo) × indicadores (estilo SerraOS
+    separado), dois temas, ponteiro, teclado, sem desfoque, um app com duas janelas, minimizado e
+    pedindo atenção; outros componentes com os dois estilos; custo incremental do estilo.
+    (C) reversão com a lista do que volta ao estado anterior."""
+    teclas = {" ": "spc", "-": "minus", ".": "dot", "_": "shift-minus", "/": "slash", ",": "comma"}
+
+    def rodar_cmd(comando, espera):
+        hmp("sendkey alt-spc")
+        time.sleep(2.5)
+        rajada([f"sendkey {teclas.get(c, c)}" for c in comando] + ["sendkey ret"], 0.06)
+        time.sleep(espera)
+
+    def mover(x, y):
+        ponteiro([{"type": "abs", "data": {"axis": "x", "value": round(x * 32767 / 2559)}},
+                  {"type": "abs", "data": {"axis": "y", "value": round(y * 32767 / 1439)}}])
+
+    def clicar(x, y, espera=1.5):
+        mover(x, y)
+        time.sleep(0.3)
+        ponteiro([{"type": "btn", "data": {"down": True, "button": "left"}}])
+        time.sleep(0.12)
+        ponteiro([{"type": "btn", "data": {"down": False, "button": "left"}}])
+        time.sleep(espera)
+
+    def tema(t):
+        rodar_cmd(f"serraos-aparencia --tema {t}", 15)
+
+    def papel(p, espera=7):
+        rodar_cmd(f"previa-papel {p}", espera)
+
+    def custo(rotulo, estab=75, dur=45):
+        rodar_cmd("systemctl --user restart plasma-plasmashell", estab)
+        rodar_cmd(f"serraos-prova-06 estado {dur} {rotulo}", dur + 6)
+
+    mover(2300, 900)
+    # --- 0. base Pure Glass 0.5.12, mesma cena para todas as medidas
+    rodar_cmd("konsole --hold -e serraos-pure-glass ativar", 25)
+    hmp("sendkey alt-f4")
+    time.sleep(4)
+    rodar_cmd("previa-desfoque ligar", 4)
+    tema("escuro")
+    papel("serra-noite")
+
+    # --- A1. três repetições base × prova (Plasma reiniciado, 75 s de estabilização, 45 s medidos)
+    for rep in (1, 2, 3):
+        custo(f"base-{rep}")
+        rodar_cmd("konsole --hold -e serraos-prova-06 ativar", 30)
+        hmp("sendkey alt-f4")
+        time.sleep(4)
+        custo(f"prova-{rep}")
+        if rep < 3:
+            rodar_cmd("konsole --hold -e serraos-prova-06 desativar", 25)
+            hmp("sendkey alt-f4")
+            time.sleep(4)
+    foto("r8-a1-prova-ativa")
+
+    # --- A2. ciclos na mesma sessão: trocas de papel (volta ao inicial), calendário, bandeja, repouso
+    rodar_cmd("serraos-prova-06 estado 30 ciclo-inicio", 36)
+    rodar_cmd("previa-trocas 1 serra-noite cafezal", 12)
+    rodar_cmd("serraos-prova-06 estado 20 ciclo-1-troca", 26)
+    rodar_cmd("previa-trocas 9 serra-noite cafezal", 80)
+    rodar_cmd("serraos-prova-06 estado 20 ciclo-10-trocas", 26)
+    rodar_cmd("previa-trocas 20 serra-noite cafezal", 170)
+    rodar_cmd("serraos-prova-06 estado 20 ciclo-30-trocas", 26)
+    for _ in range(20):
+        clicar(1280, 20, 1.2)
+        hmp("sendkey esc")
+        time.sleep(0.8)
+    mover(2300, 900)
+    rodar_cmd("serraos-prova-06 estado 20 calendario-20-vezes", 26)
+    rodar_cmd("previa-ciclos-bandeja 20", 85)
+    rodar_cmd("serraos-prova-06 estado 20 bandeja-20-ciclos", 26)
+    time.sleep(120)
+    rodar_cmd("serraos-prova-06 estado 30 repouso-120s", 36)
+
+    # --- A3. variantes de diagnóstico (um fator por vez; mesma cena)
+    for v in ("sem-efeitos", "sem-clima", "devolver", "sem-leitura"):
+        rodar_cmd(f"serraos-prova-06 diagnostico-variante {v}", 3)
+        custo(f"variante-{v}")
+        if v == "sem-leitura":
+            # estado "sem leitura": branco com borda escura discreta × branco puro × escolha manual
+            papel("claro")
+            foto("r8-sem-leitura-claro-borda")
+            rodar_cmd("serraos-prova-06 registro r8-sem-leitura-claro-borda", 3)
+            rodar_cmd("serraos-prova-06 sem-leitura-borda nao", 3)
+            foto("r8-sem-leitura-claro-sem-borda")
+            rodar_cmd("serraos-prova-06 sem-leitura-borda sim", 3)
+            rodar_cmd("serraos-prova-06 cor grafite", 3)
+            foto("r8-sem-leitura-manual-grafite")
+            rodar_cmd("serraos-prova-06 registro r8-sem-leitura-manual-grafite", 3)
+            rodar_cmd("serraos-prova-06 cor auto", 3)
+            foto("r8-sem-leitura-volta-auto")
+            papel("serra-noite")
+    rodar_cmd("serraos-prova-06 diagnostico-variante normal", 3)
+    custo("prova-normal")
+
+    # --- B. estilo das tarefas: custo incremental (sem apps), depois as cenas
+    rodar_cmd("serraos-prova-06 tarefas indicadores", 6)
+    custo("prova-indicadores")
+    rodar_cmd("serraos-prova-06 tarefas", 3)
+    rodar_cmd("serraos-prova-06 tarefas blocos", 6)
+
+    # apps: Konsole com duas janelas, Dolphin, Gwenview minimizado e uma janela pedindo atenção
+    rodar_cmd("konsole", 6)
+    rodar_cmd("konsole", 6)
+    rodar_cmd("dolphin", 7)
+    rodar_cmd("gwenview", 8)
+    hmp("sendkey meta_l-pgdn")
+    time.sleep(2)
+    rodar_cmd("previa-atencao", 10)
+    hmp("sendkey meta_l-d")  # janelas recolhidas: a Dock fica à vista
+    time.sleep(2)
+
+    # tarefas na Dock: lançador (60) + 8 tarefas de 72 px; botão alvo = Dolphin (2ª célula)
+    alvo_x = 1280 - (76 + 72 * 8) // 2 + 8 + 60 + 35
+    for estilo in ("blocos", "indicadores"):
+        rodar_cmd(f"serraos-prova-06 tarefas {estilo}", 8)
+        for t, p in (("claro", "cafezal"), ("escuro", "serra-noite")):
+            tema(t)
+            papel(p)
+            mover(2300, 900)
+            time.sleep(1.5)
+            foto(f"r8-dock-{estilo}-{t}-repouso")
+            mover(alvo_x, 1400)
+            time.sleep(1.5)
+            foto(f"r8-dock-{estilo}-{t}-ponteiro-dolphin")
+            mover(2300, 900)
+            time.sleep(1.5)
+            foto(f"r8-dock-{estilo}-{t}-depois")
+            hmp("sendkey meta_l-alt-p")
+            time.sleep(1)
+            hmp("sendkey meta_l-alt-p")
+            time.sleep(1)
+            hmp("sendkey tab")
+            time.sleep(1)
+            hmp("sendkey tab")
+            time.sleep(1)
+            foto(f"r8-dock-{estilo}-{t}-teclado")
+            hmp("sendkey esc")
+            time.sleep(1)
+        # outros componentes com o mesmo estilo (escuro): Central, calendário com bandeja curta e longa
+        hmp("sendkey meta_l 40")
+        time.sleep(3)
+        foto(f"r8-estilo-{estilo}-central")
+        hmp("sendkey esc")
+        time.sleep(2)
+        clicar(1280, 20, 2.5)
+        foto(f"r8-estilo-{estilo}-calendario-curta")
+        hmp("sendkey esc")
+        time.sleep(1.5)
+        rodar_cmd("previa-bandeja longa", 5)
+        clicar(1280, 20, 2.5)
+        foto(f"r8-estilo-{estilo}-calendario-longa")
+        hmp("sendkey esc")
+        time.sleep(1.5)
+        rodar_cmd("previa-bandeja curta", 5)
+        # sem desfoque (claro)
+        tema("claro")
+        papel("cafezal")
+        rodar_cmd("previa-desfoque desligar", 5)
+        mover(2300, 900)
+        foto(f"r8-dock-{estilo}-claro-sem-desfoque")
+        rodar_cmd("previa-desfoque ligar", 5)
+        tema("escuro")
+        papel("serra-noite")
+
+    # --- C. reversão (com o estilo de indicadores ainda ativo: o desativar devolve o estilo)
+    rodar_cmd("previa-apps fechar", 5)
+    rodar_cmd("pkill -f atencao.qml", 3)
+    rodar_cmd("serraos-prova-06 diagnostico", 8)
+    rodar_cmd("konsole --hold -e serraos-prova-06 desativar", 25)
+    foto("r8-restaurar-saida")
+    hmp("sendkey alt-f4")
+    time.sleep(5)
+    foto("r8-restaurado")
+    rodar_cmd("serraos-prova-06 tarefas", 3)
+    rodar_cmd("serraos-prova-06 diagnostico", 8)
+    hmp("sendkey meta_l 40")
+    time.sleep(3)
+    foto("r8-restaurado-super")
+    hmp("sendkey esc")
+    time.sleep(2)
+    tema("auto")

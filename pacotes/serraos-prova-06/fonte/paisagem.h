@@ -46,6 +46,9 @@ class Paisagem : public QObject
     // simulação para testes ([Teste] Hora / Temperatura em serraos-topo-livrerc); vazio = real
     Q_PROPERTY(QString horaTeste READ horaTeste NOTIFY testeMudou)
     Q_PROPERTY(QString temperaturaTeste READ temperaturaTeste NOTIFY testeMudou)
+    // r8 · diagnóstico de custo ([Diagnostico] em serraos-topo-livrerc; lidos ao iniciar e por aviso)
+    Q_PROPERTY(bool semEfeitos READ semEfeitos NOTIFY testeMudou)   // sem sombras, bordas e camadas
+    Q_PROPERTY(bool semClima READ semClima NOTIFY testeMudou)       // sem a fonte de clima
 
 public:
     explicit Paisagem(QObject *parent = nullptr);
@@ -58,6 +61,8 @@ public:
     qreal tamanhoTexto() const { return m_tamanhoTexto; }
     QString horaTeste() const { return m_horaTeste; }
     QString temperaturaTeste() const { return m_temperaturaTeste; }
+    bool semEfeitos() const { return m_semEfeitos; }
+    bool semClima() const { return m_semClima; }
 
     // celulas: lista de { x, y, w, h, limite, nome } em coordenadas lógicas da tela.
     // Devolve { disponivel, motivo, tinta, cor, acabamento (normal|escurecido|borda),
@@ -107,4 +112,5 @@ private:
     qreal m_tamanhoTexto = 10;
     QString m_horaTeste, m_temperaturaTeste;
     bool m_escuro = false;
+    bool m_semEfeitos = false, m_semClima = false, m_semLeitura = false, m_devolver = false, m_semLeituraBorda = true;
 };

@@ -11,6 +11,7 @@
 #include <KPluginFactory>
 #include <KPluginMetaData>
 
+#include <QDebug>
 #include <QFutureWatcher>
 #include <QNetworkInformation>
 #include <QPromise>
@@ -33,6 +34,15 @@ Clima::Clima(QObject *parent)
     m_limite.setInterval(60 * 1000);
     connect(&m_limite, &QTimer::timeout, this, &Clima::falhou);
 
+}
+
+// r8: o aviso de rede só é carregado quando há um local para buscar (sem local, nada de rede)
+void Clima::vigiarRede()
+{
+    if (m_vigiandoRede) {
+        return;
+    }
+    m_vigiandoRede = true;
     if (QNetworkInformation::loadDefaultBackend()) {
         connect(QNetworkInformation::instance(), &QNetworkInformation::reachabilityChanged, this, [this](QNetworkInformation::Reachability r) {
             if (r == QNetworkInformation::Reachability::Online) {
@@ -128,6 +138,7 @@ void Clima::atualizar()
     if (m_ocupado) {
         return;
     }
+    vigiarRede();
     if (!carregarFonte()) {
         falhou();
         return;
@@ -186,6 +197,10 @@ void Clima::recebido(const std::shared_ptr<Forecast> &previsao)
     m_credito = previsao->metaData().value<MetaData>().credit();
     m_atualizado = QDateTime::currentDateTime();
     m_estado = m_temperatura.isValid() ? Pronto : Indisponivel;
+    if (m_estado == Pronto && !m_jaAvisou) {
+        m_jaAvisou = true;
+        qWarning().noquote() << "serraos-prova-06: clima pronto (" << m_local << ")";
+    }
     Q_EMIT mudou();
 }
 

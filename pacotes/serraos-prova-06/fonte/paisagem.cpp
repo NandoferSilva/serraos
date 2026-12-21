@@ -18,6 +18,7 @@
 #include <QUrl>
 
 #include <algorithm>
+#include <malloc.h>
 #include <cmath>
 
 using namespace Qt::StringLiterals;
@@ -224,11 +225,25 @@ void Paisagem::lerPreferencias()
         ++m_revisao;
         Q_EMIT mudou();
     }
+    const bool borda = topo.readEntry("SemLeituraBorda", true);
+    const KConfigGroup diag(m_pref, u"Diagnostico"_s);
+    const bool se = diag.readEntry("SemEfeitos", false), sc = diag.readEntry("SemClima", false);
+    const bool sl = diag.readEntry("SemLeitura", false), dv = diag.readEntry("DevolverMemoria", false);
+    if (sl != m_semLeitura || dv != m_devolver || borda != m_semLeituraBorda) {
+        m_semLeitura = sl;
+        m_devolver = dv;
+        m_semLeituraBorda = borda;
+        m_faixa = QImage();
+        ++m_revisao;
+        Q_EMIT mudou();
+    }
     const KConfigGroup teste(m_pref, u"Teste"_s);
     const QString h = teste.readEntry("Hora"), t = teste.readEntry("Temperatura");
-    if (h != m_horaTeste || t != m_temperaturaTeste) {
+    if (h != m_horaTeste || t != m_temperaturaTeste || se != m_semEfeitos || sc != m_semClima) {
         m_horaTeste = h;
         m_temperaturaTeste = t;
+        m_semEfeitos = se;
+        m_semClima = sc;
         Q_EMIT testeMudou();
     }
 }
@@ -433,6 +448,12 @@ bool Paisagem::montarFaixa(const QSize &tela)
     p.end();
     m_faixa = faixa;
     m_telaDaFaixa = tela;
+    tex = QImage();
+    if (m_devolver) {
+        // diagnóstico r8: devolve ao sistema a memória livre da leitura (a imagem inteira na
+        // resolução da tela só existe durante a leitura)
+        malloc_trim(0);
+    }
     return true;
 }
 
@@ -448,21 +469,30 @@ QVariantMap Paisagem::avaliar(const QString &grupo, const QVariantList &celulas,
     const qreal e = escalaTela > 0 ? escalaTela : 1;
     const QSize tela(qRound(larguraTela * e), qRound(alturaTela * e));
     auto semLeitura = [&](const QString &motivo) {
-        // origem inacessível ou dinâmica: comportamento previsível (branco 2 · Nítido ou a cor manual)
+        // origem inacessível ou dinâmica: comportamento previsível. Automático: branco 2 · Nítido
+        // com uma borda escura discreta (o branco puro some numa cena clara). Escolha manual: a
+        // cor escolhida, sem borda.
+        const bool manual = m_modo != u"auto"_s;
+        const bool comBorda = !manual && m_semLeituraBorda;
         r[u"disponivel"_s] = false;
         r[u"motivo"_s] = motivo;
         r[u"tinta"_s] = m_modo == u"grafite"_s ? u"grafite"_s : u"branco"_s;
         r[u"cor"_s] = m_modo == u"grafite"_s ? u"#1C1D20"_s : u"#FFFFFF"_s;
-        r[u"acabamento"_s] = u"normal"_s;
-        r[u"opacidadeBorda"_s] = 0.0;
+        r[u"acabamento"_s] = comBorda ? u"borda"_s : u"normal"_s;
+        r[u"corBorda"_s] = comBorda ? u"#020E1C"_s : QString();
+        r[u"opacidadeBorda"_s] = comBorda ? 0.65 : 0.0;
         r[u"aprovado"_s] = false;
-        const QString linha = u"%1: sem leitura (%2): %3"_s.arg(grupo, motivo, r[u"tinta"_s].toString());
+        const QString linha = u"%1: sem leitura (%2): %3%4"_s.arg(grupo, motivo, r[u"tinta"_s].toString(),
+                                                                  comBorda ? u" + borda #020E1C a 65%"_s : (manual ? u" (manual)"_s : QString()));
         if (m_ultimoRegistro.value(grupo) != linha) {
             m_ultimoRegistro[grupo] = linha;
             qWarning().noquote() << "serraos-prova-06:" << linha;
         }
         return r;
     };
+    if (m_semLeitura) {
+        return semLeitura(u"diagnóstico: leitura desligada"_s);
+    }
     if (m_arquivo.isEmpty()) {
         return semLeitura(m_motivo);
     }

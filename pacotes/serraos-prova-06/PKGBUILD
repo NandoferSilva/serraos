@@ -2,9 +2,9 @@
 # Não é dependência de nada: não chega ao PC numa atualização comum. Reversível:
 # serraos-prova-06 ativar / desativar (parte do Pure Glass 0.5.12 ativo).
 pkgname=serraos-prova-06
-pkgver=0.2.6
+pkgver=0.3.0
 pkgrel=1
-pkgdesc="SerraOS: prova de viabilidade do topo livre e do lançador na Dock (Pure Glass 0.6 r7)"
+pkgdesc="SerraOS: prova de viabilidade do topo livre e do lançador na Dock (Pure Glass 0.6 r8)"
 arch=(x86_64)
 url="https://github.com/NandoferSilva/serraos"
 license=(GPL-3.0-or-later)
@@ -37,4 +37,7 @@ package() {
   install -Dm644 "$startdir/serraos-aplicativos.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/serraos-aplicativos.svg"
   install -Dm644 "$startdir/layout-06.js" "$pkgdir/usr/share/serraos/prova-06/layout-06.js"
   install -Dm755 "$startdir/serraos-prova-06" "$pkgdir/usr/bin/serraos-prova-06"
+  # estilo das tarefas (r8): modelo copiado para o usuário pelo "serraos-prova-06 tarefas indicadores"
+  install -Dm644 "$startdir/estilo-dock/metadata.json" "$pkgdir/usr/share/serraos/prova-06/estilo-dock/metadata.json"
+  install -Dm644 "$startdir/estilo-dock/widgets/tasks.svg" "$pkgdir/usr/share/serraos/prova-06/estilo-dock/widgets/tasks.svg"
 }

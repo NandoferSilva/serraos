@@ -35,7 +35,7 @@ PlasmoidItem {
 
     readonly property string tinta: fundo.opaco ? "tema" : regiao.tinta
     readonly property color corTinta: tinta === "tema" ? Kirigami.Theme.textColor : regiao.cor
-    readonly property bool comBorda: tinta !== "tema" && regiao.acabamento === "borda" && regiao.opacidadeBorda > 0
+    readonly property bool comBorda: tinta !== "tema" && regiao.acabamento === "borda" && regiao.opacidadeBorda > 0 && !Paisagem.semEfeitos
     readonly property bool bordaClara: Kirigami.ColorUtils.brightnessForColor(regiao.corBorda) === Kirigami.ColorUtils.Light
 
     // a bandeja do sistema neste painel (procura como o espaçador do Plasma procura a fileira)
@@ -183,6 +183,12 @@ PlasmoidItem {
             bandeja.layer.enabled = false
             return
         }
+        if (Paisagem.semEfeitos) {
+            // diagnóstico r8: só a cor, sem a camada de sombra ou de borda
+            pintar(bandeja, corTinta, false)
+            bandeja.layer.enabled = false
+            return
+        }
         pintar(bandeja, corTinta, false)
         bandeja.layer.effect = comBorda ? bordaBandeja : (tinta === "branco" ? sombraBranca : sombraGrafite)
         bandeja.layer.enabled = true
@@ -200,6 +206,10 @@ PlasmoidItem {
     }
     onCorTintaChanged: tingirBandeja()
     onComBordaChanged: tingirBandeja()
+    Connections {
+        target: Paisagem
+        function onTesteMudou() { raiz.tingirBandeja() }
+    }
     onTintaChanged: tingirBandeja()
     onBandejaChanged: repintar.restart()
     Component.onDestruction: {
@@ -234,12 +244,12 @@ PlasmoidItem {
             radius: 4
             color: raiz.corTinta
             opacity: botao.aceso ? 1 : 0.77
-            visible: raiz.tinta === "tema"
+            visible: raiz.tinta === "tema" || Paisagem.semEfeitos
         }
         MultiEffect {
             anchors.fill: traco
             source: traco
-            visible: raiz.tinta !== "tema"
+            visible: raiz.tinta !== "tema" && !Paisagem.semEfeitos
             opacity: traco.opacity
             autoPaddingEnabled: true
             shadowEnabled: true

@@ -27,7 +27,8 @@ PlasmoidItem {
     Clima {
         id: clima
         provedor: Plasmoid.configuration.provedor || "serraos_openmeteo"
-        lugar: Plasmoid.configuration.lugar
+        // diagnóstico r8 ([Diagnostico] SemClima): sem local, a fonte de clima nem é carregada
+        lugar: Paisagem.semClima ? "" : Plasmoid.configuration.lugar
         fahrenheit: Plasmoid.configuration.fahrenheit
         intervalo: Plasmoid.configuration.intervalo
     }

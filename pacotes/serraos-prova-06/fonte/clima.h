@@ -75,6 +75,9 @@ Q_SIGNALS:
     void locais(const QVariantList &lista);
 
 private:
+    void vigiarRede();
+    bool m_vigiandoRede = false;
+    bool m_jaAvisou = false;
     bool carregarFonte();
     void recebido(const std::shared_ptr<Forecast> &previsao);
     void falhou();
