@@ -29,8 +29,6 @@ class Central : public QObject
     Q_PROPERTY(QString transparencia READ transparencia NOTIFY materialMudou)
     // a tabela do material (objeto "central-aplicativos" do JSON); o QML escolhe por tema e nível
     Q_PROPERTY(QVariantMap material READ material NOTIFY materialMudou)
-    // ApoioLeitura=false no arquivo desliga os apoios (só para comparar nos testes)
-    Q_PROPERTY(bool apoioLigado READ apoioLigado NOTIFY materialMudou)
     // SERRAOS_CENTRAL_SEM_TEXTO=1: textos invisíveis, para medir o fundo atrás deles nos testes
     Q_PROPERTY(bool semTexto READ semTexto NOTIFY materialMudou)
 
@@ -42,7 +40,6 @@ public:
     bool desfoque() const { return m_desfoque; }
     QString transparencia() const { return m_transparencia; }
     QVariantMap material() const { return m_material; }
-    bool apoioLigado() const { return m_apoioLigado; }
     bool semTexto() const { return m_semTexto; }
 
     // Região do cartão (em coordenadas da janela) que recebe o vidro fosco do KWin
@@ -91,6 +88,5 @@ private:
     KConfigWatcher::Ptr m_vigia;
     QString m_transparencia;
     QVariantMap m_material;
-    bool m_apoioLigado = true;
     bool m_semTexto = false;
 };

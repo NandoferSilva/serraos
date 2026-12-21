@@ -77,7 +77,6 @@ void Central::lerMaterial()
     if (!niveis.contains(nivel)) {
         nivel = padrao; // valor desconhecido no arquivo: usa o padrão sem regravar a preferência
     }
-    m_apoioLigado = grupo.readEntry("ApoioLeitura", true);
     // só para medições: textos invisíveis (fundo atrás dos traços), pelo arquivo ou pela variável
     m_semTexto = qEnvironmentVariableIsSet("SERRAOS_CENTRAL_SEM_TEXTO") || grupo.readEntry("SemTextoTeste", false);
     m_material = material.toVariantMap();

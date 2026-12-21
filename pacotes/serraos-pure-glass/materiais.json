@@ -1,56 +1,119 @@
 {
-    "_comentario": "SerraOS Pure Glass — tabela de materiais (fonte única para a Central de Aplicativos e a amostra da Central de Aparência). Transparência em %; o alfa do fundo é 1 - transparência/100 (0.5.2 r3, aprovado). Valores por tema, nível e componente (0.5.2 r4): cores em #AARRGGBB; apoio = opacidade da faixa difusa de leitura (branca no claro, preta no escuro). Sem vidro (Desativada ou sem desfoque) vale sempre a coluna off.",
+    "_comentario": "SerraOS Pure Glass — tabela de materiais (fonte única para a Central de Aplicativos e a amostra da Central de Aparência). Transparência em %; o alfa do preenchimento do cartão é 1 - transparência/100, aplicado uma vez ao cartão inteiro (0.5.2 r5: vidro uniforme, sem apoios de leitura). Cores em #RRGGBB ou #AARRGGBB, por tema, nível e componente. Sem vidro (Desativada ou sem desfoque) vale sempre a coluna off.",
     "padrao": "medium",
     "niveis": [
-        { "id": "off", "nome": "Desativada" },
-        { "id": "low", "nome": "Baixa" },
-        { "id": "medium", "nome": "Média" },
-        { "id": "high", "nome": "Alta" }
+        {
+            "id": "off",
+            "nome": "Desativada"
+        },
+        {
+            "id": "low",
+            "nome": "Baixa"
+        },
+        {
+            "id": "medium",
+            "nome": "Média"
+        },
+        {
+            "id": "high",
+            "nome": "Alta"
+        }
     ],
     "materiais": {
         "central-aplicativos": {
-            "vidro": { "claro": "#F0F4F7", "escuro": "#182832" },
-            "solido": { "claro": "#F5F7F9", "escuro": "#202B34" },
-            "transparencia": {
-                "off": { "claro": 0, "escuro": 0 },
-                "low": { "claro": 24, "escuro": 32 },
-                "medium": { "claro": 52, "escuro": 43 },
-                "high": { "claro": 60, "escuro": 54 }
+            "vidro": {
+                "claro": "#F0F4F7",
+                "escuro": "#182832"
             },
-            "texto": { "claro": "#152029", "escuro": "#EDF2F6" },
+            "solido": {
+                "claro": "#F5F7F9",
+                "escuro": "#202B34"
+            },
+            "transparencia": {
+                "off": {
+                    "claro": 0,
+                    "escuro": 0
+                },
+                "low": {
+                    "claro": 24,
+                    "escuro": 24
+                },
+                "medium": {
+                    "claro": 38,
+                    "escuro": 32
+                },
+                "high": {
+                    "claro": 44,
+                    "escuro": 40
+                }
+            },
+            "texto": {
+                "claro": "#152029",
+                "escuro": "#EDF2F6"
+            },
             "busca": {
                 "fundo": {
-                    "claro": { "off": "#0D000000", "low": "#0D000000", "medium": "#4DFFFFFF", "high": "#4DFFFFFF" },
-                    "escuro": { "off": "#14FFFFFF", "low": "#14FFFFFF", "medium": "#33000000", "high": "#59000000" }
+                    "claro": {
+                        "off": "#0D000000",
+                        "low": "#0D000000",
+                        "medium": "#4DFFFFFF",
+                        "high": "#4DFFFFFF"
+                    },
+                    "escuro": {
+                        "off": "#14FFFFFF",
+                        "low": "#14FFFFFF",
+                        "medium": "#33000000",
+                        "high": "#33000000"
+                    }
                 },
                 "dica": {
-                    "claro": { "off": "#586974", "low": "#586974", "medium": "#152029", "high": "#152029" },
-                    "escuro": { "off": "#AAB9C5", "low": "#AAB9C5", "medium": "#EDF2F6", "high": "#EDF2F6" }
+                    "claro": {
+                        "off": "#586974",
+                        "low": "#152029",
+                        "medium": "#152029",
+                        "high": "#152029"
+                    },
+                    "escuro": {
+                        "off": "#AAB9C5",
+                        "low": "#EDF2F6",
+                        "medium": "#EDF2F6",
+                        "high": "#EDF2F6"
+                    }
                 }
             },
             "filtros": {
                 "ativo": {
-                    "claro": { "fundo": "#202B34", "texto": "#F5F7F9" },
-                    "escuro": { "fundo": "#EDF2F6", "texto": "#152029" }
+                    "claro": {
+                        "fundo": "#202B34",
+                        "texto": "#F5F7F9"
+                    },
+                    "escuro": {
+                        "fundo": "#EDF2F6",
+                        "texto": "#152029"
+                    }
                 },
                 "inativo": {
-                    "claro": { "off": "#586974", "low": "#586974", "medium": "#152029", "high": "#152029" },
-                    "escuro": { "off": "#AAB9C5", "low": "#AAB9C5", "medium": "#EDF2F6", "high": "#EDF2F6" }
+                    "claro": {
+                        "off": "#586974",
+                        "low": "#152029",
+                        "medium": "#152029",
+                        "high": "#152029"
+                    },
+                    "escuro": {
+                        "off": "#AAB9C5",
+                        "low": "#EDF2F6",
+                        "medium": "#EDF2F6",
+                        "high": "#EDF2F6"
+                    }
                 }
             },
-            "apoio": {
-                "nomes": {
-                    "claro": { "off": 0, "low": 0, "medium": 0.24, "high": 0.36 },
-                    "escuro": { "off": 0, "low": 0, "medium": 0.12, "high": 0.30 }
-                },
-                "filtros": {
-                    "claro": { "off": 0, "low": 0, "medium": 0.20, "high": 0.30 },
-                    "escuro": { "off": 0, "low": 0, "medium": 0, "high": 0.30 }
-                },
-                "paginas": {
-                    "claro": { "off": 0, "low": 0, "medium": 0.24, "high": 0.36 },
-                    "escuro": { "off": 0, "low": 0, "medium": 0, "high": 0.30 }
-                }
+            "foco": {
+                "claro": "#08433D",
+                "escuro": "#8FE3D8"
+            },
+            "selecao": {
+                "claro": "#08433D",
+                "escuro": "#8FE3D8"
             }
         }
     }

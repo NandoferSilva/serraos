@@ -1,7 +1,7 @@
 // Amostra da transparência: um pedaço da Central de Aplicativos sobre a paisagem atual.
-// Estática (sem animação): o desfoque da paisagem é calculado uma vez. Cores, opacidades e
-// apoios de leitura vêm da mesma tabela de materiais que a Central usa (por tema, nível e
-// componente), para a amostra ser fiel: vidro, busca, fileira de filtros e nomes.
+// Estática (sem animação): o desfoque da paisagem é calculado uma vez. Cores e opacidades
+// vêm da mesma tabela de materiais que a Central usa (por tema, nível e
+// componente), para a amostra ser fiel: vidro uniforme, busca, filtros e nomes, sem faixas.
 import QtQuick
 import QtQuick.Effects
 import org.kde.kirigami as Kirigami
@@ -25,7 +25,6 @@ Item {
         return o
     }
     function cor(caminho, reserva) { const v = ler(caminho); return Qt.color(v !== undefined ? v : reserva) }
-    function apoio(componente) { const v = ler(["apoio", componente, tema, nivel]); return ligado && v !== undefined ? v : 0 }
 
     readonly property real alfa: { const p = ler(["transparencia", nivel, tema]); return p === undefined ? 1 : 1 - p / 100 }
     readonly property color fundo: {
@@ -33,7 +32,6 @@ Item {
         return Qt.rgba(c.r, c.g, c.b, ligado ? alfa : 1)
     }
     readonly property color texto: cor(["texto", tema], escuro ? "#EDF2F6" : "#152029")
-    readonly property color corApoio: escuro ? "black" : "white"
 
     // unidade da amostra: proporcional ao cartão
     readonly property real u: cartao.height / 20
@@ -103,21 +101,13 @@ Item {
             }
         }
 
-        // fileira de filtros: faixa difusa única; só o ativo é preenchido
+        // fileira de filtros: só o ativo é preenchido
         Item {
             id: filtros
             anchors.horizontalCenter: parent.horizontalCenter
             y: busca.y + busca.height + raiz.u * 1.0
             width: linhaFiltros.width
             height: raiz.u * 1.8
-            RectangularShadow {
-                anchors.fill: parent
-                anchors.margins: -raiz.u * 0.4
-                visible: raiz.apoio("filtros") > 0
-                color: Qt.alpha(raiz.corApoio, raiz.apoio("filtros"))
-                blur: raiz.u * 0.8
-                radius: height / 2
-            }
             Row {
                 id: linhaFiltros
                 height: parent.height
@@ -145,22 +135,12 @@ Item {
             }
         }
 
-        // três ícones com nome, sobre uma faixa difusa de leitura (como uma linha da grade)
+        // três ícones com nome (como uma linha da grade)
         Item {
             anchors.horizontalCenter: parent.horizontalCenter
             y: filtros.y + filtros.height + raiz.u * 1.4
             width: parent.width * 0.86
             height: raiz.u * 7.5
-            RectangularShadow {
-                x: raiz.u * 0.6
-                y: raiz.u * 4.9
-                width: parent.width - raiz.u * 1.2
-                height: raiz.u * 1.9
-                visible: raiz.apoio("nomes") > 0
-                color: Qt.alpha(raiz.corApoio, raiz.apoio("nomes"))
-                blur: raiz.u
-                radius: height / 2
-            }
             Row {
                 anchors.horizontalCenter: parent.horizontalCenter
                 spacing: parent.width * 0.12

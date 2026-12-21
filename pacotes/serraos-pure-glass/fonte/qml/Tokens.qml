@@ -1,6 +1,6 @@
 // SerraOS — Pure Glass: tokens visuais da Central de Aplicativos.
 // Valores da direção criativa (0.5.1 e 0.5.2 r3), em px na referência 2560 × 1440 a 100%.
-// Cores do vidro, níveis de transparência e apoio de leitura vêm da tabela compartilhada
+// Cores do vidro e níveis de transparência vêm da tabela compartilhada
 // (materiais.json, lida pela Central em C++ e entregue aqui pelas entradas abaixo). Todo tamanho,
 // cor e duração da Central sai daqui. A escala acompanha o tamanho do texto do sistema
 // (10 pt = 1) e encolhe se a área útil não comportar a Central.
@@ -18,7 +18,6 @@ QtObject {
     property real pontosTexto: 10
     property string transparencia: "medium"   // off, low, medium, high
     property var material: ({})                // tabela "central-aplicativos" de materiais.json
-    property bool apoioLigado: true            // só os testes desligam
     property bool semTexto: false              // testes: textos invisíveis, para medir o fundo
 
     // ---- escala
@@ -55,7 +54,6 @@ QtObject {
     readonly property int nomeFonte: px(18)
     readonly property int nomeEspaco: px(10)
     readonly property int realceRaio: px(20)
-    readonly property int selecaoBorda: 1 // contorno de 1 px na cor de destaque (opaca)
 
     readonly property int espacoBuscaFiltros: px(20)
     readonly property int espacoFiltrosGrade: px(28)
@@ -114,29 +112,21 @@ QtObject {
     readonly property color paginaAtual: textoBase
     readonly property color paginaOutra: filtroInativoBase
 
-    // apoios de leitura (faixas difusas fixas): nomes, fileira de filtros, páginas
-    function apoioDe(componente) {
-        if (!vidroLigado || !apoioLigado) return 0
-        const v = ler(["apoio", componente, tema, transparencia])
-        return v === undefined ? 0 : v
-    }
-    readonly property real apoioNomes: apoioDe("nomes")
-    readonly property real apoioFiltros: apoioDe("filtros")
-    readonly property real apoioPaginas: apoioDe("paginas")
-
     readonly property color destaque: escuro ? hex("#48B8AA") : hex("#147F76")
     readonly property color borda: escuro ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(0, 0, 0, 0.10)
     // realce do hover e da seleção pelo teclado (derivados do texto e do destaque)
     readonly property color hover: escuro ? Qt.rgba(1, 1, 1, 0.06) : Qt.rgba(0, 0, 0, 0.04)
-    readonly property color selecaoFundo: hex(escuro ? "#48B8AA" : "#147F76", 0.16)
+    // foco do teclado (anel fora da pílula) e seleção na grade (contorno por dentro da célula):
+    // traço único, opaco, de 2 px; a célula selecionada não tem preenchimento (vidro igual ao resto)
+    readonly property color foco: cor(["foco", tema], escuro ? "#8FE3D8" : "#08433D")
+    readonly property color selecao: cor(["selecao", tema], escuro ? "#8FE3D8" : "#08433D")
+    readonly property int selecaoBorda: Math.max(2, px(2))
     readonly property int sombraDesfoque: px(40)
     readonly property int sombraDeslocamento: px(10)
     readonly property int realceMargem: px(6)
     readonly property int nomeRecuo: px(20)
     readonly property int buscaIconeEspaco: px(12)
     readonly property color sombra: Qt.rgba(0, 0, 0, vidroLigado ? 0.22 : 0.28)
-    readonly property int apoioDesfoque: px(22)        // borda difusa das faixas (sem contorno marcado)
-    readonly property int apoioRecuo: px(8)
     readonly property int focoEspaco: px(3)            // anel de foco do teclado, fora da pílula
     readonly property int focoBorda: Math.max(2, px(2))
 

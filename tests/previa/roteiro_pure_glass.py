@@ -470,3 +470,127 @@ def r4b(hmp, foto, digitar, rajada):
                 hmp("sendkey alt-f4")
                 time.sleep(2)
     rodar_cmd("previa-central-modo texto", 4)
+
+
+def r5(hmp, foto, digitar, rajada):
+    """0.5.2 r5: vidro uniforme, sem apoios. Pares com e sem textos nos dois temas (Média e Alta
+    sobre branco, preto, Mantiqueira e editor dividido; Baixa e Desativada sobre o fundo oposto),
+    foco em "Multimídia" com "Trabalho" selecionado em cada cenário, mensagem vazia, um resultado,
+    12 pt e as verificações de comportamento."""
+    teclas = {" ": "spc", "-": "minus", ".": "dot", "_": "shift-minus", "/": "slash"}
+
+    def rodar_cmd(comando, espera):
+        hmp("sendkey alt-spc")
+        time.sleep(2.5)
+        rajada([f"sendkey {teclas.get(c, c)}" for c in comando] + ["sendkey ret"], 0.06)
+        time.sleep(espera)
+
+    def abrir():
+        hmp("sendkey meta_l 40")
+        time.sleep(3)
+
+    def fechar():
+        hmp("sendkey esc")
+        time.sleep(2)
+
+    def foco_multimidia(nome):
+        abrir()
+        for k in ("tab", "right", "ret", "right", "right"):
+            hmp(f"sendkey {k}")
+            time.sleep(0.6)
+        time.sleep(0.8)
+        foto(nome)
+        fechar()
+
+    rodar_cmd("konsole --hold -e serraos-pure-glass ativar", 25)
+    hmp("sendkey alt-f4")
+    time.sleep(4)
+    rodar_cmd("previa-desfoque ligar", 4)
+    rodar_cmd("previa-apoio ligar", 3)      # chave antiga ApoioLeitura=true presente: não pode reativar nada
+
+    oposto = {"claro": "preto", "escuro": "branco"}
+    for modo in ("t", "s"):
+        rodar_cmd("previa-central-modo " + ("sem-texto" if modo == "s" else "texto"), 4)
+        for tema in ("claro", "escuro"):
+            rodar_cmd(f"serraos-aparencia --tema {tema}", 15)
+            for fundo in ("branco", "preto", "papel", "editor2"):
+                if fundo == "papel":
+                    hmp("sendkey meta_l-d")
+                    time.sleep(2)
+                else:
+                    rodar_cmd(f"previa-fundo {fundo}", 5)
+                niveis = ["medium", "high"] + (["low", "off"] if fundo == oposto[tema] else [])
+                for nivel in niveis:
+                    rodar_cmd(f"previa-nivel {nivel}", 3)
+                    abrir()
+                    foto(f"r5{modo}-{tema}-{fundo}-{nivel}")
+                    fechar()
+                    if modo == "t":
+                        foco_multimidia(f"r5f-{tema}-{fundo}-{nivel}")
+                if fundo == oposto[tema]:
+                    for nivel in ("medium", "high"):
+                        rodar_cmd(f"previa-nivel {nivel}", 3)
+                        abrir()
+                        digitar("zzqx")
+                        time.sleep(1.5)
+                        foto(f"r5{modo}-{tema}-{fundo}-{nivel}-vazio")
+                        fechar()
+                        if modo == "t":
+                            abrir()
+                            digitar("dolphin")
+                            time.sleep(1.5)
+                            foto(f"r5-{tema}-{fundo}-{nivel}-um-resultado")
+                            fechar()
+                if fundo == "papel":
+                    hmp("sendkey meta_l-d")
+                    time.sleep(2)
+                else:
+                    hmp("sendkey alt-f4")
+                    time.sleep(2)
+    rodar_cmd("previa-central-modo texto", 4)
+
+    # nomes de duas linhas, texto 12 pt (Alta, claro e escuro)
+    rodar_cmd("previa-nivel high", 3)
+    rodar_cmd("serraos-aparencia --texto 12", 8)
+    for tema in ("claro", "escuro"):
+        rodar_cmd(f"serraos-aparencia --tema {tema}", 15)
+        abrir()
+        digitar("ger")
+        time.sleep(1)
+        foto(f"r5-{tema}-12pt-duas-linhas")
+        fechar()
+    rodar_cmd("serraos-aparencia --texto 10", 8)
+
+    # Desativada; Alta sem desfoque e de volta
+    rodar_cmd("previa-nivel off", 3)
+    abrir(); foto("r5-desativada"); fechar()
+    rodar_cmd("previa-nivel high", 3)
+    rodar_cmd("previa-desfoque desligar", 4)
+    abrir(); foto("r5-alta-sem-desfoque"); fechar()
+    rodar_cmd("previa-desfoque ligar", 4)
+    abrir(); foto("r5-alta-desfoque-de-volta"); fechar()
+
+    # Super seguido de busca rápida, Esc com retorno do foco, Tab até a grade, Enter abre
+    rodar_cmd("notepadnext", 12)
+    digitar("texto do editor")
+    rajada(["sendkey meta_l 40", "sendkey t 40", "sendkey e 40", "sendkey r 40", "sendkey m 40"], 0.12)
+    time.sleep(2)
+    foto("r5-busca-rapida")
+    fechar()
+    digitar(" ok")
+    time.sleep(1)
+    foto("r5-esc-foco-volta")
+    abrir()
+    for _ in range(7):
+        hmp("sendkey tab")
+        time.sleep(0.4)
+    time.sleep(0.8)
+    foto("r5-tab-ate-grade")
+    fechar()
+    abrir()
+    digitar("konsole")
+    hmp("sendkey ret")
+    time.sleep(8)
+    foto("r5-enter-abre")
+    rodar_cmd("previa-apoio desligar", 3)
+    rodar_cmd("serraos-aparencia --tema auto", 15)

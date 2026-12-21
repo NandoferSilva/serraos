@@ -1,7 +1,7 @@
 // SerraOS — um aplicativo na grade da Central: ícone e nome, sem cartão permanente.
-// Realce discreto no hover; a seleção (teclado e busca) tem fundo e contorno no destaque.
+// Realce discreto no hover; a seleção (teclado e busca) é só um contorno opaco de 2 px por
+// dentro da célula, sem preenchimento: o vidro atrás do nome selecionado é igual ao das outras.
 // O nome tem sempre espaço para duas linhas, então ícones e primeiras linhas se alinham.
-// O apoio de leitura dos nomes é uma faixa por linha da grade (Main.qml), não por item.
 import QtQuick
 import org.kde.kirigami as Kirigami
 import SerraOS.Dados
@@ -26,9 +26,9 @@ Item {
         anchors.margins: item.tokens.realceMargem
         radius: item.tokens.realceRaio
         visible: item.selecionado || sobre.hovered
-        color: item.selecionado ? item.tokens.selecaoFundo : item.tokens.hover
+        color: item.selecionado ? "transparent" : item.tokens.hover
         border.width: item.selecionado ? item.tokens.selecaoBorda : 0
-        border.color: item.tokens.destaque
+        border.color: item.tokens.selecao
     }
 
     Kirigami.Icon {

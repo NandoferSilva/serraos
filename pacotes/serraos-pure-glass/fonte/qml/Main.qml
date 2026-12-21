@@ -93,7 +93,6 @@ QtObject {
             desfoque: Central.desfoque
             transparencia: Central.transparencia
             material: Central.material
-            apoioLigado: Central.apoioLigado
             semTexto: Central.semTexto
             pontosTexto: Kirigami.Theme.defaultFont.pointSize
             escuro: {
@@ -225,21 +224,11 @@ QtObject {
                 Item { width: 1; height: t.espacoBuscaFiltros }
 
                 // ---- filtros: o ativo é a única pílula preenchida (grafite no claro, clara no
-                // escuro); o foco do teclado é um anel à parte; uma faixa difusa só sob a fileira
+                // escuro); o foco do teclado é um anel à parte (traço opaco de 2 px, a 3 px da pílula)
                 Item {
                     anchors.horizontalCenter: parent.horizontalCenter
                     width: filtros.width
                     height: t.filtroAltura
-
-                    Apoio {
-                        x: -t.apoioRecuo * 2
-                        y: -t.apoioRecuo
-                        width: filtros.width + t.apoioRecuo * 4
-                        height: t.filtroAltura + t.apoioRecuo * 2
-                        intensidade: t.apoioFiltros
-                        difusao: t.apoioDesfoque
-                        escuro: t.escuro
-                    }
 
                     Row {
                         id: filtros
@@ -272,7 +261,7 @@ QtObject {
                                     radius: t.filtroRaio + t.focoEspaco + t.focoBorda
                                     color: "transparent"
                                     border.width: t.focoBorda
-                                    border.color: t.destaque
+                                    border.color: t.foco
                                     visible: pilula.activeFocus
                                 }
                                 Text {
@@ -340,23 +329,6 @@ QtObject {
                             width: folhas.width
                             height: folhas.height
 
-                            // uma faixa difusa sob os nomes de cada linha (cobre as duas linhas do
-                            // nome, com largura fixa da linha: não desenha o comprimento de cada nome)
-                            Repeater {
-                                model: Math.ceil(folha.quantos / raiz.colunas)
-                                delegate: Apoio {
-                                    required property int index
-                                    readonly property int itens: Math.min(raiz.colunas, folha.quantos - index * raiz.colunas)
-                                    x: t.apoioRecuo * 2
-                                    y: index * t.celulaAltura + t.nomeTopo - t.apoioRecuo
-                                    width: itens * t.celulaLargura - t.apoioRecuo * 4
-                                    height: t.nomeAltura + t.apoioRecuo * 2
-                                    intensidade: t.apoioNomes
-                                    difusao: t.apoioDesfoque
-                                    escuro: t.escuro
-                                }
-                            }
-
                             Grid {
                                 anchors.fill: parent
                                 columns: raiz.colunas
@@ -385,15 +357,6 @@ QtObject {
                         function onPaginaChanged() { folhas.currentIndex = raiz.pagina }
                     }
 
-                    Apoio {
-                        visible: Apps.quantidade === 0 && intensidade > 0
-                        anchors.centerIn: vazio
-                        width: t.gradeLargura * 0.75
-                        height: vazio.paintedHeight + t.apoioRecuo * 3
-                        intensidade: t.apoioNomes
-                        difusao: t.apoioDesfoque
-                        escuro: t.escuro
-                    }
                     Text {
                         id: vazio
                         anchors.centerIn: parent
@@ -418,14 +381,6 @@ QtObject {
                     width: pontos.width
                     height: t.ponto
                     opacity: raiz.paginas > 1 ? 1 : 0
-                    Apoio {
-                        anchors.centerIn: parent
-                        width: pontos.width + 6 * t.apoioRecuo
-                        height: t.ponto + 3 * t.apoioRecuo
-                        intensidade: t.apoioPaginas
-                        escuro: t.escuro
-                        difusao: t.apoioDesfoque
-                    }
                     Row {
                         id: pontos
                         spacing: t.pontoEspaco
