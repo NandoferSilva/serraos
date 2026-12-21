@@ -431,3 +431,42 @@ def r4(hmp, foto, digitar, rajada):
     time.sleep(8)
     foto("r4-enter-abre")
     rodar_cmd("serraos-aparencia --tema auto", 15)
+
+
+def r4b(hmp, foto, digitar, rajada):
+    """0.5.2 r4, conferência: tema escuro (apoio dos nomes 0,12 na Média) — pares com e sem textos"""
+    teclas = {" ": "spc", "-": "minus", ".": "dot", "_": "shift-minus", "/": "slash"}
+
+    def rodar_cmd(comando, espera):
+        hmp("sendkey alt-spc")
+        time.sleep(2.5)
+        rajada([f"sendkey {teclas.get(c, c)}" for c in comando] + ["sendkey ret"], 0.06)
+        time.sleep(espera)
+
+    rodar_cmd("konsole --hold -e serraos-pure-glass ativar", 25)
+    hmp("sendkey alt-f4")
+    time.sleep(4)
+    rodar_cmd("previa-desfoque ligar", 4)
+    rodar_cmd("serraos-aparencia --tema escuro", 15)
+    for modo in ("t", "s"):
+        rodar_cmd("previa-central-modo " + ("sem-texto" if modo == "s" else "texto"), 4)
+        for fundo in ("branco", "preto", "papel", "editor2"):
+            if fundo == "papel":
+                hmp("sendkey meta_l-d")
+                time.sleep(2)
+            else:
+                rodar_cmd(f"previa-fundo {fundo}", 5)
+            for nivel in ("medium", "high"):
+                rodar_cmd(f"previa-nivel {nivel}", 3)
+                hmp("sendkey meta_l 40")
+                time.sleep(3)
+                foto(f"r4{modo}-escuro-{fundo}-{nivel}")
+                hmp("sendkey esc")
+                time.sleep(2)
+            if fundo == "papel":
+                hmp("sendkey meta_l-d")
+                time.sleep(2)
+            else:
+                hmp("sendkey alt-f4")
+                time.sleep(2)
+    rodar_cmd("previa-central-modo texto", 4)
