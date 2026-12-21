@@ -40,7 +40,7 @@ PlasmoidItem {
         }
     }
     readonly property string hora: Qt.formatTime(agora, Qt.locale().timeFormat(Locale.ShortFormat).indexOf("AP") >= 0 ? "h:mm AP" : "HH:mm")
-    readonly property string data: {
+    readonly property string dataTexto: {
         const t = agora.toLocaleDateString(Qt.locale(), "dddd, d 'de' MMMM 'de' yyyy")
         return t.charAt(0).toUpperCase() + t.slice(1)
     }
@@ -79,8 +79,9 @@ PlasmoidItem {
             }
             esperaCentro.restart()
         }
+        readonly property var janela: Window.window
         Connections {
-            target: Window.window
+            target: compacto.janela
             ignoreUnknownSignals: true
             function onWidthChanged() { esperaCentro.restart() }
             function onXChanged() { esperaCentro.restart() }
@@ -95,7 +96,7 @@ PlasmoidItem {
             hoverEnabled: true
             activeFocusOnTab: true
             Accessible.role: Accessible.Button
-            Accessible.name: "Hora: " + raiz.hora + ". " + raiz.data
+            Accessible.name: "Hora: " + raiz.hora + ". " + raiz.dataTexto
             onClicked: raiz.expanded = !raiz.expanded
             Keys.onPressed: (e) => {
                 if (e.key === Qt.Key_Space || e.key === Qt.Key_Return || e.key === Qt.Key_Enter) {
@@ -121,7 +122,7 @@ PlasmoidItem {
             }
             PlasmaCore.ToolTipArea {
                 anchors.fill: parent
-                mainText: raiz.data
+                mainText: raiz.dataTexto
                 active: !raiz.expanded
             }
             Foco {
@@ -146,7 +147,7 @@ PlasmoidItem {
             PlasmaExtras.Heading {
                 anchors.centerIn: parent
                 level: 3
-                text: raiz.data
+                text: raiz.dataTexto
             }
         }
         PlasmaCalendar.MonthView {

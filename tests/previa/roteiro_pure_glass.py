@@ -748,7 +748,7 @@ def r6(hmp, foto, digitar, rajada):
     hmp("sendkey esc")
     time.sleep(2)
     # lançador: primeiro elemento da Dock (posição estimada; a foto confirma)
-    clicar(1150, 1396, 3)
+    clicar(1062, 1400, 3)
     foto("r6-lancador-clique")
     clicar(400, 700, 2.5)  # clique fora fecha
     foto("r6-clique-fora")

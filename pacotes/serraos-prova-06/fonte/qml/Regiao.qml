@@ -13,6 +13,7 @@ Item {
     property real recuo: 6
     property real limite: 4.5
     visible: false
+    readonly property var janela: Window.window
 
     property var resultado: ({ tinta: Paisagem.modo === "grafite" ? "grafite" : "branco", guarda: "normal", disponivel: false })
     readonly property string tinta: resultado.tinta || "branco"
@@ -78,7 +79,7 @@ Item {
         function onMudou() { raiz.agendar() }
     }
     Connections {
-        target: Window.window
+        target: raiz.janela
         ignoreUnknownSignals: true
         function onWidthChanged() { raiz.agendar() }
         function onScreenChanged() { raiz.agendar() }

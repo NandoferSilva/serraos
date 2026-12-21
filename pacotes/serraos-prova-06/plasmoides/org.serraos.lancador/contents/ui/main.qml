@@ -83,14 +83,7 @@ PlasmoidItem {
     property Item conteiner: null
     property Item fundoDock: null
     function acharConteiner() {
-        let p = raiz.parent
-        while (p) {
-            if (p.plasmoid && p.plasmoid.isContainment) {
-                conteiner = p
-                return
-            }
-            p = p.parent
-        }
+        conteiner = Plasmoid.containmentItem
     }
     Component {
         id: fundoComponente

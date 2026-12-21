@@ -92,25 +92,52 @@ PlasmoidItem {
             shadowColor: Qt.rgba(1, 1, 1, 0.39)
         }
     }
+    // Ícones da bandeja: a cor vai em cada Kirigami.Icon (propriedade "color"). O KDE só
+    // recolore os ícones simbólicos (os de folha de estilo, como os do Breeze); os ícones
+    // coloridos de terceiros continuam como são.
+    function pintar(item, cor, restaurar) {
+        if (!item) {
+            return
+        }
+        const filhos = item.children
+        for (let i = 0; i < filhos.length; ++i) {
+            const f = filhos[i]
+            if (("isMask" in f) && ("source" in f) && ("color" in f)) {
+                f.color = restaurar ? "transparent" : cor
+            }
+            pintar(f, cor, restaurar)
+        }
+    }
     function tingirBandeja() {
         if (!bandeja) {
             return
         }
         if (tinta === "tema") {
-            Ajustes.corDoTema(bandeja)
+            pintar(bandeja, corTinta, true)
             bandeja.layer.enabled = false
             return
         }
-        Ajustes.corDoTexto(bandeja, corTinta)
+        pintar(bandeja, corTinta, false)
         bandeja.layer.effect = tinta === "branco" ? sombraBranca : sombraGrafite
         bandeja.layer.enabled = true
     }
+    Timer {
+        id: repintar
+        interval: 200
+        onTriggered: raiz.tingirBandeja()
+    }
+    Connections {
+        target: raiz.bandeja
+        ignoreUnknownSignals: true
+        function onWidthChanged() { repintar.restart() }
+        function onImplicitWidthChanged() { repintar.restart() }
+    }
     onCorTintaChanged: tingirBandeja()
     onTintaChanged: tingirBandeja()
-    onBandejaChanged: tingirBandeja()
+    onBandejaChanged: repintar.restart()
     Component.onDestruction: {
         if (bandeja) {
-            Ajustes.corDoTema(bandeja)
+            pintar(bandeja, corTinta, true)
             bandeja.layer.enabled = false
         }
     }

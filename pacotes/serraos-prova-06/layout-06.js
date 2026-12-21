@@ -63,4 +63,5 @@ for (var k = 0; k < dids.length; k++) {
 dock.currentConfigGroup = ["General"];
 dock.writeConfig("AppletOrder", ordem.join(";"));
 
+print("ORDEM " + topo.id + " " + [clima.id, hora.id, bandeja.id, mostrar.id].join(";") + " " + dock.id + " " + ordem.join(";"));
 print("SerraOS prova 0.6: topo " + topo.id + " (clima " + clima.id + ", hora " + hora.id + ", bandeja " + bandeja.id + ", mostrar " + mostrar.id + "); Dock " + dock.id + " (" + ordem.join(",") + ")");

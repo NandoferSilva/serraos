@@ -141,8 +141,18 @@ PY
     fi
     echo "$resposta" | grep -o 'SerraOS prova 0.6:.*' | tr -d '"'
     touch "$dados/ativo"
-    # a ordem dos miniaplicativos (AppletOrder) vale ao carregar os painéis
-    systemctl --user restart plasma-plasmashell.service
+    # A ordem dos miniaplicativos (AppletOrder) vale ao carregar os painéis. O Plasma grava a
+    # ordem atual ao sair, então ela é escrita depois de ele parar.
+    local ordem
+    ordem=$(echo "$resposta" | grep -o 'ORDEM [0-9]* [0-9;]* [0-9]* [0-9;]*' | head -1)
+    systemctl --user stop plasma-plasmashell.service
+    if [ -n "$ordem" ]; then
+        set -- $ordem
+        kwriteconfig6 --file plasma-org.kde.plasma.desktop-appletsrc --group Containments --group "$2" --group General --key AppletOrder "$3"
+        kwriteconfig6 --file plasma-org.kde.plasma.desktop-appletsrc --group Containments --group "$4" --group General --key AppletOrder "$5"
+        echo "Ordem: topo $3 · Dock $5"
+    fi
+    systemctl --user start plasma-plasmashell.service
     echo "Prova 0.6 ativa. Para voltar: serraos-prova-06 desativar"
 }
 
