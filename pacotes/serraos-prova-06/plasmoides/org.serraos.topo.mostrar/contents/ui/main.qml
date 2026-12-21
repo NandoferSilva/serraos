@@ -63,7 +63,7 @@ PlasmoidItem {
         onTriggered: raiz.acharBandeja()
     }
 
-    // ícones simbólicos visíveis da bandeja (os que mudam de cor); os coloridos ficam como são
+    // ícones visíveis da bandeja (a medida do grupo); só os simbólicos mudam de cor
     property var simbolos: []
     function juntarSimbolos(item, lista) {
         if (!item) {
@@ -71,7 +71,9 @@ PlasmoidItem {
         }
         for (const f of item.children) {
             if (("isMask" in f) && ("source" in f) && ("color" in f)) {
-                if (f.isMask && f.visible && f.width > 0 && f.opacity > 0) {
+                // todos os ícones visíveis da bandeja (o isMask do Kirigami fica falso também nos
+                // simbólicos; os coloridos entram na medida, mas continuam com as cores deles)
+                if (f.visible && f.width > 0 && f.opacity > 0) {
                     lista.push(f)
                 }
             } else if (f.visible) {
@@ -86,7 +88,7 @@ PlasmoidItem {
         grupo: "bandeja"
         alvo: raiz
         extra: raiz.bandeja
-        // símbolos essenciais: alvo 3:1 em cada ícone simbólico e no traço
+        // símbolos essenciais: alvo 3:1 em cada ícone da bandeja e no traço
         celulas: function () {
             const lista = raiz.simbolos.map((ic, i) => ({ item: ic, x: 0, y: 0, w: ic.width, h: ic.height, limite: 3.0, nome: "ícone" + (i + 1) }))
             if (raiz.tracoItem) {
