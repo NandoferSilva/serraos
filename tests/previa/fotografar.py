@@ -42,19 +42,30 @@ QMP = os.path.join(os.path.dirname(mon), "qmp.sock")
 
 def ponteiro(eventos):
     """Eventos de entrada pelo QMP, direto no tablet USB (posição absoluta em 0..32767).
-    O mouse_move do HMP vai para o mouse PS/2 relativo e não sai do centro da tela."""
+    O mouse_move do HMP vai para o mouse PS/2 relativo e não sai do centro da tela.
+    Sem "device": o QEMU 10 aborta ao procurar o tablet pelo id; os eventos absolutos
+    vão sozinhos para o único dispositivo absoluto (o tablet)."""
     import json
     s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-    s.connect(QMP)
+    try:
+        s.connect(QMP)
+    except OSError as e:
+        print("[qmp] sem conexão:", e, flush=True)
+        return
     s.settimeout(5)
     arq = s.makefile("rw")
     arq.readline()
     for msg in ({"execute": "qmp_capabilities"},
-                {"execute": "input-send-event", "arguments": {"device": "tablet", "events": eventos}}):
+                {"execute": "input-send-event", "arguments": {"events": eventos}}):
         arq.write(json.dumps(msg) + "\n")
         arq.flush()
         while True:
-            r = json.loads(arq.readline())
+            try:
+                r = json.loads(arq.readline())
+            except (OSError, ValueError) as e:
+                print("[qmp] sem resposta:", e, flush=True)
+                s.close()
+                return
             if "return" in r or "error" in r:
                 if "error" in r:
                     print("[qmp]", r["error"], flush=True)
