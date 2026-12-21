@@ -18,8 +18,8 @@ QtObject {
     readonly property int linhas: 3
     readonly property int porPagina: colunas * linhas
     property int selecionado: 0
-    // o contorno do item selecionado só aparece depois de Tab ou das setas (preferência do
-    // Fernando, 21/12): ao abrir e enquanto se digita na busca, a grade fica sem marca
+    // o contorno do item selecionado só aparece quando o teclado navega pelos apps (setas na
+    // busca ou Tab até a grade); some ao abrir, ao digitar e com o foco nos filtros (21/12)
     property bool selecaoVisivel: false
     readonly property int paginas: Math.max(1, Math.ceil(Apps.quantidade / porPagina))
     readonly property int pagina: Math.floor(selecionado / porPagina)
@@ -123,10 +123,12 @@ QtObject {
             onActivated: Central.Fechar()
         }
 
-        // Tab (ou Shift+Tab) leva o foco para os filtros ou a grade: a seleção passa a aparecer
+        // um indicador por vez, onde o teclado está: nos filtros, só o anel do filtro; na grade
+        // (Tab até ela, ou setas a partir da busca), só o contorno do app
         onActiveFocusItemChanged: {
-            if (activeFocusItem && activeFocusItem !== campo)
-                raiz.selecaoVisivel = true
+            if (!activeFocusItem) return
+            if (activeFocusItem === grade) raiz.selecaoVisivel = true
+            else if (activeFocusItem !== campo) raiz.selecaoVisivel = false
         }
 
         Connections {
