@@ -1461,3 +1461,121 @@ def r8(hmp, foto, digitar, rajada):
     hmp("sendkey esc")
     time.sleep(2)
     tema("auto")
+
+
+def r8b(hmp, foto, digitar, rajada):
+    """0.6 r8, parte B de novo: o estilo de indicadores aplicado DEPOIS da troca de tema (a
+    Central de Aparência troca o estilo do Plasma junto com o tema). Mesmos apps e estados nos dois
+    estilos e nos dois temas; outros componentes (topo, Central, calendário) com os dois estilos;
+    a troca de tema com os indicadores ativos; reversão."""
+    teclas = {" ": "spc", "-": "minus", ".": "dot", "_": "shift-minus", "/": "slash", ",": "comma"}
+
+    def rodar_cmd(comando, espera):
+        hmp("sendkey alt-spc")
+        time.sleep(2.5)
+        rajada([f"sendkey {teclas.get(c, c)}" for c in comando] + ["sendkey ret"], 0.06)
+        time.sleep(espera)
+
+    def mover(x, y):
+        ponteiro([{"type": "abs", "data": {"axis": "x", "value": round(x * 32767 / 2559)}},
+                  {"type": "abs", "data": {"axis": "y", "value": round(y * 32767 / 1439)}}])
+
+    def clicar(x, y, espera=1.5):
+        mover(x, y)
+        time.sleep(0.3)
+        ponteiro([{"type": "btn", "data": {"down": True, "button": "left"}}])
+        time.sleep(0.12)
+        ponteiro([{"type": "btn", "data": {"down": False, "button": "left"}}])
+        time.sleep(espera)
+
+    def tema(t):
+        rodar_cmd(f"serraos-aparencia --tema {t}", 15)
+
+    def papel(p, espera=7):
+        rodar_cmd(f"previa-papel {p}", espera)
+
+    mover(2300, 900)
+    rodar_cmd("konsole --hold -e serraos-pure-glass ativar", 25)
+    hmp("sendkey alt-f4")
+    time.sleep(4)
+    rodar_cmd("previa-desfoque ligar", 4)
+    rodar_cmd("konsole --hold -e serraos-prova-06 ativar", 30)
+    hmp("sendkey alt-f4")
+    time.sleep(5)
+
+    rodar_cmd("konsole", 6)
+    rodar_cmd("konsole", 6)
+    rodar_cmd("dolphin", 7)
+    rodar_cmd("gwenview", 8)
+    hmp("sendkey meta_l-pgdn")
+    time.sleep(2)
+    rodar_cmd("previa-atencao", 10)
+    hmp("sendkey meta_l-d")
+    time.sleep(2)
+
+    alvo_x = 1280 - (76 + 72 * 8) // 2 + 8 + 60 + 35   # Dolphin, 2ª célula
+    for t, p in (("claro", "cafezal"), ("escuro", "serra-noite")):
+        tema(t)
+        papel(p)
+        for estilo in ("blocos", "indicadores"):
+            if estilo == "indicadores":
+                rodar_cmd("serraos-prova-06 tarefas indicadores", 8)
+            rodar_cmd("serraos-prova-06 tarefas", 3)
+            mover(2300, 900)
+            time.sleep(1.5)
+            foto(f"r8b-{t}-{estilo}-repouso")
+            mover(alvo_x, 1400)
+            time.sleep(1.5)
+            foto(f"r8b-{t}-{estilo}-ponteiro-dolphin")
+            mover(2300, 900)
+            time.sleep(2)
+            foto(f"r8b-{t}-{estilo}-depois")
+            hmp("sendkey meta_l-alt-p")
+            time.sleep(1)
+            hmp("sendkey meta_l-alt-p")
+            time.sleep(1)
+            hmp("sendkey tab")
+            time.sleep(1)
+            hmp("sendkey tab")
+            time.sleep(1)
+            foto(f"r8b-{t}-{estilo}-teclado")
+            hmp("sendkey esc")
+            time.sleep(1)
+            hmp("sendkey meta_l 40")
+            time.sleep(3)
+            foto(f"r8b-{t}-{estilo}-central")
+            hmp("sendkey esc")
+            time.sleep(2)
+            clicar(1280, 20, 2.5)
+            foto(f"r8b-{t}-{estilo}-calendario")
+            hmp("sendkey esc")
+            time.sleep(1.5)
+            if t == "claro":
+                rodar_cmd("previa-desfoque desligar", 5)
+                mover(2300, 900)
+                foto(f"r8b-{t}-{estilo}-sem-desfoque")
+                rodar_cmd("previa-desfoque ligar", 5)
+        # bandeja longa com o calendário, só no escuro e com indicadores ativos
+        if t == "escuro":
+            rodar_cmd("previa-bandeja longa", 5)
+            clicar(1280, 20, 2.5)
+            foto("r8b-escuro-indicadores-calendario-bandeja-longa")
+            hmp("sendkey esc")
+            time.sleep(1.5)
+            rodar_cmd("previa-bandeja curta", 5)
+            # trocar o tema com os indicadores ativos: o que acontece com o estilo
+            tema("claro")
+            rodar_cmd("serraos-prova-06 tarefas", 3)
+            foto("r8b-indicadores-depois-de-trocar-tema")
+            tema("escuro")
+        rodar_cmd("serraos-prova-06 tarefas blocos", 8)
+
+    rodar_cmd("previa-apps fechar", 5)
+    rodar_cmd("pkill -f atencao.qml", 3)
+    rodar_cmd("konsole --hold -e serraos-prova-06 desativar", 25)
+    foto("r8b-restaurar-saida")
+    hmp("sendkey alt-f4")
+    time.sleep(5)
+    rodar_cmd("serraos-prova-06 tarefas", 3)
+    foto("r8b-restaurado")
+    tema("auto")

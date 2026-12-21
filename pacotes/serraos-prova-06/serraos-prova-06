@@ -256,8 +256,11 @@ tarefas() {
             plasma-apply-desktoptheme "$nome" >/dev/null 2>&1
             echo "estilo das tarefas: indicadores (herda de $base)" | saida ;;
         blocos)
+            if [ ! -f "$dados/estilo-anterior" ]; then
+                echo "estilo das tarefas: blocos (nada a restaurar; estilo em uso: $atual)" | saida; return 0
+            fi
             local antes
-            antes=$(cat "$dados/estilo-anterior" 2>/dev/null || echo default)
+            antes=$(cat "$dados/estilo-anterior")
             plasma-apply-desktoptheme "$antes" >/dev/null 2>&1
             rm -f "$dados/estilo-anterior"
             echo "estilo das tarefas: blocos (estilo $antes restaurado)" | saida ;;
