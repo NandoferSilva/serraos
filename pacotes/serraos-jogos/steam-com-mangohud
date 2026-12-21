@@ -1,0 +1,14 @@
+#!/bin/sh
+# SerraOS — liga o MangoHud só nos jogos: cria em /usr/local/share/applications uma cópia do
+# atalho da Steam que a abre com MANGOHUD=1 (os jogos herdam a variável da Steam). O mesmo nome
+# de arquivo tem prioridade sobre o de /usr/share, então menu, dock e busca usam esta cópia.
+# Roda na instalação e em toda atualização da Steam (gancho do pacman). "remover" apaga a cópia.
+destino=/usr/local/share/applications/steam.desktop
+origem=/usr/share/applications/steam.desktop
+if [ "$1" = remover ] || [ ! -f "$origem" ]; then
+    rm -f "$destino"
+    exit 0
+fi
+mkdir -p /usr/local/share/applications
+sed -E 's#^Exec=(/usr/bin/)?steam#Exec=env MANGOHUD=1 /usr/bin/steam#' "$origem" > "$destino"
+chmod 644 "$destino"

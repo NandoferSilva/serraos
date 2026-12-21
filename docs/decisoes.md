@@ -152,3 +152,7 @@ O KDE reabria os apps da sessão anterior (o Konsole aparecia sozinho ao ligar).
 - Desativada ou KWin sem desfoque: fundo sólido e nenhum pedido de desfoque; a preferência não muda.
 - Apoio de leitura no claro (mancha clara difusa sob nomes, filtros inativos, mensagem e páginas): ajustado para 0.24 (Média) e 0.36 (Alta) para os nomes ficarem em ~4,4–5,0:1 sobre preto. Texto principal claro #152029; busca branca a 30% no claro com Média/Alta; texto secundário vira o principal onde o contraste cai.
 - Medido na VM: no escuro sobre fundo branco, Alta fica em ~3,7:1 (Média ~4,7:1). Correção proposta à direção criativa (apoio escuro); a tabela já aceita, valores zerados.
+
+## 20/12/2026 — MangoHud só nos jogos
+
+O Spectacle caía ao gravar vídeo: o backtrace mostra o MangoHud (camada Vulkan, ligado no sistema todo por MANGOHUD=1) quebrando no vkCreateDevice que o Qt Multimedia chama para a prévia do vídeo. Agora o MangoHud só liga pela Steam: o serraos-jogos 0.1.5 cria `/usr/local/share/applications/steam.desktop` (cópia do atalho com `env MANGOHUD=1`), refeita por gancho do pacman a cada atualização da Steam; os jogos herdam a variável. A configuração (escondido, Shift direito + F12) continua global em MANGOHUD_CONFIG.

@@ -1,0 +1,10 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Path
+Target = usr/share/applications/steam.desktop
+
+[Action]
+Description = SerraOS: atalho da Steam com o medidor de FPS (MangoHud)...
+When = PostTransaction
+Exec = /usr/lib/serraos/jogos/steam-com-mangohud

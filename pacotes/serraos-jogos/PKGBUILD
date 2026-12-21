@@ -2,9 +2,11 @@
 # ligado, MangoHud escondido (Shift direito + F12) e os videogames antigos pelo ES-DE com os
 # núcleos do RetroArch (Mega Drive, Super Nintendo, Nintendo 64, PS1).
 # NTSync (19/12): o Proton 11 usa /dev/ntsync quando existe; o módulo agora carrega no boot.
+# MangoHud (20/12): só nos jogos, pela Steam (atalho em /usr/local/share/applications com
+# MANGOHUD=1); no sistema todo ele derrubava o Spectacle ao gravar vídeo.
 # Tudo pacote oficial do Arch, menos o ES-DE (compilado pela fábrica).
 pkgname=serraos-jogos
-pkgver=0.1.4
+pkgver=0.1.5
 pkgrel=1
 pkgdesc="SerraOS: Steam, desempenho nos jogos, medidor de FPS e videogames antigos"
 arch=(any)
@@ -18,12 +20,14 @@ depends=(
   libretro-genesis-plus-gx libretro-snes9x libretro-mupen64plus-next libretro-beetle-psx libretro-beetle-psx-hw
 )
 install=serraos-jogos.install
-source=(scx_loader.toml 60-serraos-jogos.conf retroarch.cfg ntsync.conf)
-sha256sums=(SKIP SKIP SKIP SKIP)
+source=(scx_loader.toml 60-serraos-jogos.conf retroarch.cfg ntsync.conf steam-com-mangohud serraos-steam-mangohud.hook)
+sha256sums=(SKIP SKIP SKIP SKIP SKIP SKIP)
 
 package() {
   install -Dm644 scx_loader.toml "$pkgdir/etc/scx_loader/config.toml"
   install -Dm644 retroarch.cfg "$pkgdir/usr/share/serraos/jogos/retroarch.cfg"
   install -Dm644 60-serraos-jogos.conf "$pkgdir/usr/lib/environment.d/60-serraos-jogos.conf"
   install -Dm644 ntsync.conf "$pkgdir/usr/lib/modules-load.d/serraos-ntsync.conf"
+  install -Dm755 steam-com-mangohud "$pkgdir/usr/lib/serraos/jogos/steam-com-mangohud"
+  install -Dm644 serraos-steam-mangohud.hook "$pkgdir/usr/share/libalpm/hooks/serraos-steam-mangohud.hook"
 }
