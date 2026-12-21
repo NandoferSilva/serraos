@@ -142,14 +142,39 @@ O contorno de 1 px do **item selecionado na grade** é anterior ao r4 e não mud
 
 Não foi capturado na VM: a **amostra da Central de Aparência** com as novas chaves. Ela fica para o PC.
 
-## 6. PC (pendente)
+## 6. PC (21/12, manhã)
 
-1. Atualizar e conferir as versões 0.5.9-4 e 0.2.0-3.
-2. Alta, tema claro, sobre uma janela escura maximizada: abrir a Central, selecionar Trabalho pelo teclado e deixar o foco em Multimídia; print.
-3. Alta, tema escuro, sobre uma janela branca maximizada: o mesmo; print.
-4. Uma captura cotidiana (papel de parede normal, nível de uso).
-5. Central de Aparência: print da amostra no claro e no escuro.
-6. Continua pendente do r3: a troca natural do tema ao anoitecer mantendo o nível.
+Versões instaladas e conferidas: serraos-pure-glass 0.5.9-4 e serraos-aparencia 0.2.0-3. As imagens `pc-*.png` são os prints do Fernando (2560 × 1440).
+
+| Verificação | Resultado |
+|---|---|
+| Claro · Alta · sobre o Konsole maximizado (escuro); "Trabalho" selecionado, foco em "Multimídia" | Funciona: pílula grafite, anel de foco separado, dica legível. **Faixa clara bem visível** atrás dos filtros e dos nomes (`pc-claro-alta-fundo-escuro.png`) |
+| Escuro · Alta · sobre página branca maximizada; mesma sequência | Funciona: pílula clara, campo escurecido, dica legível. **Faixa escura visível** como manchas cinza-escuras (`pc-escuro-alta-fundo-branco.png`) |
+| Uso cotidiano: claro · Média · Mantiqueira (manhã) | Faixa menos evidente, mas presente (`pc-claro-media-cotidiano.png`) |
+| Amostra da Central de Aparência, claro e escuro (Média) | Fiel à Central: pílula ativa, campo da busca e faixas como na tabela (`pc-amostra-claro.png`, `pc-amostra-escuro.png`) |
+| Troca natural do tema | Ao **amanhecer** o tema mudou sozinho para claro. Ao **anoitecer**, mantendo o nível: pendente (o tema voltou para Automático e o nível para Média) |
+
+Os prints do PC não foram medidos em pares: o modo sem textos é só da VM. A avaliação no PC é visual.
+
+### Avaliação do Fernando
+
+> As faixas incomodam **em todos os momentos**. Um pouco menos no tema claro, mas ainda incomodam. Na Alta sobre fundo escuro, a faixa branca "ficou horrível". O texto, por outro lado, ficou muito legível.
+
+Também se nota nos prints que a faixa termina onde termina a última célula ocupada da fileira (por exemplo, uma 2ª fileira com dois itens). Isso deixa a forma da faixa ainda mais aparente.
+
+### Dado técnico para a decisão
+
+As faixas são o que leva os piores casos acima de 4,5:1. A estimativa abaixo tira a contribuição da faixa nas mesmas capturas da VM (pior pixel, sem o item selecionado). É uma estimativa a partir dos valores da tabela, não um par medido sem faixa.
+
+| Cenário | Nomes com faixa | Nomes sem faixa | Filtros com faixa | Filtros sem faixa |
+|---|---|---|---|---|
+| Claro · preto · Alta | 5,51 | ~2,4 | 5,22 | ~2,7 |
+| Claro · preto · Média | 5,36 | ~3,4 | 5,22 | ~3,6 |
+| Claro · Mantiqueira · Média | 6,67 | ~4,7 | 7,33 | ~5,7 |
+| Escuro · branco · Alta | 6,00 | ~3,4 | 6,29 | ~3,6 |
+| Escuro · branco · Média | 5,52 | ~4,5 | 4,69 | 4,69 (sem faixa já) |
+
+Ou seja: tirar as faixas sem outra compensação volta a deixar a Alta (e a Média do claro sobre fundo escuro) abaixo da meta. A compensação teria de vir de outro lugar, dentro das regras desta rodada. Exemplos que o código já suporta só mudando a tabela: menos transparência nos níveis afetados, ou um tom de vidro mais claro ou escuro, uniforme no cartão todo e sem forma própria. A escolha é da direção criativa.
 
 ## 7. Arquivos alterados
 
