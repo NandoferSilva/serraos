@@ -549,6 +549,44 @@ def r5(hmp, foto, digitar, rajada):
                     time.sleep(2)
     rodar_cmd("previa-central-modo texto", 4)
 
+    r5_comportamento(hmp, foto, digitar, rajada)
+
+
+def r5b(hmp, foto, digitar, rajada):
+    """0.5.2 r5, só as verificações de comportamento (a rodada completa passou do tempo da VM)"""
+    r5_comportamento(hmp, foto, digitar, rajada, preparar=True)
+
+
+def r5_comportamento(hmp, foto, digitar, rajada, preparar=False):
+    teclas = {" ": "spc", "-": "minus", ".": "dot", "_": "shift-minus", "/": "slash"}
+
+    def rodar_cmd(comando, espera):
+        hmp("sendkey alt-spc")
+        time.sleep(2.5)
+        rajada([f"sendkey {teclas.get(c, c)}" for c in comando] + ["sendkey ret"], 0.06)
+        time.sleep(espera)
+
+    def abrir():
+        hmp("sendkey meta_l 40")
+        time.sleep(3)
+
+    def fechar():
+        hmp("sendkey esc")
+        time.sleep(2)
+
+    if preparar:
+        rodar_cmd("konsole --hold -e serraos-pure-glass ativar", 25)
+        hmp("sendkey alt-f4")
+        time.sleep(4)
+        rodar_cmd("previa-desfoque ligar", 4)
+        rodar_cmd("previa-apoio ligar", 3)
+
+    # troca de tema com a Central já usada: claro, depois escuro, mesmo nível
+    rodar_cmd("previa-nivel high", 3)
+    for tema in ("claro", "escuro"):
+        rodar_cmd(f"serraos-aparencia --tema {tema}", 15)
+        abrir(); foto(f"r5-troca-tema-{tema}"); fechar()
+
     # nomes de duas linhas, texto 12 pt (Alta, claro e escuro)
     rodar_cmd("previa-nivel high", 3)
     rodar_cmd("serraos-aparencia --texto 12", 8)
