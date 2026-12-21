@@ -1,6 +1,7 @@
 // SerraOS — um aplicativo na grade da Central: ícone e nome, sem cartão permanente.
 // Realce discreto no hover; a seleção (teclado e busca) tem fundo e contorno no destaque.
 // O nome tem sempre espaço para duas linhas, então ícones e primeiras linhas se alinham.
+// O apoio de leitura dos nomes é uma faixa por linha da grade (Main.qml), não por item.
 import QtQuick
 import org.kde.kirigami as Kirigami
 import SerraOS.Dados
@@ -16,7 +17,6 @@ Item {
     signal escolhido()
 
     readonly property string nome: (Apps.revisao, Apps.nome(indice))
-    readonly property real conteudoAltura: icone.height + tokens.nomeEspaco + tokens.nomeAltura
 
     Accessible.role: Accessible.Button
     Accessible.name: nome
@@ -34,27 +34,16 @@ Item {
     Kirigami.Icon {
         id: icone
         anchors.horizontalCenter: parent.horizontalCenter
-        y: Math.max(0, (item.height - item.conteudoAltura) / 2)
+        y: item.tokens.iconeTopo
         source: (Apps.revisao, Apps.icone(item.indice)) || "application-x-executable"
-        width: Math.min(item.tokens.icone, item.height * 0.55)
+        width: item.tokens.iconeGrade
         height: width
-    }
-
-    Apoio {
-        intensidade: item.tokens.apoio
-        escuro: item.tokens.escuro
-        difusao: item.tokens.apoioDesfoque
-        x: nomeTexto.x + (nomeTexto.width - nomeTexto.paintedWidth) / 2 - item.tokens.apoioRecuo
-        y: nomeTexto.y - item.tokens.apoioRecuo / 2
-        width: nomeTexto.paintedWidth + 2 * item.tokens.apoioRecuo
-        height: nomeTexto.paintedHeight + item.tokens.apoioRecuo
     }
 
     Text {
         id: nomeTexto
         anchors.horizontalCenter: parent.horizontalCenter
-        anchors.top: icone.bottom
-        anchors.topMargin: item.tokens.nomeEspaco
+        y: item.tokens.nomeTopo
         width: item.width - item.tokens.nomeRecuo
         height: item.tokens.nomeAltura
         horizontalAlignment: Text.AlignHCenter

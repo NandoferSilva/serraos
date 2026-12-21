@@ -8,6 +8,7 @@
 #include <QColor>
 #include <QElapsedTimer>
 #include <QJsonObject>
+#include <QVariantMap>
 #include <QList>
 #include <atomic>
 #include <QObject>
@@ -26,14 +27,12 @@ class Central : public QObject
     // Material da Central (tabela em /usr/share/serraos/pure-glass/materiais.json) e o nível
     // de transparência escolhido pelo usuário (~/.config/serraos-pure-glassrc, [Materiais])
     Q_PROPERTY(QString transparencia READ transparencia NOTIFY materialMudou)
-    Q_PROPERTY(QColor vidroClaro READ vidroClaro NOTIFY materialMudou)
-    Q_PROPERTY(QColor vidroEscuro READ vidroEscuro NOTIFY materialMudou)
-    Q_PROPERTY(QColor solidoClaro READ solidoClaro NOTIFY materialMudou)
-    Q_PROPERTY(QColor solidoEscuro READ solidoEscuro NOTIFY materialMudou)
-    Q_PROPERTY(qreal alfaClaro READ alfaClaro NOTIFY materialMudou)
-    Q_PROPERTY(qreal alfaEscuro READ alfaEscuro NOTIFY materialMudou)
-    Q_PROPERTY(qreal apoioClaro READ apoioClaro NOTIFY materialMudou)
-    Q_PROPERTY(qreal apoioEscuro READ apoioEscuro NOTIFY materialMudou)
+    // a tabela do material (objeto "central-aplicativos" do JSON); o QML escolhe por tema e nível
+    Q_PROPERTY(QVariantMap material READ material NOTIFY materialMudou)
+    // ApoioLeitura=false no arquivo desliga os apoios (só para comparar nos testes)
+    Q_PROPERTY(bool apoioLigado READ apoioLigado NOTIFY materialMudou)
+    // SERRAOS_CENTRAL_SEM_TEXTO=1: textos invisíveis, para medir o fundo atrás deles nos testes
+    Q_PROPERTY(bool semTexto READ semTexto CONSTANT)
 
 public:
     explicit Central(Apps *apps, QObject *pai = nullptr);
@@ -42,14 +41,9 @@ public:
     bool aberta() const { return m_aberta; }
     bool desfoque() const { return m_desfoque; }
     QString transparencia() const { return m_transparencia; }
-    QColor vidroClaro() const { return m_vidro[0]; }
-    QColor vidroEscuro() const { return m_vidro[1]; }
-    QColor solidoClaro() const { return m_solido[0]; }
-    QColor solidoEscuro() const { return m_solido[1]; }
-    qreal alfaClaro() const { return m_alfa[0]; }
-    qreal alfaEscuro() const { return m_alfa[1]; }
-    qreal apoioClaro() const { return m_apoio[0]; }
-    qreal apoioEscuro() const { return m_apoio[1]; }
+    QVariantMap material() const { return m_material; }
+    bool apoioLigado() const { return m_apoioLigado; }
+    bool semTexto() const { return m_semTexto; }
 
     // Região do cartão (em coordenadas da janela) que recebe o vidro fosco do KWin
     Q_INVOKABLE void definirCartao(qreal x, qreal y, qreal largura, qreal altura, qreal raio);
@@ -96,7 +90,7 @@ private:
     KSharedConfigPtr m_preferencia;
     KConfigWatcher::Ptr m_vigia;
     QString m_transparencia;
-    QColor m_vidro[2], m_solido[2];    // [0] claro, [1] escuro
-    qreal m_alfa[2] = {1, 1};
-    qreal m_apoio[2] = {0, 0};
+    QVariantMap m_material;
+    bool m_apoioLigado = true;
+    bool m_semTexto = false;
 };

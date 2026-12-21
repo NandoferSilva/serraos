@@ -312,3 +312,114 @@ def leitura(hmp, foto, digitar, rajada):
         rodar_cmd(f"serraos-aparencia --tema {tema}", 15)
         rodar_cmd("previa-nivel high", 3)
         capturar(f"l-{tema}-papel-high")
+
+
+def r4(hmp, foto, digitar, rajada):
+    """0.5.2 r4: pares idênticos com e sem textos (para medir o fundo atrás dos traços),
+    claro e escuro sobre branco, preto, paisagem e editor misto, Média e Alta; filtros,
+    foco, nomes de duas linhas em 12 pt e as verificações rápidas de comportamento."""
+    teclas = {" ": "spc", "-": "minus", ".": "dot", "_": "shift-minus", "/": "slash"}
+
+    def rodar_cmd(comando, espera):
+        hmp("sendkey alt-spc")
+        time.sleep(2.5)
+        rajada([f"sendkey {teclas.get(c, c)}" for c in comando] + ["sendkey ret"], 0.06)
+        time.sleep(espera)
+
+    def capturar(nome):
+        hmp("sendkey meta_l 40")
+        time.sleep(3)
+        foto(nome)
+        hmp("sendkey esc")
+        time.sleep(2)
+
+    rodar_cmd("konsole --hold -e serraos-pure-glass ativar", 25)
+    hmp("sendkey alt-f4")
+    time.sleep(4)
+    rodar_cmd("previa-desfoque ligar", 4)
+
+    for modo in ("t", "s"):
+        rodar_cmd("previa-central-modo " + ("sem-texto" if modo == "s" else "texto"), 6)
+        for tema in ("claro", "escuro"):
+            rodar_cmd(f"serraos-aparencia --tema {tema}", 15)
+            for fundo in ("branco", "preto", "papel", "editor2"):
+                if fundo == "papel":
+                    hmp("sendkey meta_l-d")
+                    time.sleep(2)
+                else:
+                    rodar_cmd(f"previa-fundo {fundo}", 5)
+                for nivel in ("medium", "high"):
+                    rodar_cmd(f"previa-nivel {nivel}", 3)
+                    capturar(f"r4{modo}-{tema}-{fundo}-{nivel}")
+                if fundo == "papel":
+                    hmp("sendkey meta_l-d")
+                    time.sleep(2)
+                else:
+                    hmp("sendkey alt-f4")
+                    time.sleep(2)
+    rodar_cmd("previa-central-modo texto", 6)
+
+    # filtros: Trabalho e Multimídia selecionados; foco do teclado separado da seleção (claro e escuro, Alta)
+    rodar_cmd("previa-nivel high", 3)
+    for tema in ("claro", "escuro"):
+        rodar_cmd(f"serraos-aparencia --tema {tema}", 15)
+        hmp("sendkey meta_l 40")
+        time.sleep(3)
+        hmp("sendkey tab")          # foco em "Todos"
+        time.sleep(0.5)
+        hmp("sendkey right")        # foco em "Trabalho"
+        time.sleep(0.5)
+        hmp("sendkey ret")
+        time.sleep(1)
+        foto(f"r4-{tema}-filtro-trabalho-com-foco")
+        hmp("sendkey right")
+        time.sleep(0.4)
+        hmp("sendkey right")        # foco em "Multimídia" (Trabalho continua selecionado)
+        time.sleep(0.5)
+        foto(f"r4-{tema}-foco-multimidia-selecao-trabalho")
+        hmp("sendkey ret")
+        time.sleep(1)
+        foto(f"r4-{tema}-filtro-multimidia")
+        hmp("sendkey esc")
+        time.sleep(2)
+
+    # nomes de duas linhas, texto 12 pt, Alta (claro e escuro)
+    rodar_cmd("serraos-aparencia --texto 12", 8)
+    for tema in ("claro", "escuro"):
+        rodar_cmd(f"serraos-aparencia --tema {tema}", 15)
+        hmp("sendkey meta_l 40")
+        time.sleep(3)
+        digitar("ger")
+        time.sleep(1)
+        foto(f"r4-{tema}-12pt-duas-linhas")
+        hmp("sendkey esc")
+        time.sleep(2)
+    rodar_cmd("serraos-aparencia --texto 10", 8)
+
+    # Desativada com o desfoque ligado; Alta: sem desfoque (sólido) e de volta
+    rodar_cmd("previa-nivel off", 3)
+    capturar("r4-desativada")
+    rodar_cmd("previa-nivel high", 3)
+    rodar_cmd("previa-desfoque desligar", 4)
+    capturar("r4-alta-sem-desfoque")
+    rodar_cmd("previa-desfoque ligar", 4)
+    capturar("r4-alta-desfoque-de-volta")
+
+    # busca rápida após o Super, Enter, Esc e retorno do foco ao editor
+    rodar_cmd("notepadnext", 12)
+    digitar("texto do editor")
+    rajada(["sendkey meta_l 40", "sendkey t 40", "sendkey e 40", "sendkey r 40", "sendkey m 40"], 0.12)
+    time.sleep(2)
+    foto("r4-busca-rapida")
+    hmp("sendkey esc")
+    time.sleep(2)
+    digitar(" ok")
+    time.sleep(1)
+    foto("r4-esc-foco-volta")
+    hmp("sendkey meta_l 40")
+    time.sleep(3)
+    digitar("konsole")
+    hmp("sendkey ret")
+    time.sleep(8)
+    foto("r4-enter-abre")
+    rodar_cmd("serraos-aparencia --tema auto", 15)

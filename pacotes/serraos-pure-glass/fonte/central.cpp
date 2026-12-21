@@ -39,7 +39,8 @@ Central::Central(Apps *apps, QObject *pai)
     connect(m_vigia.data(), &KConfigWatcher::configChanged, this, [this](const KConfigGroup &grupo) {
         if (grupo.name() == u"Materiais"_s) {
             m_preferencia->reparseConfiguration();
-            lerMaterial();
+            m_semTexto = qEnvironmentVariableIsSet("SERRAOS_CENTRAL_SEM_TEXTO");
+    lerMaterial();
         }
     });
     lerMaterial();
@@ -77,17 +78,8 @@ void Central::lerMaterial()
     if (!niveis.contains(nivel)) {
         nivel = padrao; // valor desconhecido no arquivo: usa o padrão sem regravar a preferência
     }
-    // apoio de leitura: só para comparar nos testes (ApoioLeitura=false o desliga)
-    const bool apoioLigado = grupo.readEntry("ApoioLeitura", true);
-    const char *temas[2] = {"claro", "escuro"};
-    for (int i = 0; i < 2; ++i) {
-        const QString tema = QLatin1String(temas[i]);
-        m_vidro[i] = QColor(material.value(u"vidro"_s).toObject().value(tema).toString(u"#808080"_s));
-        m_solido[i] = QColor(material.value(u"solido"_s).toObject().value(tema).toString(u"#808080"_s));
-        // opacidade do fundo = 1 - transparência/100 (sem tabela: opaco)
-        m_alfa[i] = 1.0 - niveis.value(nivel).toObject().value(tema).toDouble(0) / 100.0;
-        m_apoio[i] = apoioLigado ? material.value(u"apoioLeitura"_s).toObject().value(tema).toObject().value(nivel).toDouble(0) : 0;
-    }
+    m_apoioLigado = grupo.readEntry("ApoioLeitura", true);
+    m_material = material.toVariantMap();
     m_transparencia = nivel;
     qInfo("Central de Aplicativos: transparência %s (no arquivo: %s)", qPrintable(nivel),
           qPrintable(grupo.readEntry("Transparencia", QStringLiteral("nenhuma"))));

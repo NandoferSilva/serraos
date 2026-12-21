@@ -1,5 +1,5 @@
 {
-    "_comentario": "SerraOS Pure Glass — tabela de materiais (fonte única para a Central de Aplicativos e a Central de Aparência). Transparência em %; o alfa do fundo é 1 - transparência/100. Valores aprovados na 0.5.2 revisão 3. Apoio de leitura (claro) ajustado de 0.18/0.28 para 0.24/0.36 para os nomes passarem de 4,5:1 sobre fundo preto; no escuro, o apoio (escuro) fica zerado até a direção criativa decidir.",
+    "_comentario": "SerraOS Pure Glass — tabela de materiais (fonte única para a Central de Aplicativos e a amostra da Central de Aparência). Transparência em %; o alfa do fundo é 1 - transparência/100 (0.5.2 r3, aprovado). Valores por tema, nível e componente (0.5.2 r4): cores em #AARRGGBB; apoio = opacidade da faixa difusa de leitura (branca no claro, preta no escuro). Sem vidro (Desativada ou sem desfoque) vale sempre a coluna off.",
     "padrao": "medium",
     "niveis": [
         { "id": "off", "nome": "Desativada" },
@@ -17,9 +17,40 @@
                 "medium": { "claro": 52, "escuro": 43 },
                 "high": { "claro": 60, "escuro": 54 }
             },
-            "apoioLeitura": {
-                "claro": { "off": 0, "low": 0, "medium": 0.24, "high": 0.36 },
-                "escuro": { "off": 0, "low": 0, "medium": 0, "high": 0 }
+            "texto": { "claro": "#152029", "escuro": "#EDF2F6" },
+            "busca": {
+                "fundo": {
+                    "claro": { "off": "#0D000000", "low": "#0D000000", "medium": "#4DFFFFFF", "high": "#4DFFFFFF" },
+                    "escuro": { "off": "#14FFFFFF", "low": "#14FFFFFF", "medium": "#33000000", "high": "#59000000" }
+                },
+                "dica": {
+                    "claro": { "off": "#586974", "low": "#586974", "medium": "#152029", "high": "#152029" },
+                    "escuro": { "off": "#AAB9C5", "low": "#AAB9C5", "medium": "#EDF2F6", "high": "#EDF2F6" }
+                }
+            },
+            "filtros": {
+                "ativo": {
+                    "claro": { "fundo": "#202B34", "texto": "#F5F7F9" },
+                    "escuro": { "fundo": "#EDF2F6", "texto": "#152029" }
+                },
+                "inativo": {
+                    "claro": { "off": "#586974", "low": "#586974", "medium": "#152029", "high": "#152029" },
+                    "escuro": { "off": "#AAB9C5", "low": "#AAB9C5", "medium": "#EDF2F6", "high": "#EDF2F6" }
+                }
+            },
+            "apoio": {
+                "nomes": {
+                    "claro": { "off": 0, "low": 0, "medium": 0.24, "high": 0.36 },
+                    "escuro": { "off": 0, "low": 0, "medium": 0, "high": 0.30 }
+                },
+                "filtros": {
+                    "claro": { "off": 0, "low": 0, "medium": 0.20, "high": 0.30 },
+                    "escuro": { "off": 0, "low": 0, "medium": 0, "high": 0.30 }
+                },
+                "paginas": {
+                    "claro": { "off": 0, "low": 0, "medium": 0.24, "high": 0.36 },
+                    "escuro": { "off": 0, "low": 0, "medium": 0, "high": 0.30 }
+                }
             }
         }
     }

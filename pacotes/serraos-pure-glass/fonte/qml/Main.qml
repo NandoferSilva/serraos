@@ -92,14 +92,9 @@ QtObject {
             alturaUtil: janela.height
             desfoque: Central.desfoque
             transparencia: Central.transparencia
-            vidroClaro: Central.vidroClaro
-            vidroEscuro: Central.vidroEscuro
-            solidoClaro: Central.solidoClaro
-            solidoEscuro: Central.solidoEscuro
-            alfaClaro: Central.alfaClaro
-            alfaEscuro: Central.alfaEscuro
-            apoioClaro: Central.apoioClaro
-            apoioEscuro: Central.apoioEscuro
+            material: Central.material
+            apoioLigado: Central.apoioLigado
+            semTexto: Central.semTexto
             pontosTexto: Kirigami.Theme.defaultFont.pointSize
             escuro: {
                 const c = Kirigami.Theme.backgroundColor
@@ -200,7 +195,7 @@ QtObject {
                     font.pixelSize: t.buscaFonte
                     color: t.texto
                     placeholderText: "Buscar aplicativos"
-                    placeholderTextColor: t.textoApoiado
+                    placeholderTextColor: t.dica
                     selectionColor: t.destaque
                     selectedTextColor: t.escuro ? "#0B1A1F" : "#FFFFFF"
                     leftPadding: t.buscaRecuo + t.buscaIcone + t.buscaIconeEspaco
@@ -219,7 +214,7 @@ QtObject {
                         source: "search"
                         width: t.buscaIcone
                         height: width
-                        color: t.textoApoiado
+                        color: t.lupa
                         isMask: true
                         anchors.left: parent.left
                         anchors.leftMargin: t.buscaRecuo
@@ -229,58 +224,78 @@ QtObject {
 
                 Item { width: 1; height: t.espacoBuscaFiltros }
 
-                // ---- filtros (pílulas)
-                Row {
-                    id: filtros
+                // ---- filtros: o ativo é a única pílula preenchida (grafite no claro, clara no
+                // escuro); o foco do teclado é um anel à parte; uma faixa difusa só sob a fileira
+                Item {
                     anchors.horizontalCenter: parent.horizontalCenter
+                    width: filtros.width
                     height: t.filtroAltura
-                    spacing: t.filtroEspaco
 
-                    Repeater {
-                        id: pilulas
-                        model: Apps.filtros
-                        delegate: Rectangle {
-                            id: pilula
-                            required property int index
-                            required property string modelData
-                            readonly property bool ativo: Apps.filtro === index
-                            width: rotulo.implicitWidth + 2 * t.filtroRecuo
-                            height: t.filtroAltura
-                            radius: t.filtroRaio
-                            color: ativo ? t.filtroAtivo : (sobre.hovered ? t.hover : "transparent")
-                            border.width: activeFocus ? t.selecaoBorda : 0
-                            border.color: t.destaque
-                            activeFocusOnTab: true
-                            Accessible.role: Accessible.RadioButton
-                            Accessible.name: "Filtro " + modelData
-                            Accessible.checked: ativo
+                    Apoio {
+                        x: -t.apoioRecuo * 2
+                        y: -t.apoioRecuo
+                        width: filtros.width + t.apoioRecuo * 4
+                        height: t.filtroAltura + t.apoioRecuo * 2
+                        intensidade: t.apoioFiltros
+                        difusao: t.apoioDesfoque
+                        escuro: t.escuro
+                    }
 
-                            Apoio {
-                                anchors.fill: parent
-                                intensidade: pilula.ativo ? 0 : t.apoio
-                                escuro: t.escuro
-                                difusao: t.apoioDesfoque
-                            }
-                            Text {
-                                id: rotulo
-                                anchors.centerIn: parent
-                                text: pilula.modelData
-                                font.family: Kirigami.Theme.defaultFont.family
-                                font.pixelSize: t.filtroFonte
-                                font.weight: pilula.ativo ? Font.DemiBold : Font.Normal
-                                color: pilula.ativo ? t.texto : t.textoApoiado
-                            }
-                            HoverHandler { id: sobre }
-                            TapHandler { onTapped: Apps.filtro = pilula.index }
-                            Keys.onPressed: (e) => {
-                                if (e.key === Qt.Key_Left && index > 0) {
-                                    pilulas.itemAt(index - 1).forceActiveFocus(); e.accepted = true
-                                } else if (e.key === Qt.Key_Right && index < pilulas.count - 1) {
-                                    pilulas.itemAt(index + 1).forceActiveFocus(); e.accepted = true
-                                } else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter || e.key === Qt.Key_Space) {
-                                    Apps.filtro = index; e.accepted = true
-                                } else {
-                                    janela.encaminharTexto(e)
+                    Row {
+                        id: filtros
+                        height: t.filtroAltura
+                        spacing: t.filtroEspaco
+
+                        Repeater {
+                            id: pilulas
+                            model: Apps.filtros
+                            delegate: Item {
+                                id: pilula
+                                required property int index
+                                required property string modelData
+                                readonly property bool ativo: Apps.filtro === index
+                                width: rotulo.implicitWidth + 2 * t.filtroRecuo
+                                height: t.filtroAltura
+                                activeFocusOnTab: true
+                                Accessible.role: Accessible.RadioButton
+                                Accessible.name: "Filtro " + modelData
+                                Accessible.checked: ativo
+
+                                Rectangle {
+                                    anchors.fill: parent
+                                    radius: t.filtroRaio
+                                    color: pilula.ativo ? t.filtroAtivoFundo : (sobre.hovered ? t.hover : "transparent")
+                                }
+                                Rectangle {   // foco do teclado (independente da seleção)
+                                    anchors.fill: parent
+                                    anchors.margins: -t.focoEspaco - t.focoBorda
+                                    radius: t.filtroRaio + t.focoEspaco + t.focoBorda
+                                    color: "transparent"
+                                    border.width: t.focoBorda
+                                    border.color: t.destaque
+                                    visible: pilula.activeFocus
+                                }
+                                Text {
+                                    id: rotulo
+                                    anchors.centerIn: parent
+                                    text: pilula.modelData
+                                    font.family: Kirigami.Theme.defaultFont.family
+                                    font.pixelSize: t.filtroFonte
+                                    font.weight: pilula.ativo ? Font.DemiBold : Font.Normal
+                                    color: pilula.ativo ? t.filtroAtivoTexto : t.filtroInativoTexto
+                                }
+                                HoverHandler { id: sobre }
+                                TapHandler { onTapped: Apps.filtro = pilula.index }
+                                Keys.onPressed: (e) => {
+                                    if (e.key === Qt.Key_Left && index > 0) {
+                                        pilulas.itemAt(index - 1).forceActiveFocus(); e.accepted = true
+                                    } else if (e.key === Qt.Key_Right && index < pilulas.count - 1) {
+                                        pilulas.itemAt(index + 1).forceActiveFocus(); e.accepted = true
+                                    } else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter || e.key === Qt.Key_Space) {
+                                        Apps.filtro = index; e.accepted = true
+                                    } else {
+                                        janela.encaminharTexto(e)
+                                    }
                                 }
                             }
                         }
@@ -317,26 +332,48 @@ QtObject {
                         }
                         onCountChanged: Qt.callLater(() => folhas.currentIndex = raiz.pagina)
 
-                        delegate: Grid {
+                        delegate: Item {
                             id: folha
                             required property int index
                             readonly property int base: index * raiz.porPagina
+                            readonly property int quantos: Math.max(0, Math.min(raiz.porPagina, Apps.quantidade - base))
                             width: folhas.width
                             height: folhas.height
-                            columns: raiz.colunas
+
+                            // uma faixa difusa sob os nomes de cada linha (cobre as duas linhas do
+                            // nome, com largura fixa da linha: não desenha o comprimento de cada nome)
                             Repeater {
-                                model: Math.max(0, Math.min(raiz.porPagina, Apps.quantidade - folha.base))
-                                delegate: Icone {
+                                model: Math.ceil(folha.quantos / raiz.colunas)
+                                delegate: Apoio {
                                     required property int index
-                                    tokens: t
-                                    indice: folha.base + index
-                                    width: t.celulaLargura
-                                    height: t.celulaAltura
-                                    selecionado: raiz.selecionado === indice
-                                    focoNaGrade: grade.activeFocus
-                                    onEscolhido: {
-                                        raiz.selecionado = indice
-                                        Apps.abrir(indice)
+                                    readonly property int itens: Math.min(raiz.colunas, folha.quantos - index * raiz.colunas)
+                                    x: t.apoioRecuo * 2
+                                    y: index * t.celulaAltura + t.nomeTopo - t.apoioRecuo
+                                    width: itens * t.celulaLargura - t.apoioRecuo * 4
+                                    height: t.nomeAltura + t.apoioRecuo * 2
+                                    intensidade: t.apoioNomes
+                                    difusao: t.apoioDesfoque
+                                    escuro: t.escuro
+                                }
+                            }
+
+                            Grid {
+                                anchors.fill: parent
+                                columns: raiz.colunas
+                                Repeater {
+                                    model: folha.quantos
+                                    delegate: Icone {
+                                        required property int index
+                                        tokens: t
+                                        indice: folha.base + index
+                                        width: t.celulaLargura
+                                        height: t.celulaAltura
+                                        selecionado: raiz.selecionado === indice
+                                        focoNaGrade: grade.activeFocus
+                                        onEscolhido: {
+                                            raiz.selecionado = indice
+                                            Apps.abrir(indice)
+                                        }
                                     }
                                 }
                             }
@@ -351,11 +388,11 @@ QtObject {
                     Apoio {
                         visible: Apps.quantidade === 0 && intensidade > 0
                         anchors.centerIn: vazio
-                        width: vazio.paintedWidth + 2 * t.apoioRecuo
-                        height: vazio.paintedHeight + t.apoioRecuo
-                        intensidade: t.apoio
-                        escuro: t.escuro
+                        width: t.gradeLargura * 0.75
+                        height: vazio.paintedHeight + t.apoioRecuo * 3
+                        intensidade: t.apoioNomes
                         difusao: t.apoioDesfoque
+                        escuro: t.escuro
                     }
                     Text {
                         id: vazio
@@ -383,9 +420,9 @@ QtObject {
                     opacity: raiz.paginas > 1 ? 1 : 0
                     Apoio {
                         anchors.centerIn: parent
-                        width: pontos.width + 2 * t.apoioRecuo
-                        height: t.ponto + t.apoioRecuo
-                        intensidade: t.apoio
+                        width: pontos.width + 6 * t.apoioRecuo
+                        height: t.ponto + 3 * t.apoioRecuo
+                        intensidade: t.apoioPaginas
                         escuro: t.escuro
                         difusao: t.apoioDesfoque
                     }
@@ -400,7 +437,7 @@ QtObject {
                                 width: atual ? t.ponto * 2.5 : t.ponto
                                 height: t.ponto
                                 radius: height / 2
-                                color: atual ? t.texto : t.textoApoiado
+                                color: atual ? t.paginaAtual : t.paginaOutra
                                 Accessible.role: Accessible.PageTab
                                 Accessible.name: "Página " + (index + 1)
                                 TapHandler {

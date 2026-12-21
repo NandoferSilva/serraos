@@ -67,6 +67,31 @@ Window {
             }
         }
     }
+    // editor com áreas claras e escuras: metade clara (texto escuro), metade escura (texto claro)
+    Row {
+        visible: w.tipo === "editor2"
+        anchors.fill: parent
+        Repeater {
+            model: [["#ffffff", "#1a1a1a"], ["#000000", "#e8e8e8"]]
+            Rectangle {
+                id: metade
+                required property var modelData
+                width: w.width / 2; height: w.height
+                color: modelData[0]
+                Column {
+                    x: 24; y: 16; spacing: 2
+                    Repeater {
+                        model: 64
+                        Text {
+                            text: (index + 1) + "   resultado = calcular(entrada, " + index * 3 + ");"
+                            color: metade.modelData[1]
+                            font.family: "monospace"; font.pixelSize: 19
+                        }
+                    }
+                }
+            }
+        }
+    }
     Column {
         visible: w.tipo === "editor"
         x: 24; y: 16; spacing: 2
@@ -90,7 +115,16 @@ cat > /usr/local/bin/previa-central-sair <<'SAIRSH'
 #!/bin/sh
 dbus-send --session --type=method_call --dest=org.serraos.Central /Central org.serraos.Central.Sair
 SAIRSH
-chmod 755 /usr/local/bin/previa-nivel /usr/local/bin/previa-apoio /usr/local/bin/previa-fundo /usr/local/bin/previa-central-sair
+cat > /usr/local/bin/previa-central-modo <<'MODOSH'
+#!/bin/sh
+# previa-central-modo texto|sem-texto — reinicia a Central normal ou com os textos invisíveis
+dbus-send --session --type=method_call --dest=org.serraos.Central /Central org.serraos.Central.Sair
+sleep 1
+if [ "$1" = sem-texto ]; then
+    SERRAOS_CENTRAL_SEM_TEXTO=1 setsid serraos-central >/dev/null 2>&1 &
+fi
+MODOSH
+chmod 755 /usr/local/bin/previa-nivel /usr/local/bin/previa-apoio /usr/local/bin/previa-fundo /usr/local/bin/previa-central-sair /usr/local/bin/previa-central-modo
 systemctl is-enabled plasmalogin.service
 echo "=== Claude Desktop (baixado da Anthropic no próprio PC)"
 # um arquivo "pessoal" que o Claude NÃO pode enxergar (teste da parede)
