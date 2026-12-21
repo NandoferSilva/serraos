@@ -67,6 +67,9 @@ estado() {
     local nivel
     nivel=$(kreadconfig6 --file serraos-pure-glassrc --group Materiais --key Transparencia)
     echo "Transparência: ${nivel:-medium (padrão, nenhuma escolha salva)}"
+    local nacentral
+    nacentral=$(dbus --print-reply --dest=org.serraos.Central /Central org.serraos.Central.Transparencia 2>/dev/null | awk -F'"' '/string/{print $2}')
+    [ -n "$nacentral" ] && echo "Transparência em uso pela Central: $nacentral"
     local pid
     # o processo que tem o nome org.serraos.Central no D-Bus (sem iniciar a Central)
     pid=$(dbus --print-reply --dest=org.freedesktop.DBus /org/freedesktop/DBus \

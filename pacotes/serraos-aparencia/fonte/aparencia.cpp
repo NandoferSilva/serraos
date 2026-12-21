@@ -100,7 +100,8 @@ bool Aparencia::definirTransparencia(const QString &nivel)
     // salva só o nível escolhido, por usuário, e avisa quem estiver ouvindo (a Central)
     KConfigGroup grupo(m_pureGlass, u"Materiais"_s);
     grupo.writeEntry("Transparencia", nivel, KConfig::Notify);
-    m_pureGlass->sync();
+    const bool gravou = m_pureGlass->sync();
+    qInfo("Central de Aparência: transparência %s (%s)", qPrintable(nivel), gravou ? "gravada" : "FALHOU ao gravar");
     Q_EMIT transparenciaMudou();
     return true;
 }

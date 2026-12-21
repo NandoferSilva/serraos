@@ -88,6 +88,8 @@ void Central::lerMaterial()
         m_apoio[i] = apoioLigado ? material.value(u"apoioLeitura"_s).toObject().value(tema).toObject().value(nivel).toDouble(0) : 0;
     }
     m_transparencia = nivel;
+    qInfo("Central de Aplicativos: transparência %s (no arquivo: %s)", qPrintable(nivel),
+          qPrintable(grupo.readEntry("Transparencia", QStringLiteral("nenhuma"))));
     Q_EMIT materialMudou();
     aplicarDesfoque();
 }

@@ -2,7 +2,7 @@
 # e tamanho do texto, num app só. Qt 6 + Kirigami, código em fonte/.
 pkgname=serraos-aparencia
 pkgver=0.2.0
-pkgrel=1
+pkgrel=2
 pkgdesc="SerraOS: Central de Aparência (papel de parede, claro/escuro/automático, tamanho do texto)"
 arch=(x86_64)
 url="https://github.com/NandoferSilva/serraos"
