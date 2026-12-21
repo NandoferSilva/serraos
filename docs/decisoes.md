@@ -145,3 +145,10 @@ O KDE reabria os apps da sessão anterior (o Konsole aparecia sozinho ao ligar).
 
 `qml/Tokens.qml` concentra geometria (Central 1600 × 960, cantos 32, ícones 112, busca 64/32/24, filtros 40/20/18, nomes 20), cores Pure Glass Dark/Light (vidro com opacidade só no fundo; fundo sólido sem desfoque) e a duração de abertura (150 ms × fator de animação do KDE). Escala pelo tamanho do texto do sistema (10 pt = 1) e encolhe se a área útil não comportar. Filtro Jogos (categoria Game tem prioridade, porque a Steam também se declara Network). `serraos-pure-glass medir [N]` mede do Super solto (teclado virtual uinput, com sudo) até o primeiro quadro da Central, e a memória antes/depois. Ocultar apps da grade fica para uma etapa separada.
 - 20/12/2026 — 0.5 aprovada no PC (latência Super→Central 1,7 ms em média, memória estável em 84 MB). Super em jogo minimiza o jogo: Fernando prefere assim. Pedido dele para a próxima rodada: Central menor, entre a 0.4 e a 0.5.
+
+## 20/12/2026 — Pure Glass 0.5.2 r3: transparência por nível
+
+- Tabela única em `/usr/share/serraos/pure-glass/materiais.json` (pacote serraos-pure-glass), lida pela Central de Aplicativos e pela Central de Aparência. Preferência por usuário: `~/.config/serraos-pure-glassrc`, `[Materiais] Transparencia=off|low|medium|high` (sem chave = Média). Gravada com aviso do KConfig (Notify); a Central acompanha pelo KConfigWatcher, sem consultas periódicas. `serraos-aparencia --transparencia <nível>` na linha de comando.
+- Desativada ou KWin sem desfoque: fundo sólido e nenhum pedido de desfoque; a preferência não muda.
+- Apoio de leitura no claro (mancha clara difusa sob nomes, filtros inativos, mensagem e páginas): ajustado para 0.24 (Média) e 0.36 (Alta) para os nomes ficarem em ~4,4–5,0:1 sobre preto. Texto principal claro #152029; busca branca a 30% no claro com Média/Alta; texto secundário vira o principal onde o contraste cai.
+- Medido na VM: no escuro sobre fundo branco, Alta fica em ~3,7:1 (Média ~4,7:1). Correção proposta à direção criativa (apoio escuro); a tabela já aceita, valores zerados.
