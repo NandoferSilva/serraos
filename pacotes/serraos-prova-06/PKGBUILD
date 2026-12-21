@@ -8,8 +8,11 @@ pkgdesc="SerraOS: prova de viabilidade do topo livre e do lançador na Dock (Pur
 arch=(x86_64)
 url="https://github.com/NandoferSilva/serraos"
 license=(GPL-3.0-or-later)
-depends=('serraos-pure-glass>=0.5.12' serraos-clima 'kdeplasma-addons>=6.8' plasma-workspace plasma-desktop
-         qt6-declarative kirigami kconfig kcoreaddons kwindowsystem kunitconversion noto-fonts python)
+# serraos-pure-glass (>= 0.5.12) e serraos-clima também são necessários; ficam fora de
+# "depends" porque a fábrica compila num Arch limpo, sem o repositório do SerraOS (a VM instala
+# os dois antes).
+depends=('kdeplasma-addons>=6.8' plasma-workspace plasma-desktop qt6-declarative kirigami kconfig
+         kcoreaddons kwindowsystem kunitconversion noto-fonts python)
 makedepends=(cmake extra-cmake-modules)
 source=()
 sha256sums=()
