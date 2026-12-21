@@ -70,8 +70,8 @@ jobs:
         run: |
           senha=$(sed -n 's/^SENHA=//p' tests/respostas-teste.conf)
           DIGITAR_FRASE="frase de teste do serraos" tests/vm-qemu.sh serial-grafico.log 90 \
-            -vga none -device virtio-vga,xres=2560,yres=1440 -device qemu-xhci -device usb-tablet \
-            -monitor unix:"$PWD/monitor.sock",server,nowait &
+            -vga none -device virtio-vga,xres=2560,yres=1440 -device qemu-xhci -device usb-tablet,id=tablet \
+            -monitor unix:"$PWD/monitor.sock",server,nowait -qmp unix:"$PWD/qmp.sock",server,nowait &
           vm=$!
           ROTEIRO="${{ github.event.inputs.roteiro || 'completo' }}" python3 tests/previa/fotografar.py "$PWD/monitor.sock" serial-grafico.log "$PWD/previa" "$senha" || true
           wait $vm || true

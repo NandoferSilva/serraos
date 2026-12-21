@@ -37,6 +37,31 @@ def hmp(cmd):
     return resp
 
 
+QMP = os.path.join(os.path.dirname(mon), "qmp.sock")
+
+
+def ponteiro(eventos):
+    """Eventos de entrada pelo QMP, direto no tablet USB (posição absoluta em 0..32767).
+    O mouse_move do HMP vai para o mouse PS/2 relativo e não sai do centro da tela."""
+    import json
+    s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    s.connect(QMP)
+    s.settimeout(5)
+    arq = s.makefile("rw")
+    arq.readline()
+    for msg in ({"execute": "qmp_capabilities"},
+                {"execute": "input-send-event", "arguments": {"device": "tablet", "events": eventos}}):
+        arq.write(json.dumps(msg) + "\n")
+        arq.flush()
+        while True:
+            r = json.loads(arq.readline())
+            if "return" in r or "error" in r:
+                if "error" in r:
+                    print("[qmp]", r["error"], flush=True)
+                break
+    s.close()
+
+
 def foto(nome):
     caminho = os.path.join(saida, nome + ".png")
     print(f"[foto] {nome}: {hmp(f'screendump {caminho} -f png').strip()[-120:]}", flush=True)
@@ -107,6 +132,7 @@ time.sleep(90)
 foto("02-area-de-trabalho")
 if ROTEIRO in ("pure-glass", "pure-glass-leitura", "pure-glass-r4", "pure-glass-r4b", "pure-glass-r5", "pure-glass-r5b", "prova-06"):
     import roteiro_pure_glass
+    roteiro_pure_glass.ponteiro = ponteiro
     if ROTEIRO == "prova-06":
         roteiro_pure_glass.r6(hmp, foto, digitar, rajada)
     elif ROTEIRO == "pure-glass-r5b":

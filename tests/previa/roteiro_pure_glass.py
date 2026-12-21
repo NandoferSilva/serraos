@@ -4,6 +4,8 @@ Chamado pelo fotografar.py com ROTEIRO=pure-glass, depois do login.
 """
 import time
 
+ponteiro = None  # eventos do tablet USB pelo QMP (o fotografar.py preenche)
+
 
 def rodar(hmp, foto, digitar, rajada):
     def krunner(comando, espera):
@@ -649,14 +651,15 @@ def r6(hmp, foto, digitar, rajada):
         time.sleep(espera)
 
     def mover(x, y):
-        hmp(f"mouse_move {x} {y}")
+        ponteiro([{"type": "abs", "data": {"axis": "x", "value": round(x * 32767 / 2559)}},
+                  {"type": "abs", "data": {"axis": "y", "value": round(y * 32767 / 1439)}}])
 
     def clicar(x, y, espera=1.5):
         mover(x, y)
         time.sleep(0.3)
-        hmp("mouse_button 1")
-        time.sleep(0.15)
-        hmp("mouse_button 0")
+        ponteiro([{"type": "btn", "data": {"down": True, "button": "left"}}])
+        time.sleep(0.12)
+        ponteiro([{"type": "btn", "data": {"down": False, "button": "left"}}])
         time.sleep(espera)
 
     def tema(t):
