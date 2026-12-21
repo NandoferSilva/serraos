@@ -105,9 +105,11 @@ digitar(senha)
 hmp("sendkey ret")
 time.sleep(90)
 foto("02-area-de-trabalho")
-if ROTEIRO in ("pure-glass", "pure-glass-leitura", "pure-glass-r4", "pure-glass-r4b", "pure-glass-r5", "pure-glass-r5b"):
+if ROTEIRO in ("pure-glass", "pure-glass-leitura", "pure-glass-r4", "pure-glass-r4b", "pure-glass-r5", "pure-glass-r5b", "prova-06"):
     import roteiro_pure_glass
-    if ROTEIRO == "pure-glass-r5b":
+    if ROTEIRO == "prova-06":
+        roteiro_pure_glass.r6(hmp, foto, digitar, rajada)
+    elif ROTEIRO == "pure-glass-r5b":
         roteiro_pure_glass.r5b(hmp, foto, digitar, rajada)
     elif ROTEIRO == "pure-glass-r5":
         roteiro_pure_glass.r5(hmp, foto, digitar, rajada)

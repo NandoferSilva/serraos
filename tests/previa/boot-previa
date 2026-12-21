@@ -10,6 +10,81 @@ pacman -Q serraos-desktop serraos-visual serraos-fontes plasma-workspace 2>&1
 echo "=== Pure Glass (protótipo)"
 pacman -S --noconfirm serraos-pure-glass > /var/log/previa-pure-glass.log 2>&1 && echo "SERRAOS_PREVIA_PUREGLASS_OK" || tail -n 15 /var/log/previa-pure-glass.log
 pacman -Q serraos-pure-glass layer-shell-qt 2>&1
+echo "=== Prova 0.6 r6 (topo livre)"
+pacman -S --noconfirm --needed serraos-prova-06 serraos-clima > /var/log/previa-prova06.log 2>&1 && echo "SERRAOS_PREVIA_PROVA06_OK" || tail -n 15 /var/log/previa-prova06.log
+pacman -Q serraos-prova-06 serraos-clima 2>&1
+# a sessão do usuário escreve diagnósticos na serial (vai para o diário da prévia)
+echo 'KERNEL=="ttyS0", MODE="0666"' > /etc/udev/rules.d/99-previa-serial.rules
+# papéis de parede da prévia HTML (r6), do próprio repositório
+mkdir -p /usr/local/share/previa/fundos
+for f in serra-dia serra-noite cafezal litoral ipe pico neve; do
+  curl -fsSL --retry 3 -o /usr/local/share/previa/fundos/$f.jpg \
+    "https://raw.githubusercontent.com/NandoferSilva/serraos/main/tests/previa/fundos-r6/$f.jpg" || echo "papel $f: falhou o download"
+done
+ls -la /usr/local/share/previa/fundos
+cat > /usr/local/bin/previa-papel <<'PAPSH'
+#!/bin/sh
+# previa-papel serra-noite|cafezal|litoral|...|mantiqueira
+if [ "$1" = mantiqueira ]; then exec plasma-apply-wallpaperimage /usr/share/wallpapers/SerraOS-mantiqueira/; fi
+exec plasma-apply-wallpaperimage "/usr/local/share/previa/fundos/$1.jpg"
+PAPSH
+cat > /usr/local/bin/previa-rede <<'REDESH'
+#!/bin/sh
+# previa-rede ligar|desligar
+if [ "$1" = ligar ]; then nmcli networking on; else nmcli networking off; fi
+echo "rede: $(nmcli networking)" > /dev/ttyS0 2>/dev/null
+REDESH
+cat > /usr/local/bin/previa-bandeja <<'BANDSH'
+#!/bin/sh
+# previa-bandeja longa|curta — mostra todos os itens da bandeja ou volta ao normal
+if [ "$1" = longa ]; then v=true; else v=false; fi
+dbus-send --session --type=method_call --dest=org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "string:var p = panels(); for (var i = 0; i < p.length; i++) { var ids = p[i].widgetIds; for (var j = 0; j < ids.length; j++) { var w = p[i].widgetById(ids[j]); if (w.type === 'org.kde.plasma.systemtray') { w.currentConfigGroup = ['General']; w.writeConfig('showAllItems', $v); } } }"
+BANDSH
+cat > /usr/local/bin/previa-apps <<'APPSSH'
+#!/bin/sh
+# previa-apps N — abre os N primeiros apps da lista (além dos fixados); previa-apps fechar
+lista="notepadnext okular gwenview elisa haruna filelight ark kinfocenter kweather kclock"
+if [ "$1" = fechar ]; then
+  for a in $lista dolphin konsole firefox systemsettings; do pkill -x "$a" 2>/dev/null; done; exit 0
+fi
+n=0
+for a in $lista; do
+  [ "$n" -ge "$1" ] && break
+  command -v "$a" >/dev/null 2>&1 || { echo "app ausente: $a" > /dev/ttyS0 2>/dev/null; continue; }
+  setsid "$a" >/dev/null 2>&1 &
+  n=$((n + 1)); sleep 1
+done
+APPSSH
+cat > /usr/local/share/previa/tela-cheia.qml <<'TCQML'
+import QtQuick
+import QtQuick.Window
+Window {
+    id: w
+    visibility: Window.FullScreen
+    visible: true
+    color: "#1d3040"
+    title: "tela cheia de teste"
+    property int cliques: 0
+    property string ultimo: "nenhum"
+    Text {
+        anchors.centerIn: parent
+        color: "white"
+        font.pixelSize: 44
+        horizontalAlignment: Text.AlignHCenter
+        text: "Janela em tela cheia (teste de jogo)\ncliques recebidos: " + w.cliques + " · último em " + w.ultimo
+    }
+    MouseArea {
+        anchors.fill: parent
+        onClicked: (m) => { w.cliques += 1; w.ultimo = Math.round(m.x) + "," + Math.round(m.y) }
+    }
+    Shortcut { sequence: "Escape"; onActivated: Qt.quit() }
+}
+TCQML
+cat > /usr/local/bin/previa-tela-cheia <<'TCSH'
+#!/bin/sh
+exec /usr/lib/qt6/bin/qml /usr/local/share/previa/tela-cheia.qml
+TCSH
+chmod 755 /usr/local/bin/previa-papel /usr/local/bin/previa-rede /usr/local/bin/previa-bandeja /usr/local/bin/previa-apps /usr/local/bin/previa-tela-cheia
 # app "instalado" durante o teste (a Central precisa mostrar sem reiniciar)
 cat > /usr/local/bin/previa-app-teste <<'APPSH'
 #!/bin/sh

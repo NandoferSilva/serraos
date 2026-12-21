@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
     inputs:
       roteiro:
-        description: "Roteiro de fotos: completo, pure-glass, pure-glass-leitura, pure-glass-r4, pure-glass-r4b, pure-glass-r5 ou pure-glass-r5b"
+        description: "Roteiro de fotos: completo, pure-glass, pure-glass-leitura, pure-glass-r4, pure-glass-r4b, pure-glass-r5, pure-glass-r5b ou prova-06"
         default: completo
 
 permissions:
@@ -27,7 +27,7 @@ jobs:
   previa:
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 170
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -69,8 +69,8 @@ jobs:
       - name: Ligar com a área de trabalho e fotografar
         run: |
           senha=$(sed -n 's/^SENHA=//p' tests/respostas-teste.conf)
-          DIGITAR_FRASE="frase de teste do serraos" tests/vm-qemu.sh serial-grafico.log 60 \
-            -vga none -device virtio-vga,xres=2560,yres=1440 \
+          DIGITAR_FRASE="frase de teste do serraos" tests/vm-qemu.sh serial-grafico.log 90 \
+            -vga none -device virtio-vga,xres=2560,yres=1440 -device qemu-xhci -device usb-tablet \
             -monitor unix:"$PWD/monitor.sock",server,nowait &
           vm=$!
           ROTEIRO="${{ github.event.inputs.roteiro || 'completo' }}" python3 tests/previa/fotografar.py "$PWD/monitor.sock" serial-grafico.log "$PWD/previa" "$senha" || true

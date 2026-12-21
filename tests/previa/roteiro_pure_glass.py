@@ -632,3 +632,225 @@ def r5_comportamento(hmp, foto, digitar, rajada, preparar=False):
     foto("r5-enter-abre")
     rodar_cmd("previa-apoio desligar", 3)
     rodar_cmd("serraos-aparencia --tema auto", 15)
+
+
+def r6(hmp, foto, digitar, rajada):
+    """0.6 r6: prova do topo livre e do lançador na Dock, partindo do Pure Glass 0.5.12.
+    Estado inicial registrado, ativação, fundos e temas, bandeja curta e longa, clima sem rede,
+    hora e calendário, Super e Central, janela normal/maximizada/restaurada, mostrar área de
+    trabalho, Dock com 6 e 14 tarefas, níveis de vidro, sem desfoque, foco pelo teclado, texto
+    maior, tela cheia e, no fim, a restauração do layout anterior."""
+    teclas = {" ": "spc", "-": "minus", ".": "dot", "_": "shift-minus", "/": "slash", ",": "comma"}
+
+    def rodar_cmd(comando, espera):
+        hmp("sendkey alt-spc")
+        time.sleep(2.5)
+        rajada([f"sendkey {teclas.get(c, c)}" for c in comando] + ["sendkey ret"], 0.06)
+        time.sleep(espera)
+
+    def mover(x, y):
+        hmp(f"mouse_move {x} {y}")
+
+    def clicar(x, y, espera=1.5):
+        mover(x, y)
+        time.sleep(0.3)
+        hmp("mouse_button 1")
+        time.sleep(0.15)
+        hmp("mouse_button 0")
+        time.sleep(espera)
+
+    def tema(t):
+        rodar_cmd(f"serraos-aparencia --tema {t}", 15)
+
+    def papel(p):
+        rodar_cmd(f"previa-papel {p}", 7)
+
+    # mouse fora do caminho (canto inferior direito, longe da Dock)
+    mover(2300, 900)
+
+    # --- 0. Pure Glass 0.5.12 (o que já funciona) e o estado registrado
+    rodar_cmd("konsole --hold -e serraos-pure-glass ativar", 25)
+    hmp("sendkey alt-f4")
+    time.sleep(4)
+    rodar_cmd("previa-desfoque ligar", 4)
+    foto("r6-00-pure-glass-antes")
+    rodar_cmd("serraos-prova-06 diagnostico", 8)
+    rodar_cmd("serraos-prova-06 estado 30", 36)
+
+    # --- 1. ativação
+    rodar_cmd("konsole --hold -e serraos-prova-06 ativar", 30)
+    foto("r6-01-ativar-saida")
+    hmp("sendkey alt-f4")
+    time.sleep(5)
+    foto("r6-02-ativo-mantiqueira")
+    rodar_cmd("serraos-prova-06 diagnostico", 8)
+    rodar_cmd("serraos-prova-06 estado 30", 36)
+
+    # --- 2. fundos da prévia e temas invertidos (mesmo recorte em cada comparação)
+    tema("escuro")
+    papel("serra-noite")
+    foto("r6-serra-noite-escuro")
+    rodar_cmd("serraos-prova-06 branco 1", 4)
+    foto("r6-serra-noite-escuro-branco1")
+    rodar_cmd("serraos-prova-06 branco 2", 4)
+    tema("claro")
+    foto("r6-serra-noite-claro")
+    papel("cafezal")
+    foto("r6-cafezal-claro")
+    tema("escuro")
+    foto("r6-cafezal-escuro")
+    papel("litoral")
+    foto("r6-litoral-escuro")
+    tema("claro")
+    foto("r6-litoral-claro")
+    papel("serra-dia")
+    foto("r6-serra-dia-claro")
+    for extra in ("ipe", "pico", "neve"):
+        papel(extra)
+        foto(f"r6-{extra}-claro")
+
+    # --- 3. bandeja curta e longa, sobre Litoral (céu e folhagem)
+    papel("litoral")
+    rodar_cmd("previa-bandeja longa", 5)
+    foto("r6-litoral-claro-bandeja-longa")
+    rodar_cmd("previa-bandeja curta", 5)
+
+    # --- 4. clima, hora e calendário (Serra · noite, escuro)
+    tema("escuro")
+    papel("serra-noite")
+    clicar(48, 20, 2.5)
+    foto("r6-clima-detalhe")
+    hmp("sendkey esc")
+    time.sleep(1.5)
+    mover(1280, 20)
+    time.sleep(2.5)
+    foto("r6-hora-apontar")
+    clicar(1280, 20, 2.5)
+    foto("r6-hora-calendario")
+    hmp("sendkey esc")
+    time.sleep(1.5)
+    mover(2300, 900)
+
+    # --- 5. clima sem rede (dados zerados com o Plasma reiniciado) e a volta da rede
+    rodar_cmd("previa-rede desligar", 4)
+    rodar_cmd("systemctl --user restart plasma-plasmashell", 20)
+    foto("r6-clima-sem-rede")
+    rodar_cmd("previa-rede ligar", 45)
+    foto("r6-clima-rede-volta")
+
+    # --- 6. Central de Aplicativos pelo Super e pelo lançador da Dock
+    hmp("sendkey meta_l 40")
+    time.sleep(3)
+    foto("r6-super-central")
+    rajada(["sendkey t", "sendkey e", "sendkey r", "sendkey m"], 0.12)
+    time.sleep(1.5)
+    foto("r6-super-busca")
+    hmp("sendkey esc")
+    time.sleep(2)
+    # lançador: primeiro elemento da Dock (posição estimada; a foto confirma)
+    clicar(1150, 1396, 3)
+    foto("r6-lancador-clique")
+    clicar(400, 700, 2.5)  # clique fora fecha
+    foto("r6-clique-fora")
+    hmp("sendkey meta_l 40")
+    time.sleep(3)
+    digitar("konsole")
+    hmp("sendkey ret")
+    time.sleep(8)
+    foto("r6-enter-abre")
+
+    # --- 7. janela normal, maximizada e restaurada (o Konsole aberto acima)
+    foto("r6-janela-normal")
+    hmp("sendkey meta_l-pgup")
+    time.sleep(3)
+    foto("r6-janela-maximizada")
+    hmp("sendkey meta_l-pgup")
+    time.sleep(3)
+    foto("r6-janela-restaurada")
+
+    # --- 8. mostrar área de trabalho: Dolphin minimizado antes deve continuar minimizado
+    rodar_cmd("dolphin", 8)
+    hmp("sendkey meta_l-pgdn")
+    time.sleep(2)
+    foto("r6-mostrar-antes")
+    clicar(2547, 20, 3)
+    foto("r6-mostrar-area")
+    clicar(2547, 20, 3)
+    foto("r6-mostrar-restaurar")
+
+    # --- 9. Dock com 6 e 14 tarefas
+    rodar_cmd("previa-apps 2", 12)
+    foto("r6-dock-6")
+    rodar_cmd("previa-apps 10", 25)
+    foto("r6-dock-14")
+    rodar_cmd("previa-apps fechar", 6)
+    hmp("sendkey meta_l-d")  # nada de janelas restantes na frente
+    time.sleep(2)
+
+    # --- 10. vidro da Dock por nível (claro sobre Cafezal) e a Dock nativa
+    tema("claro")
+    papel("cafezal")
+    for nivel in ("off", "low", "medium", "high"):
+        rodar_cmd(f"previa-nivel {nivel}", 4)
+        foto(f"r6-dock-cafezal-claro-{nivel}")
+    rodar_cmd("previa-nivel medium", 4)
+    rodar_cmd("serraos-prova-06 vidro-dock nao", 5)
+    foto("r6-dock-nativa-cafezal-claro")
+    rodar_cmd("serraos-prova-06 vidro-dock sim", 5)
+    tema("escuro")
+    papel("serra-noite")
+    for nivel in ("off", "high"):
+        rodar_cmd(f"previa-nivel {nivel}", 4)
+        foto(f"r6-dock-serra-noite-escuro-{nivel}")
+    rodar_cmd("previa-nivel medium", 4)
+
+    # --- 11. sem desfoque do KWin e a volta
+    rodar_cmd("previa-desfoque desligar", 5)
+    foto("r6-sem-desfoque")
+    rodar_cmd("previa-nivel high", 4)
+    foto("r6-sem-desfoque-depois-de-mudar-nivel")
+    rodar_cmd("previa-desfoque ligar", 5)
+    rodar_cmd("previa-nivel medium", 4)
+    foto("r6-desfoque-de-volta")
+
+    # --- 12. foco pelo teclado nos painéis (Meta+Alt+P) e Tab
+    hmp("sendkey meta_l-alt-p")
+    time.sleep(2)
+    foto("r6-foco-painel-1")
+    hmp("sendkey tab")
+    time.sleep(1)
+    foto("r6-foco-painel-2")
+    hmp("sendkey tab")
+    time.sleep(1)
+    foto("r6-foco-painel-3")
+    hmp("sendkey esc")
+    time.sleep(1)
+
+    # --- 13. texto maior
+    rodar_cmd("serraos-aparencia --texto 12", 10)
+    foto("r6-texto-12")
+    rodar_cmd("serraos-aparencia --texto 10", 10)
+
+    # --- 14. tela cheia: os painéis não podem receber os cliques nem aparecer por cima
+    rodar_cmd("previa-tela-cheia", 6)
+    clicar(1280, 20, 1)
+    clicar(30, 18, 1)
+    clicar(2547, 20, 1)
+    foto("r6-tela-cheia")
+    hmp("sendkey esc")
+    time.sleep(2)
+    hmp("sendkey meta_l 40")
+    time.sleep(3)
+    foto("r6-super-depois-da-tela-cheia")
+    hmp("sendkey esc")
+    time.sleep(2)
+
+    # --- 15. restauração do layout anterior
+    rodar_cmd("serraos-prova-06 diagnostico", 8)
+    rodar_cmd("konsole --hold -e serraos-prova-06 desativar", 25)
+    foto("r6-restaurar-saida")
+    hmp("sendkey alt-f4")
+    time.sleep(5)
+    foto("r6-restaurado")
+    rodar_cmd("serraos-prova-06 diagnostico", 8)
+    tema("auto")
