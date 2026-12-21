@@ -25,7 +25,7 @@ target_sources(serraostopo PRIVATE
     area.cpp area.h
     ajustes.cpp ajustes.h
     vidro.cpp vidro.h)
-qt6_generate_wayland_protocol_client_sources(serraostopo FILES
+qt6_generate_wayland_protocol_client_sources(serraostopo PRIVATE_CODE FILES
     ${PROTOCOLOS_WAYLAND}/staging/ext-background-effect/ext-background-effect-v1.xml)
 ecm_target_qml_sources(serraostopo SOURCES
     qml/TextoTopo.qml

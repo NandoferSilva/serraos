@@ -2,7 +2,7 @@
 # Não é dependência de nada: não chega ao PC numa atualização comum. Reversível:
 # serraos-prova-06 ativar / desativar (parte do Pure Glass 0.5.12 ativo).
 pkgname=serraos-prova-06
-pkgver=0.2.1
+pkgver=0.2.2
 pkgrel=1
 pkgdesc="SerraOS: prova de viabilidade do topo livre e do lançador na Dock (Pure Glass 0.6 r7)"
 arch=(x86_64)
