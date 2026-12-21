@@ -144,7 +144,7 @@ Não foi capturado na VM: a **amostra da Central de Aparência** com as novas ch
 
 ## 6. PC (21/12, manhã)
 
-Versões instaladas e conferidas: serraos-pure-glass 0.5.9-4 e serraos-aparencia 0.2.0-3. As imagens `pc-*.png` são os prints do Fernando (2560 × 1440).
+Versões instaladas e conferidas: serraos-pure-glass 0.5.9-4 e serraos-aparencia 0.2.0-3. Os prints do Fernando (2560 × 1440) estão na pasta `PC` do zip; os da VM, na pasta `VM`.
 
 | Verificação | Resultado |
 |---|---|
