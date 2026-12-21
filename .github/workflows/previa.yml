@@ -60,6 +60,17 @@ jobs:
             -drive file=serraos-instalador.iso,media=cdrom,readonly=on -boot order=d
           grep -q SERRAOS_INSTALACAO_OK serial-instalacao.log
 
+      - name: Fotos externas para a prova r7 (Wikimedia Commons, CC0)
+        run: |
+          mkdir -p fotos-r7
+          ua="SerraOS-previa/1.0 (https://github.com/NandoferSilva/serraos; testes de contraste)"
+          curl -fsSL -A "$ua" -o fotos-r7/montanha-orig.jpg "https://commons.wikimedia.org/wiki/Special:FilePath/Cloud_on_a_mountaintop_(Unsplash).jpg?width=3000" || echo "montanha: falhou"
+          curl -fsSL -A "$ua" -o fotos-r7/panorama-orig.jpg "https://commons.wikimedia.org/wiki/Special:FilePath/Countryside_mountain_(Unsplash).jpg?width=3000" || echo "panorama: falhou"
+          pip install --quiet pillow || python3 -m pip install --quiet --break-system-packages pillow
+          python3 tests/previa/fotos_r7.py fotos-r7
+          ls -la fotos-r7
+          (cd fotos-r7 && nohup python3 -m http.server 8099 >/dev/null 2>&1 &)
+
       - name: Instalar a área de trabalho
         run: |
           DIGITAR_FRASE="frase de teste do serraos" tests/vm-qemu.sh serial-desktop.log 40

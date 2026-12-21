@@ -857,3 +857,233 @@ def r6(hmp, foto, digitar, rajada):
     foto("r6-restaurado")
     rodar_cmd("serraos-prova-06 diagnostico", 8)
     tema("auto")
+
+
+senha = ""  # o fotografar.py preenche (novo login da VM no teste de texto)
+
+
+def r7(hmp, foto, digitar, rajada):
+    """0.6 r7: regra única de contraste com fotos avulsas (padrões de diagnóstico, fotos externas,
+    mesma foto com outro nome, outra resolução, outro recorte, orientação EXIF, mesmo nome com
+    conteúdo novo), algarismos simulados, temperatura negativa, bandeja longa, calendário,
+    texto 10 → 12 → 10 em sessão e após novo login, Dock sem desfoque (iniciar, desligar e
+    religar), lançador 32/40/44, realce das tarefas, canto ativo, Super, clique fora, custo em
+    condições iguais e a reversão."""
+    teclas = {" ": "spc", "-": "minus", ".": "dot", "_": "shift-minus", "/": "slash", ",": "comma", ":": "shift-semicolon"}
+
+    def rodar_cmd(comando, espera):
+        hmp("sendkey alt-spc")
+        time.sleep(2.5)
+        rajada([f"sendkey {teclas.get(c, c)}" for c in comando] + ["sendkey ret"], 0.06)
+        time.sleep(espera)
+
+    def mover(x, y):
+        ponteiro([{"type": "abs", "data": {"axis": "x", "value": round(x * 32767 / 2559)}},
+                  {"type": "abs", "data": {"axis": "y", "value": round(y * 32767 / 1439)}}])
+
+    def clicar(x, y, espera=1.5):
+        mover(x, y)
+        time.sleep(0.3)
+        ponteiro([{"type": "btn", "data": {"down": True, "button": "left"}}])
+        time.sleep(0.12)
+        ponteiro([{"type": "btn", "data": {"down": False, "button": "left"}}])
+        time.sleep(espera)
+
+    def tema(t):
+        rodar_cmd(f"serraos-aparencia --tema {t}", 15)
+
+    def papel(p, espera=7):
+        rodar_cmd(f"previa-papel {p}", espera)
+
+    def registro(rotulo):
+        rodar_cmd(f"serraos-prova-06 registro {rotulo}", 3)
+
+    def cena(nome):
+        foto(nome)
+        registro(nome)
+
+    mover(2300, 900)
+
+    # --- 0. Pure Glass 0.5.12 e o custo de referência (Plasma reiniciado, 60 s de estabilização)
+    rodar_cmd("konsole --hold -e serraos-pure-glass ativar", 25)
+    hmp("sendkey alt-f4")
+    time.sleep(4)
+    rodar_cmd("previa-desfoque ligar", 4)
+    tema("escuro")
+    papel("serra-noite")
+    rodar_cmd("serraos-prova-06 diagnostico", 8)
+    rodar_cmd("systemctl --user restart plasma-plasmashell", 60)
+    rodar_cmd("serraos-prova-06 estado 60 pure-glass-repouso", 66)
+    rodar_cmd("previa-custo-troca pure-glass-troca-de-imagem cafezal", 26)
+    papel("serra-noite")
+    foto("r7-00-pure-glass-antes")
+
+    # --- 1. ativação e o mesmo custo nas mesmas condições
+    rodar_cmd("konsole --hold -e serraos-prova-06 ativar", 30)
+    foto("r7-01-ativar-saida")
+    hmp("sendkey alt-f4")
+    time.sleep(5)
+    rodar_cmd("serraos-prova-06 diagnostico", 8)
+    rodar_cmd("systemctl --user restart plasma-plasmashell", 60)
+    rodar_cmd("serraos-prova-06 estado 60 prova-repouso", 66)
+    rodar_cmd("previa-custo-troca prova-troca-de-imagem cafezal", 26)
+    papel("serra-noite")
+    cena("r7-02-ativo-serra-noite")
+
+    # --- 2. padrões de diagnóstico, temas claro e escuro
+    for t in ("claro", "escuro"):
+        tema(t)
+        for p in ("claro", "escuro", "invertido", "cinza", "metade", "faixas"):
+            papel(p)
+            cena(f"r7-padrao-{p}-{t}")
+
+    # --- 3. algarismos simulados e temperatura negativa (sem mexer no relógio do sistema)
+    tema("claro")
+    for p in ("metade", "faixas", "litoral"):
+        papel(p)
+        for h in ("11:11", "20:08"):
+            rodar_cmd(f"serraos-prova-06 teste hora {h}", 3)
+            cena(f"r7-hora-{h.replace(':', '')}-{p}")
+    rodar_cmd("serraos-prova-06 teste hora real", 3)
+    rodar_cmd("serraos-prova-06 teste temperatura -12", 3)
+    papel("claro")
+    cena("r7-temp-negativa-claro")
+    papel("escuro")
+    cena("r7-temp-negativa-escuro")
+    rodar_cmd("serraos-prova-06 teste temperatura real", 3)
+
+    # --- 4. regressão e controles (Litoral, Ipê; Cafezal e Serra·noite), temas invertidos
+    for t in ("claro", "escuro"):
+        tema(t)
+        for p in ("litoral", "ipe", "cafezal", "serra-noite"):
+            papel(p)
+            cena(f"r7-{p}-{t}")
+
+    # --- 5. fotos externas: proporções diferentes, mesma foto com outro nome, outra resolução,
+    #        outro recorte e a orientação EXIF
+    tema("claro")
+    for p in ("foto-montanha", "foto-montanha-copia", "foto-montanha-1600", "foto-montanha-recorte",
+              "foto-montanha-exif6", "foto-panorama"):
+        papel(p, 9)
+        cena(f"r7-{p}")
+
+    # --- 6. mesmo nome, conteúdo novo: o Plasma não relê sozinho; trocar e voltar relê os dois
+    papel("mesmo-nome", 9)
+    cena("r7-mesmo-nome-a")
+    rodar_cmd("previa-sobrescrever litoral", 3)
+    papel("mesmo-nome", 9)
+    cena("r7-mesmo-nome-b-regravado")
+    papel("claro")
+    papel("mesmo-nome", 9)
+    cena("r7-mesmo-nome-c-trocou-e-voltou")
+
+    # --- 7. bandeja longa
+    papel("metade")
+    rodar_cmd("previa-bandeja longa", 5)
+    cena("r7-bandeja-longa-metade")
+    papel("litoral")
+    cena("r7-bandeja-longa-litoral")
+
+    # --- 8. calendário com bandeja longa e curta; clique no espaço vazio; foco
+    tema("escuro")
+    papel("serra-noite")
+    clicar(1280, 20, 2.5)
+    foto("r7-calendario-bandeja-longa")
+    hmp("sendkey esc")
+    time.sleep(1.5)
+    rodar_cmd("previa-bandeja curta", 5)
+    clicar(1280, 20, 2.5)
+    foto("r7-calendario-bandeja-curta")
+    hmp("sendkey esc")
+    time.sleep(1.5)
+    clicar(800, 20, 2.5)
+    foto("r7-clique-espaco-vazio")
+    hmp("sendkey esc")
+    time.sleep(1.5)
+    mover(1280, 20)
+    time.sleep(2.5)
+    foto("r7-hora-apontar")
+    mover(2300, 900)
+    hmp("sendkey meta_l-alt-p")
+    time.sleep(2)
+    foto("r7-foco-1")
+    hmp("sendkey tab")
+    time.sleep(1)
+    foto("r7-foco-2")
+    hmp("sendkey esc")
+    time.sleep(1)
+
+    # --- 9. texto 10 → 12 → 10 em sessão
+    rodar_cmd("serraos-aparencia --texto 12", 10)
+    cena("r7-texto-12-sessao")
+    rodar_cmd("serraos-aparencia --texto 10", 10)
+    cena("r7-texto-10-sessao")
+
+    # --- 10. Dock sem desfoque: iniciar sem o efeito, ligar e desligar com a Dock visível
+    tema("claro")
+    papel("cafezal")
+    rodar_cmd("previa-nivel high", 4)
+    rodar_cmd("previa-desfoque desligar", 4)
+    rodar_cmd("systemctl --user restart plasma-plasmashell", 25)
+    cena("r7-dock-inicio-sem-desfoque")
+    rodar_cmd("previa-desfoque ligar", 5)
+    cena("r7-dock-desfoque-ligado")
+    rodar_cmd("previa-desfoque desligar", 5)
+    cena("r7-dock-desfoque-desligado")
+    rodar_cmd("previa-desfoque ligar", 5)
+    cena("r7-dock-desfoque-religado")
+    rodar_cmd("previa-nivel medium", 4)
+
+    # --- 11. lançador 32/40/44 e as tarefas (realce nativo com e sem efeito ao passar o mouse)
+    tema("escuro")
+    papel("serra-noite")
+    for t in (32, 40, 44):
+        rodar_cmd(f"serraos-prova-06 lancador {t}", 3)
+        foto(f"r7-lancador-{t}")
+    rodar_cmd("previa-apps 8", 20)
+    foto("r7-tarefas-abertas")
+    mover(1400, 1400)
+    time.sleep(1.5)
+    foto("r7-tarefas-mouse-em-cima")
+    mover(2300, 900)
+    rodar_cmd("previa-apps fechar", 6)
+    hmp("sendkey meta_l-d")
+    time.sleep(2)
+
+    # --- 12. canto ativo, Super, clique fora
+    mover(0, 0)
+    time.sleep(0.2)
+    mover(1, 1)
+    time.sleep(0.2)
+    mover(0, 0)
+    time.sleep(2.5)
+    foto("r7-canto-ativo")
+    hmp("sendkey esc")
+    time.sleep(2)
+    mover(2300, 900)
+    hmp("sendkey meta_l 40")
+    time.sleep(3)
+    foto("r7-super")
+    clicar(400, 700, 2.5)
+    foto("r7-clique-fora")
+
+    # --- 13. texto 12 após novo login (sai da sessão e entra de novo)
+    rodar_cmd("serraos-aparencia --texto 12", 8)
+    rodar_cmd("previa-sair", 20)
+    foto("r7-login-de-novo")
+    digitar(senha)
+    hmp("sendkey ret")
+    time.sleep(40)
+    cena("r7-texto-12-novo-login")
+    rodar_cmd("serraos-aparencia --texto 10", 10)
+    cena("r7-texto-10-depois")
+
+    # --- 14. reversão
+    rodar_cmd("serraos-prova-06 diagnostico", 8)
+    rodar_cmd("konsole --hold -e serraos-prova-06 desativar", 25)
+    foto("r7-restaurar-saida")
+    hmp("sendkey alt-f4")
+    time.sleep(5)
+    foto("r7-restaurado")
+    rodar_cmd("serraos-prova-06 diagnostico", 8)
+    tema("auto")

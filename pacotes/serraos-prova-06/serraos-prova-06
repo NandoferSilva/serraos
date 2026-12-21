@@ -221,7 +221,10 @@ case "${1:-}" in
     registro)
         {
         echo "== registro${2:+: $2}"
-        journalctl --user -b --no-pager -o cat 2>/dev/null | grep "serraos-prova-06: \(tempo\|hora\|bandeja\|desfoque\|tamanho\)" | grep -v "registro" | tail -n 12 | sed 's/^/  /'
+        diario=$(journalctl --user -b --no-pager -o cat 2>/dev/null | grep "serraos-prova-06: ")
+        for g in tempo hora bandeja desfoque tamanho; do
+            echo "$diario" | grep "serraos-prova-06: $g" | tail -n 1 | sed 's/^/  /'
+        done
         } 2>&1 | saida ;;
     *) sed -n '4,15s/^# *//p' "$0"; exit 1 ;;
 esac

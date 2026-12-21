@@ -21,13 +21,47 @@ for f in serra-dia serra-noite cafezal litoral ipe pico neve; do
   curl -fsSL --retry 3 -o /usr/local/share/previa/fundos/$f.jpg \
     "https://raw.githubusercontent.com/NandoferSilva/serraos/main/tests/previa/fundos-r6/$f.jpg" || echo "papel $f: falhou o download"
 done
+# r7: padrões de diagnóstico (PNG 2560×1440, avulsos, fora da coleção)
+for f in claro escuro invertido cinza metade faixas; do
+  curl -fsSL --retry 3 -o /usr/local/share/previa/fundos/$f.png \
+    "https://raw.githubusercontent.com/NandoferSilva/serraos/main/tests/previa/fundos-r7/$f.png" || echo "padrão $f: falhou o download"
+done
+# r7: fotos externas (Wikimedia Commons, CC0), preparadas no executor e servidas pela rede da VM
+for f in foto-montanha foto-montanha-copia foto-montanha-1600 foto-montanha-recorte foto-montanha-exif6 foto-panorama; do
+  curl -fsS --retry 3 -o /usr/local/share/previa/fundos/$f.jpg "http://10.0.2.2:8099/$f.jpg" || echo "foto $f: indisponível"
+done
+cp /usr/local/share/previa/fundos/foto-montanha.jpg /usr/local/share/previa/fundos/mesmo-nome.jpg 2>/dev/null || true
+chmod 666 /usr/local/share/previa/fundos/mesmo-nome.jpg 2>/dev/null || true
 ls -la /usr/local/share/previa/fundos
 cat > /usr/local/bin/previa-papel <<'PAPSH'
 #!/bin/sh
-# previa-papel serra-noite|cafezal|litoral|...|mantiqueira
+# previa-papel serra-noite|cafezal|litoral|...|claro|metade|foto-montanha|mantiqueira
 if [ "$1" = mantiqueira ]; then exec plasma-apply-wallpaperimage /usr/share/wallpapers/SerraOS-mantiqueira/; fi
-exec plasma-apply-wallpaperimage "/usr/local/share/previa/fundos/$1.jpg"
+for e in jpg png; do
+  if [ -f "/usr/local/share/previa/fundos/$1.$e" ]; then exec plasma-apply-wallpaperimage "/usr/local/share/previa/fundos/$1.$e"; fi
+done
+echo "papel $1: não encontrado" > /dev/ttyS0 2>/dev/null
 PAPSH
+cat > /usr/local/bin/previa-sobrescrever <<'SOBSH'
+#!/bin/sh
+# previa-sobrescrever ORIGEM — grava outra foto por cima de mesmo-nome.jpg (mesmo nome, conteúdo novo)
+cp "/usr/local/share/previa/fundos/$1.jpg" /usr/local/share/previa/fundos/mesmo-nome.jpg && touch /usr/local/share/previa/fundos/mesmo-nome.jpg
+echo "mesmo-nome.jpg agora tem o conteúdo de $1" > /dev/ttyS0 2>/dev/null
+SOBSH
+cat > /usr/local/bin/previa-custo-troca <<'CUSTOSH'
+#!/bin/sh
+# previa-custo-troca RÓTULO PAPEL — custo do Plasma por 20 s, trocando o papel de parede no 3º segundo
+serraos-prova-06 estado 20 "$1" &
+sleep 3
+previa-papel "$2"
+wait
+CUSTOSH
+cat > /usr/local/bin/previa-sair <<'SAIRSH'
+#!/bin/sh
+# previa-sair — encerra a sessão sem perguntar (para testar um novo login)
+exec dbus-send --session --dest=org.kde.Shutdown --type=method_call /Shutdown org.kde.Shutdown.logout
+SAIRSH
+chmod 755 /usr/local/bin/previa-sobrescrever /usr/local/bin/previa-custo-troca /usr/local/bin/previa-sair
 cat > /usr/local/bin/previa-rede <<'REDESH'
 #!/bin/sh
 # previa-rede ligar|desligar
