@@ -1,0 +1,37 @@
+# SerraOS — prova 0.6 r6 (topo livre e lançador na Dock), SÓ PARA A VM DE TESTES.
+# Não é dependência de nada: não chega ao PC numa atualização comum. Reversível:
+# serraos-prova-06 ativar / desativar (parte do Pure Glass 0.5.12 ativo).
+pkgname=serraos-prova-06
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="SerraOS: prova de viabilidade do topo livre e do lançador na Dock (Pure Glass 0.6 r6)"
+arch=(x86_64)
+url="https://github.com/NandoferSilva/serraos"
+license=(GPL-3.0-or-later)
+depends=('serraos-pure-glass>=0.5.12' serraos-clima 'kdeplasma-addons>=6.8' plasma-workspace plasma-desktop
+         qt6-declarative kirigami kconfig kcoreaddons kwindowsystem kunitconversion noto-fonts python)
+makedepends=(cmake extra-cmake-modules)
+source=()
+sha256sums=()
+
+build() {
+  cmake -B build -S "$startdir/fonte" \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_INSTALL_PREFIX=/usr \
+    -DKDE_INSTALL_QMLDIR=lib/qt6/qml
+  cmake --build build
+}
+
+package() {
+  DESTDIR="$pkgdir" cmake --install build
+  test -f "$pkgdir/usr/lib/qt6/qml/org/serraos/topo/qmldir"
+  local p
+  for p in "$startdir"/plasmoides/*/; do
+    p=${p%/}
+    install -d "$pkgdir/usr/share/plasma/plasmoids/$(basename "$p")"
+    cp -r "$p"/. "$pkgdir/usr/share/plasma/plasmoids/$(basename "$p")/"
+  done
+  install -Dm644 "$startdir/serraos-aplicativos.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/serraos-aplicativos.svg"
+  install -Dm644 "$startdir/layout-06.js" "$pkgdir/usr/share/serraos/prova-06/layout-06.js"
+  install -Dm755 "$startdir/serraos-prova-06" "$pkgdir/usr/bin/serraos-prova-06"
+}

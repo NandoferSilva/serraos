@@ -1,0 +1,66 @@
+// SerraOS — prova 0.6 r6 (só na VM): parte do layout do Pure Glass 0.5.12 que estiver ativo.
+//  Topo: sem fundo, 40 px; clima à esquerda, hora no centro físico, bandeja existente (mesma
+//  instância: itens ocultos, ícones de terceiros e atalhos preservados) e o traço de "mostrar
+//  área de trabalho" no extremo direito.
+//  Dock: a mesma, com o lançador da Central de Aplicativos como primeiro elemento.
+// A ordem dos miniaplicativos vai em AppletOrder; o serraos-prova-06 reinicia o Plasma depois.
+// Os valores __...__ são preenchidos pelo serraos-prova-06 (clima já configurado no usuário).
+
+var topo = null, dock = null;
+var todos = panels();
+for (var i = 0; i < todos.length; i++) {
+    if (todos[i].location === "top" && !topo) topo = todos[i];
+    if (todos[i].location === "bottom" && !dock) dock = todos[i];
+}
+if (!topo || !dock) {
+    throw new Error("layout do Pure Glass não encontrado (falta a barra do topo ou a Dock)");
+}
+
+// --- topo
+var bandeja = null;
+var ids = topo.widgetIds;
+for (var j = 0; j < ids.length; j++) {
+    var w = topo.widgetById(ids[j]);
+    if (w.type === "org.kde.plasma.systemtray" && !bandeja) {
+        bandeja = w;
+    } else {
+        w.remove();
+    }
+}
+if (!bandeja) {
+    bandeja = topo.addWidget("org.kde.plasma.systemtray");
+}
+topo.height = 40;
+topo.floating = false;
+topo.lengthMode = "fill";
+topo.hiding = "none";
+topo.opacity = "adaptive";
+
+var clima = topo.addWidget("org.serraos.topo.clima");
+clima.currentConfigGroup = ["General"];
+clima.writeConfig("provedor", __PROVEDOR__);
+clima.writeConfig("lugar", __LUGAR__);
+clima.writeConfig("nomeLugar", __NOME__);
+clima.writeConfig("fahrenheit", __FAHRENHEIT__);
+
+var hora = topo.addWidget("org.serraos.topo.relogio");
+var mostrar = topo.addWidget("org.serraos.topo.mostrar");
+
+// bandeja: intervalo visual próximo de 15 px entre os símbolos (4 px × 3)
+bandeja.currentConfigGroup = ["General"];
+bandeja.writeConfig("iconSpacing", 3);
+
+topo.currentConfigGroup = ["General"];
+topo.writeConfig("AppletOrder", [clima.id, hora.id, bandeja.id, mostrar.id].join(";"));
+
+// --- Dock
+var lancador = dock.addWidget("org.serraos.lancador");
+var ordem = [lancador.id];
+var dids = dock.widgetIds;
+for (var k = 0; k < dids.length; k++) {
+    if (dids[k] !== lancador.id) ordem.push(dids[k]);
+}
+dock.currentConfigGroup = ["General"];
+dock.writeConfig("AppletOrder", ordem.join(";"));
+
+print("SerraOS prova 0.6: topo " + topo.id + " (clima " + clima.id + ", hora " + hora.id + ", bandeja " + bandeja.id + ", mostrar " + mostrar.id + "); Dock " + dock.id + " (" + ordem.join(",") + ")");

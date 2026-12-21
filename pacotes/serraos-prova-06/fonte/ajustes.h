@@ -1,0 +1,42 @@
+// SerraOS — prova 0.6 r6: pequenos ajustes em itens que não são nossos, sem mexer em arquivos
+// do KDE: cor do texto herdada (bandeja do sistema) e desfoque do KWin atrás de uma área.
+#pragma once
+
+#include <QColor>
+#include <QHash>
+#include <QObject>
+#include <QPointer>
+#include <QQmlEngine>
+#include <QRectF>
+
+class QQuickItem;
+class QWindow;
+
+class Ajustes : public QObject
+{
+    Q_OBJECT
+    QML_ELEMENT
+    QML_SINGLETON
+
+public:
+    explicit Ajustes(QObject *parent = nullptr);
+
+    // Cor de texto do tema do Kirigami para o item e tudo dentro dele (ícones simbólicos da
+    // bandeja seguem essa cor).
+    Q_INVOKABLE void corDoTexto(QQuickItem *item, const QColor &cor);
+    // devolve a cor do tema
+    Q_INVOKABLE void corDoTema(QQuickItem *item);
+
+    // Desfoque do KWin atrás de um retângulo arredondado da janela do item (coordenadas da
+    // janela). ligado=false tira. Reaplica quando a janela muda de tamanho ou posição.
+    Q_INVOKABLE void desfoque(QQuickItem *item, const QRectF &area, qreal raio, bool ligado);
+
+private:
+    struct Pedido {
+        QRectF area;
+        qreal raio = 0;
+        bool ligado = false;
+    };
+    void aplicar(QWindow *janela);
+    QHash<QWindow *, Pedido> m_pedidos;
+};

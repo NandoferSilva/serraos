@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="Central de Aplicativos">
+<defs>
+ <linearGradient id="serrabg" x1=".12" y1="0" x2=".8" y2="1"><stop stop-color="#43cfbc"/><stop offset=".42" stop-color="#168a94"/><stop offset="1" stop-color="#124064"/></linearGradient>
+ <linearGradient id="serraedge" x1=".4" y1="0" x2=".55" y2="1"><stop stop-color="#ddfff9" stop-opacity=".84"/><stop offset=".52" stop-color="#e5fffc" stop-opacity=".06"/><stop offset="1" stop-color="#0a3751" stop-opacity=".6"/></linearGradient>
+ <linearGradient id="serrapearl" x1="0" y1="0" x2=".7" y2="1"><stop stop-color="#ffffff"/><stop offset="1" stop-color="#d6f4fc"/></linearGradient>
+ <linearGradient id="serrasun" x1=".3" y1="0" x2=".62" y2="1"><stop stop-color="#fff3b5"/><stop offset="1" stop-color="#ffbd5e"/></linearGradient>
+</defs>
+<rect x="1" y="1" width="126" height="126" rx="30" fill="url(#serrabg)" stroke="url(#serraedge)" stroke-width="2"/>
+<g fill="url(#serrapearl)">
+<rect x="21" y="21" width="23" height="23" rx="7"/><rect x="52.5" y="21" width="23" height="23" rx="7"/><circle cx="95.5" cy="32.5" r="11.5" fill="url(#serrasun)"/>
+<rect x="21" y="52.5" width="23" height="23" rx="7"/><rect x="52.5" y="52.5" width="23" height="23" rx="7"/><rect x="84" y="52.5" width="23" height="23" rx="7"/>
+<rect x="21" y="84" width="23" height="23" rx="7"/><rect x="52.5" y="84" width="23" height="23" rx="7"/><rect x="84" y="84" width="23" height="23" rx="7"/>
+</g></svg>
