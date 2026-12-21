@@ -158,3 +158,11 @@ O KDE reabria os apps da sessão anterior (o Konsole aparecia sozinho ao ligar).
 O Spectacle caía ao gravar vídeo: o backtrace mostra o MangoHud (camada Vulkan, ligado no sistema todo por MANGOHUD=1) quebrando no vkCreateDevice que o Qt Multimedia chama para a prévia do vídeo. Agora o MangoHud só liga pela Steam: o serraos-jogos 0.1.5 cria `/usr/local/share/applications/steam.desktop` (cópia do atalho com `env MANGOHUD=1`), refeita por gancho do pacman a cada atualização da Steam; os jogos herdam a variável. A configuração (escondido, Shift direito + F12) continua global em MANGOHUD_CONFIG.
 - 20/12/2026 — central opaca logo depois do login, mesmo com Média: o KWindowSystem só se conecta ao KWin na primeira consulta e respondia "sem desfoque" na primeira abertura (o KWin tinha o efeito carregado). Correção (0.5.8): a consulta é feita já ao iniciar a central e, se ainda disser que não, pergunta ao KWin pelo D-Bus (isEffectLoaded blur).
 - 20/12/2026 — confirmado no PC: com o MangoHud só pela Steam, Shift direito + F12 continua mostrando o medidor nos jogos.
+
+## 21/12/2026 — Pure Glass 0.5.2 r4: leitura da Central de Aplicativos
+
+- `materiais.json` passa a ter valores por tema, nível e componente: fundo e dica da busca, filtro ativo (pílula grafite #202B34 com texto #F5F7F9 no claro; clara #EDF2F6 com texto #152029 no escuro), filtros inativos e apoios separados para nomes, fileira de filtros e páginas. A Central de Aparência lê as mesmas chaves para a amostra.
+- Seleção e foco separados: só o filtro escolhido é preenchido; o foco do teclado é um anel de 2 px na cor de destaque, 3 px fora da pílula.
+- Apoio de leitura: uma faixa difusa sob a fileira inteira de filtros e uma por fileira da grade cobrindo as duas linhas do nome (largura das células ocupadas, não do texto). Sem apoio por nome.
+- Escuro, Média e Alta: dica e campo da busca com a cor principal (#EDF2F6) sobre campo escurecido (preto 20% na Média, 35% na Alta). Apoio escuro: nomes 0,12 na Média (o nome do item selecionado ficava em 4,17:1 sobre fundo branco; 0,12 é o mínimo que resolve com folga) e 0,30 na Alta; filtros e páginas 0,30 só na Alta.
+- Teste: `[Materiais] SemTextoTeste=true` deixa os textos da Central invisíveis (mesma posição, apoio e seleção) para medir o fundo atrás dos traços em pares idênticos.
