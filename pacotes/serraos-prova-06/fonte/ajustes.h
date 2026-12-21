@@ -9,8 +9,8 @@
 #include <QQmlEngine>
 #include <QRectF>
 
-class QQuickItem;
-class QWindow;
+#include <QQuickItem>
+#include <QWindow>
 
 class Ajustes : public QObject
 {
