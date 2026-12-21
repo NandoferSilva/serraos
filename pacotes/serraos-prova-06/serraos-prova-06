@@ -79,7 +79,7 @@ PY
     echo "  fonte do sistema: $(kreadconfig6 --file kdeglobals --group General --key font 2>/dev/null)"
     echo "== preferências: cor do topo '$(kreadconfig6 --file serraos-topo-livrerc --group Topo --key Cor 2>/dev/null)' · branco '$(kreadconfig6 --file serraos-topo-livrerc --group Topo --key Branco 2>/dev/null)' · vidro próprio da Dock '$(kreadconfig6 --file serraos-topo-livrerc --group Dock --key VidroProprio 2>/dev/null)' · transparência '$(kreadconfig6 --file serraos-pure-glassrc --group Materiais --key Transparencia 2>/dev/null)'"
     echo "== diário (prova 0.6)"
-    journalctl --user -b --no-pager -o cat 2>/dev/null | grep -iE "org.serraos.topo|org.serraos.lancador|serraostopo|SerraOS clima|prova 0.6|org/serraos" | tail -n 25 | sed 's/^/  /'
+    journalctl --user -b --no-pager -o cat 2>/dev/null | grep -iE "org.serraos.topo|org.serraos.lancador|serraostopo|SerraOS clima|prova 0.6|org/serraos|serraos-prova-06:" | tail -n 25 | sed 's/^/  /'
     echo "===== fim do diagnóstico"
     } 2>&1 | saida
 }

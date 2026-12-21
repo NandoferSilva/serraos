@@ -82,16 +82,37 @@ PlasmoidItem {
 
     property Item conteiner: null
     property Item fundoDock: null
+    // O item do contêiner (o painel da Dock) só fica acima do miniaplicativo depois que o
+    // Plasma o encaixa no layout, então a busca se repete até achar (no máximo ~10 s).
     function acharConteiner() {
         let p = raiz.parent
+        let profundidade = 0
         while (p) {
             if (p.plasmoid && p.plasmoid.isContainment) {
                 conteiner = p
-                return
+                console.warn("serraos-prova-06: vidro da Dock no contêiner", p, "a", profundidade, "níveis")
+                return true
             }
             p = p.parent
+            ++profundidade
+        }
+        return false
+    }
+    Timer {
+        id: procurar
+        interval: 250
+        repeat: true
+        property int tentativas: 0
+        onTriggered: {
+            if (raiz.acharConteiner() || ++tentativas > 40) {
+                stop()
+                if (!raiz.conteiner) {
+                    console.warn("serraos-prova-06: contêiner da Dock não encontrado; a Dock fica com o fundo nativo")
+                }
+            }
         }
     }
+    onParentChanged: if (!conteiner) procurar.restart()
     Component {
         id: fundoComponente
         Rectangle {
@@ -147,7 +168,9 @@ PlasmoidItem {
         function onYChanged() { reaplicar.restart() }
     }
     Component.onCompleted: {
-        acharConteiner()
+        if (!acharConteiner()) {
+            procurar.start()
+        }
         reaplicar.restart()
     }
 }
