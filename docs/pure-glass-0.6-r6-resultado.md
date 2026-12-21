@@ -111,7 +111,7 @@ A Central continua com os níveis dela (claro 0/24/38/44, escuro 0/24/32/40). O 
 ### 3.5 Branco: "1 · Anterior" × "2 · Nítido"
 
 Os dois estão no recorte ampliado 4× (`recortes/comparacao-branco-2-em-cima-1-embaixo-4x.png`). O 2 tem a borda da letra mais definida; o 1 tem a sombra mais espalhada. A diferença é pequena a 100 %. Os números de contraste são iguais, porque a cor da tinta é a mesma e só a sombra muda.
-**A prova usa o 2 como referência. Ainda falta a confirmação do Fernando** (ver seção 8).
+**Confirmado pelo Fernando: o "2 · Nítido" é a referência** ("a diferença realmente é bem pequena, mas prefiro o 2 Nítido"). O 1 fica só como comparação.
 
 ## 4. Visual (impressões, não medidas)
 
@@ -160,13 +160,15 @@ Os dois estão no recorte ampliado 4× (`recortes/comparacao-branco-2-em-cima-1-
 
 ## 8. Pendências
 
-1. **Branco:** confirmar se fica o "2 · Nítido" como referência (a VM usou o 2).
-2. **Texto 12 pt:** decidir se vale testar com o Plasma reiniciado ou aceitar a limitação.
-3. **Litoral e Ipê:** a regra atual registra a falha e não adiciona faixa. A direção criativa decide se aceita, se muda a posição ou o peso, ou se o contorno pode ser mais forte.
-4. **Herdadas da r5:**
-   - "ger" + Enter abrindo o primeiro resultado (sem resposta);
-   - troca natural do tema ao anoitecer mantendo o nível;
+1. **Texto 12 pt:** decidir se vale testar com o Plasma reiniciado ou aceitar a limitação.
+2. **Litoral e Ipê:** a regra atual registra a falha e não adiciona faixa. A direção criativa decide se aceita, se muda a posição ou o peso, ou se o contorno pode ser mais forte.
+3. **Herdadas da r5:**
+   - troca natural do tema ao anoitecer mantendo o nível: o Fernando verifica hoje à noite;
    - a Central de Aparência guardar o tamanho da janela, que fica para a próxima etapa, como combinado.
+
+**Resolvidas com o Fernando nesta rodada:**
+- Branco: fica o "2 · Nítido".
+- r5: "ger" + Enter abre o primeiro resultado no PC ✅.
 
 ## 9. Evidências (zip)
 
