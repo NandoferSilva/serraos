@@ -185,6 +185,8 @@ void Central::Mostrar()
     m_medindo = true;
     m_apps->conferirMudancas();
     const bool desfoque = KWindowEffects::isEffectAvailable(KWindowEffects::BlurBehind);
+    qInfo("Central de Aplicativos: aberta (transparência %s, desfoque do KWin %s)", qPrintable(m_transparencia),
+          desfoque ? "disponível" : "indisponível");
     if (desfoque != m_desfoque) {
         m_desfoque = desfoque;
         Q_EMIT desfoqueMudou();

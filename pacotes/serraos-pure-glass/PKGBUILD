@@ -2,7 +2,7 @@
 # embaixo e a Central de Aplicativos (Super ou o símbolo da Serra). Design do ChatGPT
 # (direção criativa); reversível com "serraos-pure-glass desativar". Código em fonte/.
 pkgname=serraos-pure-glass
-pkgver=0.5.6
+pkgver=0.5.7
 pkgrel=1
 pkgdesc="SerraOS: protótipo Pure Glass (barra, dock e Central de Aplicativos)"
 arch=(x86_64)
