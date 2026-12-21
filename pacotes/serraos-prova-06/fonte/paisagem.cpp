@@ -108,10 +108,17 @@ std::vector<Nota> notasDoTom(const std::vector<Celula> &cs, double lTinta)
     return r;
 }
 
+// Cobertura efetiva da borda desenhada: as 8 cópias deslocadas 1 px são suavizadas nas pontas,
+// então o anel em volta do traço recebe, em média, ~65% da opacidade pedida (medido na VM, r7,
+// nos padrões "metade" e "faixas": 50% pedidos → ~33% de branco efetivo). A conta usa a
+// opacidade efetiva, não a nominal.
+constexpr double kCoberturaDaBorda = 0.65;
+
 // borda externa de cor "borda" com opacidade a sobre o fundo (mistura em sRGB, como o Qt desenha),
 // contra o texto de luminância lTinta
-std::vector<Nota> notasDaBorda(const std::vector<Celula> &cs, double lTinta, const QColor &borda, double a)
+std::vector<Nota> notasDaBorda(const std::vector<Celula> &cs, double lTinta, const QColor &borda, double aNominal)
 {
+    const double a = aNominal * kCoberturaDaBorda;
     std::vector<Nota> r;
     for (const Celula &c : cs) {
         std::vector<double> v;
@@ -435,7 +442,7 @@ QVariantMap Paisagem::avaliar(const QString &grupo, const QVariantList &celulas,
     // grafite aprovado e os passos até o preto puro
     static const QList<QColor> grafites{QColor(u"#1C1D20"_s), QColor(u"#141518"_s), QColor(u"#0E0F11"_s), QColor(u"#08090A"_s), QColor(u"#000000"_s)};
     static const QColor bordaEscura(u"#020E1C"_s); // a mesma família da sombra do branco
-    static const QList<double> opacidades{0.35, 0.5, 0.65, 0.8, 1.0};
+    static const QList<double> opacidades{0.5, 0.65, 0.8, 0.9, 1.0};
 
     QVariantMap r;
     const qreal e = escalaTela > 0 ? escalaTela : 1;

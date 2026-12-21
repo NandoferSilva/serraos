@@ -1172,3 +1172,52 @@ def r7b(hmp, foto, digitar, rajada):
     time.sleep(5)
     foto("r7b-restaurado")
     tema("auto")
+
+
+def r7c(hmp, foto, digitar, rajada):
+    """0.6 r7, borda calibrada: a opacidade da borda passa a contar a cobertura efetiva medida na
+    r7 (~65%). Só os casos de borda (metade, faixas, Litoral, algarismos simulados) e controles."""
+    teclas = {" ": "spc", "-": "minus", ".": "dot", "_": "shift-minus", "/": "slash", ",": "comma"}
+
+    def rodar_cmd(comando, espera):
+        hmp("sendkey alt-spc")
+        time.sleep(2.5)
+        rajada([f"sendkey {teclas.get(c, c)}" for c in comando] + ["sendkey ret"], 0.06)
+        time.sleep(espera)
+
+    def mover(x, y):
+        ponteiro([{"type": "abs", "data": {"axis": "x", "value": round(x * 32767 / 2559)}},
+                  {"type": "abs", "data": {"axis": "y", "value": round(y * 32767 / 1439)}}])
+
+    def papel(p, espera=7):
+        rodar_cmd(f"previa-papel {p}", espera)
+
+    def cena(nome):
+        foto(nome)
+        rodar_cmd(f"serraos-prova-06 registro {nome}", 3)
+
+    mover(2300, 900)
+    rodar_cmd("konsole --hold -e serraos-pure-glass ativar", 25)
+    hmp("sendkey alt-f4")
+    time.sleep(4)
+    rodar_cmd("previa-desfoque ligar", 4)
+    rodar_cmd("konsole --hold -e serraos-prova-06 ativar", 30)
+    hmp("sendkey alt-f4")
+    time.sleep(5)
+    for t in ("claro", "escuro"):
+        rodar_cmd(f"serraos-aparencia --tema {t}", 15)
+        for p in ("metade", "faixas", "litoral", "cinza", "invertido"):
+            papel(p)
+            cena(f"r7c-{p}-{t}")
+    rodar_cmd("serraos-aparencia --tema claro", 15)
+    for p in ("metade", "faixas", "litoral"):
+        papel(p)
+        for h in ("1111", "2008"):
+            rodar_cmd(f"serraos-prova-06 teste hora {h}", 3)
+            cena(f"r7c-hora-{h}-{p}")
+    rodar_cmd("serraos-prova-06 teste hora real", 3)
+    rodar_cmd("konsole --hold -e serraos-prova-06 desativar", 25)
+    hmp("sendkey alt-f4")
+    time.sleep(5)
+    foto("r7c-restaurado")
+    rodar_cmd("serraos-aparencia --tema auto", 15)
