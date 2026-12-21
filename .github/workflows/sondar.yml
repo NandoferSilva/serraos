@@ -16,13 +16,20 @@ jobs:
           {
             set +e
             pacman -Sy >/dev/null
-            echo "== versões atuais no Arch"
-            for p in plasma-workspace plasma-desktop kwin kdecoration breeze aurorae layer-shell-qt kwindowsystem kirigami qqc2-desktop-style libplasma frameworkintegration qt6-base qt6-declarative qt6-wayland mesa vulkan-radeon breeze-gtk kde-gtk-config xdg-desktop-portal-kde plasma-integration kvantum; do
-              printf '%-24s ' "$p"; pacman -Si "$p" 2>/dev/null | awk -F': ' '/^(Version|Versão)/{print $2}' | head -1; [ -z "$(pacman -Si "$p" 2>/dev/null)" ] && echo "(não existe)"
+            echo "== versões (0.6 r6)"
+            for p in plasma-workspace plasma-desktop kdeplasma-addons libplasma kwin qt6-base qt6-declarative noto-fonts kirigami; do
+              printf '%-20s ' "$p"; pacman -Si "$p" 2>/dev/null | awk -F': ' '/^(Version|Versão)/{print $2}' | head -1
             done
-            echo "== arquivos do layer-shell-qt"; pacman -Fy >/dev/null 2>&1; pacman -Fl layer-shell-qt | grep -E "include|qml|\.so" | head
-            echo "== aurorae (motor de decorações SVG)"; pacman -Fl aurorae 2>/dev/null | grep -E "\.so|qml" | head -5
-            echo "== libtaskmanager"; pacman -Fl plasma-workspace | grep -iE "taskmanager" | head -8
+            pacman -Fy >/dev/null 2>&1
+            echo "== noto-fonts (Noto Sans)"; pacman -Fl noto-fonts | grep -E "NotoSans(\[|-)" | head -12
+            echo "== clima (kdeplasma-addons)"; pacman -Fl kdeplasma-addons | grep -iE "weather" | head -40
+            echo "== mostrar área de trabalho"; pacman -Fl plasma-desktop | grep -iE "showdesktop" | head
+            echo "== calendário"; pacman -Fl plasma-workspace | grep -iE "workspace/calendar" | head -5
+            pacman -S --noconfirm kdeplasma-addons plasma-desktop >/dev/null 2>&1
+            for d in $(pacman -Ql kdeplasma-addons plasma-desktop | awk '{print $2}' | grep -E "(weather|showdesktop)/$"); do echo "== dir $d"; ls -la "$d"; done
+            for f in $(pacman -Ql kdeplasma-addons plasma-desktop | awk '{print $2}' | grep -E "(weather|showdesktop)/(qmldir|.*\.qmltypes)$"); do echo "== $f"; cat "$f" | head -120; done
+            echo "== Panel.qml instalado"; f=$(pacman -Ql plasma-desktop | awk '{print $2}' | grep "views/Panel.qml$"); grep -n "NoBackground" "$f"
+            echo "== containment do painel"; ls /usr/share/plasma/plasmoids/org.kde.panel/contents/ui 2>/dev/null; pacman -Ql plasma-desktop | grep -i "org.kde.panel" | head
           } 2>&1 | tee relatorio-sondagem.txt
       - name: Publicar
         env:
