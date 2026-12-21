@@ -77,6 +77,7 @@ private:
     void aplicarDesfoque();
     void reiniciarSeAtualizada();
     void lerMaterial();
+    bool desfoqueDisponivel() const;
     bool vidroLigado() const { return m_desfoque && m_transparencia != QLatin1String("off"); }
 
     Apps *m_apps;

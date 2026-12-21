@@ -7,6 +7,7 @@
 #include <QCoreApplication>
 #include <QDBusConnection>
 #include <QDBusConnectionInterface>
+#include <QDBusMessage>
 #include <QDBusServiceWatcher>
 #include <QFile>
 #include <QFileSystemWatcher>
@@ -133,6 +134,11 @@ void Central::configurar(QQuickWindow *escudo, QQuickWindow *janela)
     c->setKeyboardInteractivity(LS::KeyboardInteractivityExclusive);
     c->setWantsToBeOnActiveScreen(true);
 
+    // Liga já o suporte a efeitos do KWindowSystem: ele só se conecta ao KWin na primeira
+    // consulta, e a resposta chega depois. Consultar só na primeira abertura dava "sem
+    // desfoque" e a central abria opaca logo depois do login (20/12/2026).
+    KWindowEffects::isEffectAvailable(KWindowEffects::BlurBehind);
+
     // Se outra superfície tomar o teclado (ex.: outra sobreposição), a central fecha
     connect(janela, &QWindow::activeChanged, this, [this] {
         if (m_janela->isActive()) {
@@ -171,6 +177,21 @@ QString Central::Quadros() const
     return l.join(u' ');
 }
 
+bool Central::desfoqueDisponivel() const
+{
+    if (KWindowEffects::isEffectAvailable(KWindowEffects::BlurBehind)) {
+        return true;
+    }
+    // Segunda opinião do próprio KWin: com o efeito carregado, o pedido de desfoque feito pelo
+    // KWindowSystem é aplicado assim que o aviso do KWin chegar a este processo.
+    QDBusMessage pergunta = QDBusMessage::createMethodCall(u"org.kde.KWin"_s, u"/Effects"_s, u"org.kde.kwin.Effects"_s,
+                                                          u"isEffectLoaded"_s);
+    pergunta << u"blur"_s;
+    const QDBusMessage resposta = QDBusConnection::sessionBus().call(pergunta, QDBus::Block, 200);
+    return resposta.type() == QDBusMessage::ReplyMessage && !resposta.arguments().isEmpty()
+        && resposta.arguments().constFirst().toBool();
+}
+
 void Central::Alternar()
 {
     m_aberta ? Fechar() : Mostrar();
@@ -184,7 +205,7 @@ void Central::Mostrar()
     m_relogio.start();
     m_medindo = true;
     m_apps->conferirMudancas();
-    const bool desfoque = KWindowEffects::isEffectAvailable(KWindowEffects::BlurBehind);
+    const bool desfoque = desfoqueDisponivel();
     qInfo("Central de Aplicativos: aberta (transparência %s, desfoque do KWin %s)", qPrintable(m_transparencia),
           desfoque ? "disponível" : "indisponível");
     if (desfoque != m_desfoque) {
