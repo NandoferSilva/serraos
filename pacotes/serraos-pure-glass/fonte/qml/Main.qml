@@ -18,6 +18,9 @@ QtObject {
     readonly property int linhas: 3
     readonly property int porPagina: colunas * linhas
     property int selecionado: 0
+    // o contorno do item selecionado só aparece depois de Tab ou das setas (preferência do
+    // Fernando, 21/12): ao abrir e enquanto se digita na busca, a grade fica sem marca
+    property bool selecaoVisivel: false
     readonly property int paginas: Math.max(1, Math.ceil(Apps.quantidade / porPagina))
     readonly property int pagina: Math.floor(selecionado / porPagina)
 
@@ -57,6 +60,7 @@ QtObject {
         default:
             return false
         }
+        if (e.key !== Qt.Key_Return && e.key !== Qt.Key_Enter) selecaoVisivel = true
         e.accepted = true
         return true
     }
@@ -119,12 +123,19 @@ QtObject {
             onActivated: Central.Fechar()
         }
 
+        // Tab (ou Shift+Tab) leva o foco para os filtros ou a grade: a seleção passa a aparecer
+        onActiveFocusItemChanged: {
+            if (activeFocusItem && activeFocusItem !== campo)
+                raiz.selecaoVisivel = true
+        }
+
         Connections {
             target: Central
             function onAbrindo() {
                 campo.text = ""
                 Apps.filtro = 0
                 raiz.selecionado = 0
+                raiz.selecaoVisivel = false
                 campo.forceActiveFocus()
                 surgir.restart()
                 Qt.callLater(janela.atualizarCartao)
@@ -202,7 +213,10 @@ QtObject {
                     verticalAlignment: TextInput.AlignVCenter
                     activeFocusOnTab: true
                     Accessible.name: "Buscar aplicativos"
-                    onTextChanged: Apps.busca = text
+                    onTextChanged: {
+                        Apps.busca = text
+                        raiz.selecaoVisivel = false
+                    }
                     Keys.onPressed: (e) => raiz.navegar(e)
                     background: Rectangle {
                         radius: t.buscaRaio
@@ -340,7 +354,7 @@ QtObject {
                                         indice: folha.base + index
                                         width: t.celulaLargura
                                         height: t.celulaAltura
-                                        selecionado: raiz.selecionado === indice
+                                        selecionado: raiz.selecaoVisivel && raiz.selecionado === indice
                                         focoNaGrade: grade.activeFocus
                                         onEscolhido: {
                                             raiz.selecionado = indice
