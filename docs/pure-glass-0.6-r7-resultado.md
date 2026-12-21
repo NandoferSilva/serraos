@@ -237,3 +237,6 @@ O nível salvo não mudou em nenhum momento.
 - `VM/capturas/`: 118 capturas em 2560×1440 das rodadas r7, r7b, r7c e r7d.
 - `VM/recortes/`: recortes pareados a 100% e 4× (metade, faixas, Litoral, antes e depois da calibração), cinza, Ipê, invertido, −12°, fotos, calendário, lançador 32/40/44, Dock sem desfoque e tarefas.
 - `PC/`: vazia nesta rodada.
+
+## 11. Pendência herdada resolvida
+- **Troca natural do tema ao anoitecer (PC, 21/12):** o tema mudou sozinho para o escuro e a transparência da Central continuou no nível escolhido. Confirmado pelo Fernando.
