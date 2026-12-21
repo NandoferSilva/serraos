@@ -15,7 +15,9 @@ Item {
     property string texto
     property string tinta: "branco"   // branco | grafite | tema
     property string guarda: "normal"   // normal | funda | borda
-    readonly property real escala: Math.max(1, Kirigami.Theme.defaultFont.pointSize / 10)
+    // Tamanho do texto do sistema. No Plasma, Kirigami.Theme.defaultFont é lido uma vez, quando o
+    // painel nasce; Qt.application.font acompanha a troca na hora (o aviso refreshFonts).
+    readonly property real escala: Math.max(1, Qt.application.font.pointSize / 10, Kirigami.Theme.defaultFont.pointSize / 10)
 
     readonly property bool escuroTema: Kirigami.ColorUtils.brightnessForColor(Kirigami.Theme.backgroundColor) === Kirigami.ColorUtils.Dark
     readonly property color cor: tinta === "tema" ? Kirigami.Theme.textColor
