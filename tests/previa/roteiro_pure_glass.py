@@ -1579,3 +1579,67 @@ def r8b(hmp, foto, digitar, rajada):
     rodar_cmd("serraos-prova-06 tarefas", 3)
     foto("r8b-restaurado")
     tema("auto")
+
+
+def r8c(hmp, foto, digitar, rajada):
+    """0.6 r8, ciclos comparados: calendário (20/40/60 aberturas), bandeja (20/40) e papel
+    (30 idas e voltas) na base 0.5.12 e na prova, para ver se a memória cresce sem parar e se o
+    crescimento é da prova ou do próprio Plasma."""
+    teclas = {" ": "spc", "-": "minus", ".": "dot", "_": "shift-minus", "/": "slash", ",": "comma"}
+
+    def rodar_cmd(comando, espera):
+        hmp("sendkey alt-spc")
+        time.sleep(2.5)
+        rajada([f"sendkey {teclas.get(c, c)}" for c in comando] + ["sendkey ret"], 0.06)
+        time.sleep(espera)
+
+    def mover(x, y):
+        ponteiro([{"type": "abs", "data": {"axis": "x", "value": round(x * 32767 / 2559)}},
+                  {"type": "abs", "data": {"axis": "y", "value": round(y * 32767 / 1439)}}])
+
+    def clicar(x, y, espera=1.5):
+        mover(x, y)
+        time.sleep(0.3)
+        ponteiro([{"type": "btn", "data": {"down": True, "button": "left"}}])
+        time.sleep(0.12)
+        ponteiro([{"type": "btn", "data": {"down": False, "button": "left"}}])
+        time.sleep(espera)
+
+    def medir(rotulo, dur=20):
+        rodar_cmd(f"serraos-prova-06 estado {dur} {rotulo}", dur + 6)
+
+    def ciclos(prefixo):
+        rodar_cmd("systemctl --user restart plasma-plasmashell", 75)
+        medir(f"{prefixo}-inicio", 30)
+        for n in (20, 40, 60):
+            for _ in range(20):
+                clicar(1280, 20, 1.2)
+                hmp("sendkey esc")
+                time.sleep(0.8)
+            mover(2300, 900)
+            medir(f"{prefixo}-calendario-{n}")
+        for n in (20, 40):
+            rodar_cmd("previa-ciclos-bandeja 20", 85)
+            medir(f"{prefixo}-bandeja-{n}")
+        rodar_cmd("previa-trocas 30 serra-noite cafezal", 250)
+        medir(f"{prefixo}-papel-30")
+        time.sleep(120)
+        medir(f"{prefixo}-repouso-120s", 30)
+
+    mover(2300, 900)
+    rodar_cmd("konsole --hold -e serraos-pure-glass ativar", 25)
+    hmp("sendkey alt-f4")
+    time.sleep(4)
+    rodar_cmd("previa-desfoque ligar", 4)
+    rodar_cmd("serraos-aparencia --tema escuro", 15)
+    rodar_cmd("previa-papel serra-noite", 7)
+    ciclos("base")
+    rodar_cmd("konsole --hold -e serraos-prova-06 ativar", 30)
+    hmp("sendkey alt-f4")
+    time.sleep(4)
+    ciclos("prova")
+    rodar_cmd("konsole --hold -e serraos-prova-06 desativar", 25)
+    hmp("sendkey alt-f4")
+    time.sleep(4)
+    foto("r8c-restaurado")
+    rodar_cmd("serraos-aparencia --tema auto", 15)
