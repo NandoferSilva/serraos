@@ -39,8 +39,7 @@ Central::Central(Apps *apps, QObject *pai)
     connect(m_vigia.data(), &KConfigWatcher::configChanged, this, [this](const KConfigGroup &grupo) {
         if (grupo.name() == u"Materiais"_s) {
             m_preferencia->reparseConfiguration();
-            m_semTexto = qEnvironmentVariableIsSet("SERRAOS_CENTRAL_SEM_TEXTO");
-    lerMaterial();
+            lerMaterial();
         }
     });
     lerMaterial();
@@ -79,6 +78,8 @@ void Central::lerMaterial()
         nivel = padrao; // valor desconhecido no arquivo: usa o padrão sem regravar a preferência
     }
     m_apoioLigado = grupo.readEntry("ApoioLeitura", true);
+    // só para medições: textos invisíveis (fundo atrás dos traços), pelo arquivo ou pela variável
+    m_semTexto = qEnvironmentVariableIsSet("SERRAOS_CENTRAL_SEM_TEXTO") || grupo.readEntry("SemTextoTeste", false);
     m_material = material.toVariantMap();
     m_transparencia = nivel;
     qInfo("Central de Aplicativos: transparência %s (no arquivo: %s)", qPrintable(nivel),

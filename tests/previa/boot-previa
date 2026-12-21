@@ -117,12 +117,9 @@ dbus-send --session --type=method_call --dest=org.serraos.Central /Central org.s
 SAIRSH
 cat > /usr/local/bin/previa-central-modo <<'MODOSH'
 #!/bin/sh
-# previa-central-modo texto|sem-texto — reinicia a Central normal ou com os textos invisíveis
-dbus-send --session --type=method_call --dest=org.serraos.Central /Central org.serraos.Central.Sair
-sleep 1
-if [ "$1" = sem-texto ]; then
-    SERRAOS_CENTRAL_SEM_TEXTO=1 setsid serraos-central >/dev/null 2>&1 &
-fi
+# previa-central-modo texto|sem-texto — textos da Central visíveis ou invisíveis (medição)
+if [ "$1" = sem-texto ]; then v=true; else v=false; fi
+kwriteconfig6 --file serraos-pure-glassrc --group Materiais --key SemTextoTeste --notify "$v"
 MODOSH
 chmod 755 /usr/local/bin/previa-nivel /usr/local/bin/previa-apoio /usr/local/bin/previa-fundo /usr/local/bin/previa-central-sair /usr/local/bin/previa-central-modo
 systemctl is-enabled plasmalogin.service

@@ -32,7 +32,7 @@ class Central : public QObject
     // ApoioLeitura=false no arquivo desliga os apoios (só para comparar nos testes)
     Q_PROPERTY(bool apoioLigado READ apoioLigado NOTIFY materialMudou)
     // SERRAOS_CENTRAL_SEM_TEXTO=1: textos invisíveis, para medir o fundo atrás deles nos testes
-    Q_PROPERTY(bool semTexto READ semTexto CONSTANT)
+    Q_PROPERTY(bool semTexto READ semTexto NOTIFY materialMudou)
 
 public:
     explicit Central(Apps *apps, QObject *pai = nullptr);

@@ -351,6 +351,14 @@ def r4(hmp, foto, digitar, rajada):
                 for nivel in ("medium", "high"):
                     rodar_cmd(f"previa-nivel {nivel}", 3)
                     capturar(f"r4{modo}-{tema}-{fundo}-{nivel}")
+                if fundo in ("branco", "preto"):      # mensagem sem resultados, Alta
+                    hmp("sendkey meta_l 40")
+                    time.sleep(3)
+                    digitar("zzqx")
+                    time.sleep(1.5)
+                    foto(f"r4{modo}-{tema}-{fundo}-vazio")
+                    hmp("sendkey esc")
+                    time.sleep(2)
                 if fundo == "papel":
                     hmp("sendkey meta_l-d")
                     time.sleep(2)
