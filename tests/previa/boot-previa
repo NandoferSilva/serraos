@@ -13,6 +13,28 @@ pacman -Q serraos-pure-glass layer-shell-qt 2>&1
 echo "=== Prova 0.6 r6 (topo livre)"
 pacman -S --noconfirm --needed serraos-prova-06 serraos-clima > /var/log/previa-prova06.log 2>&1 && echo "SERRAOS_PREVIA_PROVA06_OK" || tail -n 15 /var/log/previa-prova06.log
 pacman -Q serraos-prova-06 serraos-clima 2>&1
+# r9: o mesmo caminho de instalação que vai ser usado no PC (arquivo assinado, sem atualizar o sistema)
+pacman -R --noconfirm serraos-prova-06 > /dev/null 2>&1
+echo "SERRAOS_PREVIA_R9 faltando: $(pacman -T 'kdeplasma-addons>=6.8' qt6-wayland noto-fonts python serraos-clima | tr '\n' ' ')"
+pacman -U --noconfirm https://github.com/NandoferSilva/serraos/releases/download/repo/serraos-prova-06-0.3.2-1-x86_64.pkg.tar.zst 2>&1 | tail -n 6
+echo "SERRAOS_PREVIA_R9 instalada: $(pacman -Q serraos-prova-06 2>&1) · $(pacman -Qi serraos-prova-06 | grep -i 'valida')"
+echo "SERRAOS_PREVIA_R9 bibliotecas ausentes: $(ldd /usr/lib/qt6/qml/org/serraos/topo/libserraostopo.so | grep -c 'not found')"
+curl -fsSL -o /usr/local/share/teste-r9.sh https://raw.githubusercontent.com/NandoferSilva/serraos/main/ferramentas/teste-r9.sh
+printf '#!/bin/sh\nexec bash /usr/local/share/teste-r9.sh "$@"\n' > /usr/local/bin/r9 && chmod 755 /usr/local/bin/r9
+echo 'ALL ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/previa-r9 && chmod 440 /etc/sudoers.d/previa-r9
+cat > /usr/local/bin/previa-quadros <<'QUADSH'
+#!/usr/bin/env python3
+# grava um registro no formato do MangoHud na pasta pessoal (a VM não tem jogo): só testa a leitura
+import os, random, time
+f = os.path.expanduser("~/Jogo.exe_" + time.strftime("%Y-%m-%d_%H-%M-%S") + ".csv")
+with open(f, "w") as o:
+    o.write("os,cpu,gpu,ram,kernel,driver,cpuscheduler\nSerraOS,x,y,16,7,mesa,s\n")
+    o.write("fps,frametime,cpu_load,cpu_power,gpu_load,cpu_temp,gpu_temp,gpu_core_clock,gpu_mem_clock,gpu_vram_used,gpu_power,ram_used,swap_used,process_rss,cpu_mhz,elapsed\n")
+    for i in range(5000):
+        t = 10.0 if i % 100 else 20.0
+        o.write(f"{1000/t},{t},50,30,99,60,70,2500,2200,6,150,9,0,4,4400,{i}\n")
+QUADSH
+chmod 755 /usr/local/bin/previa-quadros
 # a sessão do usuário escreve diagnósticos na serial (vai para o diário da prévia)
 echo 'KERNEL=="ttyS0", MODE="0666"' > /etc/udev/rules.d/99-previa-serial.rules
 # papéis de parede da prévia HTML (r6), do próprio repositório

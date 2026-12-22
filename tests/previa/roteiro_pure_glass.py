@@ -1648,3 +1648,71 @@ def r8c(hmp, foto, digitar, rajada):
 def r8d(hmp, foto, digitar, rajada):
     """0.6 r8, indicadores corrigidos (formas dentro dos cantos, traço ativo na cor de foco)."""
     r8b(hmp, foto, digitar, rajada, pref="r8d")
+
+
+def r9(hmp, foto, digitar, rajada):
+    """0.6 r9: ensaio do teste físico (A1, B, A2) com a ferramenta teste-r9.sh, na mesma ordem do
+    PC. Entre os blocos, novo login (no PC será reinício). No fim, o caminho de emergência."""
+    teclas = {" ": "spc", "-": "minus", ".": "dot", "_": "shift-minus", "/": "slash", ",": "comma"}
+
+    def tecla(c):
+        return "shift-" + c.lower() if c.isupper() else teclas.get(c, c)
+
+    def rodar_cmd(comando, espera):
+        hmp("sendkey alt-spc")
+        time.sleep(2.5)
+        rajada([f"sendkey {tecla(c)}" for c in comando] + ["sendkey ret"], 0.06)
+        time.sleep(espera)
+
+    def novo_login():
+        rodar_cmd("previa-sair", 20)
+        digitar(senha)
+        hmp("sendkey ret")
+        time.sleep(35)
+
+    def terminal(comando, espera, nome=None):
+        rodar_cmd(f"konsole --hold -e {comando}", espera)
+        if nome:
+            foto(nome)
+        hmp("sendkey alt-f4")
+        time.sleep(3)
+
+    ponteiro([{"type": "abs", "data": {"axis": "x", "value": 29000}}, {"type": "abs", "data": {"axis": "y", "value": 20000}}])
+    terminal("serraos-pure-glass ativar", 25)
+    rodar_cmd("serraos-aparencia --tema auto", 15)
+    terminal("r9 antes", 10, "r9-antes")
+    terminal("r9 repouso A1", 8, "r9-tema-auto-recusado")
+    rodar_cmd("serraos-aparencia --tema escuro", 15)
+    novo_login()
+    terminal("r9 repouso A1", 135, "r9-repouso-a1")
+    rodar_cmd("previa-quadros", 3)
+    rodar_cmd("previa-quadros", 3)
+    terminal("r9 jogo A1", 5, "r9-jogo-a1")
+    terminal("r9 repouso B", 6, "r9-b-recusado")
+
+    terminal("serraos-prova-06 ativar", 30, "r9-ativar")
+    terminal("serraos-prova-06 tarefas indicadores", 8, "r9-indicadores")
+    novo_login()
+    foto("r9-b-apos-login")
+    terminal("r9 repouso B", 400, "r9-repouso-b")
+    rodar_cmd("previa-quadros", 3)
+    terminal("r9 jogo B", 5, "r9-jogo-b")
+
+    terminal("serraos-prova-06 desativar", 25, "r9-desativar")
+    terminal("r9 conferir", 6, "r9-conferir")
+    novo_login()
+    foto("r9-a2-apos-login")
+    terminal("r9 repouso A2", 135, "r9-repouso-a2")
+    rodar_cmd("previa-quadros", 3)
+    terminal("r9 jogo A2", 5, "r9-jogo-a2")
+    rodar_cmd("serraos-aparencia --tema auto", 15)
+    terminal("r9 conferir", 6, "r9-conferir-final")
+
+    # emergência: prova ativa e volta só pela cópia independente
+    rodar_cmd("serraos-aparencia --tema escuro", 15)
+    terminal("serraos-prova-06 ativar", 30)
+    terminal("serraos-prova-06 tarefas indicadores", 8)
+    terminal("r9 recuperar", 15, "r9-recuperar")
+    novo_login()
+    foto("r9-recuperado")
+    terminal("r9 conferir", 6, "r9-conferir-recuperado")

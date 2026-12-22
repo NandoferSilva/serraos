@@ -9,7 +9,7 @@
   - `0.3.1`: indicadores, 1ª versão;
   - `0.3.2`: indicadores corrigidos.
 
-  A parte de topo, leitura e borda é a mesma da 0.2.6. A 0.3.x só acrescenta o diagnóstico, o estilo das tarefas e a reversão mais segura.
+  *(Correção de 21/12, na r9.)* O custo foi medido na 0.3.0, e não na 0.2.6 exata que o roteiro pedia. Além do diagnóstico, do estilo das tarefas e da reversão mais segura, a 0.3.0 mudou duas coisas no topo: o aviso de rede só é carregado quando há um local de clima, e o estado "sem leitura" ganhou a borda escura discreta. A regra de cor para fotos legíveis é a mesma da 0.2.6.
 - Ambiente: Plasma 6.8.4, KWin 6.8.4, Qt 6.12.1, 2560×1440.
 
 **Rodadas:**
@@ -39,7 +39,7 @@
 - **Processador:** +20 a +30 ms a cada 45 s, ou seja, ~0,05% de um núcleo.
 - **Variação entre repetições:** a própria base passou de 375 para 429 MB entre a 1ª e a 2ª repetição. A 1ª medida é a única logo depois do login. **Isso continua sem explicação.**
 - **Clima:** nas repetições 1 e 2, os 120 s não bastaram para o clima terminar de carregar. Por isso o custo do clima carregado só entra na repetição 3.
-- **KWin:** não medido. O `pidof kwin_wayland` não encontrou o processo na sessão da VM, e o campo saiu vazio.
+- **KWin:** não medido; o campo saiu vazio. *(Correção de 21/12, na r9: aqui estava escrito que o `pidof` não encontrou o processo. Isso não foi verificado. O script escondia o erro; a causa provável é o sistema proteger a memória do KWin contra leitura por usuário comum.)*
 
 ### 1.2 Ciclos na mesma sessão (r8 e r8c)
 
@@ -283,3 +283,7 @@ Os indicadores podem entrar no teste, com a ressalva da troca de tema.
 - `VM/capturas/`: 93 capturas das rodadas r8, r8b, r8c e r8d em 2560×1440.
 - `VM/recortes/`: Dock pareada blocos × indicadores (100% e 3×) nos dois temas, ponteiro, teclado e sem desfoque; o estado "sem leitura"; o calendário.
 - `PC/`: vazia nesta rodada.
+
+## 7. Correção sobre as capturas (21/12, na r9)
+
+As capturas **`r8-dock-indicadores-*.png` do zip mostram blocos, não indicadores.** Nessa rodada, a troca de tema substituiu o estilo antes da foto, e o nome do arquivo ficou errado. O relatório original não avisou. Para comparar os estilos, valem só as `r8d-*` (e as `r8b-*`, com o anel partido). As medidas e os recortes pareados do relatório usaram a r8d.
