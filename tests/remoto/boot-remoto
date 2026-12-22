@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Teste do acesso remoto, boot 2: instala a área de trabalho e uma porta só do teste (2222).
+trap '' HUP
+echo "SERRAOS_REMOTO_INSTALANDO"
+pacman -Syu --noconfirm serraos-desktop serraos-papeis-de-parede > /var/log/remoto-pacman.log 2>&1
+rc=$?
+tail -n 15 /var/log/remoto-pacman.log
+pacman -S --noconfirm serraos-pure-glass 2>&1 | tail -n 3
+pacman -S --noconfirm --needed openssh 2>&1 | tail -n 3
+echo 'ALL ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/previa && chmod 440 /etc/sudoers.d/previa
+echo 'KERNEL=="ttyS0", MODE="0666"' > /etc/udev/rules.d/99-previa-serial.rules
+install -d -o teste -g teste -m700 /home/teste/.ssh
+curl -fsS --retry 5 -o /etc/ssh/previa_chaves http://10.0.2.2:8099/chave.pub
+install -d /etc/ssh/previa && ssh-keygen -q -t ed25519 -N '' -f /etc/ssh/previa/host
+cat > /etc/ssh/previa/sshd_config <<'C'
+Port 2222
+HostKey /etc/ssh/previa/host
+AuthorizedKeysFile /etc/ssh/previa_chaves
+PasswordAuthentication no
+UsePAM yes
+PidFile /run/sshd-previa.pid
+C
+cat > /etc/systemd/system/sshd-previa.service <<'C'
+[Unit]
+After=network.target
+[Service]
+ExecStart=/usr/bin/sshd -D -f /etc/ssh/previa/sshd_config
+Restart=always
+[Install]
+WantedBy=multi-user.target
+C
+systemctl enable sshd-previa.service
+sed -i -E '/^KERNEL_CMDLINE\[default\]=/ s/"$/ plymouth.ignore-serial-consoles plymouth.use-simpledrm"/' /etc/default/limine
+limine-update > /var/log/previa-limine.log 2>&1 || tail -n 20 /var/log/previa-limine.log
+serraos-seguranca tpm --chave-arquivo /root/frase-teste && echo "SERRAOS_REMOTO_TPM_OK"
+systemctl disable serraos-teste-boot.service
+[ $rc -eq 0 ] && echo "SERRAOS_REMOTO_PRONTO"
+sync; fstrim -av
+systemctl poweroff

@@ -1,0 +1,18 @@
+[Unit]
+Description=SerraOS: acesso remoto só pela rede particular
+DefaultDependencies=no
+After=systemd-modules-load.service local-fs.target
+Before=network-pre.target sshd.service plasmalogin.service shutdown.target
+Wants=network-pre.target
+Conflicts=shutdown.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/nft -f /usr/share/serraos-acesso-remoto/rede.nft
+ExecStart=/usr/bin/touch /run/serraos-acesso-remoto-protegido
+ExecStop=/usr/bin/rm -f /run/serraos-acesso-remoto-protegido
+ExecStop=-/usr/bin/nft delete table inet serraos_remoto
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,19 @@
+# SerraOS — acesso remoto: a tela do PC (KRdp, do próprio KDE) e um terminal (SSH),
+# os dois só pela rede particular do Tailscale. Instalar não liga nada:
+#   serraos-acesso-remoto ativar      (e "desativar" devolve tudo como estava)
+pkgname=serraos-acesso-remoto
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="SerraOS: acesso remoto pela rede particular (KRdp + SSH + Tailscale)"
+arch=(any)
+url="https://github.com/NandoferSilva/serraos"
+license=(GPL-3.0-or-later)
+depends=(krdp tailscale openssh nftables openssl kconfig systemd bash)
+source=(serraos-acesso-remoto serraos-acesso-remoto-rede.service rede.nft)
+sha256sums=(SKIP SKIP SKIP)
+
+package() {
+  install -Dm755 serraos-acesso-remoto "$pkgdir/usr/bin/serraos-acesso-remoto"
+  install -Dm644 -t "$pkgdir/usr/lib/systemd/system" serraos-acesso-remoto-rede.service
+  install -Dm644 -t "$pkgdir/usr/share/serraos-acesso-remoto" rede.nft
+}

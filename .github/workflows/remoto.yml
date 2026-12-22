@@ -1,0 +1,128 @@
+# Ensaio do acesso remoto numa VM de verdade: rede particular, tela, reinício e volta.
+name: Ensaio do acesso remoto
+
+on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/remoto.yml", "tests/remoto/testar.py"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: remoto
+  cancel-in-progress: true
+
+jobs:
+  remoto:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      GH_TOKEN: ${{ github.token }}
+      OVMF_CODE: /usr/share/OVMF/OVMF_CODE_4M.secboot.fd
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Ferramentas
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          sudo apt-get update -q
+          sudo apt-get install -yq qemu-system-x86 qemu-utils ovmf swtpm swtpm-tools mtools dosfstools \
+            freerdp3-x11 xvfb xdotool imagemagick sshpass openssh-client xxd
+          mkdir -p previa
+
+      - name: VM já instalada (de um ensaio anterior)
+        id: guardada
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            disco.qcow2
+            vars.fd
+            tpm
+            chave
+            chave.pub
+          key: remoto-vm-1-${{ hashFiles('tests/remoto/boot-remoto') }}
+
+      - name: Instalar o SerraOS e a área de trabalho
+        if: steps.guardada.outputs.cache-hit != 'true'
+        run: |
+          gh release download iso -R "$GITHUB_REPOSITORY" -p 'serraos-instalador.iso*'
+          sha256sum -c serraos-instalador.iso.sha256
+          cp /usr/share/OVMF/OVMF_VARS_4M.fd vars.fd
+          qemu-img create -f qcow2 disco.qcow2 40G
+          ssh-keygen -q -t ed25519 -N '' -f chave
+          dd if=/dev/zero of=respostas.img bs=1M count=8
+          /usr/sbin/mkfs.fat -n SERRARESP respostas.img
+          mcopy -i respostas.img tests/respostas-teste.conf ::/respostas.conf
+          mcopy -i respostas.img tests/remoto/boot-remoto ::/serraos-teste-boot
+          mcopy -i respostas.img tests/serraos-teste-boot.service ::/serraos-teste-boot.service
+          mkdir -p servir && cp chave.pub servir/
+          (cd servir && nohup python3 -m http.server 8099 >/dev/null 2>&1 &)
+          tests/vm-qemu.sh serial-instalacao.log 60 \
+            -drive file=respostas.img,if=virtio,format=raw \
+            -drive file=serraos-instalador.iso,media=cdrom,readonly=on -boot order=d
+          grep -q SERRAOS_INSTALACAO_OK serial-instalacao.log
+          rm -f serraos-instalador.iso
+          DIGITAR_FRASE="frase de teste do serraos" tests/vm-qemu.sh serial-desktop.log 40
+          cp serial-desktop.log previa/remoto-serial-desktop.log
+          grep -aq SERRAOS_REMOTO_PRONTO serial-desktop.log
+          rm -f tpm/sock
+
+      - name: Guardar a VM para os próximos ensaios
+        if: steps.guardada.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            disco.qcow2
+            vars.fd
+            tpm
+            chave
+            chave.pub
+          key: remoto-vm-1-${{ hashFiles('tests/remoto/boot-remoto') }}
+
+      - name: Rede particular de teste (no lugar da conta do Tailscale)
+        run: |
+          set -x
+          sudo ip addr add 10.0.2.2/32 dev lo
+          v=$(gh api repos/juanfont/headscale/releases/latest --jq .tag_name)
+          curl -fsSL -o headscale "https://github.com/juanfont/headscale/releases/download/$v/headscale_${v#v}_linux_amd64"
+          curl -fsSL -o config.yaml "https://raw.githubusercontent.com/juanfont/headscale/$v/config-example.yaml"
+          chmod +x headscale; mkdir -p hs
+          sed -i -e 's#^server_url:.*#server_url: http://10.0.2.2:8085#' -e 's#^listen_addr:.*#listen_addr: 0.0.0.0:8085#' \
+            -e "s#/var/lib/headscale#$PWD/hs#g" -e "s#/var/run/headscale#$PWD/hs#g" config.yaml
+          nohup ./headscale -c config.yaml serve > previa/remoto-headscale.log 2>&1 &
+          sleep 6
+          ./headscale -c config.yaml users create serra
+          ./headscale -c config.yaml preauthkeys create --user 1 --reusable --expiration 24h | tail -n1 > login.txt
+          curl -fsSL https://tailscale.com/install.sh | sh
+          sudo tailscale up --login-server http://10.0.2.2:8085 --auth-key "$(cat login.txt)" --accept-dns=false --hostname=mac
+          tailscale status
+
+      - name: Ensaiar
+        run: |
+          senha=$(sed -n 's/^SENHA=//p' tests/respostas-teste.conf)
+          Xvfb :7 -screen 0 2560x1440x24 >/dev/null 2>&1 &
+          v=$(sed -n 's/^pkgver=//p' pacotes/serraos-acesso-remoto/PKGBUILD)-$(sed -n 's/^pkgrel=//p' pacotes/serraos-acesso-remoto/PKGBUILD)
+          pacote="https://github.com/$GITHUB_REPOSITORY/releases/download/repo/serraos-acesso-remoto-$v-any.pkg.tar.zst"
+          for _ in $(seq 60); do curl -fsIL -o /dev/null "$pacote" && break; sleep 15; done
+          chmod 600 chave
+          rm -f tpm/sock
+          DIGITAR_FRASE="frase de teste do serraos" \
+          REDE=",hostfwd=tcp:127.0.0.1:2222-:2222,hostfwd=tcp:127.0.0.1:22022-:22,hostfwd=tcp:127.0.0.1:3389-:3389" \
+          tests/vm-qemu.sh serial-remoto.log 90 -action reboot=reset \
+            -vga none -device virtio-vga,xres=2560,yres=1440 -device qemu-xhci -device usb-tablet \
+            -monitor unix:"$PWD/monitor.sock",server,nowait > qemu.log 2>&1 &
+          vm=$!
+          timeout 85m python3 tests/remoto/testar.py "$senha" chave "$pacote" "$(cat login.txt)" || true
+          echo quit | timeout 5 nc -U monitor.sock || true
+          wait $vm || true
+
+      - name: Publicar o resultado
+        if: always()
+        run: |
+          shopt -s nullglob
+          for f in serial-remoto.log qemu.log; do [ -s "$f" ] && cp "$f" "previa/remoto-$f"; done
+          arquivos=(); for f in previa/*.png previa/*.log; do [ -s "$f" ] && arquivos+=("$f"); done
+          [ ${#arquivos[@]} -gt 0 ] && gh release upload previas -R "$GITHUB_REPOSITORY" --clobber "${arquivos[@]}"

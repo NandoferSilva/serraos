@@ -1,0 +1,180 @@
+#!/usr/bin/env bash
+# SerraOS — acesso remoto (tela por KRdp e terminal por SSH, só pela rede do Tailscale).
+#   serraos-acesso-remoto ativar | estado | tela virtual|monitor | religar | desativar
+# Rodar como o usuário da área de trabalho (sem sudo na frente; ele pede a senha quando precisa).
+set -uo pipefail
+
+GUARDADO="$HOME/.local/state/serraos-acesso-remoto"
+CERT="$HOME/.local/share/krdpserver"
+KRDP=app-org.kde.krdpserver.service
+AJUSTE="$HOME/.config/systemd/user/$KRDP.d/serraos.conf"
+REDE=serraos-acesso-remoto-rede.service
+LOGIN=/etc/plasmalogin.conf.d/90-serraos-acesso-remoto.conf
+SSHD=/etc/ssh/sshd_config.d/10-serraos-acesso-remoto.conf
+SSHD_UNIDADE=/etc/systemd/system/sshd.service.d/serraos-acesso-remoto.conf
+SONO=/etc/systemd/sleep.conf.d/serraos-acesso-remoto.conf
+LOJA=(org.freedesktop.impl.portal.PermissionStore /org/freedesktop/impl/portal/PermissionStore
+      org.freedesktop.impl.portal.PermissionStore)
+
+falha() { echo "ERRO: $*" >&2; exit 1; }
+diz() { echo "• $*"; }
+senha() { sudo -n true 2>/dev/null || sudo -v || falha "preciso da senha de administrador"; }
+le() { kreadconfig6 --file "$1" --group "$2" --key "$3" --default "${4:-}"; }
+rede_ligada() { [ "$(tailscale status --json 2>/dev/null | sed -n 's/^  "BackendState": "\(.*\)",$/\1/p')" = Running ]; }
+endereco() { tailscale ip -4 2>/dev/null | head -n1; }
+grava() { sudo install -d -m755 "$(dirname "$1")" && sudo tee "$1" >/dev/null && sudo chmod 644 "$1"; }
+
+[ "$(id -u)" -ne 0 ] || falha "rode sem o sudo na frente"
+
+guardar() {
+  [ -e "$GUARDADO/pronto" ] && return 0
+  mkdir -p "$GUARDADO"
+  le kscreenlockerrc Daemon LockOnStart nenhum > "$GUARDADO/travar-ao-entrar"
+  systemctl is-enabled sshd.service > "$GUARDADO/sshd" 2>/dev/null
+  systemctl is-enabled tailscaled.service > "$GUARDADO/tailscaled" 2>/dev/null
+  if [ -e "$HOME/.config/krdpserverrc" ]; then cp -a "$HOME/.config/krdpserverrc" "$GUARDADO/krdpserverrc"; fi
+  touch "$GUARDADO/pronto"
+}
+
+ativar() {
+  senha
+  guardar
+
+  diz "rede particular (Tailscale)"
+  sudo systemctl enable --now tailscaled.service || falha "o Tailscale não ligou"
+  if ! rede_ligada; then
+    echo "  Vai aparecer um endereço abaixo. Abra no navegador e entre com a sua conta pessoal."
+    sudo tailscale up --accept-dns=false --hostname=serra || falha "o Tailscale não conectou"
+  fi
+  rede_ligada || falha "o Tailscale não conectou"
+
+  diz "bloqueio: tela e terminal só pela rede particular"
+  sudo systemctl daemon-reload
+  sudo systemctl enable --now "$REDE" || falha "o bloqueio de rede não ligou; nada foi aberto"
+  sudo nft list table inet serraos_remoto >/dev/null || falha "o bloqueio de rede não está ativo; nada foi aberto"
+
+  diz "terminal de emergência (SSH)"
+  printf '%s\n' "# SerraOS: acesso remoto" "AllowUsers $USER" "PermitRootLogin no" "X11Forwarding no" | grava "$SSHD"
+  printf '%s\n' "[Unit]" "Requires=$REDE" "After=$REDE" | grava "$SSHD_UNIDADE"
+  sudo systemctl daemon-reload
+  sudo sshd -t 2>/dev/null || sudo ssh-keygen -A >/dev/null
+  sudo sshd -t || falha "configuração do SSH inválida"
+  sudo systemctl enable sshd.service 2>/dev/null
+  sudo systemctl restart sshd.service || falha "o SSH não ligou"
+
+  diz "o PC não dorme enquanto o acesso remoto estiver ativo"
+  printf '%s\n' "[Sleep]" "AllowSuspend=no" "AllowHibernation=no" "AllowSuspendThenHibernate=no" "AllowHybridSleep=no" | grava "$SONO"
+
+  diz "tela remota (KRdp)"
+  mkdir -p "$CERT" "$(dirname "$AJUSTE")" && chmod 700 "$CERT"
+  if [ ! -s "$CERT/krdp.key" ] || [ ! -s "$CERT/krdp.crt" ]; then
+    (umask 077; openssl req -nodes -new -x509 -newkey rsa:3072 -days 3650 -batch -subj "/CN=$(uname -n)" \
+      -keyout "$CERT/krdp.key" -out "$CERT/krdp.crt" 2>/dev/null) || falha "não consegui criar o certificado"
+  fi
+  local g=(kwriteconfig6 --file krdpserverrc --group General)
+  "${g[@]}" --key Certificate "$CERT/krdp.crt"
+  "${g[@]}" --key CertificateKey "$CERT/krdp.key"
+  "${g[@]}" --key SystemUserEnabled --type bool true
+  "${g[@]}" --key Autostart --type bool true
+  "${g[@]}" --key Quality 90
+  "${g[@]}" --key ExclusiveMode --type bool "$(le krdpserverrc General ExclusiveMode PADRAO_TELA | sed 's/PADRAO_TELA/true/')"
+  printf '%s\n' "[Unit]" "StartLimitIntervalSec=0" "[Service]" \
+    "# sem o bloqueio de rede ativo, a tela remota não abre" \
+    "ExecStartPre=/usr/bin/test -e /run/serraos-acesso-remoto-protegido" \
+    "Restart=always" "RestartSec=5" > "$AJUSTE"
+  busctl --user call "${LOJA[@]}" SetPermission sbssas kde-authorized true remote-desktop org.kde.krdpserver 1 yes >/dev/null \
+    || falha "o KDE não aceitou a autorização da tela remota"
+  systemctl --user daemon-reload
+  systemctl --user enable "$KRDP" 2>/dev/null
+  systemctl --user restart "$KRDP" || falha "a tela remota não ligou"
+
+  diz "depois de reiniciar: entra sozinho e já trava a tela"
+  kwriteconfig6 --file kscreenlockerrc --group Daemon --key LockOnStart --type bool true
+  [ "$(le kscreenlockerrc Daemon LockOnStart)" = true ] || falha "não consegui deixar a tela travada ao entrar; a entrada automática NÃO foi ligada"
+  local sessao=plasma
+  [ -e "/usr/share/wayland-sessions/$sessao.desktop" ] || falha "sessão $sessao não encontrada"
+  printf '%s\n' "[Autologin]" "User=$USER" "Session=$sessao" "Relogin=true" | grava "$LOGIN"
+  echo
+  estado
+}
+
+tela() {
+  case "${1:-}" in
+    virtual) v=true ;;
+    monitor) v=false ;;
+    *) falha "use: serraos-acesso-remoto tela virtual   ou   tela monitor" ;;
+  esac
+  kwriteconfig6 --file krdpserverrc --group General --key ExclusiveMode --type bool "$v"
+  systemctl --user restart "$KRDP" && diz "tela remota: $1"
+}
+
+religar() {
+  senha
+  if [ "$(systemctl --user is-active plasma-workspace.target)" = active ]; then
+    systemctl --user restart "$KRDP" && diz "tela remota religada"
+  else
+    diz "ninguém entrou na área de trabalho; reiniciando a tela de entrada"
+    sudo systemctl restart plasmalogin.service
+  fi
+}
+
+linha() { if [ "$1" = 0 ]; then echo "  OK     $2"; else echo "  FALTA  $2"; faltas=$((faltas + 1)); fi; }
+
+estado() {
+  senha
+  faltas=0
+  echo "Acesso remoto do SerraOS"
+  rede_ligada; linha $? "rede particular conectada ($(endereco))"
+  systemctl is-enabled -q tailscaled.service; linha $? "rede particular liga sozinha"
+  sudo nft list table inet serraos_remoto 2>/dev/null | grep -q 'dport { 22, 3389 }.*drop'; linha $? "tela e terminal bloqueados fora da rede particular"
+  systemctl is-enabled -q "$REDE"; linha $? "bloqueio liga sozinho"
+  systemctl is-active -q sshd.service && systemctl is-enabled -q sshd.service; linha $? "terminal de emergência (SSH)"
+  for _ in 1 2 3 4 5 6 7 8; do sudo ss -Hltn 'sport = :3389' | grep -q . && break; sleep 1; done
+  sudo ss -Hltn 'sport = :3389' | grep -q .; linha $? "tela remota esperando conexão ($([ "$(le krdpserverrc General ExclusiveMode)" = true ] && echo "tela virtual" || echo "a do monitor"))"
+  systemctl --user is-enabled -q "$KRDP"; linha $? "tela remota liga sozinha"
+  sudo grep -qx "User=$USER" "$LOGIN" 2>/dev/null; linha $? "entra sozinho depois de reiniciar"
+  le kscreenlockerrc Daemon LockOnStart | grep -qx true; linha $? "e entra com a tela travada"
+  test -e "$SONO"; linha $? "o PC não dorme"
+  local disco
+  disco=$(sudo blkid -t TYPE=crypto_LUKS -o device | head -n1)
+  if [ -n "$disco" ]; then sudo cryptsetup luksDump "$disco" 2>/dev/null | grep -q systemd-tpm2; linha $? "o disco abre sozinho ao ligar"; fi
+  if [ "$faltas" = 0 ]; then echo "RESULTADO: tudo pronto. Endereço: $(endereco)"; else echo "RESULTADO: $faltas item(ns) faltando"; return 1; fi
+}
+
+desativar() {
+  senha
+  [ -e "$GUARDADO/pronto" ] || falha "o acesso remoto não foi ativado por este comando"
+  sudo rm -f "$LOGIN"
+  local antes
+  antes=$(cat "$GUARDADO/travar-ao-entrar")
+  if [ "$antes" = nenhum ]; then kwriteconfig6 --file kscreenlockerrc --group Daemon --key LockOnStart --delete
+  else kwriteconfig6 --file kscreenlockerrc --group Daemon --key LockOnStart "$antes"; fi
+  systemctl --user disable --now "$KRDP" 2>/dev/null
+  rm -f "$AJUSTE"; rmdir "$(dirname "$AJUSTE")" 2>/dev/null
+  systemctl --user daemon-reload
+  busctl --user call "${LOJA[@]}" DeletePermission sss kde-authorized remote-desktop org.kde.krdpserver >/dev/null 2>&1
+  rm -f "$HOME/.config/krdpserverrc" "$CERT/krdp.key" "$CERT/krdp.crt"
+  if [ -e "$GUARDADO/krdpserverrc" ]; then cp -a "$GUARDADO/krdpserverrc" "$HOME/.config/krdpserverrc"; fi
+  sudo rm -f "$SSHD" "$SSHD_UNIDADE" "$SONO"
+  sudo rmdir "$(dirname "$SSHD_UNIDADE")" "$(dirname "$SONO")" 2>/dev/null
+  sudo systemctl daemon-reload
+  # o SSH só fica aberto se já estava antes
+  if [ "$(cat "$GUARDADO/sshd")" = enabled ]; then sudo systemctl restart sshd.service
+  else sudo systemctl disable --now sshd.service 2>/dev/null; fi
+  sudo systemctl disable --now "$REDE" 2>/dev/null
+  if [ "$(cat "$GUARDADO/tailscaled")" != enabled ]; then
+    sudo tailscale down 2>/dev/null
+    sudo systemctl disable --now tailscaled.service 2>/dev/null
+  fi
+  rm -rf "$GUARDADO"
+  echo "RESULTADO: acesso remoto desligado; tudo voltou ao que era."
+}
+
+case "${1:-}" in
+  ativar) ativar ;;
+  estado) estado ;;
+  tela) tela "${2:-}" ;;
+  religar) religar ;;
+  desativar) desativar ;;
+  *) sed -n '2,4s/^# \{0,1\}//p' "$0"; exit 2 ;;
+esac

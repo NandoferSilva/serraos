@@ -24,7 +24,7 @@ timeout "${minutos}m" qemu-system-x86_64 -enable-kvm -machine q35,smm=on -cpu ho
   -chardev socket,id=chrtpm,path="$PWD/tpm/sock" \
   -tpmdev emulator,id=tpm0,chardev=chrtpm -device tpm-tis,tpmdev=tpm0 \
   -drive file=disco.qcow2,if=virtio,format=qcow2 \
-  -nic user,model=virtio-net-pci \
+  -nic "user,model=virtio-net-pci${REDE:-}" \
   -chardev "socket,id=s0,path=$PWD/serial.sock,server=on,wait=off,logfile=$serial" \
   -serial chardev:s0 -display none -no-reboot "$@"
 echo "qemu terminou com código $?"

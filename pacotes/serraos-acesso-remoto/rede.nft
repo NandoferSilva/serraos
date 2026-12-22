@@ -1,0 +1,13 @@
+#!/usr/bin/nft -f
+# A tela remota (3389) e o terminal (22) só entram pela rede particular do Tailscale.
+# Tabela própria: não mexe em nenhuma outra regra do sistema.
+table inet serraos_remoto
+delete table inet serraos_remoto
+table inet serraos_remoto {
+  chain entrada {
+    type filter hook input priority -10; policy accept;
+    iifname { "lo", "tailscale0" } accept
+    tcp dport { 22, 3389 } counter drop
+    udp dport 3389 counter drop
+  }
+}
