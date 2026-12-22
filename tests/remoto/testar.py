@@ -94,8 +94,12 @@ def sessoes():
 
 
 def travada():
-    s = [l for l in sessoes().splitlines() if "Name=teste" in l and "Type=wayland" in l]
-    return bool(s) and "LockedHint=yes" in s[0]
+    return vm("busctl --user call org.freedesktop.ScreenSaver /ScreenSaver org.freedesktop.ScreenSaver GetActive", mostra=False)[1] == "b true"
+
+
+def arranjo(nome):
+    """painéis, favoritos e papel de parede: precisa ficar igual depois do acesso remoto"""
+    return vm(f"grep -v -E '^(ItemGeometries|lastScreen|popup|DialogHeight|DialogWidth|SortedItems)' ~/.config/plasma-org.kde.plasma.desktop-appletsrc > /tmp/arranjo-{nome}.txt; md5sum < /tmp/arranjo-{nome}.txt; grep -c lastScreen=0 ~/.config/plasma-org.kde.plasma.desktop-appletsrc")[1]
 
 
 cliente = None
@@ -127,6 +131,11 @@ def x(cmd):
     local(f"DISPLAY=:7 xdotool {cmd}")
 
 
+def destravar():
+    x("mousemove 1200 700 click 1"); time.sleep(2); x("key shift"); time.sleep(2)
+    x(f"type --delay 90 '{SENHA}'"); x("key Return"); time.sleep(8)
+
+
 def cores(arq):
     """quantas cores diferentes tem a foto (tela preta ou lisa = poucas)"""
     try:
@@ -156,6 +165,10 @@ foto_pc("01-area")
 vm("uname -r; pacman -Q krdp tailscale openssh plasma-login-manager kwin 2>&1; cat /etc/plasmalogin.conf /etc/plasmalogin.conf.d/* 2>&1; ls /usr/share/wayland-sessions")
 vm("find ~/.config -type f -newermt '2000-01-01' | sort | xargs md5sum > /tmp/antes.txt; systemctl list-unit-files --state=enabled --no-legend | awk '{print $1}' > /tmp/unidades-antes.txt; cp /tmp/antes.txt /tmp/unidades-antes.txt ~/", mostra=False)
 
+vm("systemd-run --user --wait --pipe --collect serraos-pure-glass ativar 2>&1 | tail -n 8", 120)
+time.sleep(20)
+foto_pc("01b-pure-glass")
+antes_arranjo = arranjo("antes")
 vm(f"curl -fsSLO {PACOTE} ; sudo pacman -U --noconfirm {PACOTE} 2>&1 | tail -n 25", 600)
 rc, s = vm("pacman -Q serraos-acesso-remoto krdp tailscale openssh; systemctl is-enabled sshd tailscaled; systemctl --user is-enabled app-org.kde.krdpserver.service; sudo ss -Hltn")
 confere("instalar não liga nada", "enabled" not in s.replace("disabled", "") and ":3389" not in s and ":22 " not in s)
@@ -187,11 +200,14 @@ for modo in ("virtual", "monitor"):
     confere(f"{modo}: conectou com imagem", v and cores(f"remoto-03-{modo}-mac.png") > 2000, cores(f"remoto-03-{modo}-mac.png"))
     sessoes()
     vm("kscreen-doctor -o 2>&1 | sed 's/\\x1b\\[[0-9;]*m//g' | head -40")
+    if modo == "monitor":
+        confere("monitor: pede a senha da tela", travada())
+        destravar()
     x("mousemove 1200 700 click 1"); time.sleep(1)
     x("key alt+space"); time.sleep(3); x("type --delay 90 konsole"); time.sleep(2); x("key Return"); time.sleep(8)
-    x("type --delay 90 'touch /tmp/veio-do-mac'"); x("key Return"); time.sleep(4)
+    x("type --delay 90 'touch veio-do-mac'"); x("key Return"); time.sleep(4)
     foto_mac(f"04-{modo}-digitando"); foto_pc(f"04-{modo}-digitando")
-    confere(f"{modo}: teclado e mouse funcionam", vm("ls /tmp/veio-do-mac; rm -f /tmp/veio-do-mac; pkill -x konsole")[1].startswith("/tmp/veio"))
+    confere(f"{modo}: teclado e mouse funcionam", vm("ls veio-do-mac; rm -f veio-do-mac; pkill -x konsole")[1].startswith("veio"))
     desconectar()
     time.sleep(3)
     foto_pc(f"05-{modo}-desconectado")
@@ -200,6 +216,25 @@ for modo in ("virtual", "monitor"):
     confere(f"{modo}: conecta de novo", v and cores(f"remoto-06-{modo}-de-novo-mac.png") > 2000)
     desconectar()
     diario(modo)
+    if modo == "virtual":
+        log("===== prova de design de longe (terminal do Mac manda, tela mostra)")
+        vm("sudo pacman -U --noconfirm https://github.com/NandoferSilva/serraos/releases/download/repo/serraos-prova-06-0.3.2-1-x86_64.pkg.tar.zst 2>&1 | tail -n 3", 300)
+        conectar(IP, "20-antes-da-prova")
+        log(pelo_mac("systemd-run --user --wait --pipe --collect serraos-prova-06 ativar 2>&1 | tail -n 12", 120))
+        time.sleep(20); foto_mac("21-prova-ligada")
+        log(pelo_mac("systemd-run --user --wait --pipe --collect serraos-prova-06 desativar 2>&1 | tail -n 12", 120))
+        time.sleep(20); foto_mac("22-prova-desligada")
+        confere("prova liga e desliga de longe", vm("pgrep -x plasmashell")[0] == 0)
+        desconectar()
+        log("===== volta para casa: senha na tela do PC")
+        foto_pc("23-voltando")
+        hmp("sendkey shift"); time.sleep(4); digitar(SENHA); foto_pc("24-senha"); hmp("sendkey ret"); time.sleep(15)
+        foto_pc("25-em-casa")
+        s = [l for l in sessoes().splitlines() if "Name=teste" in l and "Type=wayland" in l]
+        confere("em casa: a mesma sessão volta para o monitor", len(s) == 1 and "Active=yes" in s[0], s)
+        d = arranjo("depois")
+        confere("painéis iguais depois do acesso remoto", d == antes_arranjo, f"{antes_arranjo} / {d}")
+        vm("diff /tmp/arranjo-antes.txt /tmp/arranjo-depois.txt | head -60")
 
 for modo in ("virtual", "monitor"):
     log(f"===== reinício com a tela {modo}")
@@ -222,8 +257,7 @@ for modo in ("virtual", "monitor"):
     confere(f"reinício ({modo}): conectou com imagem", v and cores(f"remoto-08-{modo}-apos-reinicio-mac.png") > 2000)
     log("tela travada ao conectar =", travada())
     if travada():
-        x("mousemove 1200 700 click 1"); time.sleep(2); x("key space"); time.sleep(2); x("key BackSpace")
-        x(f"type --delay 90 '{SENHA}'"); x("key Return"); time.sleep(8)
+        destravar()
     foto_mac(f"09-{modo}-destravada"); foto_pc(f"09-{modo}-destravada")
     confere(f"reinício ({modo}): entrou na área de trabalho", not travada())
     desconectar()
@@ -242,7 +276,8 @@ rc, s = pelo_mac("serraos-acesso-remoto religar")
 log("religar:", s)
 
 log("===== desligar o recurso")
-rc, s = vm("serraos-acesso-remoto desativar", 90)
+confere("desativar de longe é recusado", "de longe" in pelo_mac("serraos-acesso-remoto desativar")[1])
+rc, s = vm("SERRAOS_FORCAR=1 serraos-acesso-remoto desativar", 90)
 confere("desativar", "voltou ao que era" in s)
 vm("systemctl list-unit-files --state=enabled --no-legend | awk '{print $1}' | diff ~/unidades-antes.txt - ; ls /etc/plasmalogin.conf.d /etc/ssh/sshd_config.d /etc/systemd/sleep.conf.d 2>&1; sudo ss -Hltn; sudo nft list tables; cat ~/.config/kscreenlockerrc; ls ~/.config/krdpserverrc ~/.config/systemd/user 2>&1")
 vm("sudo systemctl reboot")

@@ -2,7 +2,7 @@
 # os dois só pela rede particular do Tailscale. Instalar não liga nada:
 #   serraos-acesso-remoto ativar      (e "desativar" devolve tudo como estava)
 pkgname=serraos-acesso-remoto
-pkgver=0.1.0
+pkgver=0.1.1
 pkgrel=1
 pkgdesc="SerraOS: acesso remoto pela rede particular (KRdp + SSH + Tailscale)"
 arch=(any)

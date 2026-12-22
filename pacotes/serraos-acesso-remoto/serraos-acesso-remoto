@@ -26,6 +26,15 @@ grava() { sudo install -d -m755 "$(dirname "$1")" && sudo tee "$1" >/dev/null &&
 
 [ "$(id -u)" -ne 0 ] || falha "rode sem o sudo na frente"
 
+# sessão gráfica do usuário (número no logind)
+sessao_grafica() {
+  local s
+  for s in $(loginctl list-sessions --no-legend | awk -v u="$USER" '$3 == u {print $1}'); do
+    if [ "$(loginctl show-session "$s" -p Type --value)" = wayland ]; then echo "$s"; return 0; fi
+  done
+  return 1
+}
+
 guardar() {
   [ -e "$GUARDADO/pronto" ] && return 0
   mkdir -p "$GUARDADO"
@@ -106,6 +115,12 @@ tela() {
   esac
   kwriteconfig6 --file krdpserverrc --group General --key ExclusiveMode --type bool "$v"
   systemctl --user restart "$KRDP" && diz "tela remota: $1"
+  if [ "$v" = false ]; then
+    # a tela virtual deixa o monitor na tela de entrada; a do monitor precisa da área de trabalho nele
+    local s; senha
+    s=$(sessao_grafica) && { sudo loginctl lock-session "$s"; sudo loginctl activate "$s"; }
+  fi
+  return 0
 }
 
 religar() {
@@ -142,6 +157,10 @@ estado() {
 }
 
 desativar() {
+  if [ -n "${SSH_CONNECTION:-}" ] && [ -z "${SERRAOS_FORCAR:-}" ]; then
+    falha "você está conectado de longe: desligar agora cortaria o seu próprio acesso. Faça isso na frente do PC."
+  fi
+  trap '' HUP
   senha
   [ -e "$GUARDADO/pronto" ] || falha "o acesso remoto não foi ativado por este comando"
   sudo rm -f "$LOGIN"
