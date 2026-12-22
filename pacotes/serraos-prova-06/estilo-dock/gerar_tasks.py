@@ -57,14 +57,14 @@ def formas(estado):
         esq = f"M{CW},{y0} H{CW-5} A2,2 0 0 0 {CW-5},{y1} H{CW} Z"
         dirf = f"M0,{y0} H5 A2,2 0 0 1 5,{y1} H0 Z"
         meio = [("rect", dict(x=0, y=y0, width=1, height=4))]
-        return "ColorScheme-Highlight", "1", esq, dirf, meio, None
-    if estado == "minimized":   # anel 6 px (traço 1,5)
-        cy, r = BH - 5, 2.25
-        esq = f"M{CW},{cy-r} A{r},{r} 0 0 0 {CW},{cy+r}"
-        dirf = f"M0,{cy-r} A{r},{r} 0 0 1 0,{cy+r}"
-        meio = [("rect", dict(x=0, y=cy - r - 0.75, width=1, height=1.5)), ("rect", dict(x=0, y=cy + r - 0.75, width=1, height=1.5))]
-        return "ColorScheme-Text", ".8", esq, dirf, meio, "anel"
-    if estado == "attention":   # losango 6 px, laranja de aviso com contorno do fundo
+        return "ColorScheme-ButtonFocus", "1", esq, dirf, meio, None
+    if estado == "minimized":   # anel 6 px: coroa preenchida (externo 3, interno 1,5), sem traço
+        cy, R, r = BH - 5, 3.0, 1.5
+        esq = (f"M{CW},{cy-R} A{R},{R} 0 0 0 {CW},{cy+R} V{cy+r} A{r},{r} 0 0 1 {CW},{cy-r} Z")
+        dirf = (f"M0,{cy-R} A{R},{R} 0 0 1 0,{cy+R} V{cy+r} A{r},{r} 0 0 0 0,{cy-r} Z")
+        meio = [("rect", dict(x=0, y=cy - R, width=1, height=R - r)), ("rect", dict(x=0, y=cy + r, width=1, height=R - r))]
+        return "ColorScheme-Text", ".85", esq, dirf, meio, None
+    if estado == "attention":   # losango 6 px, laranja de aviso sobre um losango de 8 px da cor do fundo
         y0, y1 = BH - 8, BH - 2
         esq = f"M{CW},{y0} L{CW-3},{y0+3} L{CW},{y1} Z"
         dirf = f"M0,{y0} L3,{y0+3} L0,{y1} Z"
@@ -100,11 +100,15 @@ def indicador(g, estado, pos):
         partes = meio
     else:
         return
+    if extra == "contorno":
+        # fundo do losango: um losango 2 px maior, preenchido, sem traço (fica dentro do canto)
+        y0, y1 = BH - 9, BH - 1
+        fundo = {"bottomleft": [("path", dict(d=f"M{CW},{y0} L{CW-4},{y0+4} L{CW},{y1} Z"))],
+                 "bottomright": [("path", dict(d=f"M0,{y0} L4,{y0+4} L0,{y1} Z"))],
+                 "bottom": [("rect", dict(x=0, y=y0, width=1, height=8))]}[pos]
+        for tag, a in fundo:
+            g.append(el(tag, **a, **{"class": "ColorScheme-Background", "fill": "currentColor", "opacity": ".8"}))
     for tag, a in partes:
-        if extra == "contorno":
-            c = dict(a)
-            g.append(el(tag, **c, **{"class": "ColorScheme-Background", "fill": "currentColor", "stroke": "currentColor",
-                                      "stroke-width": "1.6", "stroke-linejoin": "round", "opacity": ".75"}))
         if extra == "anel":
             if tag == "path":
                 g.append(el(tag, **a, **{"class": classe, "fill": "none", "stroke": "currentColor", "stroke-width": "1.5", "opacity": opac}))

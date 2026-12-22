@@ -1463,7 +1463,7 @@ def r8(hmp, foto, digitar, rajada):
     tema("auto")
 
 
-def r8b(hmp, foto, digitar, rajada):
+def r8b(hmp, foto, digitar, rajada, pref="r8b"):
     """0.6 r8, parte B de novo: o estilo de indicadores aplicado DEPOIS da troca de tema (a
     Central de Aparência troca o estilo do Plasma junto com o tema). Mesmos apps e estados nos dois
     estilos e nos dois temas; outros componentes (topo, Central, calendário) com os dois estilos;
@@ -1523,13 +1523,13 @@ def r8b(hmp, foto, digitar, rajada):
             rodar_cmd("serraos-prova-06 tarefas", 3)
             mover(2300, 900)
             time.sleep(1.5)
-            foto(f"r8b-{t}-{estilo}-repouso")
+            foto(f"{pref}-{t}-{estilo}-repouso")
             mover(alvo_x, 1400)
             time.sleep(1.5)
-            foto(f"r8b-{t}-{estilo}-ponteiro-dolphin")
+            foto(f"{pref}-{t}-{estilo}-ponteiro-dolphin")
             mover(2300, 900)
             time.sleep(2)
-            foto(f"r8b-{t}-{estilo}-depois")
+            foto(f"{pref}-{t}-{estilo}-depois")
             hmp("sendkey meta_l-alt-p")
             time.sleep(1)
             hmp("sendkey meta_l-alt-p")
@@ -1538,46 +1538,46 @@ def r8b(hmp, foto, digitar, rajada):
             time.sleep(1)
             hmp("sendkey tab")
             time.sleep(1)
-            foto(f"r8b-{t}-{estilo}-teclado")
+            foto(f"{pref}-{t}-{estilo}-teclado")
             hmp("sendkey esc")
             time.sleep(1)
             hmp("sendkey meta_l 40")
             time.sleep(3)
-            foto(f"r8b-{t}-{estilo}-central")
+            foto(f"{pref}-{t}-{estilo}-central")
             hmp("sendkey esc")
             time.sleep(2)
             clicar(1280, 20, 2.5)
-            foto(f"r8b-{t}-{estilo}-calendario")
+            foto(f"{pref}-{t}-{estilo}-calendario")
             hmp("sendkey esc")
             time.sleep(1.5)
             if t == "claro":
                 rodar_cmd("previa-desfoque desligar", 5)
                 mover(2300, 900)
-                foto(f"r8b-{t}-{estilo}-sem-desfoque")
+                foto(f"{pref}-{t}-{estilo}-sem-desfoque")
                 rodar_cmd("previa-desfoque ligar", 5)
         # bandeja longa com o calendário, só no escuro e com indicadores ativos
         if t == "escuro":
             rodar_cmd("previa-bandeja longa", 5)
             clicar(1280, 20, 2.5)
-            foto("r8b-escuro-indicadores-calendario-bandeja-longa")
+            foto(pref + "-escuro-indicadores-calendario-bandeja-longa")
             hmp("sendkey esc")
             time.sleep(1.5)
             rodar_cmd("previa-bandeja curta", 5)
             # trocar o tema com os indicadores ativos: o que acontece com o estilo
             tema("claro")
             rodar_cmd("serraos-prova-06 tarefas", 3)
-            foto("r8b-indicadores-depois-de-trocar-tema")
+            foto(pref + "-indicadores-depois-de-trocar-tema")
             tema("escuro")
         rodar_cmd("serraos-prova-06 tarefas blocos", 8)
 
     rodar_cmd("previa-apps fechar", 5)
     rodar_cmd("pkill -f atencao.qml", 3)
     rodar_cmd("konsole --hold -e serraos-prova-06 desativar", 25)
-    foto("r8b-restaurar-saida")
+    foto(pref + "-restaurar-saida")
     hmp("sendkey alt-f4")
     time.sleep(5)
     rodar_cmd("serraos-prova-06 tarefas", 3)
-    foto("r8b-restaurado")
+    foto(pref + "-restaurado")
     tema("auto")
 
 
@@ -1643,3 +1643,8 @@ def r8c(hmp, foto, digitar, rajada):
     time.sleep(4)
     foto("r8c-restaurado")
     rodar_cmd("serraos-aparencia --tema auto", 15)
+
+
+def r8d(hmp, foto, digitar, rajada):
+    """0.6 r8, indicadores corrigidos (formas dentro dos cantos, traço ativo na cor de foco)."""
+    r8b(hmp, foto, digitar, rajada, pref="r8d")

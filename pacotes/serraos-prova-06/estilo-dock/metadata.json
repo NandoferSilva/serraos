@@ -5,7 +5,7 @@
         "Id": "serraos-dock-indicadores",
         "License": "LGPL",
         "Name": "SerraOS Dock (indicadores)",
-        "Version": "0.3.0"
+        "Version": "0.3.2"
     },
     "X-Plasma-API": "5.0"
 }
