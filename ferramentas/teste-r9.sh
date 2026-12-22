@@ -107,7 +107,7 @@ for l in sys.stdin:
         mkdir -p "$c"
         for f in "${arquivos[@]}"; do [ -f "$cfg/$f" ] && cp -a "$cfg/$f" "$c/$f"; done
         [ -d "$dados_prova/historico" ] && cp -a "$dados_prova/historico" "$c/historico-da-prova"
-        tema_modo > "$c/modo-do-tema"
+        estado_visual > "$c/estado.txt"   # valores em uso (os arquivos só guardam o que difere do padrão)
         (cd "$c" && sha256sum -- *rc > conferencia.sha256 && sha256sum --quiet -c conferencia.sha256) || ruim=1
         for f in plasma-org.kde.plasma.desktop-appletsrc plasmashellrc; do
             cmp -s "$cfg/$f" "$c/$f" || { echo "A cópia de $f não confere." | anotar; ruim=1; }
@@ -289,17 +289,10 @@ conferir() {
         echo "DIFERENTE de antes (< antes, > agora):"; cat /tmp/r9-dif
     fi
     rm -f /tmp/r9-dif
-    comparar() { # nome arquivo grupo chave
-        local x y
-        x=$(kreadconfig6 --file "$c/$2" --group "$3" --key "$4" 2>/dev/null); y=$(kreadconfig6 --file "$cfg/$2" --group "$3" --key "$4" 2>/dev/null)
-        if [ "$x" = "$y" ]; then echo "$1: igual (${y:-padrão})"; else echo "$1: DIFERENTE (antes '${x:-padrão}', agora '${y:-padrão}')"; fi
-    }
-    comparar "estilo do Plasma" plasmarc Theme name
-    comparar "transparência da Central" serraos-pure-glassrc Materiais Transparencia
-    comparar "texto do sistema" kdeglobals General font
-    comparar "canto superior esquerdo" kwinrc ElectricBorders TopLeft
-    comparar "Super" kglobalshortcutsrc plasmashell 'activate application launcher' | tr '\t' ' '
-    comparar "tema automático" kdeglobals KDE AutomaticLookAndFeel
+    local antes_e agora_e
+    while IFS= read -r antes_e <&3 && IFS= read -r agora_e <&4; do
+        if [ "$antes_e" = "$agora_e" ]; then echo "igual · $agora_e"; else echo "DIFERENTE · antes: $antes_e · agora: $agora_e"; fi
+    done 3< "$c/estado.txt" 4< <(estado_visual)
     [ -d "$dados_prova/historico" ] && echo "histórico da prova: $dados_prova/historico"
     echo "cópia independente: $c"
     } 2>&1 | anotar
