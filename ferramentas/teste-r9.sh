@@ -201,8 +201,10 @@ clima_pronto() { journalctl --user _PID="$1" -o cat --no-pager 2>/dev/null | gre
 repouso() {
     local b=$1 ps i
     conferir_bloco "$b"
-    echo "A senha é só para ler a memória do KWin."
-    sudo -v || echo "Sem a senha, o KWin fica como 'não medido'."
+    if ! sudo -n true 2>/dev/null; then
+        echo "A senha é só para ler a memória do KWin."
+        sudo -v || echo "Sem a senha, o KWin fica como 'não medido'."
+    fi
     ps=$(systemctl --user show -p MainPID --value plasma-plasmashell.service)
     date +%s > "$pasta/inicio-$b"
     {
@@ -214,9 +216,9 @@ repouso() {
     for i in 75 60 45 30 15; do echo "  estabilizando… faltam $i s"; sleep 15; done
     leitura 45 2>&1 | anotar
     if [ "$b" = B ] && ! clima_pronto "$ps"; then
-        echo "O clima ainda não carregou; esperando até 4 minutos para uma leitura extra."
-        for i in $(seq 1 48); do clima_pronto "$ps" && break; sleep 5; done
-        { echo "-- leitura extra ($(clima_pronto "$ps" && echo 'depois de o clima carregar' || echo 'o clima não carregou em 4 min'))"; } | anotar
+        echo "O clima ainda não carregou; esperando até 90 s para uma leitura extra. Continue sem mexer."
+        for i in $(seq 1 18); do clima_pronto "$ps" && break; sleep 5; done
+        { echo "-- leitura extra ($(clima_pronto "$ps" && echo 'depois de o clima carregar' || echo 'o clima não carregou em 90 s'))"; } | anotar
         sleep 15
         leitura 45 2>&1 | anotar
     fi

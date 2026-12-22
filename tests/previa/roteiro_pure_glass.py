@@ -1694,7 +1694,7 @@ def r9(hmp, foto, digitar, rajada):
     terminal("serraos-prova-06 tarefas indicadores", 8, "r9-indicadores")
     novo_login()
     foto("r9-b-apos-login")
-    terminal("r9 repouso B", 400, "r9-repouso-b")
+    terminal("r9 repouso B", 285, "r9-repouso-b")
     rodar_cmd("previa-quadros", 3)
     terminal("r9 jogo B", 5, "r9-jogo-b")
 

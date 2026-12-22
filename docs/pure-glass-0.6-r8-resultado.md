@@ -286,4 +286,4 @@ Os indicadores podem entrar no teste, com a ressalva da troca de tema.
 
 ## 7. Correção sobre as capturas (21/12, na r9)
 
-As capturas **`r8-dock-indicadores-*.png` do zip mostram blocos, não indicadores.** Nessa rodada, a troca de tema substituiu o estilo antes da foto, e o nome do arquivo ficou errado. O relatório original não avisou. Para comparar os estilos, valem só as `r8d-*` (e as `r8b-*`, com o anel partido). As medidas e os recortes pareados do relatório usaram a r8d.
+As capturas **`r8-dock-indicadores-*.png` e `r8-estilo-indicadores-*.png` do zip mostram blocos, não indicadores.** Nessa rodada, a troca de tema substituiu o estilo antes da foto, e o nome do arquivo ficou errado. O relatório original não avisou. Para comparar os estilos, valem só as `r8d-*` (e as `r8b-*`, com o anel partido). As medidas e os recortes pareados do relatório usaram a r8d.
