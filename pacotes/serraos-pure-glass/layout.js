@@ -1,6 +1,7 @@
-// SerraOS — Pure Glass 0.4 (protótipo): barra fina no topo e dock flutuante embaixo.
+// SerraOS — Pure Glass 0.6: topo livre e Dock flutuante, a partir do layout que estiver em uso.
 // Rodado pelo "serraos-pure-glass ativar" (plasmashell evaluateScript). Só opções que o
-// próprio Plasma oferece ao editar um painel.
+// próprio Plasma oferece ao editar um painel. Os valores __...__ são preenchidos pelo script
+// (o clima já configurado no usuário).
 
 // Apps fixados: os mesmos que já estavam no gerenciador de tarefas
 var fixados = [];
@@ -26,29 +27,32 @@ if (fixados.length === 0) {
 }
 for (var k = 0; k < antigos.length; k++) antigos[k].remove();
 
-// Topo: símbolo da Serra (abre a Central de Aplicativos; o Plasma também o aciona pela tecla
-// Super, como faria com o menu do KDE), relógio no centro, bandeja à direita.
-// Dois espaçadores flexíveis: o Plasma calcula o tamanho deles para o relógio ficar no
-// centro do painel, qualquer que seja a largura da bandeja.
+// Topo: sem fundo, 40 px; clima à esquerda, hora no centro físico (entre dois espaçadores
+// flexíveis, que o Plasma dimensiona para isso), bandeja e o traço de "mostrar área de trabalho".
 var topo = new Panel;
 topo.location = "top";
-topo.height = 36;
+topo.height = 40;
 topo.floating = false;
 topo.lengthMode = "fill";
 topo.hiding = "none";
-topo.opacity = "adaptive"; // transparente com a área de trabalho livre, sólida com janela maximizada
+topo.opacity = "adaptive"; // sem fundo com a área de trabalho livre, sólido com janela maximizada
 
-topo.addWidget("org.serraos.central");
-
+var clima = topo.addWidget("org.serraos.topo.clima");
+clima.currentConfigGroup = ["General"];
+clima.writeConfig("provedor", __PROVEDOR__);
+clima.writeConfig("lugar", __LUGAR__);
+clima.writeConfig("nomeLugar", __NOME__);
+clima.writeConfig("fahrenheit", __FAHRENHEIT__);
 topo.addWidget("org.kde.plasma.panelspacer");
-var relogio = topo.addWidget("org.kde.plasma.digitalclock");
-relogio.currentConfigGroup = ["Appearance"];
-relogio.writeConfig("showDate", true);
-relogio.writeConfig("dateFormat", "shortDate");
+topo.addWidget("org.serraos.topo.relogio");
 topo.addWidget("org.kde.plasma.panelspacer");
-topo.addWidget("org.kde.plasma.systemtray");
+var bandeja = topo.addWidget("org.kde.plasma.systemtray");
+bandeja.currentConfigGroup = ["General"];
+bandeja.writeConfig("iconSpacing", 3); // ~15 px entre os símbolos
+topo.addWidget("org.serraos.topo.mostrar");
 
-// Base: dock flutuante, do tamanho do conteúdo, só com apps fixados e em execução
+// Base: Dock flutuante, do tamanho do conteúdo: o lançador da Central de Aplicativos (o Plasma
+// também o aciona pela tecla Super), os apps fixados e os em execução
 var dock = new Panel;
 dock.location = "bottom";
 dock.alignment = "center";
@@ -56,6 +60,11 @@ dock.floating = true;
 dock.lengthMode = "fit";
 dock.height = 64;
 dock.hiding = "none";
+dock.addWidget("org.serraos.lancador");
 var tarefas = dock.addWidget("org.kde.plasma.icontasks");
 tarefas.currentConfigGroup = ["General"];
 tarefas.writeConfig("launchers", fixados);
+// clicar num grupo abre o seletor de janelas; passar o ponteiro não esmaece as outras janelas
+tarefas.writeConfig("groupedTaskVisualization", 1);
+tarefas.writeConfig("showToolTips", true);
+tarefas.writeConfig("highlightWindows", false);

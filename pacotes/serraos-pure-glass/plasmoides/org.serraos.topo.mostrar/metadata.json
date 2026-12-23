@@ -1,0 +1,14 @@
+{
+    "KPlugin": {
+        "Id": "org.serraos.topo.mostrar",
+        "Name": "Mostrar área de trabalho",
+        "Description": "Traço fino no extremo direito do topo; um clique mostra a área de trabalho, outro devolve as janelas. Também ajusta a cor da bandeja ao fundo.",
+        "Icon": "user-desktop",
+        "Authors": [{ "Name": "SerraOS" }],
+        "License": "GPL-3.0-or-later",
+        "Category": "Windows and Tasks",
+        "Version": "0.6.0"
+    },
+    "KPackageStructure": "Plasma/Applet",
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

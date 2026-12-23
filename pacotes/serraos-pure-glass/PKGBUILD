@@ -1,16 +1,27 @@
-# SerraOS — Pure Glass 0.5 (protótipo; 0.4 em 19/12/2026, 0.5 a 0.5.2 r3 em 20/12/2026): barra fina no topo, dock flutuante
-# embaixo e a Central de Aplicativos (Super ou o símbolo da Serra). Design do ChatGPT
-# (direção criativa); reversível com "serraos-pure-glass desativar". Código em fonte/.
+# SerraOS — Pure Glass 0.6: topo livre (clima, hora, bandeja), Dock flutuante com o lançador e a
+# Central de Aplicativos (Super). Design do ChatGPT (direção criativa), aprovado por Fernando no
+# PC em 23/12/2026 (r14). Substitui a base 0.5.12 e a prova serraos-prova-06.
+#   fonte/       a Central de Aplicativos
+#   topo/        o módulo QML org.serraos.topo (cor pelo papel de parede, clima, vidro da Dock)
+#   plasmoides/  os miniaplicativos do topo e da Dock (org.serraos.central é o símbolo da 0.5,
+#                mantido para a volta à base)
+# Os indicadores da Dock (estilos serraos-dock-claro e serraos-dock-escuro) vêm no serraos-visual.
 pkgname=serraos-pure-glass
-pkgver=0.5.12
+pkgver=0.6.0
 pkgrel=1
-pkgdesc="SerraOS: protótipo Pure Glass (barra, dock e Central de Aplicativos)"
+pkgdesc="SerraOS: Pure Glass (topo livre, Dock e Central de Aplicativos)"
 arch=(x86_64)
 url="https://github.com/NandoferSilva/serraos"
 license=(GPL-3.0-or-later)
+# serraos-visual (>= 0.8.0) e serraos-clima também são necessários; ficam fora de "depends" porque
+# a fábrica compila num Arch limpo, sem o repositório do SerraOS (o serraos-desktop já os traz, e
+# o script confere antes de ativar).
 depends=(qt6-base qt6-declarative kirigami qqc2-desktop-style kservice kio kwindowsystem
-         layer-shell-qt plasma-workspace kconfig dbus python)
-makedepends=(cmake extra-cmake-modules)
+         layer-shell-qt plasma-workspace plasma-desktop libplasma 'kdeplasma-addons>=6.8' kconfig
+         kcoreaddons kunitconversion qt6-wayland wayland noto-fonts dbus python)
+makedepends=(cmake extra-cmake-modules wayland-protocols pkgconf)
+conflicts=(serraos-prova-06)
+replaces=(serraos-prova-06)
 source=()
 sha256sums=()
 
@@ -19,16 +30,25 @@ build() {
     -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_INSTALL_PREFIX=/usr
   cmake --build build
+  cmake -B build-topo -S "$startdir/topo" \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_INSTALL_PREFIX=/usr \
+    -DKDE_INSTALL_QMLDIR=lib/qt6/qml
+  cmake --build build-topo
 }
 
 package() {
   DESTDIR="$pkgdir" cmake --install build
+  DESTDIR="$pkgdir" cmake --install build-topo
+  test -f "$pkgdir/usr/lib/qt6/qml/org/serraos/topo/qmldir"
   install -Dm755 "$startdir/serraos-pure-glass" "$pkgdir/usr/bin/serraos-pure-glass"
-  install -d "$pkgdir/usr/share/plasma/plasmoids/org.serraos.central"
-  cp -r "$startdir/plasmoide/." "$pkgdir/usr/share/plasma/plasmoids/org.serraos.central/"
+  install -d "$pkgdir/usr/share/plasma/plasmoids"
+  cp -r "$startdir"/plasmoides/* "$pkgdir/usr/share/plasma/plasmoids/"
+  install -Dm644 "$startdir/serraos-aplicativos.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/serraos-aplicativos.svg"
   install -Dm755 "$startdir/tecla-teste" "$pkgdir/usr/lib/serraos/pure-glass/tecla-teste"
   install -Dm644 "$startdir/materiais.json" "$pkgdir/usr/share/serraos/pure-glass/materiais.json"
   install -Dm644 "$startdir/layout.js" "$pkgdir/usr/share/serraos/pure-glass/layout.js"
+  install -Dm644 "$startdir/layout-atualizar.js" "$pkgdir/usr/share/serraos/pure-glass/layout-atualizar.js"
   install -Dm644 "$startdir/serraos-central-autostart.desktop" \
     "$pkgdir/usr/share/serraos/pure-glass/serraos-central-autostart.desktop"
 }

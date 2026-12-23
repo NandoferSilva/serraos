@@ -3,7 +3,7 @@
 # sol de São Paulo), três ilhas flutuantes, menu Kickoff, papel de parede Mantiqueira, fontes,
 # cor de destaque do papel de parede e o perfil do Konsole.
 pkgname=serraos-visual
-pkgver=0.7.1
+pkgver=0.8.0
 pkgrel=1
 pkgdesc="SerraOS: aparência padrão do KDE Plasma"
 arch=(any)
@@ -21,6 +21,13 @@ package() {
   # Logo em PNG para o botão do menu (o SVG usa recorte circular, que o Qt não desenha nos ícones)
   for s in 16 22 24 32 48 64 96 128 256 512; do
     install -Dm644 "$startdir/../../arte/logo/png/serraos-$s.png" "$pkgdir/usr/share/icons/hicolor/${s}x${s}/apps/serraos.png"
+  done
+  # Indicadores da Dock (0.6): um estilo do Plasma por tema, só com o widgets/tasks.svg
+  # (gerado por estilo-dock/gerar_tasks.py a partir do Breeze); os temas globais apontam para eles
+  for v in claro escuro; do
+    for f in metadata.json plasmarc widgets/tasks.svg; do
+      install -Dm644 "$startdir/estilo-dock/$v/$f" "$pkgdir/usr/share/plasma/desktoptheme/serraos-dock-$v/$f"
+    done
   done
   for v in claro escuro; do
     lnf="$pkgdir/usr/share/plasma/look-and-feel/org.serraos.$v"

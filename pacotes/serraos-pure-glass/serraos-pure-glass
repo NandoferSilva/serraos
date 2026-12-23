@@ -1,29 +1,116 @@
 #!/bin/bash
-# SerraOS — Pure Glass 0.4 (protótipo reversível)
+# SerraOS — Pure Glass 0.6
 #
-#   serraos-pure-glass ativar      barra no topo, dock embaixo, Super abre a Central de Aplicativos
-#   serraos-pure-glass desativar   volta exatamente ao layout de antes
-#   serraos-pure-glass estado      mostra se está ativo e quanto a Central ocupa de memória
-#   serraos-pure-glass medir [N]   abre e fecha a Central N vezes pelo Super (pede a senha)
+#   serraos-pure-glass ativar        topo livre, Dock e Central de Aplicativos (Super)
+#   serraos-pure-glass desativar     volta ao layout de antes do Pure Glass
+#   serraos-pure-glass consolidar    passa a 0.5 (ou a prova 0.6) em uso para a 0.6
+#   serraos-pure-glass voltar-base   desfaz o "consolidar": devolve a 0.5 guardada
+#   serraos-pure-glass bandeja esconder|mostrar ID   item da bandeja, só neste usuário
+#   serraos-pure-glass cor auto|branco|grafite       cor do topo (automática pelo papel de parede)
+#   serraos-pure-glass estado        mostra o que está ativo e quanto a Central ocupa de memória
+#   serraos-pure-glass medir [N]     abre e fecha a Central N vezes pelo Super (pede a senha)
 #
-# Antes de ativar, guarda os painéis em ~/.local/share/serraos-pure-glass/copia.
+# Antes de ativar, guarda os painéis em ~/.local/share/serraos-pure-glass/copia; antes de
+# consolidar, a base inteira em ~/.local/share/serraos-pure-glass/base-0.5.
 # Os atalhos não são alterados: a tecla Super continua sendo do Plasma, que aciona o
-# lançador que estiver no painel (no protótipo, o símbolo da Serra).
-# Rodar como o próprio usuário (sem sudo).
+# lançador que estiver no painel. Rodar como o próprio usuário (sem sudo).
 set -u
 dados="$HOME/.local/share/serraos-pure-glass"
 copia="$dados/copia"
+base="$dados/base-0.5"
+prova="$HOME/.local/share/serraos-prova-06"
 share=/usr/share/serraos/pure-glass
+appletsrc="$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc"
+estilos_usuario="$HOME/.local/share/plasma/desktoptheme"
+temas_usuario="$HOME/.local/share/plasma/look-and-feel"
+plasmarc="$HOME/.config/plasmarc"
 
 [ "$(id -u)" -eq 0 ] && { echo "Rode sem sudo, como o seu usuário."; exit 1; }
 
 dbus() { dbus-send --session --type=method_call "$@"; }
+plasma() { dbus --print-reply --dest=org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "string:$1" 2>&1; }
+
+# ---- estilo da Dock (indicadores): vem do tema global em uso, sem nada no plasmarc do usuário
+tema_em_uso() {
+    if [ "$(kreadconfig6 --file kdeglobals --group KDE --key LookAndFeelPackage --default org.serraos.claro)" = org.serraos.escuro ]; then echo escuro; else echo claro; fi
+}
+# a chave [Theme] name do plasmarc do usuário, só dele: "ausente" ou "valor:<nome>"
+chave_do_estilo() {
+    awk '/^\[/{g=$0} g=="[Theme]" && /^name=/{sub(/^name=/,""); print "valor:" $0; f=1; exit} END{if(!f) print "ausente"}' "$plasmarc" 2>/dev/null || echo ausente
+}
+estilo_em_uso() { kreadconfig6 --file plasmarc --group Theme --key name --default default; }
+conferir_visual() {
+    local t
+    for t in claro escuro; do
+        if [ ! -f "/usr/share/plasma/desktoptheme/serraos-dock-$t/widgets/tasks.svg" ] \
+            || ! grep -q "^name=serraos-dock-$t$" "/usr/share/plasma/look-and-feel/org.serraos.$t/contents/defaults"; then
+            echo "Falta o serraos-visual 0.8.0 ou mais novo; nada foi alterado."; exit 1
+        fi
+    done
+}
+usar_estilo_do_tema() {
+    # O KDE guarda em kdedefaults o padrão do último tema global aplicado; a chave do usuário, se
+    # existir, vale mais. Sai só o que é do SerraOS ou do Breeze: um estilo escolhido por você fica.
+    local t; t=$(tema_em_uso)
+    mkdir -p "$HOME/.config/kdedefaults"
+    kwriteconfig6 --file "$HOME/.config/kdedefaults/plasmarc" --group Theme --key name "serraos-dock-$t"
+    case "$(chave_do_estilo)" in
+        ausente) ;;
+        valor:serraos-dock-*|valor:default|valor:breeze-dark) kwriteconfig6 --file "$plasmarc" --group Theme --key name --delete ;;
+        *) echo "O estilo do Plasma que você escolheu ($(estilo_em_uso)) foi mantido; os indicadores da Dock só aparecem com o estilo do tema SerraOS." ;;
+    esac
+}
+
+clima_atual() {
+    # local do clima já configurado: no layout atual, na cópia guardada pelo Pure Glass, ou na
+    # própria prova (quando reativada)
+    python3 - "$appletsrc" "$HOME/.local/share/serraos-pure-glass/copia/plasma-org.kde.plasma.desktop-appletsrc" <<'PY'
+import configparser, json, sys
+for f in sys.argv[1:]:
+    c = configparser.RawConfigParser(strict=False, interpolation=None); c.optionxform = str
+    try:
+        c.read(f, encoding="utf-8")
+    except Exception:
+        continue
+    for s in c.sections():
+        if s.endswith("][Configuration][WeatherStation") and c.has_option(s, "placeInfo"):
+            unidades = s[: -len("WeatherStation")] + "Units"
+            fahr = c.get(unidades, "temperatureUnit", fallback="") == "6002"  # KUnitConversion::Fahrenheit
+            print(json.dumps(c.get(s, "provider", fallback="serraos_openmeteo")), json.dumps(c.get(s, "placeInfo")),
+                  json.dumps(c.get(s, "placeDisplayName", fallback="")), "true" if fahr else "false", sep="\n")
+            sys.exit(0)
+    for s in c.sections():
+        if s.endswith("][Configuration][General") and c.has_option(s, "lugar"):
+            print(json.dumps(c.get(s, "provedor", fallback="serraos_openmeteo")), json.dumps(c.get(s, "lugar")),
+                  json.dumps(c.get(s, "nomeLugar", fallback="")), c.get(s, "fahrenheit", fallback="false"), sep="\n")
+            sys.exit(0)
+print('"serraos_openmeteo"\n""\n""\nfalse')
+PY
+}
+
+preencher() {
+    # põe no layout o clima já configurado no usuário
+    local c
+    mapfile -t c < <(clima_atual)
+    python3 - "$1" "${c[0]}" "${c[1]}" "${c[2]}" "${c[3]}" <<'PY'
+import sys
+s = open(sys.argv[1], encoding="utf-8").read()
+for chave, valor in zip(("__PROVEDOR__", "__LUGAR__", "__NOME__", "__FAHRENHEIT__"), sys.argv[2:6]):
+    s = s.replace(chave, valor)
+print(s)
+PY
+}
 
 ativar() {
     if [ -f "$dados/ativo" ]; then
-        echo "O Pure Glass já está ativo. Para voltar ao anterior: serraos-pure-glass desativar"
+        if [ "$(cat "$dados/versao" 2>/dev/null)" = 0.6 ]; then
+            echo "O Pure Glass já está ativo. Para voltar ao anterior: serraos-pure-glass desativar"
+        else
+            echo "O Pure Glass 0.5 está ativo. Para passar para a 0.6: serraos-pure-glass consolidar"
+        fi
         exit 0
     fi
+    conferir_visual
     mkdir -p "$copia"
     for f in plasma-org.kde.plasma.desktop-appletsrc plasmashellrc; do
         [ -f "$HOME/.config/$f" ] && cp -a "$HOME/.config/$f" "$copia/$f"
@@ -35,14 +122,18 @@ ativar() {
     dbus --print-reply --dest=org.serraos.Central /Central org.serraos.Central.Aberta >/dev/null \
         || { echo "A Central de Aplicativos não iniciou."; rm -f "$HOME/.config/autostart/serraos-central.desktop"; exit 1; }
 
-    if ! dbus --print-reply --dest=org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript \
-            "string:$(cat "$share/layout.js")" >/dev/null; then
-        echo "O Plasma recusou o novo layout; nada foi trocado."
+    local r
+    if ! r=$(plasma "$(preencher "$share/layout.js")"); then
+        echo "O Plasma recusou o novo layout; nada foi trocado."; echo "$r"
         rm -f "$HOME/.config/autostart/serraos-central.desktop"
         exit 1
     fi
-    touch "$dados/ativo"
-    echo "Pure Glass ativo: Super (sozinho) ou o símbolo da Serra abrem a Central de Aplicativos."
+    kwriteconfig6 --file serraos-topo-livrerc --group OneDrive --key NuvemSerra --notify --type bool true
+    systemctl --user stop plasma-plasmashell.service
+    usar_estilo_do_tema
+    systemctl --user start plasma-plasmashell.service
+    touch "$dados/ativo"; echo 0.6 > "$dados/versao"
+    echo "Pure Glass ativo: Super (sozinho) ou o lançador da Dock abrem a Central de Aplicativos."
 }
 
 desativar() {
@@ -52,18 +143,147 @@ desativar() {
     fi
     dbus --dest=org.serraos.Central /Central org.serraos.Central.Sair 2>/dev/null
     rm -f "$HOME/.config/autostart/serraos-central.desktop"
+    kwriteconfig6 --file serraos-topo-livrerc --group OneDrive --key NuvemSerra --notify --delete
     # painéis: para o Plasma, devolve os arquivos guardados e liga de novo
     systemctl --user stop plasma-plasmashell.service
     for f in plasma-org.kde.plasma.desktop-appletsrc plasmashellrc; do
         [ -f "$copia/$f" ] && cp -a "$copia/$f" "$HOME/.config/$f"
     done
     systemctl --user start plasma-plasmashell.service
-    rm -f "$dados/ativo"
+    rm -f "$dados/ativo" "$dados/versao"
     echo "Layout anterior restaurado."
 }
 
+# ---- da 0.5 (com a prova 0.6 ligada ou não) para a 0.6
+consolidar() {
+    if [ ! -f "$dados/ativo" ]; then
+        echo "O Pure Glass não está ativo. Para usar a 0.6: serraos-pure-glass ativar"; exit 0
+    fi
+    if [ "$(cat "$dados/versao" 2>/dev/null)" = 0.6 ]; then
+        echo "A 0.6 já está consolidada. Cópia da base: $base"; exit 0
+    fi
+    conferir_visual
+    local com_prova=nao r ordem f origem
+    [ -f "$prova/ativo" ] && com_prova=sim
+
+    # 1. cópia recuperável da base (uma cópia mais antiga ganha a data no nome; nada é apagado)
+    [ -e "$base" ] && mv "$base" "$base-ate-$(date +%Y%m%d-%H%M%S)"
+    mkdir -p "$base/pacotes" "$base/em-uso"
+    origem="$HOME/.config"; [ $com_prova = sim ] && origem="$prova/copia"
+    for f in plasma-org.kde.plasma.desktop-appletsrc plasmashellrc serraos-topo-livrerc; do
+        [ -f "$origem/$f" ] && cp -a "$origem/$f" "$base/$f"
+    done
+    for f in plasma-org.kde.plasma.desktop-appletsrc plasmashellrc plasmarc kdeglobals kwinrc kdedefaults serraos-pure-glassrc serraos-topo-livrerc; do
+        [ -e "$HOME/.config/$f" ] && cp -a "$HOME/.config/$f" "$base/em-uso/"
+    done
+    if [ -f "$prova/plasmarc-anterior" ]; then head -n 1 "$prova/plasmarc-anterior" > "$base/estilo"; else chave_do_estilo > "$base/estilo"; fi
+    for f in serraos-pure-glass-0.5.12-1-x86_64 serraos-visual-0.7.1-1-any; do
+        cp /var/cache/pacman/pkg/"$f".pkg.tar.zst* "$base/pacotes/" 2>/dev/null
+    done
+    if [ ! -s "$base/plasma-org.kde.plasma.desktop-appletsrc" ]; then
+        echo "Não consegui guardar o layout da base; nada foi alterado."; rm -rf "$base"; exit 1
+    fi
+    echo "Base guardada em $base (pacotes: $(ls "$base/pacotes" | grep -c 'zst$') de 2)"
+
+    # 2. painéis: com a prova ligada já são os da 0.6, e ficam como estão
+    ordem=""
+    if [ $com_prova = nao ]; then
+        if ! r=$(plasma "$(preencher "$share/layout-atualizar.js")"); then
+            echo "O Plasma recusou o layout; nada foi trocado."; echo "$r"; rm -rf "$base"; exit 1
+        fi
+        ordem=$(echo "$r" | grep -o 'ORDEM [0-9]* [0-9;]* [0-9]* [0-9;]*' | head -1)
+    fi
+    dbus --dest=org.serraos.Central /Central org.serraos.Central.Sair 2>/dev/null
+    systemctl --user stop plasma-plasmashell.service
+    # A ordem dos miniaplicativos vale ao carregar os painéis; o Plasma grava a atual ao sair
+    if [ -n "$ordem" ]; then
+        set -- $ordem
+        kwriteconfig6 --file plasma-org.kde.plasma.desktop-appletsrc --group Containments --group "$2" --group General --key AppletOrder "$3"
+        kwriteconfig6 --file plasma-org.kde.plasma.desktop-appletsrc --group Containments --group "$4" --group General --key AppletOrder "$5"
+    fi
+
+    # 3. estilo e temas: saem as cópias da prova na pasta do usuário, valem os do sistema
+    for f in claro escuro; do
+        [ -e "$temas_usuario/org.serraos.$f/.serraos-prova-06" ] && rm -rf "$temas_usuario/org.serraos.$f"
+        rm -rf "$estilos_usuario/serraos-dock-$f"
+    done
+    rmdir "$temas_usuario" "$estilos_usuario" 2>/dev/null
+    usar_estilo_do_tema
+
+    # 4. preferências: saem as opções que só serviam para comparar
+    for f in Acabamento VidroProprio TamanhoLancador Capsula; do kwriteconfig6 --file serraos-topo-livrerc --group Dock --key $f --delete; done
+    for f in ReflexoGrafite Simbolos Branco SemLeituraBorda; do kwriteconfig6 --file serraos-topo-livrerc --group Topo --key $f --delete; done
+    for f in Hora Temperatura; do kwriteconfig6 --file serraos-topo-livrerc --group Teste --key $f --delete; done
+    for f in SemEfeitos SemClima SemLeitura DevolverMemoria; do kwriteconfig6 --file serraos-topo-livrerc --group Diagnostico --key $f --delete; done
+    kwriteconfig6 --file serraos-topo-livrerc --group OneDrive --key NuvemSerra --notify --type bool true
+    [ -d "$prova" ] && mv "$prova" "$base/prova-06"
+
+    systemctl --user start plasma-plasmashell.service
+    dbus --print-reply --dest=org.serraos.Central /Central org.serraos.Central.Aberta >/dev/null 2>&1
+    echo 0.6 > "$dados/versao"
+    echo "Pure Glass 0.6 consolidado (tema $(tema_em_uso), estilo $(estilo_em_uso))."
+}
+
+voltar_base() {
+    if [ "$(cat "$dados/versao" 2>/dev/null)" != 0.6 ] || [ ! -s "$base/plasma-org.kde.plasma.desktop-appletsrc" ]; then
+        echo "Não há base guardada para devolver."; exit 1
+    fi
+    local f t antes
+    t=$(tema_em_uso)
+    [ "$t" = escuro ] && t=breeze-dark || t=default
+    dbus --dest=org.serraos.Central /Central org.serraos.Central.Sair 2>/dev/null
+    kwriteconfig6 --file serraos-topo-livrerc --group OneDrive --key NuvemSerra --notify --delete
+    systemctl --user stop plasma-plasmashell.service
+    mkdir -p "$base/desfeita"
+    for f in plasma-org.kde.plasma.desktop-appletsrc plasmashellrc; do
+        cp -a "$HOME/.config/$f" "$base/desfeita/$f"
+        [ -f "$base/$f" ] && cp -a "$base/$f" "$HOME/.config/$f"
+    done
+    if [ -f "$base/serraos-topo-livrerc" ]; then cp -a "$base/serraos-topo-livrerc" "$HOME/.config/"; else rm -f "$HOME/.config/serraos-topo-livrerc"; fi
+    kwriteconfig6 --file "$HOME/.config/kdedefaults/plasmarc" --group Theme --key name "$t"
+    antes=$(cat "$base/estilo" 2>/dev/null)
+    case "$antes" in valor:default|valor:breeze-dark) kwriteconfig6 --file "$plasmarc" --group Theme --key name "$t" ;;
+        valor:*) kwriteconfig6 --file "$plasmarc" --group Theme --key name "${antes#valor:}" ;; esac
+    systemctl --user start plasma-plasmashell.service
+    dbus --print-reply --dest=org.serraos.Central /Central org.serraos.Central.Aberta >/dev/null 2>&1
+    rm -f "$dados/versao"
+    echo "Layout da 0.5 devolvido. Falta voltar os pacotes:"
+    if [ "$(ls "$base/pacotes" | grep -c 'zst$')" = 2 ]; then
+        echo "  sudo pacman -U $base/pacotes/*.zst"
+    else
+        f=https://github.com/NandoferSilva/serraos/releases/download/repo
+        echo "  sudo pacman -U $f/serraos-pure-glass-0.5.12-1-x86_64.pkg.tar.zst $f/serraos-visual-0.7.1-1-any.pkg.tar.zst"
+    fi
+}
+
+# Esconde (ou devolve) um item da bandeja, como em "Configurar bandeja do sistema": ele vai para a
+# lista da seta. Vale só para este usuário; o aplicativo e os outros itens não mudam.
+bandeja() {
+    case "${1:-}" in esconder|mostrar) ;; *) echo "uso: serraos-pure-glass bandeja esconder|mostrar ID"; exit 1 ;; esac
+    [[ "${2:-}" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "Falta o nome do item (ex.: org.kde.merkuro.contact.applet)."; exit 1; }
+    local r
+    r=$(plasma 'var id = "'"$2"'", esconder = "'"$1"'" === "esconder", n = 0;
+function lista(v) { return String(v || "").split(",").filter(function (x) { return x && x !== id; }); }
+panels().forEach(function (p) { p.widgetIds.forEach(function (i) {
+    var w = p.widgetById(i);
+    if (w.type !== "org.kde.plasma.systemtray") return;
+    w.currentConfigGroup = ["General"];
+    var escondidos = lista(w.readConfig("hiddenItems", ""));
+    if (esconder) escondidos.push(id);
+    w.writeConfig("hiddenItems", escondidos);
+    w.writeConfig("shownItems", lista(w.readConfig("shownItems", "")));
+    print("ESCONDIDOS " + escondidos.join(",")); n++;
+}); });
+if (!n) print("SEM BANDEJA");')
+    r=$(echo "$r" | grep -o 'ESCONDIDOS [^"]*\|SEM BANDEJA')
+    case "$r" in ESCONDIDOS*) echo "Itens escondidos na bandeja: ${r#ESCONDIDOS }" ;; *) echo "Não encontrei a bandeja do sistema."; exit 1 ;; esac
+}
+
 estado() {
-    if [ -f "$dados/ativo" ]; then echo "Pure Glass: ativo"; else echo "Pure Glass: desativado"; fi
+    if [ -f "$dados/ativo" ]; then echo "Pure Glass: ativo ($(cat "$dados/versao" 2>/dev/null || echo 0.5)$([ -f "$prova/ativo" ] && echo ", com a prova 0.6 ligada"))"; else echo "Pure Glass: desativado"; fi
+    echo "Tema em uso: $(tema_em_uso) · estilo da Dock: $(estilo_em_uso) · troca automática: $(kreadconfig6 --file kdeglobals --group KDE --key AutomaticLookAndFeel --default false)"
+    echo "Cor do topo: $(kreadconfig6 --file serraos-topo-livrerc --group Topo --key Cor --default auto)"
+    [ -d "$base" ] && echo "Cópia da base 0.5: $base"
     local nivel
     nivel=$(kreadconfig6 --file serraos-pure-glassrc --group Materiais --key Transparencia)
     echo "Transparência: ${nivel:-medium (padrão, nenhuma escolha salva)}"
@@ -134,7 +354,12 @@ PY
 case "${1:-}" in
     ativar) ativar ;;
     desativar) desativar ;;
+    consolidar) consolidar ;;
+    voltar-base) voltar_base ;;
+    bandeja) bandeja "${2:-}" "${3:-}" ;;
+    cor) case "${2:-auto}" in auto|branco|grafite) ;; *) echo "uso: serraos-pure-glass cor auto|branco|grafite"; exit 1 ;; esac
+        kwriteconfig6 --file serraos-topo-livrerc --group Topo --key Cor --notify "${2:-auto}" ;;
     estado) estado ;;
     medir) medir "${2:-10}" ;;
-    *) sed -n '4,7s/^# *//p' "$0"; exit 1 ;;
+    *) sed -n '4,11s/^# *//p' "$0"; exit 1 ;;
 esac

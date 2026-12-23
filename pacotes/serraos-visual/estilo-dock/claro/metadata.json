@@ -1,0 +1,15 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "SerraOS"
+            }
+        ],
+        "Description": "SerraOS: indicadores da Dock para o tema claro; todo o resto vem do estilo default",
+        "Id": "serraos-dock-claro",
+        "License": "LGPL",
+        "Name": "SerraOS Dock (claro)",
+        "Version": "1.0.0"
+    },
+    "X-Plasma-API": "5.0"
+}

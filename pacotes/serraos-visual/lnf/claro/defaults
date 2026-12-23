@@ -1,4 +1,5 @@
-# SerraOS claro: tudo Breeze, o visual padrão do KDE.
+# SerraOS claro: Breeze, o visual padrão do KDE, com os indicadores do SerraOS na Dock
+# (estilo serraos-dock-claro: só o widgets/tasks.svg; o resto vem do default).
 # Ao trocar de tema (troca automática no nascer/pôr do sol), o KDE grava estes valores em
 # ~/.config/kdedefaults, então cada item tem que estar aqui explicitamente.
 [kdeglobals][KDE]
@@ -12,7 +13,7 @@ accentColorFromWallpaper=true
 Theme=breeze
 
 [plasmarc][Theme]
-name=default
+name=serraos-dock-claro
 
 [kcminputrc][Mouse]
 cursorTheme=breeze_cursors

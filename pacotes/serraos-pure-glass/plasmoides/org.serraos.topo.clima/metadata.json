@@ -1,0 +1,14 @@
+{
+    "KPlugin": {
+        "Id": "org.serraos.topo.clima",
+        "Name": "Clima do topo",
+        "Description": "Símbolo e temperatura atual sobre o papel de parede, com a fonte de clima do SerraOS",
+        "Icon": "weather-few-clouds",
+        "Authors": [{ "Name": "SerraOS" }],
+        "License": "GPL-3.0-or-later",
+        "Category": "Environment and Weather",
+        "Version": "0.6.0"
+    },
+    "KPackageStructure": "Plasma/Applet",
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

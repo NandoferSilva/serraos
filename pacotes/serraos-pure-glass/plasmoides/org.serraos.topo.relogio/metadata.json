@@ -1,0 +1,14 @@
+{
+    "KPlugin": {
+        "Id": "org.serraos.topo.relogio",
+        "Name": "Hora do topo",
+        "Description": "Hora em uma linha no centro físico da tela; data ao apontar e calendário ao clicar",
+        "Icon": "preferences-system-time",
+        "Authors": [{ "Name": "SerraOS" }],
+        "License": "GPL-3.0-or-later",
+        "Category": "Date and Time",
+        "Version": "0.6.0"
+    },
+    "KPackageStructure": "Plasma/Applet",
+    "X-Plasma-API-Minimum-Version": "6.0"
+}
