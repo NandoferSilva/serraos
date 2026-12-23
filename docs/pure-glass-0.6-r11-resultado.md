@@ -40,7 +40,7 @@ O único valor abaixo do alvo é o azul #82BAFF sobre papel totalmente branco no
 
 ## 3 · Anel de teclado
 
-A cápsula e a linha de baixo do anel têm a mesma cor e se fundiam. O anel de 2 px agora abre 28 px embaixo quando o item tem indicador, e fica inteiro quando não tem. A linha nativa no alto continua lá; não mexi nela.
+Na r10, o "+" e a linha de baixo do anel tinham a mesma cor e se fundiam. O anel de 2 px agora abre 28 px embaixo quando o item tem indicador, e fica inteiro quando não tem. Com o teclado na Dock nenhuma janela está ativa, então o grupo focado mostra o disco neutro. A linha nativa no alto continua lá; não mexi nela.
 
 ## 4 · Miniaturas e Esc
 
@@ -86,7 +86,7 @@ O diagnóstico anterior continua escrito na janela do painel. Para reconhecer a 
 ## 7 · Mudanças de tema e de largura, reversão
 
 - **Tema.** 12 trocas manuais seguidas, 12 com o estilo certo. A troca automática não foi repetida nesta rodada.
-- **Largura.** De 512 para 584 px e de volta, com listras atrás: indicadores certos e desfoque mantido. Medido na 0.5.1, o maior salto entre pixels vizinhos no vidro foi 1,2, contra 221 no papel. A 0.5.2 só mudou o losango de aviso.
+- **Largura.** De 512 para 584 px e de volta, com listras atrás: indicadores certos e desfoque mantido. O maior salto de brilho entre pixels vizinhos no vidro foi 1,2, contra 221 no papel.
 - **Reversão.** O arranjo da base voltou idêntico, sem restos da prova.
 - **Tema do usuário.** Com uma cópia própria já existente, a prova não a toca e avisa que não vai preparar os indicadores. Os arquivos ficaram idênticos antes, durante e depois.
 
