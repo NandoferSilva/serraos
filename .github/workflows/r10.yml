@@ -91,8 +91,8 @@ jobs:
             v=$(sed -n 's/^pkgver=//p' pacotes/$p/PKGBUILD)-$(sed -n 's/^pkgrel=//p' pacotes/$p/PKGBUILD)
             f="$p-$v-x86_64.pkg.tar.zst"
             for _ in $(seq 80); do
-              gh release download repo -R "$GITHUB_REPOSITORY" -p "$f" -p "$f.sig" -D papeis --clobber 2>/dev/null
-              [ -s "papeis/$f" ] && [ -s "papeis/$f.sig" ] && break
+              gh release download repo -R "$GITHUB_REPOSITORY" -p "$f" -p "$f.sig" -D papeis --clobber 2>/dev/null || true
+              if [ -s "papeis/$f" ] && [ -s "papeis/$f.sig" ]; then break; fi
               sleep 15
             done
             pacotes+=("http://10.0.2.2:8099/$f")
