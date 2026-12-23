@@ -51,14 +51,24 @@ def cenas(rotulo, temas=("escuro", "claro")):
 REGIOES = {"topo": (0, 0, L, 40), "dock": (900, 1350, 1660, A), "central": (620, 300, 1940, 1110)}
 
 
-def comparar(a, b, temas=("escuro", "claro"), topo=True):
+# Dolphin e Configurações na Dock e na Central; símbolo do clima (o tempo real muda no caminho)
+ACENTO = [(1108, 1376, 1156, 1422), (1468, 1376, 1516, 1422), (1535, 515, 1630, 605), (1735, 515, 1832, 605)]
+CLIMA = (14, 6, 40, 30)
+
+
+def comparar(a, b, temas=("escuro", "claro"), topo=True, tempo=True):
     for t in temas:
         for c in ("janela", "grupo", "central"):
             x, y = (Image.open(f"previa/r14-{r}-{t}-{c}.png").convert("RGB") for r in (a, b))
             for nome, cx in REGIOES.items():
                 if (nome == "central") != (c == "central") and nome == "central" or (nome == "topo" and not topo):
                     continue
-                d = ImageChops.difference(x.crop(cx), y.crop(cx)).convert("L")
+                d = ImageChops.difference(x, y).convert("L")
+                # ícones do Breeze pintados com a cor de destaque, que o KDE tira do papel de parede e
+                # que alterna entre dois tons de uma troca de tema para outra (também na prova)
+                for m in ACENTO + ([CLIMA] if not tempo else []):
+                    d.paste(0, m)
+                d = d.crop(cx)
                 maior = d.getextrema()[1]
                 n = sum(d.histogram()[13:])
                 confere(f"{b} igual a {a}: {t} · {c} · {nome}", n == 0, f"maior diferença {maior}, pixels acima de 12: {n}")
@@ -80,7 +90,7 @@ time.sleep(6)
 for n, g in (("Fotos-da-serra", "200, 200, 900, 600"), ("Projetos", "260, 260, 900, 600"), ("konsole", "1300, 200, 900, 600")):
     janela(n, f"w.frameGeometry = Qt.rect({g});")
 vm(f"kwriteconfig6 --file $HOME/.config/plasmarc --group Theme --key name --delete; ls /var/cache/pacman/pkg | grep -E 'serraos-(pure-glass|visual)-[0-9]'")
-arranjo("/tmp/base.txt")
+arranjo("~/base.txt")
 prova("ativar")
 time.sleep(14)
 prova("tarefas", "indicadores")
@@ -90,7 +100,7 @@ time.sleep(3)
 cenas("prova")
 
 # ================================================================ 2. instalar e consolidar
-arranjo("/tmp/com-prova.txt")
+arranjo("~/com-prova.txt")
 vm(f"yes | sudo pacman -U {DEFINITIVOS} 2>&1 | tail -n 25", 400)
 r = vm("pacman -Q serraos-pure-glass serraos-visual serraos-prova-06 2>&1; pacman -Qkk serraos-pure-glass serraos-visual 2>&1 | tail -n 4")[1]
 confere("pacotes trocados, prova retirada", "serraos-pure-glass 0.6.0" in r and "serraos-visual 0.8.0" in r and "'serraos-prova-06'" in r, r)
@@ -102,9 +112,9 @@ confere("consolidar terminou", "0.6 consolidado" in r)
 confere("de novo não faz nada", "já está consolidada" in pg("consolidar")[1])
 vm("cd ~/.local/share/serraos-pure-glass; find . -maxdepth 3 | sort | head -60; cat versao base-0.5/estilo; cat ~/.config/serraos-topo-livrerc; ls -A ~/.local/share/plasma/look-and-feel ~/.local/share/plasma/desktoptheme ~/.local/share/serraos-prova-06 2>&1")
 confere("plasmarc do usuário sem a chave de estilo", chave() == "ausente", chave())
-r = vm(f"grep -v -E {FORA} {APP} | diff /tmp/com-prova.txt -")[1]
+r = vm(f"grep -v -E {FORA} {APP} | diff ~/com-prova.txt -")[1]
 confere("painéis, favoritos e papel de parede iguais aos da prova", r == "", r)
-r = vm(f"grep -v -E {FORA} ~/.local/share/serraos-pure-glass/base-0.5/plasma-org.kde.plasma.desktop-appletsrc | diff /tmp/base.txt -")[1]
+r = vm(f"grep -v -E {FORA} ~/.local/share/serraos-pure-glass/base-0.5/plasma-org.kde.plasma.desktop-appletsrc | diff ~/base.txt -")[1]
 confere("a cópia da base é a base", r == "", r)
 fixar()
 cenas("definitiva")
@@ -131,6 +141,7 @@ time.sleep(40)
 log("de volta em", espera_vm())
 time.sleep(25)
 confere("sessão aberta depois de reiniciar", entrar())
+ui(DESF.format("loadEffect"))   # a VM não tem placa de vídeo: o KWin não liga o desfoque sozinho
 time.sleep(8)
 foto("reiniciado", 1)
 confere("estilo depois de reiniciar", estilo() == ["serraos-dock-escuro", "org.serraos.escuro"], estilo())
@@ -168,7 +179,7 @@ base_ok = "0.5.12" in r and "0.7.1" in r
 confere("volta: pacotes da base", base_ok, r)
 ui("systemctl --user restart plasma-plasmashell.service", mostra=False)
 time.sleep(12)
-r = vm(f"grep -v -E {FORA} {APP} | diff /tmp/base.txt -")[1]
+r = vm(f"grep -v -E {FORA} {APP} | diff ~/base.txt -")[1]
 confere("volta: painéis da base", r == "", r)
 confere("volta: chave do plasmarc ausente e estilo do Breeze", chave() == "ausente" and estilo() == ["breeze-dark", "org.serraos.escuro"], f"{chave()} {estilo()}")
 foto("base-de-volta", 1)
@@ -187,7 +198,7 @@ for n, g in (("Fotos-da-serra", "200, 200, 900, 600"), ("Projetos", "260, 260, 9
     janela(n, f"w.frameGeometry = Qt.rect({g});")
 fixar()
 cenas("direto")
-comparar("prova", "direto")
+comparar("prova", "direto", tempo=False)
 
 # ================================================================ 8. do zero (instalação nova)
 pg("desativar")
@@ -199,6 +210,6 @@ time.sleep(14)
 confere("do zero: ativar", "Pure Glass ativo" in r)
 fixar()
 cenas("do-zero")
-comparar("prova", "do-zero")
+comparar("prova", "do-zero", tempo=False)
 erros("no fim")
 fim()
