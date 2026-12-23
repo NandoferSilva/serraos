@@ -1,5 +1,7 @@
 // SerraOS — Painel do OneDrive: as contas, a bandeja e os avisos
 #pragma once
+#include <KConfigWatcher>
+#include <KSharedConfig>
 #include <QObject>
 #include <QTimer>
 #include "conta.h"
@@ -33,4 +35,7 @@ private:
     QTimer m_relogio, m_relogioTamanho;
     QSystemTrayIcon *m_bandeja = nullptr;
     QMenu *m_menu = nullptr;
+    KSharedConfigPtr m_topo;
+    KConfigWatcher::Ptr m_vigiaTopo;
+    bool m_nuvemSerra = false;
 };

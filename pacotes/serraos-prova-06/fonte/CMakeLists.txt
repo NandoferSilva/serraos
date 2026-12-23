@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(serraos-prova-06 VERSION 0.2.3 LANGUAGES C CXX)
+project(serraos-prova-06 VERSION 0.4.0 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
@@ -32,7 +32,10 @@ ecm_target_qml_sources(serraostopo SOURCES
     qml/Glifo.qml
     qml/Regiao.qml
     qml/FundoDoPainel.qml
-    qml/Foco.qml)
+    qml/Foco.qml
+    qml/SimboloTopo.qml
+    qml/MaterialDock.qml
+    qml/simbolos.js)
 target_link_libraries(serraostopo PRIVATE
     Qt6::Quick Qt6::Qml Qt6::DBus Qt6::Network Qt6::WaylandClient PkgConfig::WAYLAND_CLIENT
     KF6::ConfigCore KF6::CoreAddons KF6::WindowSystem KF6::KirigamiPlatform

@@ -14,6 +14,9 @@ import xml.etree.ElementTree as ET
 NS = "http://www.w3.org/2000/svg"
 ET.register_namespace("", NS)
 src, dst = sys.argv[1], sys.argv[2]
+TEMA = sys.argv[3]                                  # claro | escuro
+# r10: cor do traço ativo e da insígnia do grupo; o "+" contrasta com a própria insígnia
+ATIVO, MAIS = {"claro": ("#414C1B", "#FFFFFF"), "escuro": ("#82BAFF", "#112337")}[TEMA]
 arv = ET.parse(src)
 raiz = arv.getroot()
 POS = ["topleft", "top", "topright", "left", "center", "right", "bottomleft", "bottom", "bottomright"]
@@ -21,6 +24,14 @@ TROCAR = {f"{e}-{p}" for e in ("normal", "focus", "hover", "minimized", "attenti
 for filho in list(raiz):
     if filho.get("id") in TROCAR:
         raiz.remove(filho)
+
+for g0 in raiz.iter(f"{{{NS}}}g"):
+    if (g0.get("id") or "").startswith("group-expander-"):
+        disco, mais = list(g0)[1], list(g0)[3]
+        disco.attrib.pop("class")
+        disco.set("fill", ATIVO)
+        mais.set("fill", MAIS)
+        g0.remove(list(g0)[2])                      # sombra do "+": sobra com as cores novas
 
 estilo = raiz.find(f"{{{NS}}}style")
 estilo.text = estilo.text.rstrip() + """
@@ -57,7 +68,7 @@ def formas(estado):
         esq = f"M{CW},{y0} H{CW-5} A2,2 0 0 0 {CW-5},{y1} H{CW} Z"
         dirf = f"M0,{y0} H5 A2,2 0 0 1 5,{y1} H0 Z"
         meio = [("rect", dict(x=0, y=y0, width=1, height=4))]
-        return "ColorScheme-ButtonFocus", "1", esq, dirf, meio, None
+        return ATIVO, "1", esq, dirf, meio, None
     if estado == "minimized":   # anel 6 px: coroa preenchida (externo 3, interno 1,5), sem traço
         cy, R, r = BH - 5, 3.0, 1.5
         esq = (f"M{CW},{cy-R} A{R},{R} 0 0 0 {CW},{cy+R} V{cy+r} A{r},{r} 0 0 1 {CW},{cy-r} Z")
@@ -113,9 +124,11 @@ def indicador(g, estado, pos):
             if tag == "path":
                 g.append(el(tag, **a, **{"class": classe, "fill": "none", "stroke": "currentColor", "stroke-width": "1.5", "opacity": opac}))
             else:
-                g.append(el(tag, **a, **{"class": classe, "fill": "currentColor", "opacity": opac}))
+                cor = {"fill": classe} if classe.startswith("#") else {"class": classe, "fill": "currentColor"}
+            g.append(el(tag, **a, **cor, opacity=opac))
         else:
-            g.append(el(tag, **a, **{"class": classe, "fill": "currentColor", "opacity": opac}))
+            cor = {"fill": classe} if classe.startswith("#") else {"class": classe, "fill": "currentColor"}
+            g.append(el(tag, **a, **cor, opacity=opac))
 
 col = 0
 def estado_frame(prefixo, estado, com_realce):

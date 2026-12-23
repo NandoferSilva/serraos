@@ -6,6 +6,7 @@
 // o preenchimento do nível escolhido e pede ao KWin o desfoque só nessa área.
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Window
 import org.kde.plasma.plasmoid
 import org.kde.plasma.core as PlasmaCore
 import org.kde.kirigami as Kirigami
@@ -80,7 +81,10 @@ PlasmoidItem {
     readonly property bool escuro: Kirigami.ColorUtils.brightnessForColor(Kirigami.Theme.backgroundColor) === Kirigami.ColorUtils.Dark
     readonly property bool encostada: (Plasmoid.containmentDisplayHints & PlasmaCore.Types.ContainmentPrefersOpaqueBackground) !== 0
     // níveis experimentais da Dock (roteiro r6): claro 0/24/36/42 %, escuro 0/20/28/32 %
-    readonly property var tabela: ({ claro: { off: 0, low: 24, medium: 36, high: 42 }, escuro: { off: 0, low: 20, medium: 28, high: 32 } })
+    // r10: os mesmos níveis da Central (claro 0/24/38/44 %, escuro 0/24/32/40 %)
+    readonly property var tabela: Vidro.acabamento === 1
+        ? ({ claro: { off: 0, low: 24, medium: 36, high: 42 }, escuro: { off: 0, low: 20, medium: 28, high: 32 } })
+        : ({ claro: { off: 0, low: 24, medium: 38, high: 44 }, escuro: { off: 0, low: 24, medium: 32, high: 40 } })
     readonly property real transparencia: (tabela[escuro ? "escuro" : "claro"][Vidro.nivel] || 0) / 100
     readonly property bool comVidro: Vidro.proprio && Vidro.desfoque && transparencia > 0 && !encostada
 
@@ -119,15 +123,14 @@ PlasmoidItem {
     onParentChanged: if (!conteiner) procurar.restart()
     Component {
         id: fundoComponente
-        Rectangle {
+        MaterialDock {
             z: -1000
             anchors.fill: parent
-            radius: 20
-            color: raiz.comVidro
-                ? (raiz.escuro ? Qt.rgba(24 / 255, 40 / 255, 50 / 255, 1 - raiz.transparencia) : Qt.rgba(240 / 255, 244 / 255, 247 / 255, 1 - raiz.transparencia))
-                : (raiz.escuro ? "#202B34" : "#F5F7F9")
-            border.width: 1
-            border.color: raiz.escuro ? Qt.rgba(1, 1, 1, 0.15) : Qt.rgba(23 / 255, 41 / 255, 60 / 255, 0.14)
+            escuro: raiz.escuro
+            comVidro: raiz.comVidro
+            transparencia: raiz.transparencia
+            acabamento: Vidro.acabamento
+            encostada: raiz.encostada
         }
     }
     function aplicarVidro() {
@@ -150,6 +153,10 @@ PlasmoidItem {
         }
         const p = conteiner.mapToItem(null, 0, 0)
         Ajustes.desfoque(conteiner, Qt.rect(p.x, p.y, conteiner.width, conteiner.height), 20, comVidro)
+        const j = conteiner.Window.window
+        console.info("serraos-prova-06: dock acabamento", Vidro.acabamento, "· nível", Vidro.nivel, "· transparência", transparencia,
+                     "· desfoque", Vidro.desfoque, "· vidro", comVidro, "· região", p.x, p.y, conteiner.width, conteiner.height,
+                     "· janela", j ? j.width + "×" + j.height : "?", "· fundo nativo", c ? c.backgroundHints : "?")
     }
     Timer {
         id: reaplicar

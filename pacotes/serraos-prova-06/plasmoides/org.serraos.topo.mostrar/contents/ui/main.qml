@@ -65,6 +65,51 @@ PlasmoidItem {
 
     // ícones visíveis da bandeja (a medida do grupo); só os simbólicos mudam de cor
     property var simbolos: []
+    // r10: símbolos aprovados por cima dos nativos (um por ícone; ver SimboloTopo.qml)
+    property var trocas: []
+    Component {
+        id: trocaComponente
+        SimboloTopo {
+            cor: raiz.corTinta
+            escala: raiz.escala
+            onUsadoChanged: repintar.restart()
+        }
+    }
+    function trocaDe(icone) {
+        for (const t of trocas) {
+            if (t && t.icone === icone) {
+                return t
+            }
+        }
+        return null
+    }
+    function delegadoDe(item) {
+        for (let p = item, i = 0; p && i < 8; ++i, p = p.parent) {
+            if (("itemId" in p) && ("model" in p)) {
+                return p
+            }
+        }
+        return null
+    }
+    function trocar(icones) {
+        const novas = []
+        for (const t of trocas) {
+            if (t && t.icone) {
+                novas.push(t)
+            } else if (t) {
+                t.destroy()
+            }
+        }
+        trocas = novas
+        for (const ic of icones) {
+            if (!trocaDe(ic)) {
+                const t = trocaComponente.createObject(ic.parent, { icone: ic, entrega: delegadoDe(ic) })
+                if (t) {
+                    trocas.push(t)
+                }
+            }
+        }
+    }
     function juntarSimbolos(item, lista) {
         if (!item) {
             return lista
@@ -90,7 +135,11 @@ PlasmoidItem {
         extra: raiz.bandeja
         // símbolos essenciais: alvo 3:1 em cada ícone da bandeja e no traço
         celulas: function () {
-            const lista = raiz.simbolos.map((ic, i) => ({ item: ic, x: 0, y: 0, w: ic.width, h: ic.height, limite: 3.0, nome: "ícone" + (i + 1) }))
+            const lista = raiz.simbolos.map((ic, i) => {
+                const t = raiz.trocaDe(ic)
+                const alvo = t && t.usado ? t : ic
+                return { item: alvo, x: 0, y: 0, w: alvo.width, h: alvo.height, limite: 3.0, nome: "ícone" + (i + 1) }
+            })
             if (raiz.tracoItem) {
                 lista.push({ item: raiz.tracoItem, x: -1, y: 0, w: raiz.tracoItem.width + 2, h: raiz.tracoItem.height, limite: 3.0, nome: "traço" })
             }
@@ -176,6 +225,7 @@ PlasmoidItem {
         const novos = juntarSimbolos(bandeja, [])
         if (novos.length !== simbolos.length || novos.some((x, i) => x !== simbolos[i])) {
             simbolos = novos
+            trocar(novos)
             regiao.agendar()
         }
         if (tinta === "tema") {
@@ -213,6 +263,9 @@ PlasmoidItem {
     onTintaChanged: tingirBandeja()
     onBandejaChanged: repintar.restart()
     Component.onDestruction: {
+        for (const t of trocas) {
+            if (t) t.destroy()
+        }
         if (bandeja) {
             pintar(bandeja, corTinta, true)
             bandeja.layer.enabled = false
@@ -236,6 +289,16 @@ PlasmoidItem {
         readonly property bool aceso: botao.containsMouse || area.mostrando || botao.activeFocus
 
         Component.onCompleted: raiz.tracoItem = traco
+        // r10: em fundo difícil ou sem leitura da imagem, o traço ganha a mesma borda de 1 px
+        Rectangle {
+            anchors.centerIn: traco
+            width: traco.width + 2
+            height: traco.height + 2
+            radius: 4
+            color: regiao.corBorda
+            opacity: regiao.opacidadeBorda
+            visible: raiz.comBorda
+        }
         Rectangle {
             id: traco
             anchors.centerIn: parent

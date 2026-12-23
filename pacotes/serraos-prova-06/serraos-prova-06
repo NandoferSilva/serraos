@@ -1,5 +1,5 @@
 #!/bin/bash
-# SerraOS — prova 0.6 r7 (reversível; para a VM de testes)
+# SerraOS — prova 0.6 r10 (reversível; para a VM de testes)
 #
 #   serraos-prova-06 diagnostico   estado atual: versões, painéis, lançador, favoritos, atalhos
 #   serraos-prova-06 ativar        topo livre + lançador na Dock (guarda o layout anterior)
@@ -13,6 +13,8 @@
 #   serraos-prova-06 lancador 32|40|44           tamanho do símbolo do lançador (célula de 60 px)
 #   serraos-prova-06 registro [rótulo]           últimas escolhas de cor de cada grupo (diário)
 #   serraos-prova-06 tarefas indicadores|blocos  estilo das tarefas da Dock (separado, reversível)
+#   serraos-prova-06 acabamento-dock 1|2         material da Dock (1 · da r9, 2 · aprovado na r10)
+#   serraos-prova-06 simbolos serra|nativos      símbolos do topo e nuvem do OneDrive
 #
 # Parte do Pure Glass 0.5.12 ativo (serraos-pure-glass ativar). Rodar como o próprio usuário.
 set -u
@@ -150,6 +152,7 @@ PY
     fi
     echo "$resposta" | grep -o 'SerraOS prova 0.6:.*' | tr -d '"'
     touch "$dados/ativo"
+    kwriteconfig6 --file serraos-topo-livrerc --group OneDrive --key NuvemSerra --notify --type bool true
     # A ordem dos miniaplicativos (AppletOrder) vale ao carregar os painéis. O Plasma grava a
     # ordem atual ao sair, então ela é escrita depois de ele parar.
     local ordem
@@ -197,6 +200,7 @@ desativar() {
     for f in plasma-org.kde.plasma.desktop-appletsrc plasmashellrc; do
         [ -f "$copia/$f" ] && cp -a "$copia/$f" "$HOME/.config/$f"
     done
+    kwriteconfig6 --file serraos-topo-livrerc --group OneDrive --key NuvemSerra --notify --delete
     if [ -f "$copia/serraos-topo-livrerc" ]; then
         cp -a "$copia/serraos-topo-livrerc" "$HOME/.config/serraos-topo-livrerc"
     else
@@ -233,37 +237,64 @@ estado() {
     } 2>&1 | saida
 }
 
-# Estilo do Plasma "SerraOS Dock (indicadores)": só o widgets/tasks.svg; todo o resto vem do
-# estilo em uso (FallbackTheme). Separado, reversível; o estilo anterior fica guardado.
+# Indicadores da Dock (r10): dois estilos do Plasma, um por tema, só com o widgets/tasks.svg
+# (serraos-dock-claro herda de default; serraos-dock-escuro herda de breeze-dark).
+# Para sobreviver à troca de tema, cópias dos temas globais SerraOS Claro/Escuro ficam em
+# ~/.local/share/plasma/look-and-feel (o KDE procura ali antes de /usr/share) apontando para
+# esses estilos. Assim o próprio KDE aplica o estilo certo, tanto pela Central de Aparência
+# quanto na troca automática, sem vigia nem reaplicação. "blocos" apaga as cópias.
+estilos_dir="$HOME/.local/share/plasma/desktoptheme"
+lnf_dir="$HOME/.local/share/plasma/look-and-feel"
+base_de() { case "$1" in claro) echo default ;; escuro) echo breeze-dark ;; esac; }
+tema_em_uso() {
+    if [ "$(kreadconfig6 --file kdeglobals --group KDE --key LookAndFeelPackage --default org.serraos.claro)" = org.serraos.escuro ]; then echo escuro; else echo claro; fi
+}
 tarefas() {
-    local nome=serraos-dock-indicadores destino="$HOME/.local/share/plasma/desktoptheme/serraos-dock-indicadores"
-    local atual
+    local atual t base rc lnf
     atual=$(kreadconfig6 --file plasmarc --group Theme --key name --default default)
     case "$1" in
         indicadores)
-            if [ "$atual" != "$nome" ]; then
-                [ -f "$dados/estilo-anterior" ] || echo "$atual" > "$dados/estilo-anterior"
-            fi
-            local base
-            base=$(cat "$dados/estilo-anterior" 2>/dev/null || echo default)
-            mkdir -p "$destino/widgets"
-            cp "$share/estilo-dock/metadata.json" "$destino/metadata.json"
-            cp "$share/estilo-dock/widgets/tasks.svg" "$destino/widgets/tasks.svg"
-            # as preferências do estilo de base (transparência adaptativa, contraste, desfoque) e a herança
-            local rc
-            rc=$(find /usr/share/plasma/desktoptheme/"$base" "$HOME/.local/share/plasma/desktoptheme/$base" -maxdepth 1 -name plasmarc 2>/dev/null | head -1)
-            { [ -n "$rc" ] && grep -v '^FallbackTheme=' "$rc" | sed '/^\[Settings\]/d'; printf '\n[Settings]\nFallbackTheme=%s\n' "$base"; } > "$destino/plasmarc"
-            plasma-apply-desktoptheme "$nome" >/dev/null 2>&1
-            echo "estilo das tarefas: indicadores (herda de $base)" | saida ;;
+            for t in claro escuro; do
+                lnf=/usr/share/plasma/look-and-feel/org.serraos.$t
+                if [ ! -f "$lnf/contents/defaults" ] || [ -e "$lnf_dir/org.serraos.$t" ] && [ ! -e "$lnf_dir/org.serraos.$t/.serraos-prova-06" ]; then
+                    echo "Não dá para preparar o tema $t (tema do sistema ausente, ou já existe um seu em $lnf_dir)." | saida; return 1
+                fi
+            done
+            case "$atual" in serraos-dock-*) ;; *) echo "$atual" > "$dados/estilo-anterior" ;; esac
+            for t in claro escuro; do
+                base=$(base_de $t)
+                mkdir -p "$estilos_dir/serraos-dock-$t/widgets" "$lnf_dir"
+                cp "$share/estilo-dock/$t/metadata.json" "$estilos_dir/serraos-dock-$t/metadata.json"
+                cp "$share/estilo-dock/$t/widgets/tasks.svg" "$estilos_dir/serraos-dock-$t/widgets/tasks.svg"
+                rc=/usr/share/plasma/desktoptheme/$base/plasmarc
+                { [ -f "$rc" ] && grep -v '^FallbackTheme=' "$rc" | sed '/^\[Settings\]/d'; printf '\n[Settings]\nFallbackTheme=%s\n' "$base"; } > "$estilos_dir/serraos-dock-$t/plasmarc"
+                rm -rf "$lnf_dir/org.serraos.$t"
+                cp -r "/usr/share/plasma/look-and-feel/org.serraos.$t" "$lnf_dir/org.serraos.$t"
+                touch "$lnf_dir/org.serraos.$t/.serraos-prova-06"
+                sed -i "/^\[plasmarc\]\[Theme\]/,/^\[/s/^name=.*/name=serraos-dock-$t/" "$lnf_dir/org.serraos.$t/contents/defaults"
+            done
+            t=$(tema_em_uso)
+            plasma-apply-desktoptheme "serraos-dock-$t" >/dev/null 2>&1
+            echo "estilo das tarefas: indicadores ($t em uso; acompanha a troca de tema)" | saida ;;
         blocos)
             if [ ! -f "$dados/estilo-anterior" ]; then
                 echo "estilo das tarefas: blocos (nada a restaurar; estilo em uso: $atual)" | saida; return 0
             fi
-            local antes
-            antes=$(cat "$dados/estilo-anterior")
-            plasma-apply-desktoptheme "$antes" >/dev/null 2>&1
+            base=$(cat "$dados/estilo-anterior")
+            # o tema pode ter trocado desde então: os dois padrões do SerraOS seguem o tema em uso
+            case "$base" in default|breeze-dark) base=$(base_de "$(tema_em_uso)") ;; esac
+            for t in claro escuro; do
+                if [ -e "$lnf_dir/org.serraos.$t/.serraos-prova-06" ]; then rm -rf "$lnf_dir/org.serraos.$t"; fi
+            done
+            plasma-apply-desktoptheme "$base" >/dev/null 2>&1
+            # o KDE guarda aqui o padrão do último tema global aplicado
+            case "$(kreadconfig6 --file "$HOME/.config/kdedefaults/plasmarc" --group Theme --key name)" in
+                serraos-dock-*) kwriteconfig6 --file "$HOME/.config/kdedefaults/plasmarc" --group Theme --key name "$base" ;;
+            esac
+            for t in claro escuro indicadores; do rm -rf "$estilos_dir/serraos-dock-$t"; done
+            rmdir "$lnf_dir" "$estilos_dir" 2>/dev/null
             rm -f "$dados/estilo-anterior"
-            echo "estilo das tarefas: blocos (estilo $antes restaurado)" | saida ;;
+            echo "estilo das tarefas: blocos (estilo $base restaurado)" | saida ;;
         *)
             echo "estilo do Plasma em uso: $atual" | saida ;;
     esac
@@ -294,6 +325,10 @@ case "${1:-}" in
             kwriteconfig6 --file serraos-topo-livrerc --group Teste --key "$chave" --notify -- "$valor"
         fi ;;
     tarefas) tarefas "${2:-estado}" ;;
+    acabamento-dock) if [ "${2:-2}" = 1 ]; then v=1; else v=2; fi
+        kwriteconfig6 --file serraos-topo-livrerc --group Dock --key Acabamento --notify "$v" ;;
+    simbolos) if [ "${2:-serra}" = nativos ]; then v=nativos; else v=serra; fi
+        kwriteconfig6 --file serraos-topo-livrerc --group Topo --key Simbolos --notify "$v" ;;
     diagnostico-variante)
         # serraos-prova-06 diagnostico-variante normal|sem-efeitos|sem-clima|sem-leitura|devolver
         for k in SemEfeitos SemClima SemLeitura DevolverMemoria; do
@@ -317,5 +352,5 @@ case "${1:-}" in
             echo "$diario" | grep "serraos-prova-06: $g" | tail -n 1 | sed 's/^/  /'
         done
         } 2>&1 | saida ;;
-    *) sed -n '4,15s/^# *//p' "$0"; exit 1 ;;
+    *) sed -n '4,17s/^# *//p' "$0"; exit 1 ;;
 esac

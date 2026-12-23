@@ -86,6 +86,8 @@ void Vidro::ler()
     m_nivel = n;
     m_proprio = KConfigGroup(m_topo, u"Dock"_s).readEntry("VidroProprio", true);
     m_tamanhoLancador = std::clamp(KConfigGroup(m_topo, u"Dock"_s).readEntry("TamanhoLancador", 44), 24, 56);
+    m_acabamento = KConfigGroup(m_topo, u"Dock"_s).readEntry("Acabamento", 2) == 1 ? 1 : 2;
+    m_simbolosSerra = KConfigGroup(m_topo, u"Topo"_s).readEntry("Simbolos", u"serra"_s) != u"nativos"_s;
     Q_EMIT mudou();
 }
 

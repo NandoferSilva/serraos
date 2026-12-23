@@ -1,0 +1,11 @@
+{
+    "KPlugin": {
+        "Authors": [{ "Name": "SerraOS" }],
+        "Description": "SerraOS · prova 0.6 r10: indicadores da Dock para o tema escuro; todo o resto vem do estilo de base",
+        "Id": "serraos-dock-escuro",
+        "License": "LGPL",
+        "Name": "SerraOS Dock (escuro)",
+        "Version": "0.4.0"
+    },
+    "X-Plasma-API": "5.0"
+}

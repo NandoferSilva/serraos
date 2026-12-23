@@ -23,6 +23,8 @@ class Vidro : public QObject
     Q_PROPERTY(QString nivel READ nivel NOTIFY mudou)       // off | low | medium | high
     Q_PROPERTY(bool desfoque READ desfoque NOTIFY mudou)    // efeito de desfoque do KWin carregado
     Q_PROPERTY(bool proprio READ proprio NOTIFY mudou)      // [Dock] VidroProprio em serraos-topo-livrerc
+    Q_PROPERTY(int acabamento READ acabamento NOTIFY mudou) // [Dock] Acabamento: 1 = r9, 2 = r10 (padrão)
+    Q_PROPERTY(bool simbolosSerra READ simbolosSerra NOTIFY mudou) // [Topo] Simbolos: serra (padrão) | nativos
     Q_PROPERTY(int tamanhoLancador READ tamanhoLancador NOTIFY mudou) // [Dock] TamanhoLancador (px, padrão 44)
 
 public:
@@ -31,6 +33,8 @@ public:
     bool desfoque() const { return m_desfoque; }
     bool proprio() const { return m_proprio; }
     int tamanhoLancador() const { return m_tamanhoLancador; }
+    int acabamento() const { return m_acabamento; }
+    bool simbolosSerra() const { return m_simbolosSerra; }
     Q_INVOKABLE void conferirDesfoque() {}
     ~Vidro() override;
 
@@ -47,4 +51,6 @@ private:
     bool m_desfoque = false; // sólido até o KWin confirmar o desfoque
     bool m_proprio = true;
     int m_tamanhoLancador = 44;
+    int m_acabamento = 2;
+    bool m_simbolosSerra = true;
 };

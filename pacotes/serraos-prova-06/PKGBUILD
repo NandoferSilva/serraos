@@ -2,9 +2,9 @@
 # Não é dependência de nada: não chega ao PC numa atualização comum. Reversível:
 # serraos-prova-06 ativar / desativar (parte do Pure Glass 0.5.12 ativo).
 pkgname=serraos-prova-06
-pkgver=0.3.2
+pkgver=0.4.0
 pkgrel=1
-pkgdesc="SerraOS: prova de viabilidade do topo livre e do lançador na Dock (Pure Glass 0.6 r8)"
+pkgdesc="SerraOS: prova de viabilidade do topo livre e do lançador na Dock (Pure Glass 0.6 r10)"
 arch=(x86_64)
 url="https://github.com/NandoferSilva/serraos"
 license=(GPL-3.0-or-later)
@@ -37,7 +37,10 @@ package() {
   install -Dm644 "$startdir/serraos-aplicativos.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/serraos-aplicativos.svg"
   install -Dm644 "$startdir/layout-06.js" "$pkgdir/usr/share/serraos/prova-06/layout-06.js"
   install -Dm755 "$startdir/serraos-prova-06" "$pkgdir/usr/bin/serraos-prova-06"
-  # estilo das tarefas (r8): modelo copiado para o usuário pelo "serraos-prova-06 tarefas indicadores"
-  install -Dm644 "$startdir/estilo-dock/metadata.json" "$pkgdir/usr/share/serraos/prova-06/estilo-dock/metadata.json"
-  install -Dm644 "$startdir/estilo-dock/widgets/tasks.svg" "$pkgdir/usr/share/serraos/prova-06/estilo-dock/widgets/tasks.svg"
+  # indicadores da Dock, um estilo por tema (copiados para o usuário por "tarefas indicadores")
+  local t
+  for t in claro escuro; do
+    install -Dm644 "$startdir/estilo-dock/$t/metadata.json" "$pkgdir/usr/share/serraos/prova-06/estilo-dock/$t/metadata.json"
+    install -Dm644 "$startdir/estilo-dock/$t/widgets/tasks.svg" "$pkgdir/usr/share/serraos/prova-06/estilo-dock/$t/widgets/tasks.svg"
+  done
 }

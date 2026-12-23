@@ -1,6 +1,7 @@
 // SerraOS — Painel do OneDrive
 #include "painel.h"
 
+#include <KConfigGroup>
 #include <QAction>
 #include <QIcon>
 #include <QMenu>
@@ -21,6 +22,16 @@ Painel::Painel(QObject *parent) : QObject(parent)
         c->atualizar();
         c->atualizarTamanho();
     }
+    // aparência da nuvem: aviso do KConfig, sem consulta periódica. Sem a chave, ícones de sempre.
+    m_topo = KSharedConfig::openConfig(u"serraos-topo-livrerc"_s, KConfig::SimpleConfig);
+    m_vigiaTopo = KConfigWatcher::create(m_topo);
+    auto lerNuvem = [this] {
+        m_topo->reparseConfiguration();
+        m_nuvemSerra = KConfigGroup(m_topo, u"OneDrive"_s).readEntry("NuvemSerra", false);
+        atualizarBandeja();
+    };
+    connect(m_vigiaTopo.data(), &KConfigWatcher::configChanged, this, lerNuvem);
+    lerNuvem();
     m_relogio.setInterval(3000);
     connect(&m_relogio, &QTimer::timeout, this, [this] { for (Conta *c : m_contas) c->atualizar(); });
     m_relogio.start();
@@ -95,6 +106,23 @@ void Painel::atualizarBandeja()
 {
     if (!m_bandeja) return;
     const QString e = estadoGeral();
+    if (m_nuvemSerra) {
+        // nuvem do SerraOS: publicada pelo nome, para a bandeja poder dar a cor da região.
+        // Só "emdia" (o cliente registrou a sincronização completa, sem erro depois) ganha a
+        // marca; carregando, aguardando login ou sem conta é a nuvem vazia.
+        QString nome = u"unknown"_s;
+        if (e == "emdia"_L1) nome = u"synced"_s;
+        else if (e == "sincronizando"_L1) nome = u"syncing"_s;
+        else if (e == "pausado"_L1) nome = u"paused"_s;
+        else if (e == "semconexao"_L1) nome = u"offline"_s;
+        else if (e == "erro"_L1) nome = u"error"_s;
+        const QIcon nuvem = QIcon::fromTheme(u"serra-onedrive-"_s + nome);
+        if (!nuvem.isNull()) {
+            m_bandeja->setIcon(nuvem);
+            m_bandeja->setToolTip(u"OneDrive — "_s + resumo());
+            return;
+        }
+    }
     QString icone = u"emdia"_s;
     if (e == "sincronizando"_L1 || e == "iniciando"_L1 || e == "entrando"_L1) icone = u"sincronizando"_s;
     else if (e == "pausado"_L1 || e == "semlogin"_L1) icone = u"pausado"_s;

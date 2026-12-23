@@ -58,6 +58,18 @@ var ordemTopo = [clima.id, espaco1.id, hora.id, espaco2.id, bandeja.id, mostrar.
 topo.writeConfig("AppletOrder", ordemTopo.join(";"));
 
 // --- Dock
+// r10: clicar num grupo abre o seletor de janelas nativo (as miniaturas), em vez de alternar às
+// cegas; passar o ponteiro não esmaece as outras janelas.
+var dw = dock.widgetIds;
+for (var n = 0; n < dw.length; n++) {
+    var tarefasDock = dock.widgetById(dw[n]);
+    if (tarefasDock.type === "org.kde.plasma.icontasks") {
+        tarefasDock.currentConfigGroup = ["General"];
+        tarefasDock.writeConfig("groupedTaskVisualization", 1);
+        tarefasDock.writeConfig("showToolTips", true);
+        tarefasDock.writeConfig("highlightWindows", false);
+    }
+}
 var lancador = dock.addWidget("org.serraos.lancador");
 var ordem = [lancador.id];
 var dids = dock.widgetIds;
