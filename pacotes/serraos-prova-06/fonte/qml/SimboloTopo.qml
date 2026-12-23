@@ -53,7 +53,11 @@ Item {
         anotar()
     }
     onNomeNativoChanged: Qt.callLater(anotar)
-    Component.onDestruction: if (icone) icone.scale = 1
+    Component.onDestruction: {
+        try {
+            if (icone) icone.scale = 1
+        } catch (e) {}   // o ícone nativo já se foi com o item da bandeja
+    }
 
     x: icone ? icone.x : 0
     y: icone ? icone.y : 0

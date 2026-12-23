@@ -150,7 +150,7 @@ PlasmoidItem {
                 return null
             }
             readonly property point canto: alvo ? (raiz.conteiner.width, alvo.x, alvo.mapToItem(raiz.conteiner, 0, 0)) : Qt.point(0, 0)
-            z: 1000
+            z: -1   // sobre o vidro e sob os itens: ícone e indicador ficam por cima do anel
             visible: alvo !== null && alvo.width < 120
             x: canto.x + 3
             y: 4
