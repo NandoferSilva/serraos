@@ -91,16 +91,21 @@ PlasmoidItem {
         }
         return null
     }
-    function trocar(icones) {
-        const novas = []
-        for (const t of trocas) {
-            if (t && t.icone) {
-                novas.push(t)
-            } else if (t) {
-                t.destroy()
+    // todos os ícones da bandeja, também os que estão transparentes agora (a seta tem dois
+    // desenhos que se alternam)
+    function juntarIcones(item, lista) {
+        for (const f of item ? item.children : []) {
+            if (("isMask" in f) && ("source" in f) && ("color" in f)) {
+                lista.push(f)
+            } else {
+                juntarIcones(f, lista)
             }
         }
-        trocas = novas
+        return lista
+    }
+    function trocar(icones) {
+        // os que perderam o ícone já foram destruídos junto com o item da bandeja
+        trocas = trocas.filter((t) => t && t.icone)
         for (const ic of icones) {
             if (!trocaDe(ic)) {
                 const t = trocaComponente.createObject(ic.parent, { icone: ic, entrega: delegadoDe(ic) })
@@ -225,7 +230,7 @@ PlasmoidItem {
         const novos = juntarSimbolos(bandeja, [])
         if (novos.length !== simbolos.length || novos.some((x, i) => x !== simbolos[i])) {
             simbolos = novos
-            trocar(novos)
+            trocar(juntarIcones(bandeja, []))
             regiao.agendar()
         }
         if (tinta === "tema") {
@@ -264,7 +269,7 @@ PlasmoidItem {
     onBandejaChanged: repintar.restart()
     Component.onDestruction: {
         for (const t of trocas) {
-            if (t) t.destroy()
+            if (t && t.icone) t.destroy()
         }
         if (bandeja) {
             pintar(bandeja, corTinta, true)

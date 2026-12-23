@@ -15,9 +15,14 @@ Item {
     property real escala: 1
 
     readonly property string nomeNativo: {
-        const m = entrega ? entrega.model : null
-        if (m && m.IconName) {
-            return String(m.IconName)
+        // o delegado pode ser destruído antes deste item (app que sai da bandeja)
+        try {
+            const m = entrega ? entrega.model : null
+            if (m && m.IconName) {
+                return String(m.IconName)
+            }
+        } catch (e) {
+            return ""
         }
         const s = icone ? icone.source : ""
         return typeof s === "string" ? s : String(s)
@@ -36,11 +41,14 @@ Item {
     }
     onUsadoChanged: esconderNativo()
     onIconeChanged: esconderNativo()
-    Component.onCompleted: {
-        esconderNativo()
+    function anotar() {
         console.info("serraos-prova-06: símbolo", nomeNativo, "→", desenho || "(nativo)")
     }
-    onNomeNativoChanged: console.info("serraos-prova-06: símbolo", nomeNativo, "→", desenho || "(nativo)")
+    Component.onCompleted: {
+        esconderNativo()
+        anotar()
+    }
+    onNomeNativoChanged: Qt.callLater(anotar)
     Component.onDestruction: if (icone) icone.scale = 1
 
     x: icone ? icone.x : 0

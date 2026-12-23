@@ -143,7 +143,8 @@ def prova(*a):
 
 
 def estilo():
-    return vm("kreadconfig6 --file plasmarc --group Theme --key name --default default; kreadconfig6 --file kdeglobals --group KDE --key LookAndFeelPackage", mostra=False)[1].split()
+    # dentro da sessão: o KDE junta os padrões do tema global (kdedefaults) só ali
+    return ui("kreadconfig6 --file plasmarc --group Theme --key name --default default; kreadconfig6 --file kdeglobals --group KDE --key LookAndFeelPackage", mostra=False)[1].split()
 
 
 def parado():
@@ -169,7 +170,15 @@ tema("escuro")
 nivel("medium")
 estilo_antes = estilo()
 vm("grep -v -E '^(ItemGeometries|lastScreen|popup|DialogHeight|DialogWidth|SortedItems)' ~/.config/plasma-org.kde.plasma.desktop-appletsrc > /tmp/arranjo-antes.txt")
+# a VM desenha sem GPU e o KWin deixa o desfoque desligado: liga antes de a prova começar, como no PC
+DESF = "busctl --user call org.kde.KWin /Effects org.kde.kwin.Effects {} s blur"
+ui(DESF.format("loadEffect"))
+time.sleep(3)
 foto("00-base-pure-glass")
+teclas("meta_l")
+foto("00-central-com-desfoque", 3)
+teclas("esc")
+time.sleep(1)
 prova("ativar")
 time.sleep(14)
 prova("tarefas", "indicadores")
@@ -230,7 +239,7 @@ def onedrive(linhas):
         corpo = "".join(f"echo {json.dumps(x)}; " for x in linhas)
         vm(f"cat > ~/onedrive-simulado.sh <<'C'\n{corpo}\nsleep infinity\nC\nsystemctl --user restart serraos-onedrive@pessoal.service", mostra=False)
     time.sleep(8)
-    return vm("d=$(busctl --user list --no-legend | awk '/StatusNotifierItem/{print $1}'); for x in $d; do echo \"$x: $(busctl --user get-property $x /StatusNotifierItem org.kde.StatusNotifierItem IconName 2>/dev/null) | $(busctl --user get-property $x /StatusNotifierItem org.kde.StatusNotifierItem ToolTip 2>/dev/null | tail -c 90)\"; done")[1]
+    return vm("busctl --user get-property org.kde.StatusNotifierWatcher /StatusNotifierWatcher org.kde.StatusNotifierWatcher RegisteredStatusNotifierItems | grep -o '\"[^\"]*\"' | tr -d '\"' | while read -r x; do b=${x%%/*}; o=/${x#*/}; echo \"$b $(busctl --user get-property $b $o org.kde.StatusNotifierItem Id IconName ToolTip | tr '\\n' ' ' | cut -c1-260)\"; done")[1]
 
 
 INI, FIM = "Starting a sync with Microsoft OneDrive", "Sync with Microsoft OneDrive is complete"
@@ -257,7 +266,8 @@ prova("simbolos", "nativos")
 foto("topo-nativos-preto", 3)
 prova("simbolos", "serra")
 foto("topo-serra-preto", 3)
-vm("wpctl status 2>&1 | head -30; pactl list short sinks")
+ui("pactl load-module module-null-sink sink_name=saida sink_properties=device.description=Saida; pactl set-default-sink saida; pactl list short sinks")
+time.sleep(3)
 for v, nome in (("20%", "baixo"), ("50%", "medio"), ("90%", "alto")):
     ui(f"pactl set-sink-mute @DEFAULT_SINK@ 0; pactl set-sink-volume @DEFAULT_SINK@ {v}")
     foto(f"volume-{nome}", 4)
@@ -276,7 +286,9 @@ vm("mkdir -p ~/Fotos-da-serra ~/Projetos")
 abrir("dolphin --new-window /home/teste/Fotos-da-serra")
 time.sleep(5)
 abrir("dolphin --new-window /home/teste/Projetos")
-time.sleep(5)
+time.sleep(6)
+teclas("meta_l+pgdn")   # a segunda janela do grupo fica minimizada
+time.sleep(1)
 abrir("konsole")
 time.sleep(5)
 teclas("meta_l+pgdn")
@@ -330,16 +342,36 @@ for t in ("escuro", "claro"):
         time.sleep(0.6)
 tema("escuro")
 # teclado: Meta+Alt+P leva o foco aos painéis
-teclas("meta_l+alt+p")
-time.sleep(1)
+def foco_dock():
+    teclas("meta_l+alt+p")
+    time.sleep(0.8)
+    teclas("meta_l+alt+p")
+    time.sleep(0.8)
+
+
+foco_dock()
 foto("teclado-0")
-for i in range(1, 9):
+for i in range(1, 7):
     teclas("tab")
     foto(f"teclado-{i}", 0.5)
 teclas("esc")
 time.sleep(1)
+# qual item o Enter aciona, em três posições
+ATIVA = "f=$(mktemp); echo 'print(\"ATIVA: \" + (workspace.activeWindow ? workspace.activeWindow.resourceClass + \" · \" + workspace.activeWindow.caption : \"nenhuma\"));' > $f.js; n=$(busctl --user call org.kde.KWin /Scripting org.kde.kwin.Scripting loadScript s $f.js | awk '{print $2}'); busctl --user call org.kde.KWin /Scripting/Script$n org.kde.kwin.Script run >/dev/null; sleep 1; journalctl --user -b --no-pager -o cat | grep ATIVA | tail -n 1"
+ui(ATIVA)
+for n in (1, 3, 4):
+    foco_dock()
+    for _ in range(n):
+        teclas("tab")
+    foto(f"enter-{n}-antes", 0.5)
+    teclas("ret")
+    foto(f"enter-{n}-depois", 2)
+    log("Enter na posição", n, "→", ui(ATIVA, mostra=False)[1])
+    teclas("esc")
+    time.sleep(1)
 
 # ------------------------------------------------------------------ janelas agrupadas
+# a segunda janela do Dolphin fica minimizada
 mover(xs[0], 1250)
 time.sleep(0.5)
 t0 = time.time()
@@ -350,11 +382,12 @@ for k, dt in enumerate((0.3, 0.7, 1.2, 2.5)):
 json.dump({"xs": xs, "x0": x0, "larg": larg}, open("previa/r10-dock.log", "w"))
 # caminho até a segunda miniatura, em passos, como a mão faz
 for k in range(12):
-    mover(xs[0] + 14 * k, DOCK_Y - 14 * k)
+    mover(xs[0] + 26 * k, DOCK_Y - 14 * k)
     time.sleep(0.04)
 foto("grupo-sobre-miniatura", 1)
-clicar(xs[0] + 160, DOCK_Y - 170)
+clicar(xs[0] + 300, DOCK_Y - 160)
 foto("grupo-depois-do-clique", 2)
+log("clique na segunda miniatura →", ui(ATIVA, mostra=False)[1])
 parado()
 time.sleep(2)
 # clique no grupo abre o seletor sem espera
@@ -377,8 +410,9 @@ time.sleep(1)
 vm("sudo systemctl restart plasmalogin.service")
 time.sleep(25)
 entrar()
+ui(DESF.format("loadEffect"))
 e = estilo()
-foto("apos-novo-login")
+foto("apos-novo-login", 4)
 confere("novo login: indicadores ficam", e == ["serraos-dock-escuro", "org.serraos.escuro"], e)
 tema("claro")
 prova("desativar")

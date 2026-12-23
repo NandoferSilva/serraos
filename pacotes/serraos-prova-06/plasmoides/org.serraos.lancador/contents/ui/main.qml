@@ -163,7 +163,13 @@ PlasmoidItem {
         interval: 50
         onTriggered: raiz.aplicarVidro()
     }
-    onComVidroChanged: reaplicar.restart()
+    // o próprio painel do Plasma refaz a região dele quando o efeito volta: confere depois
+    Timer {
+        id: conferirDepois
+        interval: 1500
+        onTriggered: raiz.aplicarVidro()
+    }
+    onComVidroChanged: { reaplicar.restart(); conferirDepois.restart() }
     onConteinerChanged: reaplicar.restart()
     Connections {
         target: Vidro
