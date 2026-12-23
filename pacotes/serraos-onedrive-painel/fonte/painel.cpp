@@ -119,7 +119,8 @@ void Painel::atualizarBandeja()
         const QIcon nuvem = QIcon::fromTheme(u"serra-onedrive-"_s + nome);
         if (!nuvem.isNull()) {
             m_bandeja->setIcon(nuvem);
-            m_bandeja->setToolTip(u"OneDrive — "_s + resumo());
+            // a dica diz o mesmo que a nuvem: ao iniciar ainda não há sincronização confirmada
+            m_bandeja->setToolTip(u"OneDrive — "_s + (e == "iniciando"_L1 ? u"Preparando a sincronização…"_s : resumo()));
             return;
         }
     }
