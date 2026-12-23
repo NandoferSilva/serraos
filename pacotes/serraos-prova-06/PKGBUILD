@@ -2,7 +2,7 @@
 # Não é dependência de nada: não chega ao PC numa atualização comum. Reversível:
 # serraos-prova-06 ativar / desativar (parte do Pure Glass 0.5.12 ativo).
 pkgname=serraos-prova-06
-pkgver=0.4.1
+pkgver=0.4.2
 pkgrel=1
 pkgdesc="SerraOS: prova de viabilidade do topo livre e do lançador na Dock (Pure Glass 0.6 r10)"
 arch=(x86_64)
@@ -11,7 +11,7 @@ license=(GPL-3.0-or-later)
 # serraos-pure-glass (>= 0.5.12) e serraos-clima também são necessários; ficam fora de
 # "depends" porque a fábrica compila num Arch limpo, sem o repositório do SerraOS (a VM instala
 # os dois antes).
-depends=('kdeplasma-addons>=6.8' plasma-workspace plasma-desktop qt6-declarative kirigami kconfig
+depends=('kdeplasma-addons>=6.8' libplasma plasma-workspace plasma-desktop qt6-declarative kirigami kconfig
          kcoreaddons kwindowsystem kunitconversion noto-fonts python qt6-wayland wayland)
 makedepends=(cmake extra-cmake-modules wayland-protocols qt6-wayland pkgconf)
 source=()

@@ -9,6 +9,7 @@
 #include <QQmlEngine>
 #include <QRectF>
 
+#include <Plasma/Theme>
 #include <QQuickItem>
 #include <QWindow>
 
@@ -39,4 +40,5 @@ private:
     };
     void aplicar(QWindow *janela);
     QHash<QWindow *, Pedido> m_pedidos;
+    Plasma::Theme m_tema;
 };

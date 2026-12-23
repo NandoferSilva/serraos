@@ -17,6 +17,7 @@ pkg_get_variable(PROTOCOLOS_WAYLAND wayland-protocols pkgdatadir)
 pkg_check_modules(WAYLAND_CLIENT REQUIRED IMPORTED_TARGET wayland-client)
 find_package(KF6 REQUIRED COMPONENTS CoreAddons Config WindowSystem KirigamiPlatform)
 find_package(PlasmaWeather 6.8 REQUIRED)
+find_package(Plasma 6.8 REQUIRED)
 
 ecm_add_qml_module(serraostopo URI "org.serraos.topo" VERSION 1.0 GENERATE_PLUGIN_SOURCE DEPENDENCIES QtQuick)
 target_sources(serraostopo PRIVATE
@@ -39,5 +40,5 @@ ecm_target_qml_sources(serraostopo SOURCES
 target_link_libraries(serraostopo PRIVATE
     Qt6::Quick Qt6::Qml Qt6::DBus Qt6::Network Qt6::WaylandClient PkgConfig::WAYLAND_CLIENT
     KF6::ConfigCore KF6::CoreAddons KF6::WindowSystem KF6::KirigamiPlatform
-    Plasma::Weather::Data Plasma::Weather::Ion)
+    Plasma::Plasma Plasma::Weather::Data Plasma::Weather::Ion)
 ecm_finalize_qml_module(serraostopo DESTINATION ${KDE_INSTALL_QMLDIR})

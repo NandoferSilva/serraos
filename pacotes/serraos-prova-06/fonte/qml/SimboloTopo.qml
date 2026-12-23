@@ -24,8 +24,12 @@ Item {
         } catch (e) {
             return ""
         }
-        const s = icone ? icone.source : ""
-        return typeof s === "string" ? s : String(s)
+        try {
+            const s = icone ? icone.source : ""
+            return typeof s === "string" ? s : String(s)
+        } catch (e) {
+            return ""
+        }
     }
     readonly property string desenho: Vidro.simbolosSerra ? Simbolos.paraNome(nomeNativo) : ""
     readonly property bool usado: desenho !== ""
