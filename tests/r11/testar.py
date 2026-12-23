@@ -158,7 +158,24 @@ for t in ("escuro", "claro"):
     insignia(f"grupo-{t}-atencao", t, xs[0], "atenção")
     janela("Fotos-da-serra", ATIVAR)
     janela("konsole", ATIVAR)
-    confere(f"tema {t}: estilo da Dock", estilo() == [f"serraos-dock-{t}", f"org.serraos.{t}"])
+    e = estilo()
+    confere(f"tema {t}: estilo da Dock", e == [f"serraos-dock-{t}", f"org.serraos.{t}"], e)
+
+# 12 trocas seguidas do jeito normal e 12 com o processo do KDE cortado no meio (só do ensaio)
+for cortado in (False, True):
+    certas, outras = 0, []
+    for k in range(12):
+        t = ("escuro", "claro")[k % 2]
+        tema(t, 4, cortado)
+        e = estilo()
+        if e == [f"serraos-dock-{t}", f"org.serraos.{t}"]:
+            certas += 1
+        else:
+            outras.append((t, e))
+    log(f"trocas {'cortadas' if cortado else 'normais'}: {certas}/12 com o estilo certo", outras)
+    if not cortado:
+        confere("12 trocas de tema seguidas: o estilo acompanha todas", certas == 12)
+    tema("claro"); tema("escuro")
 
 # mudança de largura: um app fora dos favoritos entra e sai, com listras atrás da Dock
 tema("escuro")

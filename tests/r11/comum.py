@@ -127,9 +127,12 @@ def papel(nome):
     time.sleep(4)
 
 
-def tema(t):
-    ui(f"QT_QPA_PLATFORM=wayland timeout 20 serraos-aparencia --tema {t}", mostra=False)
-    time.sleep(7)
+def tema(t, espera=7, cortado=False):
+    """a Central de Aparência deixa o plasma-apply-lookandfeel rodando ao sair; sem ExitType=cgroup
+    o systemd o mataria no meio (cortado=True reproduz isso, que é só do ensaio)"""
+    tipo = "" if cortado else "-p ExitType=cgroup "
+    vm(f"systemd-run --user --wait --pipe --collect -q {tipo}bash -c 'QT_QPA_PLATFORM=wayland timeout 20 serraos-aparencia --tema {t}'", mostra=False)
+    time.sleep(espera)
 
 
 def nivel(n):
