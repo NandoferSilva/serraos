@@ -85,14 +85,19 @@ jobs:
       - name: Ensaiar
         run: |
           senha=$(sed -n 's/^SENHA=//p' tests/respostas-teste.conf)
-          pacotes=()
+          # os pacotes vão pela rede local da VM (o endereço público do GitHub guarda o 404 por minutos)
+          mkdir -p papeis; pacotes=()
           for p in serraos-prova-06 serraos-onedrive-painel; do
             v=$(sed -n 's/^pkgver=//p' pacotes/$p/PKGBUILD)-$(sed -n 's/^pkgrel=//p' pacotes/$p/PKGBUILD)
-            u="https://github.com/$GITHUB_REPOSITORY/releases/download/repo/$p-$v-x86_64.pkg.tar.zst"
-            for _ in $(seq 80); do curl -fsIL -o /dev/null "$u" && break; sleep 15; done
-            pacotes+=("$u")
+            f="$p-$v-x86_64.pkg.tar.zst"
+            for _ in $(seq 80); do
+              gh release download repo -R "$GITHUB_REPOSITORY" -p "$f" -p "$f.sig" -D papeis --clobber 2>/dev/null
+              [ -s "papeis/$f" ] && [ -s "papeis/$f.sig" ] && break
+              sleep 15
+            done
+            pacotes+=("http://10.0.2.2:8099/$f")
           done
-          mkdir -p papeis && python3 tests/r10/papeis.py papeis
+          python3 tests/r10/papeis.py papeis
           (cd papeis && nohup python3 -m http.server 8099 >/dev/null 2>&1 &)
           chmod 600 chave
           rm -f tpm/sock
