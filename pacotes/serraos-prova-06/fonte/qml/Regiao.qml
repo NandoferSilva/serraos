@@ -33,7 +33,12 @@ Item {
         if (!j || !item) {
             return null
         }
-        const p = item.mapToItem(null, x, y)
+        let p
+        try {
+            p = item.mapToItem(null, x, y)
+        } catch (e) {
+            return null   // ícone que saiu da bandeja neste instante
+        }
         return { x: p.x + j.x - Screen.virtualX, y: p.y + j.y - Screen.virtualY, w: w, h: h }
     }
 

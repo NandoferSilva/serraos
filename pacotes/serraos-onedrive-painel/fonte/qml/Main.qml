@@ -66,6 +66,7 @@ Kirigami.ApplicationWindow {
                 Item { Layout.fillWidth: true }
                 QQC2.Button {
                     text: "Pausar tudo"; icon.name: "media-playback-pause"
+                    enabled: painel.contas.some((c) => c.rodando)   // só há o que pausar com o serviço em execução
                     onClicked: painel.pausarTudo()
                 }
             }

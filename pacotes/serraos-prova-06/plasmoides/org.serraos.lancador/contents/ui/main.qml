@@ -255,17 +255,18 @@ PlasmoidItem {
             }
             return l
         }
-        readonly property Instantiator trocas: Instantiator {
-            model: marca.setas
-            delegate: Binding {
-                required property var modelData
-                target: modelData
-                property: "elementId"
-                value: marca.elemento
-                when: marca.elemento !== ""
-                restoreMode: Binding.RestoreBindingOrValue
+        // Escrita direta, e não um Binding que restaura ao sair: quando a lista de tarefas muda,
+        // as marcas são refeitas, e a restauração da marca antiga chegava depois da marca nova.
+        // A Dock fica sempre embaixo; o nome nativo é o da borda de baixo.
+        function aplicar() {
+            for (const s of setas) {
+                if (s) s.elementId = elemento || "group-expander-bottom"
             }
         }
+        // depois de o Plasma terminar de criar o item (ele define o próprio elementId ao nascer)
+        onElementoChanged: Qt.callLater(aplicar)
+        onSetasChanged: Qt.callLater(aplicar)
+        Component.onCompleted: Qt.callLater(aplicar)
     }
     Instantiator {
         model: raiz.tarefas

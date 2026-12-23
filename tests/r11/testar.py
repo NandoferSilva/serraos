@@ -43,7 +43,6 @@ GRUPO = 'for (var p of panels()) for (var i of p.widgetIds) { var w=p.widgetById
 abrir_grupo()
 abrir("konsole")
 time.sleep(5)
-vm("grep -v -E '^(ItemGeometries|lastScreen|popup|DialogHeight|DialogWidth|SortedItems)' ~/.config/plasma-org.kde.plasma.desktop-appletsrc > /tmp/arranjo-antes.txt")
 plasma(GRUPO % 1)
 time.sleep(1)
 
@@ -71,6 +70,9 @@ ativa("base: Enter de novo")
 teclas("esc")
 plasma(GRUPO % 0)
 plasma('for (var p of panels()) for (var i of p.widgetIds) { var w=p.widgetById(i); if (w.type=="org.kde.plasma.icontasks") { w.currentConfigGroup=["General"]; print(w.readConfig("groupedTaskVisualization")); } }')
+
+time.sleep(3)
+vm("grep -v -E '^(ItemGeometries|lastScreen|popup|DialogHeight|DialogWidth|SortedItems)' ~/.config/plasma-org.kde.plasma.desktop-appletsrc > /tmp/arranjo-antes.txt")
 
 # ------------------------------------------------------------------ prova
 prova("ativar")
@@ -108,6 +110,21 @@ def janela(filtro, acao):
     time.sleep(1.2)
 
 
+CORES = {"escuro": ((0x82, 0xBA, 0xFF), (0xD4, 0xE3, 0xEE)), "claro": ((0x34, 0x3E, 0x16), (0x37, 0x3E, 0x45))}
+
+
+def insignia(nome, t, x, quer):
+    """lê a insígnia do grupo na foto: cápsula de destaque, disco neutro ou losango de aviso"""
+    from PIL import Image
+    im = Image.open(f"previa/r11-{nome}.png").convert("RGB")
+    perto = lambda a, b: max(abs(i - j) for i, j in zip(a, b)) <= 8
+    px = [im.getpixel((int(x) + d, y)) for y in range(1421, 1431) for d in range(-12, 18)]
+    a, n = (sum(perto(p, c) for p in px) for c in CORES[t])
+    o = sum(p[0] > 200 and 80 < p[1] < 140 and p[2] < 60 for p in px)
+    v = "ativo" if a > 80 and n < 4 else "segundo plano" if n > 25 and a < 4 else "atenção" if o > 25 else "?"
+    confere(f"insígnia em {nome}: {quer}", v == quer, f"destaque {a} · neutro {n} · aviso {o}")
+
+
 ATIVAR, MINIMIZAR = "workspace.activeWindow = w;", "w.minimized = true;"
 janela("Projetos", MINIMIZAR)
 papel(MANTIQUEIRA)
@@ -118,9 +135,11 @@ for t in ("escuro", "claro"):
     janela("konsole", ATIVAR)
     parado()
     foto(f"grupo-{t}-segundo-plano", 1)
+    insignia(f"grupo-{t}-segundo-plano", t, xs[0], "segundo plano")
     mover(xs[0], DOCK_Y); foto(f"grupo-{t}-segundo-plano-ponteiro", 0.3); parado(); time.sleep(1)
     janela("Fotos-da-serra", ATIVAR)
     foto(f"grupo-{t}-ativo", 1)
+    insignia(f"grupo-{t}-ativo", t, xs[0], "ativo")
     mover(xs[0], DOCK_Y); foto(f"grupo-{t}-ativo-ponteiro", 0.3); parado(); time.sleep(1)
     foco_dock(1)
     foto(f"teclado-{t}-grupo", 0.5)
@@ -136,6 +155,7 @@ for t in ("escuro", "claro"):
     # atenção numa janela do grupo, com outra ativa
     janela("Fotos-da-serra", "w.demandsAttention = true;")
     foto(f"grupo-{t}-atencao", 1)
+    insignia(f"grupo-{t}-atencao", t, xs[0], "atenção")
     janela("Fotos-da-serra", ATIVAR)
     janela("konsole", ATIVAR)
     confere(f"tema {t}: estilo da Dock", estilo() == [f"serraos-dock-{t}", f"org.serraos.{t}"])
@@ -147,6 +167,7 @@ janela("Fotos-da-serra", ATIVAR)
 janela("Fotos-da-serra", "w.frameGeometry = Qt.rect(200, 200, 900, 600);")
 janela("konsole", "w.frameGeometry = Qt.rect(1300, 200, 900, 600);")
 foto("largura-1-antes", 1)
+insignia("largura-1-antes", "escuro", xs[0], "ativo")
 abrir("kinfocenter")
 time.sleep(8)
 janela("kinfocenter", "w.frameGeometry = Qt.rect(200, 200, 900, 600);")
@@ -154,12 +175,29 @@ janela("Fotos-da-serra", ATIVAR)
 foto("largura-2-maior", 1.5)
 xs2, larg2 = dock_xs(7)
 confere("a Dock mudou de largura", larg2 > larg, f"{larg} → {larg2}")
+insignia("largura-2-maior", "escuro", xs2[0], "ativo")
 tema("claro")
 foto("largura-3-maior-claro", 1.5)
+insignia("largura-3-maior-claro", "claro", xs2[0], "ativo")
 tema("escuro")
 janela("kinfocenter", "w.closeWindow();")
 time.sleep(3)
 foto("largura-4-de-volta", 1.5)
+insignia("largura-4-de-volta", "escuro", xs[0], "ativo")
+# o grupo se desfaz e se refaz, com ele ativo e em 2º plano
+for k in range(2):
+    janela("Projetos", "w.closeWindow();")
+    time.sleep(2)
+    foto(f"grupo-desfeito-{k}", 1)
+    abrir("dolphin --new-window /home/teste/Projetos")
+    time.sleep(6)
+    janela("Projetos", ATIVAR)
+    foto(f"grupo-refeito-{k}-ativo", 1)
+    insignia(f"grupo-refeito-{k}-ativo", "escuro", xs[0], "ativo")
+    janela("konsole", ATIVAR)
+    foto(f"grupo-refeito-{k}-segundo-plano", 1)
+    insignia(f"grupo-refeito-{k}-segundo-plano", "escuro", xs[0], "segundo plano")
+janela("Projetos", MINIMIZAR)
 papel(MANTIQUEIRA)
 
 # segunda miniatura (minimizada) ainda se escolhe
@@ -191,8 +229,11 @@ for v, nome in (("20%", "baixo"), ("90%", "alto")):
     foto(f"topo-volume-{nome}", 3.5)
 ui("pactl set-sink-mute @DEFAULT_SINK@ 1", mostra=False)
 foto("topo-mudo", 3.5)
-ui("notify-send -t 1500 'Teste da r11' 'aviso simulado'")
-foto("topo-sino-aviso", 7)
+# Não Perturbe (botão do meio no sino) continua com o desenho nativo
+clicar(2377, 20, "middle"); parado(); foto("topo-nao-perturbe", 2.5)
+clicar(2377, 20, "middle"); parado(); foto("topo-nao-perturbe-desligado", 2.5)
+ui("notify-send 'Teste da r11' 'aviso simulado'")
+foto("topo-sino-aviso", 12)
 for t, p in (("escuro", "preto"), ("claro", "branco"), ("escuro", "mantiqueira")):
     tema(t)
     papel(MANTIQUEIRA if p == "mantiqueira" else f"{W}/{p}.png")
