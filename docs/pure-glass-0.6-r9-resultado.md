@@ -87,7 +87,7 @@ Valores em FPS. "95%" é o número que o próprio jogo mostra; não equivale ao 
 - A conferência deu **iguais a antes**: painéis, miniaplicativos, favoritos, papel de parede, estilo, transparência da Central, fonte, Super e canto superior esquerdo.
 - A única diferença era o tema fixo, que o Fernando devolveu ao **Automático** em seguida.
 - A cópia independente continuou íntegra e não precisou ser usada.
-- **Em verificação, fora da prova:** às 05:58, logo depois de voltar ao Automático, a tela continuava escura. Pela regra do KDE, a troca do dia seria por volta das 05:05. Vou investigar com ele. Na r4, a troca ao amanhecer funcionou.
+- **Tema automático, fora da prova:** às 05:58, já no Automático, a tela continuava escura, e isso estava correto. O Fernando tinha trocado o ciclo dia-noite do KDE para detectar a localização sozinho. O KDE não obteve a localização e usou os horários padrão (6h e 18h), com a troca às 6h15. A configuração do SerraOS, com São Paulo fixo, troca por volta das 05:05 nesta época. Não é falha da prova nem do SerraOS.
 
 ## 7. Correções ao relatório r8
 
