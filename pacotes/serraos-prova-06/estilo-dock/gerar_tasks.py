@@ -15,8 +15,10 @@ NS = "http://www.w3.org/2000/svg"
 ET.register_namespace("", NS)
 src, dst = sys.argv[1], sys.argv[2]
 TEMA = sys.argv[3]                                  # claro | escuro
-# r10: cor do traço ativo e da insígnia do grupo; o "+" contrasta com a própria insígnia
-ATIVO, MAIS = {"claro": ("#414C1B", "#FFFFFF"), "escuro": ("#82BAFF", "#112337")}[TEMA]
+# r10: cor do traço ativo e da insígnia do grupo; o "+" contrasta com a própria insígnia.
+# No claro, a candidata #414C1B ficou abaixo de 3:1 com o ponteiro em cima; #343E16 é o mesmo
+# oliva, um pouco mais escuro.
+ATIVO, MAIS = {"claro": ("#343E16", "#FFFFFF"), "escuro": ("#82BAFF", "#112337")}[TEMA]
 arv = ET.parse(src)
 raiz = arv.getroot()
 POS = ["topleft", "top", "topright", "left", "center", "right", "bottomleft", "bottom", "bottomright"]

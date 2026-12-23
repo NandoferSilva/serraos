@@ -133,6 +133,36 @@ PlasmoidItem {
             encostada: raiz.encostada
         }
     }
+    // r10: foco do teclado na Dock (Meta+Alt+P e Tab). A linha que o Plasma desenha no alto se
+    // confunde com o fio de luz do vidro; um anel em volta do item segue o mesmo foco. Só com o
+    // painel ativo pelo teclado: clique e ponteiro não mostram anel.
+    Component {
+        id: anelComponente
+        Rectangle {
+            readonly property Item alvo: {
+                const j = raiz.conteiner ? raiz.conteiner.Window.window : null
+                let i = j && j.active ? j.activeFocusItem : null
+                for (let p = i; p; p = p.parent) {
+                    if (p === raiz.conteiner) {
+                        return i === raiz.conteiner ? null : i
+                    }
+                }
+                return null
+            }
+            readonly property point canto: alvo ? (raiz.conteiner.width, alvo.x, alvo.mapToItem(raiz.conteiner, 0, 0)) : Qt.point(0, 0)
+            z: 1000
+            visible: alvo !== null && alvo.width < 120
+            x: canto.x + 3
+            y: 4
+            width: alvo ? alvo.width - 6 : 0
+            height: raiz.conteiner ? raiz.conteiner.height - 8 : 0
+            radius: 14
+            color: "transparent"
+            border.width: 2
+            border.color: raiz.escuro ? "#82BAFF" : "#343E16"
+        }
+    }
+    property Item anelFoco: null
     function aplicarVidro() {
         if (!conteiner) {
             return
@@ -143,6 +173,10 @@ PlasmoidItem {
                 fundoDock.destroy()
                 fundoDock = null
             }
+            if (anelFoco) {
+                anelFoco.destroy()
+                anelFoco = null
+            }
             if (c && c.backgroundHints !== PlasmaCore.Types.StandardBackground) c.backgroundHints = PlasmaCore.Types.StandardBackground
             Ajustes.desfoque(conteiner, Qt.rect(0, 0, 0, 0), 0, false)
             return
@@ -150,6 +184,9 @@ PlasmoidItem {
         if (c && c.backgroundHints !== PlasmaCore.Types.NoBackground) c.backgroundHints = PlasmaCore.Types.NoBackground
         if (!fundoDock) {
             fundoDock = fundoComponente.createObject(conteiner)
+        }
+        if (!anelFoco) {
+            anelFoco = anelComponente.createObject(conteiner)
         }
         const p = conteiner.mapToItem(null, 0, 0)
         Ajustes.desfoque(conteiner, Qt.rect(p.x, p.y, conteiner.width, conteiner.height), 20, comVidro)
