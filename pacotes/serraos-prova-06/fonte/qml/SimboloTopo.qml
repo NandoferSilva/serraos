@@ -55,6 +55,9 @@ Item {
     }
     readonly property bool usado: desenho !== ""
 
+    // o peso do traço segue a cor que aparece na tela, não o tema
+    readonly property bool corEscura: 0.2126 * cor.r + 0.7152 * cor.g + 0.0722 * cor.b < 0.4
+
     function hex(c) {
         const h = (v) => ("0" + Math.round(v * 255).toString(16)).slice(-2)
         return "#" + h(c.r) + h(c.g) + h(c.b)
@@ -96,7 +99,7 @@ Item {
         x: Math.round((parent.width - width) / 2)
         y: Math.round((parent.height - height) / 2)
         rotation: raiz.nomeNativo.indexOf("arrow-up") === 0 ? 180 : 0
-        source: raiz.usado ? "data:image/svg+xml;utf8," + encodeURIComponent(Simbolos.svg(raiz.desenho, raiz.hex(raiz.cor))) : ""
+        source: raiz.usado ? "data:image/svg+xml;utf8," + encodeURIComponent(Simbolos.svg(raiz.desenho, raiz.hex(raiz.cor), raiz.corEscura)) : ""
         sourceSize: Qt.size(width, height)
         smooth: true
     }

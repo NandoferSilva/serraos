@@ -1,5 +1,5 @@
 #!/bin/bash
-# SerraOS — prova 0.6 r10 (reversível; para a VM de testes)
+# SerraOS — prova 0.6 r13 (reversível; para a VM de testes)
 #
 #   serraos-prova-06 diagnostico   estado atual: versões, painéis, lançador, favoritos, atalhos
 #   serraos-prova-06 ativar        topo livre + lançador na Dock (guarda o layout anterior)
@@ -13,7 +13,9 @@
 #   serraos-prova-06 lancador 32|40|44           tamanho do símbolo do lançador (célula de 60 px)
 #   serraos-prova-06 registro [rótulo]           últimas escolhas de cor de cada grupo (diário)
 #   serraos-prova-06 tarefas indicadores|blocos  estilo das tarefas da Dock (separado, reversível)
-#   serraos-prova-06 acabamento-dock 1|2         material da Dock (1 · da r9, 2 · aprovado na r10)
+#   serraos-prova-06 acabamento-dock 1|2|3       material da Dock (1 · r9, 2 · r10, 3 · r13, sem o fio de luz)
+#   serraos-prova-06 capsula limpa|borda         cápsula azul do grupo ativo (borda: estudo da r13)
+#   serraos-prova-06 reflexo clima|nenhum        reflexo do grafite na nuvem do clima e no traço
 #   serraos-prova-06 simbolos serra|nativos      símbolos do topo e nuvem do OneDrive
 #
 # Parte do Pure Glass 0.5.12 ativo (serraos-pure-glass ativar). Rodar como o próprio usuário.
@@ -249,8 +251,15 @@ base_de() { case "$1" in claro) echo default ;; escuro) echo breeze-dark ;; esac
 tema_em_uso() {
     if [ "$(kreadconfig6 --file kdeglobals --group KDE --key LookAndFeelPackage --default org.serraos.claro)" = org.serraos.escuro ]; then echo escuro; else echo claro; fi
 }
+# A chave [Theme] name do plasmarc do usuário, só dele (sem os padrões do sistema):
+# "ausente" ou "valor:<nome>". A volta à base devolve a presença ou a ausência original.
+plasmarc="$HOME/.config/plasmarc"
+chave_do_estilo() {
+    awk '/^\[/{g=$0} g=="[Theme]" && /^name=/{sub(/^name=/,""); print "valor:" $0; f=1; exit} END{if(!f) print "ausente"}' "$plasmarc" 2>/dev/null || echo ausente
+}
 tarefas() {
-    local atual t base rc lnf
+    local atual t base rc lnf antes efetivo tema_antes
+    mkdir -p "$dados"
     atual=$(kreadconfig6 --file plasmarc --group Theme --key name --default default)
     case "$1" in
         indicadores)
@@ -260,7 +269,11 @@ tarefas() {
                     echo "Não dá para preparar o tema $t (tema do sistema ausente, ou já existe um seu em $lnf_dir)." | saida; return 1
                 fi
             done
-            case "$atual" in serraos-dock-*) ;; *) echo "$atual" > "$dados/estilo-anterior" ;; esac
+            case "$atual" in
+                serraos-dock-*) ;;
+                *) echo "$atual" > "$dados/estilo-anterior"
+                   printf '%s\n%s\n' "$(chave_do_estilo)" "$(tema_em_uso)" > "$dados/plasmarc-anterior" ;;
+            esac
             for t in claro escuro; do
                 base=$(base_de $t)
                 mkdir -p "$estilos_dir/serraos-dock-$t/widgets" "$lnf_dir"
@@ -281,19 +294,39 @@ tarefas() {
                 echo "estilo das tarefas: blocos (nada a restaurar; estilo em uso: $atual)" | saida; return 0
             fi
             base=$(cat "$dados/estilo-anterior")
+            antes=ausente; tema_antes=""
+            [ -f "$dados/plasmarc-anterior" ] && { read -r antes; read -r tema_antes; } < "$dados/plasmarc-anterior"
             # o tema pode ter trocado desde então: os dois padrões do SerraOS seguem o tema em uso
-            case "$base" in default|breeze-dark) base=$(base_de "$(tema_em_uso)") ;; esac
+            # (um valor que o usuário tinha escrito só muda se o tema for outro)
+            if [ "$antes" = ausente ] || [ "$tema_antes" != "$(tema_em_uso)" ]; then
+                case "$base" in default|breeze-dark) base=$(base_de "$(tema_em_uso)") ;; esac
+            fi
             for t in claro escuro; do
                 if [ -e "$lnf_dir/org.serraos.$t/.serraos-prova-06" ]; then rm -rf "$lnf_dir/org.serraos.$t"; fi
             done
-            plasma-apply-desktoptheme "$base" >/dev/null 2>&1
+            # se o usuário escolheu outro estilo durante a prova, a escolha dele fica
+            case "$atual" in serraos-dock-*) plasma-apply-desktoptheme "$base" >/dev/null 2>&1 ;; esac
             # o KDE guarda aqui o padrão do último tema global aplicado
             case "$(kreadconfig6 --file "$HOME/.config/kdedefaults/plasmarc" --group Theme --key name)" in
-                serraos-dock-*) kwriteconfig6 --file "$HOME/.config/kdedefaults/plasmarc" --group Theme --key name "$base" ;;
+                serraos-dock-*) kwriteconfig6 --file "$HOME/.config/kdedefaults/plasmarc" --group Theme --key name "$(base_de "$(tema_em_uso)")" ;;
+            esac
+            case "$atual" in serraos-dock-*)
+                if [ "$antes" = ausente ]; then
+                    # a prova criou a chave: sai, se ainda tiver o que a prova escreveu
+                    if [ "$(chave_do_estilo)" = "valor:$base" ]; then
+                        kwriteconfig6 --file "$plasmarc" --group Theme --key name --delete
+                        efetivo=$(kreadconfig6 --file plasmarc --group Theme --key name --default default)
+                        # sem ela o estilo tem de continuar o mesmo; se não, a chave fica
+                        [ "$efetivo" = "$base" ] || kwriteconfig6 --file "$plasmarc" --group Theme --key name "$base"
+                    fi
+                elif [ "$(chave_do_estilo)" != "valor:$base" ]; then
+                    kwriteconfig6 --file "$plasmarc" --group Theme --key name "$base"
+                fi ;;
             esac
             for t in claro escuro indicadores; do rm -rf "$estilos_dir/serraos-dock-$t"; done
             rmdir "$lnf_dir" "$estilos_dir" 2>/dev/null
-            rm -f "$dados/estilo-anterior"
+            rm -f "$dados/estilo-anterior" "$dados/plasmarc-anterior"
+            case "$atual" in serraos-dock-*) ;; *) base="$atual, escolhido durante a prova," ;; esac
             echo "estilo das tarefas: blocos (estilo $base restaurado)" | saida ;;
         *)
             echo "estilo do Plasma em uso: $atual" | saida ;;
@@ -325,8 +358,12 @@ case "${1:-}" in
             kwriteconfig6 --file serraos-topo-livrerc --group Teste --key "$chave" --notify -- "$valor"
         fi ;;
     tarefas) tarefas "${2:-estado}" ;;
-    acabamento-dock) if [ "${2:-2}" = 1 ]; then v=1; else v=2; fi
+    acabamento-dock) case "${2:-3}" in 1|2) v=$2 ;; *) v=3 ;; esac
         kwriteconfig6 --file serraos-topo-livrerc --group Dock --key Acabamento --notify "$v" ;;
+    capsula) if [ "${2:-limpa}" = borda ]; then v=borda; else v=limpa; fi
+        kwriteconfig6 --file serraos-topo-livrerc --group Dock --key Capsula --notify "$v" ;;
+    reflexo) if [ "${2:-clima}" = nenhum ]; then v=nenhum; else v=clima; fi
+        kwriteconfig6 --file serraos-topo-livrerc --group Topo --key ReflexoGrafite --notify "$v" ;;
     simbolos) if [ "${2:-serra}" = nativos ]; then v=nativos; else v=serra; fi
         kwriteconfig6 --file serraos-topo-livrerc --group Topo --key Simbolos --notify "$v" ;;
     diagnostico-variante)
@@ -352,5 +389,5 @@ case "${1:-}" in
             echo "$diario" | grep "serraos-prova-06: $g" | tail -n 1 | sed 's/^/  /'
         done
         } 2>&1 | saida ;;
-    *) sed -n '4,17s/^# *//p' "$0"; exit 1 ;;
+    *) sed -n '4,20s/^# *//p' "$0"; exit 1 ;;
 esac

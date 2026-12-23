@@ -80,13 +80,15 @@ Item {
         source: "data:image/svg+xml;utf8," + encodeURIComponent(raiz.svg)
         sourceSize: Qt.size(raiz.tamanho * 2, raiz.tamanho * 2)
         smooth: true
-        visible: raiz.tinta === "tema" || raiz.comBorda || Paisagem.semEfeitos
+        visible: raiz.tinta === "tema" || raiz.comBorda || Paisagem.semEfeitos || raiz.semReflexo
     }
     // prévia r6: branco = drop-shadow(0 1px .8px #020e1c a 61%); grafite = (0 .6px .44px branco a 39%)
+    // r13: opção sem o reflexo do grafite, que na tela sai quase branco (para comparar)
+    readonly property bool semReflexo: tinta === "grafite" && !Vidro.reflexoNoClima
     MultiEffect {
         anchors.fill: imagem
         source: imagem
-        visible: raiz.tinta !== "tema" && !raiz.comBorda && !Paisagem.semEfeitos
+        visible: raiz.tinta !== "tema" && !raiz.comBorda && !Paisagem.semEfeitos && !raiz.semReflexo
         autoPaddingEnabled: true
         shadowEnabled: true
         blurMax: 4

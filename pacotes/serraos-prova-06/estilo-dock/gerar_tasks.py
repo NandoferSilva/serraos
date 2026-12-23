@@ -135,7 +135,7 @@ def indicador(g, estado, pos):
             cor = {"fill": classe} if classe.startswith("#") else {"class": classe, "fill": "currentColor"}
             g.append(el(tag, **a, **cor, opacity=opac))
 
-def insignia(nome, x0, largura, cor, cor_mais, losango=False):
+def insignia(nome, x0, largura, cor, cor_mais, losango=False, borda=None):
     # caixa com 1 px livre em volta: a base da forma fica 1 px acima da borda da Dock
     w, h = largura + (4 if losango else 2), 11
     g = el("g", id=nome, transform=f"translate({x0} 2)")
@@ -149,7 +149,11 @@ def insignia(nome, x0, largura, cor, cor_mais, losango=False):
             r = 5
         g.append(el("path", d=f"M{c},{5.5-r} L{c+r},5.5 L{c},{5.5+r} L{c-r},5.5 Z", **cor))
     else:
-        g.append(el("rect", x=1, y=1, width=largura, height=9, rx=4.5, ry=4.5, **cor))
+        if borda:   # 1 px por dentro: a caixa continua com a mesma medida
+            g.append(el("rect", x=1, y=1, width=largura, height=9, rx=4.5, ry=4.5, fill=borda))
+            g.append(el("rect", x=2, y=2, width=largura - 2, height=7, rx=3.5, ry=3.5, **cor))
+        else:
+            g.append(el("rect", x=1, y=1, width=largura, height=9, rx=4.5, ry=4.5, **cor))
     g.append(el("path", d=f"M{c-2.5},5 h2 v-2 h1 v2 h2 v1 h-2 v2 h-1 v-2 h-2 Z", fill=cor_mais))
     raiz.append(g)
 
@@ -158,6 +162,9 @@ for borda in ("bottom", "top", "left", "right"):
     insignia(f"group-expander-{borda}", xi, 9, dict(fill=NEUTRO), MAIS_NEUTRO); xi += 20
 insignia("group-expander-ativo", xi, 17, dict(fill=ATIVO), MAIS); xi += 30
 insignia("group-expander-atencao", xi, 9, {"class": "ColorScheme-NeutralText", "fill": "currentColor"}, "#1B1E20", True); xi += 20
+# estudo da r13: a cápsula azul com borda interna #061527, para vidro claro no tema escuro
+if TEMA == "escuro":
+    insignia("group-expander-ativo-borda", xi, 17, dict(fill=ATIVO), MAIS, borda="#061527"); xi += 30
 vb[2] = xi
 
 col = 0

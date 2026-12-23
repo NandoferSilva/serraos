@@ -232,7 +232,11 @@ PlasmoidItem {
         id: estiloTarefas
         imagePath: "widgets/tasks"
         property bool comEstados: false
-        function conferir() { comEstados = hasElement("group-expander-ativo") && hasElement("group-expander-atencao") }
+        property bool temBorda: false
+        function conferir() {
+            comEstados = hasElement("group-expander-ativo") && hasElement("group-expander-atencao")
+            temBorda = hasElement("group-expander-ativo-borda")
+        }
         onRepaintNeeded: conferir()
         Component.onCompleted: conferir()
     }
@@ -245,7 +249,8 @@ PlasmoidItem {
             if (!estiloTarefas.comEstados || !m || !m.IsGroupParent) return ""
             const s = tarefa.smartLauncherItem
             if (m.IsDemandingAttention || (s && s.urgent)) return "group-expander-atencao"
-            return m.IsActive ? "group-expander-ativo" : ""
+            if (!m.IsActive) return ""
+            return Vidro.capsulaComBorda && estiloTarefas.temBorda ? "group-expander-ativo-borda" : "group-expander-ativo"
         }
         // o item nativo do "+" (um SvgItem de widgets/tasks, filho direto da tarefa)
         readonly property var setas: {

@@ -1,6 +1,7 @@
 // SerraOS — prova 0.6 r10: material da Dock (opção 2 aprovada). Camadas, de baixo para cima:
 // sombra curta · base de vidro (uma só, com a transparência do nível) · luz vertical muito
-// suave que some a 2/3 da altura · fio de luz de 1 px por dentro do alto · borda de 1 px.
+// suave que some a 2/3 da altura · borda interna de 1 px. O fio de luz por dentro do alto só existe
+// no acabamento 2: somado à borda, deixava uma linha clara e os cantos com degraus (r12, no PC).
 // Nada de captura da tela nem animação: o desfoque continua sendo o do KWin.
 import QtQuick
 import QtQuick.Effects
@@ -12,9 +13,9 @@ Item {
     property bool escuro: false
     property bool comVidro: false
     property real transparencia: 0
-    property int acabamento: 2          // 1 = o da r9 (para comparar) · 2 = r10
+    property int acabamento: 3          // 1 = r9 · 2 = r10, com o fio de luz (para comparar) · 3 = r13
     property bool encostada: false
-    readonly property bool novo: acabamento === 2
+    readonly property bool novo: acabamento >= 2
     readonly property real raio: 20
 
     // sombra curta só do lado de fora: sob o vidro ela escureceria o material
@@ -84,7 +85,7 @@ Item {
     Shape {
         // fio de luz: o contorno do alto menos ele mesmo 1 px abaixo (afina nos cantos)
         anchors.fill: parent
-        visible: raiz.novo && raiz.comVidro
+        visible: raiz.acabamento === 2 && raiz.comVidro
         preferredRendererType: Shape.CurveRenderer
         ShapePath {
             strokeWidth: -1
@@ -107,7 +108,7 @@ Item {
         border.width: 1
         border.color: {
             if (raiz.novo && raiz.comVidro) {
-                return Qt.rgba(1, 1, 1, raiz.escuro ? 0.18 : 0.57)
+                return Qt.rgba(1, 1, 1, raiz.escuro ? 0.18 : (raiz.acabamento === 2 ? 0.57 : 0.30))
             }
             return raiz.escuro ? Qt.rgba(1, 1, 1, 0.15) : Qt.rgba(23 / 255, 41 / 255, 60 / 255, 0.14)
         }

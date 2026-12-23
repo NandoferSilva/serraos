@@ -164,17 +164,6 @@ PlasmoidItem {
             shadowColor: Qt.rgba(2 / 255, 14 / 255, 28 / 255, 0.61)
         }
     }
-    Component {
-        id: sombraGrafite
-        MultiEffect {
-            autoPaddingEnabled: true
-            shadowEnabled: true
-            blurMax: 4
-            shadowBlur: 0.11
-            shadowVerticalOffset: 0.6
-            shadowColor: Qt.rgba(1, 1, 1, 0.39)
-        }
-    }
     // borda externa fina da bandeja: o próprio desenho dos ícones, achatado na cor da borda e
     // deslocado 1 px em 8 direções, numa camada com a opacidade escolhida; os ícones por cima
     Component {
@@ -245,7 +234,12 @@ PlasmoidItem {
             return
         }
         pintar(bandeja, corTinta, false)
-        bandeja.layer.effect = comBorda ? bordaBandeja : (tinta === "branco" ? sombraBranca : sombraGrafite)
+        if (!comBorda && tinta !== "branco") {
+            // r13: grafite sem camada. O reflexo previsto a 39% saía quase branco e duplicava o traço
+            bandeja.layer.enabled = false
+            return
+        }
+        bandeja.layer.effect = comBorda ? bordaBandeja : sombraBranca
         bandeja.layer.enabled = true
     }
     Timer {
@@ -291,6 +285,7 @@ PlasmoidItem {
                 e.accepted = true
             }
         }
+        readonly property bool semReflexo: raiz.tinta === "grafite" && !raiz.comBorda && !Vidro.reflexoNoClima
         readonly property bool aceso: botao.containsMouse || area.mostrando || botao.activeFocus
 
         Component.onCompleted: raiz.tracoItem = traco
@@ -312,12 +307,12 @@ PlasmoidItem {
             radius: 4
             color: raiz.corTinta
             opacity: botao.aceso ? 1 : 0.77
-            visible: raiz.tinta === "tema" || Paisagem.semEfeitos
+            visible: raiz.tinta === "tema" || Paisagem.semEfeitos || botao.semReflexo
         }
         MultiEffect {
             anchors.fill: traco
             source: traco
-            visible: raiz.tinta !== "tema" && !Paisagem.semEfeitos
+            visible: raiz.tinta !== "tema" && !Paisagem.semEfeitos && !botao.semReflexo
             opacity: traco.opacity
             autoPaddingEnabled: true
             shadowEnabled: true
