@@ -18,15 +18,21 @@ var desenhos = {
     'serra-network-wired': '<rect x="1.7" y="3.3" width="16.6" height="11.4" rx="2"/><path d="M7 17.7h6M10 15v2.5"/>',
     'serra-volume': '<path d="M2 7h3l4.6-4v14L5 13H2Z"/><path d="M12.9 6.8a4.4 4.4 0 0 1 0 6.4M15.5 4a8.2 8.2 0 0 1 0 12"/>',
     'serra-volume-medio': '<path d="M2 7h3l4.6-4v14L5 13H2Z"/><path d="M12.9 6.8a4.4 4.4 0 0 1 0 6.4"/>',
-    'serra-bluetooth-conectado': '<path d="M5 5.5 14.5 14 9.5 18.3V1.7L14.5 6 5 14.5"/><path d="M2 10v.02M17.9 10v.02" stroke-width="2.3"/>',
+    // r11: desenhos do pacote, sem alteração
+    'serra-bluetooth-connected': '<path d="M5 5.5 14.5 14 9.5 18.3V1.7L14.5 6 5 14.5"/><g fill="currentColor" stroke="none"><circle cx="3.45" cy="10" r="1.23"/><circle cx="16.55" cy="10" r="1.23"/></g>',
+    'serra-user': '<circle cx="10" cy="6" r="3.5"/><path d="M2.95 17.7a7.29 7.29 0 0 1 14.1 0"/>',
+    'serra-notifications': '<path d="M4 14.7c-.7 0-.9-.7-.5-1.2C5 11.7 5 10.2 5 8a5 5 0 1 1 10 0c0 2.2 0 3.7 1.5 5.5.4.5.2 1.2-.5 1.2Z"/><path d="M8.3 17.25q1.7 1.85 3.4 0"/>',
+    'serra-notifications-active': '<path d="M4 14.7c-.7 0-.9-.7-.5-1.2C5 11.7 5 10.2 5 8a5 5 0 1 1 10 0c0 2.2 0 3.7 1.5 5.5.4.5.2 1.2-.5 1.2Z"/><path d="M8.3 17.25q1.7 1.85 3.4 0"/><path d="M3 3.5Q1.4 5.25 1.4 7.8M17 3.5q1.6 1.75 1.6 4.3" stroke-width="1.55"/>',
+    'serra-volume-muted': '<path d="M2 7h3l4.6-4v14L5 13H2Z"/><path d="m13.2 7.55 4.9 4.9m0-4.9-4.9 4.9"/>',
 }
 
 // nome nativo do ícone → desenho. O que não estiver aqui continua com o ícone nativo
-// (mudo, volume acima de 100%, rede desconectada, Wi-Fi, Bluetooth desligado, luz noturna…).
+// (Não Perturbe, notificação com progresso, microfone, sem dispositivo de áudio, volume acima de
+// 100%, rede desconectada, Wi-Fi, Bluetooth desligado, luz noturna…).
 var nativos = {
     'klipper': 'serra-clipboard',
     'network-bluetooth': 'serra-bluetooth',
-    'network-bluetooth-activated': 'serra-bluetooth-conectado',
+    'network-bluetooth-activated': 'serra-bluetooth-connected',   // o KDE só usa este nome com aparelho conectado
     'brightness-high': 'serra-brightness',
     'video-display-brightness': 'serra-brightness',
     'network-wired': 'serra-network-wired',
@@ -34,6 +40,12 @@ var nativos = {
     'audio-volume-high': 'serra-volume',
     'audio-volume-medium': 'serra-volume-medio',
     'audio-volume-low': 'serra-volume-medio',
+    'audio-volume-muted': 'serra-volume-muted',   // ver SimboloTopo: sem dispositivo, fica o nativo
+    'notification-inactive': 'serra-notifications',
+    'notification-active': 'serra-notifications-active',
+    // seletor de usuário do Plasma. A pessoa que aparece hoje na bandeja é outra coisa (im-user, a
+    // lista de contatos do Merkuro) e fica com o ícone nativo.
+    'system-switch-user': 'serra-user',
     'arrow-down': 'serra-expand',
     'arrow-up': 'serra-expand'
 }

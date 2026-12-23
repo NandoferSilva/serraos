@@ -25,6 +25,8 @@ Kirigami.ApplicationWindow {
         "iniciando":     { titulo: "Iniciando",         cor: "#2a6fc9" },
         "entrando":      { titulo: "Aguardando login",  cor: "#e3a81b" },
         "pausado":       { titulo: "Pausado",           cor: "#8a94a6" },
+        "parado":        { titulo: "Serviço parado",    cor: "#8a94a6" },
+        "desconhecido":  { titulo: "Estado desconhecido", cor: "#8a94a6" },
         "semconexao":    { titulo: "Sem conexão",       cor: "#e3a81b" },
         "erro":          { titulo: "Precisa de atenção", cor: "#d64545" },
         "semlogin":      { titulo: "Não conectada",     cor: "#8a94a6" }
@@ -150,12 +152,12 @@ Kirigami.ApplicationWindow {
                                 onClicked: cartao.conta.cancelarEntrada()
                             }
                             QQC2.Button {
-                                visible: cartao.conta.estado === "pausado"
-                                text: "Retomar"; icon.name: "media-playback-start"; highlighted: true
+                                visible: ["semlogin", "entrando"].indexOf(cartao.conta.estado) < 0 && !cartao.conta.rodando
+                                text: cartao.conta.estado === "pausado" ? "Retomar" : "Iniciar"; icon.name: "media-playback-start"; highlighted: true
                                 onClicked: cartao.conta.retomar()
                             }
                             QQC2.Button {
-                                visible: ["emdia", "sincronizando", "iniciando", "semconexao", "erro"].indexOf(cartao.conta.estado) >= 0
+                                visible: ["semlogin", "entrando"].indexOf(cartao.conta.estado) < 0 && cartao.conta.rodando
                                 text: "Pausar"; icon.name: "media-playback-pause"
                                 onClicked: cartao.conta.pausar()
                             }

@@ -27,13 +27,16 @@ for filho in list(raiz):
     if filho.get("id") in TROCAR:
         raiz.remove(filho)
 
-for g0 in raiz.iter(f"{{{NS}}}g"):
-    if (g0.get("id") or "").startswith("group-expander-"):
-        disco, mais = list(g0)[1], list(g0)[3]
-        disco.attrib.pop("class")
-        disco.set("fill", ATIVO)
-        mais.set("fill", MAIS)
-        g0.remove(list(g0)[2])                      # sombra do "+": sobra com as cores novas
+# r11: insígnia do grupo. O Plasma só conhece o elemento "group-expander-<borda>", igual para
+# todos os estados: ele fica com o disco neutro (grupo em 2º plano). Os dois elementos a mais são
+# escolhidos pelo lançador da Dock (MarcaGrupo) no próprio item nativo, conforme o estado:
+#   group-expander-ativo   → cápsula 17×9 na cor de destaque, que cobre o traço de janela ativa
+#   group-expander-atencao → losango de aviso com o "+" (o disco esconderia o losango do estado)
+# Larguras ímpares (9 e 17) para o "+" de 1 px cair no mesmo pixel nos dois estados.
+NEUTRO, MAIS_NEUTRO = {"claro": ("#373E45", "#FFFFFF"), "escuro": ("#D4E3EE", "#112337")}[TEMA]
+for filho in list(raiz):
+    if (filho.get("id") or "").startswith("group-expander-"):
+        raiz.remove(filho)
 
 estilo = raiz.find(f"{{{NS}}}style")
 estilo.text = estilo.text.rstrip() + """
@@ -131,6 +134,26 @@ def indicador(g, estado, pos):
         else:
             cor = {"fill": classe} if classe.startswith("#") else {"class": classe, "fill": "currentColor"}
             g.append(el(tag, **a, **cor, opacity=opac))
+
+def insignia(nome, x0, largura, cor, cor_mais, losango=False):
+    # caixa com 1 px livre em volta: a base da forma fica 1 px acima da borda da Dock
+    w, h = largura + 2, 11
+    g = el("g", id=nome, transform=f"translate({x0} 0)")
+    caixa(g, w, h)
+    c = w / 2
+    if losango:
+        g.append(el("path", d=f"M{c},0 L{c+5.5},5.5 L{c},11 L{c-5.5},5.5 Z", **cor))
+    else:
+        g.append(el("rect", x=1, y=1, width=largura, height=9, rx=4.5, ry=4.5, **cor))
+    g.append(el("path", d=f"M{c-2.5},5 h2 v-2 h1 v2 h2 v1 h-2 v2 h-1 v-2 h-2 Z", fill=cor_mais))
+    raiz.append(g)
+
+xi = vb[2] + 20
+for borda in ("bottom", "top", "left", "right"):
+    insignia(f"group-expander-{borda}", xi, 9, dict(fill=NEUTRO), MAIS_NEUTRO); xi += 20
+insignia("group-expander-ativo", xi, 17, dict(fill=ATIVO), MAIS); xi += 30
+insignia("group-expander-atencao", xi, 9, {"class": "ColorScheme-NeutralText", "fill": "currentColor"}, "#1B1E20", True); xi += 20
+vb[2] = xi
 
 col = 0
 def estado_frame(prefixo, estado, com_realce):

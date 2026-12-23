@@ -3,6 +3,7 @@
 #include <Kirigami/Platform/PlatformTheme>
 #include <KWindowEffects>
 
+#include <QKeyEvent>
 #include <QPainterPath>
 #include <QQuickItem>
 #include <QQuickWindow>
@@ -101,4 +102,27 @@ void Ajustes::aplicar(QWindow *janela)
     if (auto *q = qobject_cast<QQuickWindow *>(janela)) {
         q->update();
     }
+}
+
+void Ajustes::aoApertarEsc(QQuickItem *item, const QJSValue &funcao)
+{
+    if (m_janelaEsc) {
+        m_janelaEsc->removeEventFilter(this);
+    }
+    m_janelaEsc = funcao.isCallable() && item ? item->window() : nullptr;
+    m_aoEsc = m_janelaEsc ? funcao : QJSValue();
+    if (m_janelaEsc) {
+        m_janelaEsc->installEventFilter(this);
+    }
+}
+
+bool Ajustes::eventFilter(QObject *o, QEvent *e)
+{
+    if (e->type() == QEvent::KeyPress && o == m_janelaEsc && m_aoEsc.isCallable()) {
+        auto *k = static_cast<QKeyEvent *>(e);
+        if (k->key() == Qt::Key_Escape && k->modifiers() == Qt::NoModifier && m_aoEsc.call().toBool()) {
+            return true;
+        }
+    }
+    return QObject::eventFilter(o, e);
 }

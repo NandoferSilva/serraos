@@ -6,7 +6,10 @@
 // o preenchimento do nível escolhido e pede ao KWin o desfoque só nessa área.
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Shapes
 import QtQuick.Window
+import QtQml
+import org.kde.ksvg as KSvg
 import org.kde.plasma.plasmoid
 import org.kde.plasma.core as PlasmaCore
 import org.kde.kirigami as Kirigami
@@ -138,7 +141,8 @@ PlasmoidItem {
     // painel ativo pelo teclado: clique e ponteiro não mostram anel.
     Component {
         id: anelComponente
-        Rectangle {
+        Shape {
+            id: anel
             readonly property Item alvo: {
                 const j = raiz.conteiner ? raiz.conteiner.Window.window : null
                 let i = j && j.active ? j.activeFocusItem : null
@@ -156,13 +160,129 @@ PlasmoidItem {
             y: 4
             width: alvo ? alvo.width - 6 : 0
             height: raiz.conteiner ? raiz.conteiner.height - 8 : 0
-            radius: 14
-            color: "transparent"
-            border.width: 2
-            border.color: raiz.escuro ? "#82BAFF" : "#343E16"
+            // r11: onde há indicador embaixo, o anel abre para ele (o traço e a cápsula do grupo
+            // têm a mesma cor do anel e se fundiam com a linha de baixo)
+            readonly property bool comIndicador: {
+                const m = alvo && ("tasksRoot" in alvo) ? alvo.model : null
+                return !!m && m.IsWindow === true
+            }
+            readonly property real vao: comIndicador ? 14 : 0   // metade da abertura
+            preferredRendererType: Shape.CurveRenderer
+            ShapePath {
+                strokeWidth: 2
+                strokeColor: raiz.escuro ? "#82BAFF" : "#343E16"
+                fillColor: "transparent"
+                capStyle: ShapePath.RoundCap
+                startX: anel.width / 2 + anel.vao
+                startY: anel.height - 1
+                PathLine { x: anel.width - 14; y: anel.height - 1 }
+                PathArc { x: anel.width - 1; y: anel.height - 14; radiusX: 13; radiusY: 13; direction: PathArc.Counterclockwise }
+                PathLine { x: anel.width - 1; y: 14 }
+                PathArc { x: anel.width - 14; y: 1; radiusX: 13; radiusY: 13; direction: PathArc.Counterclockwise }
+                PathLine { x: 14; y: 1 }
+                PathArc { x: 1; y: 14; radiusX: 13; radiusY: 13; direction: PathArc.Counterclockwise }
+                PathLine { x: 1; y: anel.height - 14 }
+                PathArc { x: 14; y: anel.height - 1; radiusX: 13; radiusY: 13; direction: PathArc.Counterclockwise }
+                PathLine { x: anel.width / 2 - anel.vao; y: anel.height - 1 }
+            }
         }
     }
     property Item anelFoco: null
+
+    // ---- r11: janelas agrupadas ----
+    // O gerenciador de tarefas é o do Plasma, sem alteração. Aqui só se escolhe, no próprio item
+    // nativo do "+", qual desenho do estilo SerraOS ele mostra, e o Esc fecha o seletor aberto.
+    property Item listaTarefas: null
+    readonly property var tarefas: {
+        const l = []
+        for (const f of listaTarefas ? listaTarefas.children : []) {
+            if (("tasksRoot" in f) && ("model" in f)) l.push(f)
+        }
+        return l
+    }
+    function acharTarefas(item, nivel) {
+        if (!item || nivel > 16) {
+            return null
+        }
+        if (("animationsRunning" in item) && ("animating" in item)) {
+            return item
+        }
+        for (const f of item.children) {
+            const r = acharTarefas(f, nivel + 1)
+            if (r) return r
+        }
+        return null
+    }
+    Timer {
+        property int tentativas: 0
+        interval: 500
+        repeat: true
+        running: raiz.conteiner !== null && raiz.listaTarefas === null && tentativas < 60
+        onTriggered: {
+            ++tentativas
+            raiz.listaTarefas = raiz.acharTarefas(raiz.conteiner, 0)
+            if (raiz.listaTarefas) {
+                tentativas = 0
+                console.info("serraos-prova-06: tarefas encontradas:", raiz.tarefas.length)
+            }
+        }
+    }
+    // os desenhos extras só existem no estilo da prova; com outro estilo, o "+" fica o nativo
+    KSvg.Svg {
+        id: estiloTarefas
+        imagePath: "widgets/tasks"
+        property bool comEstados: false
+        function conferir() { comEstados = hasElement("group-expander-ativo") && hasElement("group-expander-atencao") }
+        onRepaintNeeded: conferir()
+        Component.onCompleted: conferir()
+    }
+    component MarcaGrupo: QtObject {
+        id: marca
+        required property var modelData
+        readonly property Item tarefa: modelData
+        readonly property string elemento: {
+            const m = tarefa ? tarefa.model : null
+            if (!estiloTarefas.comEstados || !m || !m.IsGroupParent) return ""
+            const s = tarefa.smartLauncherItem
+            if (m.IsDemandingAttention || (s && s.urgent)) return "group-expander-atencao"
+            return m.IsActive ? "group-expander-ativo" : ""
+        }
+        // o item nativo do "+" (um SvgItem de widgets/tasks, filho direto da tarefa)
+        readonly property var setas: {
+            const l = []
+            for (const f of tarefa ? tarefa.children : []) {
+                if (("elementId" in f) && ("naturalSize" in f)) l.push(f)
+            }
+            return l
+        }
+        readonly property Instantiator trocas: Instantiator {
+            model: marca.setas
+            delegate: Binding {
+                required property var modelData
+                target: modelData
+                property: "elementId"
+                value: marca.elemento
+                when: marca.elemento !== ""
+                restoreMode: Binding.RestoreBindingOrValue
+            }
+        }
+    }
+    Instantiator {
+        model: raiz.tarefas
+        delegate: MarcaGrupo {}
+    }
+    // Esc com o seletor aberto por clique ou Enter: fecha o seletor pelo método público da
+    // própria tarefa e mantém o foco nela. Sem seletor aberto, o Esc segue para o Plasma.
+    function fecharSeletor() {
+        for (const t of tarefas) {
+            if (t.toolTipOpen && t.tasksRoot && t.tasksRoot.toolTipOpenedByClick === t) {
+                t.hideImmediately()
+                console.info("serraos-prova-06: Esc fechou o seletor de", t.model ? t.model.AppName : "?")
+                return true
+            }
+        }
+        return false
+    }
     function aplicarVidro() {
         if (!conteiner) {
             return
@@ -179,6 +299,7 @@ PlasmoidItem {
             }
             if (c && c.backgroundHints !== PlasmaCore.Types.StandardBackground) c.backgroundHints = PlasmaCore.Types.StandardBackground
             Ajustes.desfoque(conteiner, Qt.rect(0, 0, 0, 0), 0, false)
+            Ajustes.aoApertarEsc(conteiner, undefined)
             return
         }
         if (c && c.backgroundHints !== PlasmaCore.Types.NoBackground) c.backgroundHints = PlasmaCore.Types.NoBackground
@@ -188,6 +309,7 @@ PlasmoidItem {
         if (!anelFoco) {
             anelFoco = anelComponente.createObject(conteiner)
         }
+        Ajustes.aoApertarEsc(conteiner, raiz.fecharSeletor)
         const p = conteiner.mapToItem(null, 0, 0)
         Ajustes.desfoque(conteiner, Qt.rect(p.x, p.y, conteiner.width, conteiner.height), 20, comVidro)
         const j = conteiner.Window.window

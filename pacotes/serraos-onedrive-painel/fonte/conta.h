@@ -13,11 +13,14 @@ class Conta : public QObject
     Q_PROPERTY(QString nome MEMBER m_nome CONSTANT)
     Q_PROPERTY(QString pasta MEMBER m_pasta CONSTANT)
     Q_PROPERTY(QString icone MEMBER m_icone CONSTANT)
-    // semlogin | entrando | iniciando | sincronizando | emdia | semconexao | pausado | erro
+    // semlogin | entrando | iniciando | sincronizando | emdia | semconexao | pausado | parado | erro | desconhecido
+    // pausado: só quando a pausa foi pedida aqui e confirmada. parado: o serviço não está em
+    // execução e não há registro de pausa nem de falha.
     Q_PROPERTY(QString estado READ estado NOTIFY mudou)
     Q_PROPERTY(QString detalhe READ detalhe NOTIFY mudou)
     Q_PROPERTY(QString tamanho READ tamanho NOTIFY mudou)
     Q_PROPERTY(QString aviso READ aviso NOTIFY mudou)
+    Q_PROPERTY(bool rodando READ rodando NOTIFY mudou)   // há um serviço para pausar
 
 public:
     Conta(const QString &id, const QString &nome, const QString &pasta, const QString &icone, QObject *parent = nullptr);
@@ -26,6 +29,7 @@ public:
     QString detalhe() const { return m_detalhe; }
     QString tamanho() const { return m_tamanho; }
     QString aviso() const { return m_aviso; }
+    bool rodando() const { return m_rodando; }
     QString caminho() const;
 
     void atualizar();          // estado (rápido)
@@ -45,7 +49,10 @@ Q_SIGNALS:
 private:
     bool logado() const;
     QString servico() const;
-    void lerDiario(bool ativo);
+    enum class Situacao { Ativo, Iniciando, Pausado, Parado, Falhou, Desconhecida };
+    void lerDiario(Situacao sit, bool tentando);
+    bool pausaConfirmada() const;
+    void guardarPausa(bool pausada);
     void definir(const QString &estado, const QString &detalhe);
 
     QString m_id, m_nome, m_pasta, m_icone;
@@ -54,4 +61,6 @@ private:
     QPointer<QProcess> m_entrada;
     QPointer<QProcess> m_consulta;
     bool m_avisouErro = false;
+    bool m_rodando = false;
+    bool m_pausando = false;
 };

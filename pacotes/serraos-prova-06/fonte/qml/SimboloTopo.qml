@@ -1,7 +1,7 @@
 // SerraOS — prova 0.6 r10: símbolo aprovado por cima do ícone nativo da bandeja. O ícone
 // nativo continua lá, com as ligações dele (estado, clique, dica): só deixa de aparecer
 // (escala 0) enquanto houver um desenho para o nome que ele está usando. Se o estado mudar
-// para um sem desenho (mudo, desconectado…), o nativo volta sozinho.
+// para um sem desenho (sem dispositivo, desconectado…), o nativo volta sozinho.
 import QtQuick
 import org.serraos.topo
 import "simbolos.js" as Simbolos
@@ -31,7 +31,28 @@ Item {
             return ""
         }
     }
-    readonly property string desenho: Vidro.simbolosSerra ? Simbolos.paraNome(nomeNativo) : ""
+    // de quem é o ícone (nome do miniaplicativo do Plasma, ou o Id do app)
+    readonly property string origem: {
+        try {
+            return entrega ? String(entrega.itemId) : ""
+        } catch (e) {
+            return ""
+        }
+    }
+    // o áudio do Plasma usa o mesmo ícone "mudo" quando não há dispositivo de saída; ali a dica
+    // vira só o nome do miniaplicativo. Sem dispositivo (ou sem como saber), fica o nativo.
+    readonly property bool mudoDeVerdade: {
+        try {
+            const a = entrega ? entrega.applet : null
+            return origem === "org.kde.plasma.volume" && a !== null && ("displayName" in a) && a.toolTipMainText !== a.displayName
+        } catch (e) {
+            return false
+        }
+    }
+    readonly property string desenho: {
+        const d = Vidro.simbolosSerra ? Simbolos.paraNome(nomeNativo) : ""
+        return d === "serra-volume-muted" && !mudoDeVerdade ? "" : d
+    }
     readonly property bool usado: desenho !== ""
 
     function hex(c) {
@@ -46,13 +67,14 @@ Item {
     onUsadoChanged: esconderNativo()
     onIconeChanged: esconderNativo()
     function anotar() {
-        console.info("serraos-prova-06: símbolo", nomeNativo, "→", desenho || "(nativo)")
+        console.info("serraos-prova-06: símbolo", nomeNativo, "→", desenho || "(nativo)", "· de", origem || "?")
     }
     Component.onCompleted: {
         esconderNativo()
         anotar()
     }
     onNomeNativoChanged: Qt.callLater(anotar)
+    onDesenhoChanged: Qt.callLater(anotar)
     Component.onDestruction: {
         try {
             if (icone) icone.scale = 1

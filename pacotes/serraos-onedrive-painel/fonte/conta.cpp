@@ -1,9 +1,13 @@
 // SerraOS — Painel do OneDrive: uma conta
 #include "conta.h"
 
+#include <KConfigGroup>
+#include <KSharedConfig>
+
 #include <QDesktopServices>
 #include <QDir>
 #include <QFile>
+#include <QHash>
 #include <QLocale>
 #include <QProcess>
 #include <QRegularExpression>
@@ -47,46 +51,100 @@ void Conta::atualizar()
     }
     if (m_consulta)
         return;
-    // ativo? (systemctl --user is-active)
+    // o que o systemd sabe do serviço (só leitura)
     auto *p = new QProcess(this);
     m_consulta = p;
     connect(p, &QProcess::finished, this, [this, p](int) {
         p->deleteLater();
-        const bool ativo = QString::fromUtf8(p->readAllStandardOutput()).trimmed() == "active"_L1;
-        if (!ativo) {
-            definir(u"pausado"_s, u"A sincronização está pausada."_s);
+        if (m_pausando)
             return;
+        QHash<QString, QString> v;
+        const QStringList linhas = QString::fromUtf8(p->readAllStandardOutput()).split(u'\n', Qt::SkipEmptyParts);
+        for (const QString &l : linhas)
+            v.insert(l.section(u'=', 0, 0), l.section(u'=', 1));
+        const QString ativo = v.value(u"ActiveState"_s), sub = v.value(u"SubState"_s), res = v.value(u"Result"_s);
+        // Pausado só com a pausa confirmada; falha só quando o systemd registra uma; o resto
+        // sem serviço em execução é "parado".
+        Situacao sit = Situacao::Desconhecida;
+        if (ativo == "active"_L1 || ativo == "reloading"_L1) sit = Situacao::Ativo;
+        else if (ativo == "failed"_L1 && pausaConfirmada()) sit = Situacao::Pausado;  // parou a pedido
+        else if (ativo == "failed"_L1 || (sub == "auto-restart"_L1 && res != "success"_L1)) sit = Situacao::Falhou;
+        else if (ativo == "activating"_L1) sit = Situacao::Iniciando;
+        else if (ativo == "deactivating"_L1) return;  // está encerrando: espera a próxima leitura
+        else if (ativo == "inactive"_L1) sit = pausaConfirmada() ? Situacao::Pausado : Situacao::Parado;
+        if (sit == Situacao::Ativo && pausaConfirmada())
+            guardarPausa(false);  // retomado por fora do painel
+        const bool rodando = sit == Situacao::Ativo || sit == Situacao::Iniciando || sub == "auto-restart"_L1;
+        if (rodando != m_rodando) {
+            m_rodando = rodando;
+            Q_EMIT mudou();
         }
-        lerDiario(true);
+        lerDiario(sit, sub == "auto-restart"_L1);
     });
-    p->start(u"systemctl"_s, {u"--user"_s, u"is-active"_s, servico()});
+    connect(p, &QProcess::errorOccurred, this, [this, p](QProcess::ProcessError e) {
+        if (e == QProcess::FailedToStart) {
+            p->deleteLater();
+            definir(u"desconhecido"_s, u"Não foi possível consultar o serviço."_s);
+        }
+    });
+    p->start(u"systemctl"_s, {u"--user"_s, u"show"_s, servico(), u"-p"_s, u"ActiveState,SubState,Result"_s});
+}
+
+bool Conta::pausaConfirmada() const
+{
+    return KConfigGroup(KSharedConfig::openConfig(u"serraos-onedrive-painelrc"_s), m_id).readEntry("Pausada", false);
+}
+
+void Conta::guardarPausa(bool pausada)
+{
+    KConfigGroup g(KSharedConfig::openConfig(u"serraos-onedrive-painelrc"_s), m_id);
+    if (pausada) g.writeEntry("Pausada", true);
+    else g.deleteEntry("Pausada");
+    g.sync();
 }
 
 // lê as últimas linhas do registro do cliente e resume o estado
-void Conta::lerDiario(bool)
+void Conta::lerDiario(Situacao sit, bool tentando)
 {
     auto *p = new QProcess(this);
     m_consulta = p;
-    connect(p, &QProcess::finished, this, [this, p](int) {
+    connect(p, &QProcess::finished, this, [this, p, sit, tentando](int) {
         p->deleteLater();
+        if (m_pausando)
+            return;
         const QStringList linhas = QString::fromUtf8(p->readAllStandardOutput()).split(u'\n', Qt::SkipEmptyParts);
         // cada linha: "2026-12-15T16:20:01-03:00 host onedrive[123]: mensagem"
         auto mensagem = [](const QString &l) { const qsizetype i = l.indexOf(u"]: "_s); return i < 0 ? l : l.mid(i + 3); };
         auto quando = [](const QString &l) { return QDateTime::fromString(l.section(u' ', 0, 0), Qt::ISODate); };
         qsizetype inicio = -1, fim = -1, caiu = -1, voltou = -1, erro = -1, arquivo = -1;
+        QString textoErro;
         for (qsizetype i = 0; i < linhas.size(); ++i) {
             const QString m = mensagem(linhas[i]);
             if (m.startsWith(u"Starting a sync with Microsoft OneDrive"_s)) inicio = i;
             else if (m.startsWith(u"Sync with Microsoft OneDrive is complete"_s)) fim = i;
+            else if (m.startsWith(u"Sync with Microsoft OneDrive has completed, however"_s)) {
+                fim = i;
+                erro = i + 1;  // terminou, mas o próprio cliente diz que faltaram itens
+                textoErro = u"A última sincronização terminou, mas alguns itens não foram sincronizados."_s;
+            }
             else if (m.contains(u"connectivity to Microsoft OneDrive service has been interrupted"_s)
                      || m.startsWith(u"Cannot connect to the Microsoft OneDrive Service"_s)
                      || m.startsWith(u"Unable to reach the Microsoft OneDrive API"_s)) caiu = i;
             else if (m.contains(u"connectivity to Microsoft OneDrive service has been restored"_s)) voltou = i;
-            if (m.startsWith(u"ERROR"_s) || m.endsWith(u"failed!"_s)) erro = i;
+            if (m.startsWith(u"ERROR"_s) || m.endsWith(u"failed!"_s)) {
+                erro = i;
+                textoErro = m;
+            } else if (m.contains(u".service: Failed with result"_s) && erro <= fim) {
+                // o systemd registra a falha aqui; fica guardada mesmo que alguém pare o serviço depois
+                erro = i;
+                textoErro = u"O serviço de sincronização encerrou com uma falha."_s;
+            }
             if (m.startsWith(u"Downloading"_s) || m.startsWith(u"Uploading"_s)) arquivo = i;
         }
         // aviso: erro depois da última sincronização completa
-        const QString novoAviso = (erro > fim) ? mensagem(linhas[erro]) : QString();
+        QString novoAviso = (erro > fim) ? textoErro : QString();
+        if (novoAviso.isEmpty() && sit == Situacao::Falhou)
+            novoAviso = u"O serviço de sincronização encerrou com uma falha."_s;
         if (novoAviso != m_aviso) {
             m_aviso = novoAviso;
             if (!m_aviso.isEmpty() && !m_avisouErro) {
@@ -97,7 +155,20 @@ void Conta::lerDiario(bool)
                 m_avisouErro = false;
             Q_EMIT mudou();
         }
-        if (caiu > voltou && caiu > fim) {
+        // sem o serviço em execução, o diário só serve para guardar o último diagnóstico
+        if (sit == Situacao::Pausado) {
+            definir(u"pausado"_s, u"A sincronização está pausada."_s);
+        } else if (sit == Situacao::Falhou) {
+            definir(u"erro"_s, tentando ? u"O serviço caiu e está tentando voltar sozinho."_s : u"O serviço parou com uma falha."_s);
+        } else if (sit == Situacao::Parado && !m_aviso.isEmpty()) {
+            definir(u"erro"_s, u"Serviço parado depois de um problema."_s);
+        } else if (sit == Situacao::Parado) {
+            definir(u"parado"_s, u"A sincronização não está em execução."_s);
+        } else if (sit == Situacao::Desconhecida) {
+            definir(u"desconhecido"_s, u"Não foi possível consultar o serviço."_s);
+        } else if (sit == Situacao::Iniciando) {
+            definir(u"iniciando"_s, u"Preparando a sincronização…"_s);
+        } else if (caiu > voltou && caiu > fim) {
             definir(u"semconexao"_s, u"Sem conexão com o OneDrive; tentando de novo sozinho."_s);
         } else if (inicio > fim) {
             QString d = u"Procurando mudanças…"_s;
@@ -147,12 +218,33 @@ void Conta::abrirPasta()
 
 void Conta::pausar()
 {
-    QProcess::startDetached(u"systemctl"_s, {u"--user"_s, u"disable"_s, u"--now"_s, servico()});
-    definir(u"pausado"_s, u"A sincronização está pausada."_s);
+    if (m_pausando)
+        return;
+    m_pausando = true;
+    definir(m_estado, u"Pausando…"_s);
+    auto *p = new QProcess(this);
+    // só diz "Pausado" depois de o systemd confirmar que parou
+    auto concluir = [this, p](bool ok) {
+        p->deleteLater();
+        m_pausando = false;
+        if (ok) {
+            guardarPausa(true);
+            m_rodando = false;
+            definir(u"pausado"_s, u"A sincronização está pausada."_s);
+            Q_EMIT mudou();
+        } else {
+            Q_EMIT avisar(u"OneDrive — "_s + m_nome, u"Não foi possível pausar a sincronização."_s);
+            atualizar();
+        }
+    };
+    connect(p, &QProcess::finished, this, [concluir](int codigo, QProcess::ExitStatus s) { concluir(s == QProcess::NormalExit && codigo == 0); });
+    connect(p, &QProcess::errorOccurred, this, [concluir](QProcess::ProcessError e) { if (e == QProcess::FailedToStart) concluir(false); });
+    p->start(u"systemctl"_s, {u"--user"_s, u"disable"_s, u"--now"_s, servico()});
 }
 
 void Conta::retomar()
 {
+    guardarPausa(false);
     QProcess::startDetached(u"systemctl"_s, {u"--user"_s, u"enable"_s, u"--now"_s, servico()});
     definir(u"iniciando"_s, u"Retomando…"_s);
 }
@@ -169,6 +261,7 @@ void Conta::entrar()
         m_entrada = nullptr;
         const QString saida = QString::fromUtf8(p->readAll());
         if (status == QProcess::NormalExit && codigo == 0 && logado()) {
+            guardarPausa(false);
             Q_EMIT avisar(u"OneDrive — "_s + m_nome, u"Conta conectada. Sincronizando em ~/"_s + m_pasta + u'.');
             definir(u"iniciando"_s, u"Preparando a sincronização…"_s);
         } else {
@@ -196,6 +289,7 @@ void Conta::sair()
     auto *p = new QProcess(this);
     connect(p, &QProcess::finished, this, [this, p](int) {
         p->deleteLater();
+        guardarPausa(false);
         definir(u"semlogin"_s, u"Conta desconectada. Os arquivos continuam no PC."_s);
     });
     p->start(u"serraos-onedrive"_s, {u"sair"_s, m_id});

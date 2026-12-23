@@ -4,6 +4,7 @@
 
 #include <QColor>
 #include <QHash>
+#include <QJSValue>
 #include <QObject>
 #include <QPointer>
 #include <QQmlEngine>
@@ -32,6 +33,12 @@ public:
     // janela). ligado=false tira. Reaplica quando a janela muda de tamanho ou posição.
     Q_INVOKABLE void desfoque(QQuickItem *item, const QRectF &area, qreal raio, bool ligado);
 
+    // r11: Esc na janela do item (só ela; nenhum atalho global, nenhuma tecla de outro app). A
+    // função roda antes do Plasma; se devolver true, a tecla para ali. Sem função, desliga.
+    Q_INVOKABLE void aoApertarEsc(QQuickItem *item, const QJSValue &funcao);
+
+    bool eventFilter(QObject *o, QEvent *e) override;
+
 private:
     struct Pedido {
         QRectF area;
@@ -41,4 +48,6 @@ private:
     void aplicar(QWindow *janela);
     QHash<QWindow *, Pedido> m_pedidos;
     Plasma::Theme m_tema;
+    QPointer<QWindow> m_janelaEsc;
+    QJSValue m_aoEsc;
 };

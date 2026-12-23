@@ -51,7 +51,7 @@ QList<QObject *> Painel::contas() const
 QString Painel::estadoGeral() const
 {
     static const QStringList ordem = {u"erro"_s, u"semconexao"_s, u"entrando"_s, u"sincronizando"_s,
-                                      u"iniciando"_s, u"pausado"_s, u"emdia"_s};
+                                      u"iniciando"_s, u"parado"_s, u"desconhecido"_s, u"pausado"_s, u"emdia"_s};
     int melhor = ordem.size();
     for (Conta *c : m_contas) {
         QString e = c->estado();
@@ -69,13 +69,15 @@ QString Painel::resumo() const
     if (e == "sincronizando"_L1 || e == "iniciando"_L1) return u"Sincronizando…"_s;
     if (e == "semconexao"_L1) return u"Sem conexão"_s;
     if (e == "pausado"_L1) return u"Pausado"_s;
+    if (e == "parado"_L1) return u"Serviço parado"_s;
+    if (e == "desconhecido"_L1) return u"Estado desconhecido"_s;
     if (e == "erro"_L1) return u"Precisa de atenção"_s;
     if (e == "entrando"_L1) return u"Aguardando login"_s;
     return u"Nenhuma conta conectada"_s;
 }
 
 void Painel::pausarTudo() { for (Conta *c : m_contas) if (c->estado() != "semlogin"_L1) c->pausar(); }
-void Painel::retomarTudo() { for (Conta *c : m_contas) if (c->estado() == "pausado"_L1) c->retomar(); }
+void Painel::retomarTudo() { for (Conta *c : m_contas) if (c->estado() != "semlogin"_L1 && c->estado() != "entrando"_L1 && !c->rodando()) c->retomar(); }
 
 void Painel::criarBandeja()
 {
@@ -109,7 +111,7 @@ void Painel::atualizarBandeja()
     if (m_nuvemSerra) {
         // nuvem do SerraOS: publicada pelo nome, para a bandeja poder dar a cor da região.
         // Só "emdia" (o cliente registrou a sincronização completa, sem erro depois) ganha a
-        // marca; carregando, aguardando login ou sem conta é a nuvem vazia.
+        // marca; carregando, parado, aguardando login ou sem conta é a nuvem vazia.
         QString nome = u"unknown"_s;
         if (e == "emdia"_L1) nome = u"synced"_s;
         else if (e == "sincronizando"_L1) nome = u"syncing"_s;
@@ -126,7 +128,7 @@ void Painel::atualizarBandeja()
     }
     QString icone = u"emdia"_s;
     if (e == "sincronizando"_L1 || e == "iniciando"_L1 || e == "entrando"_L1) icone = u"sincronizando"_s;
-    else if (e == "pausado"_L1 || e == "semlogin"_L1) icone = u"pausado"_s;
+    else if (e == "pausado"_L1 || e == "parado"_L1 || e == "desconhecido"_L1 || e == "semlogin"_L1) icone = u"pausado"_s;
     else if (e == "erro"_L1 || e == "semconexao"_L1) icone = u"erro"_s;
     m_bandeja->setIcon(QIcon(u":/icones/bandeja-%1.svg"_s.arg(icone)));
     m_bandeja->setToolTip(u"OneDrive — "_s + resumo());
