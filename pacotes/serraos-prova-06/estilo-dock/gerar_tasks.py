@@ -137,12 +137,17 @@ def indicador(g, estado, pos):
 
 def insignia(nome, x0, largura, cor, cor_mais, losango=False):
     # caixa com 1 px livre em volta: a base da forma fica 1 px acima da borda da Dock
-    w, h = largura + 2, 11
-    g = el("g", id=nome, transform=f"translate({x0} 0)")
+    w, h = largura + (4 if losango else 2), 11
+    g = el("g", id=nome, transform=f"translate({x0} 2)")
     caixa(g, w, h)
     c = w / 2
     if losango:
-        g.append(el("path", d=f"M{c},0 L{c+5.5},5.5 L{c},11 L{c-5.5},5.5 Z", **cor))
+        r = 5.5
+        if TEMA == "claro":
+            # laranja e vidro claro têm quase a mesma luminância: o contorno escuro separa a forma
+            g.append(el("path", d=f"M{c},-1 L{c+6.5},5.5 L{c},12 L{c-6.5},5.5 Z", fill=cor_mais))
+            r = 5
+        g.append(el("path", d=f"M{c},{5.5-r} L{c+r},5.5 L{c},{5.5+r} L{c-r},5.5 Z", **cor))
     else:
         g.append(el("rect", x=1, y=1, width=largura, height=9, rx=4.5, ry=4.5, **cor))
     g.append(el("path", d=f"M{c-2.5},5 h2 v-2 h1 v2 h2 v1 h-2 v2 h-1 v-2 h-2 Z", fill=cor_mais))

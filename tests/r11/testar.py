@@ -230,8 +230,8 @@ for v, nome in (("20%", "baixo"), ("90%", "alto")):
 ui("pactl set-sink-mute @DEFAULT_SINK@ 1", mostra=False)
 foto("topo-mudo", 3.5)
 # Não Perturbe (botão do meio no sino) continua com o desenho nativo
-clicar(2377, 20, "middle"); parado(); foto("topo-nao-perturbe", 2.5)
-clicar(2377, 20, "middle"); parado(); foto("topo-nao-perturbe-desligado", 2.5)
+clicar(2277, 20, "middle"); parado(); foto("topo-nao-perturbe", 2.5)
+clicar(2277, 20, "middle"); parado(); foto("topo-nao-perturbe-desligado", 2.5)
 ui("notify-send 'Teste da r11' 'aviso simulado'")
 foto("topo-sino-aviso", 12)
 for t, p in (("escuro", "preto"), ("claro", "branco"), ("escuro", "mantiqueira")):
