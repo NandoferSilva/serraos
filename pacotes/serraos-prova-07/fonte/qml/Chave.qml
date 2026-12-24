@@ -45,6 +45,8 @@ Acionavel {
             width: parent.width
             visible: text !== ""
             text: raiz.estado
+            maximumLineCount: 2
+            elide: Text.ElideRight
             textFormat: Text.PlainText
             wrapMode: Text.WordWrap
             color: raiz.cores.apoio

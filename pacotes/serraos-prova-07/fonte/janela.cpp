@@ -28,9 +28,12 @@ JanelaControle::JanelaControle(QWindow *parent)
         if (isActive()) {
             m_ativaNestaAbertura = true;
         } else if (m_aberta && m_ativaNestaAbertura) {
-            fechar(u"foco"_s);
+            fecharAoSoltar(u"foco"_s);
         }
     });
+    m_limite.setSingleShot(true);
+    m_limite.setInterval(700);
+    connect(&m_limite, &QTimer::timeout, this, [this] { m_apertado = false; fechar(m_pendente); });
     connect(this, &JanelaControle::medidasMudaram, this, &JanelaControle::posicionar);
 }
 
@@ -63,6 +66,8 @@ void JanelaControle::abrir(QQuickItem *botao)
     LS::get(this)->setScreen(tela);
     m_aberta = true;
     m_ativaNestaAbertura = false;
+    m_apertado = false;
+    m_pendente.clear();
     Q_EMIT abertaMudou();
     posicionar();
     qGuiApp->installEventFilter(this);
@@ -78,6 +83,7 @@ void JanelaControle::fechar(const QString &motivo)
         return;
     }
     m_aberta = false;
+    m_limite.stop();
     m_fechadaHa.start();
     qGuiApp->removeEventFilter(this);
     hide();
@@ -92,15 +98,34 @@ bool JanelaControle::acabouDeFechar() const
     return m_fechadaHa.isValid() && m_fechadaHa.elapsed() < 300;
 }
 
+void JanelaControle::fecharAoSoltar(const QString &motivo)
+{
+    if (!m_apertado) {
+        fechar(motivo);
+    } else if (m_pendente.isEmpty()) {
+        m_pendente = motivo;
+        m_limite.start();
+    }
+}
+
 bool JanelaControle::eventFilter(QObject *o, QEvent *e)
 {
-    if (e->type() == QEvent::MouseButtonPress && m_aberta && o != this && o->isWindowType()) {
-        // clique em outra janela deste processo (painéis e área de trabalho). O próprio botão cuida dele
-        const auto *m = static_cast<QMouseEvent *>(e);
-        const bool noBotao = m_botao && o == m_botao->window() && m_botao->contains(m_botao->mapFromScene(m->scenePosition()));
-        if (!noBotao) {
-            // depois da entrega: o clique segue normalmente para quem o recebeu
-            QTimer::singleShot(0, this, [this] { fechar(u"clique no Plasma"_s); });
+    // cliques em outras janelas deste processo (painéis e área de trabalho)
+    if (m_aberta && o != this && o->isWindowType()) {
+        if (e->type() == QEvent::MouseButtonPress) {
+            m_apertado = true;
+            const auto *m = static_cast<QMouseEvent *>(e);
+            // o próprio botão cuida do clique nele
+            const bool noBotao = m_botao && o == m_botao->window() && m_botao->contains(m_botao->mapFromScene(m->scenePosition()));
+            if (!noBotao) {
+                fecharAoSoltar(u"clique no Plasma"_s);
+            }
+        } else if (e->type() == QEvent::MouseButtonRelease && m_apertado) {
+            m_apertado = false;
+            if (!m_pendente.isEmpty()) {
+                // depois da entrega: o clique segue inteiro para quem o recebeu
+                QTimer::singleShot(0, this, [this] { fechar(m_pendente); });
+            }
         }
     }
     return QQuickWindow::eventFilter(o, e);

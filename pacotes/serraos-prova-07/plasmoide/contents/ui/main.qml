@@ -181,7 +181,8 @@ PlasmoidItem {
     }
     Component.onDestruction: {
         janela.fechar("miniaplicativo retirado")
-        for (const s of sinais) if (s) s.destroy()
+        // no fim da sessão o Plasma já pode ter desmontado o item: aí não há o que retirar
+        for (const s of sinais) { try { if (s && s.icone) s.destroy() } catch (e) { } }
     }
 
     fullRepresentation: MouseArea {

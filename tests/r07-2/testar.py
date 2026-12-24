@@ -64,6 +64,16 @@ def arrastar(x0, y0, x1, y1):
     qmp({"execute": "input-send-event", "arguments": {"events": [{"type": "btn", "data": {"down": False, "button": "left"}}]}})
 
 
+def G(g):
+    x, y, w, h = [v.strip() for v in g.split(",")]
+    return f"Object.assign({{}}, w.frameGeometry, {{x: {x}, y: {y}, width: {w}, height: {h}}})"
+
+
+def brilho(v):
+    ui(f"busctl --user call org.kde.ScreenBrightness /org/kde/ScreenBrightness/display0 org.kde.ScreenBrightness.Display SetBrightness iu {v} 1", mostra=False)
+    time.sleep(1)
+
+
 def script_kwin(corpo):
     ui("f=$(mktemp); cat > $f.js <<'J'\n" + corpo + "\nJ\n"
        "n=$(busctl --user call org.kde.KWin /Scripting org.kde.kwin.Scripting loadScript s $f.js | awk '{print $2}'); "
@@ -118,13 +128,15 @@ TOPO = (0, 0, L, 40)
 HORA = (1200, 0, 1360, 40)
 
 preparar()
+# a VM não tem placa de som: uma saída virtual do PipeWire dá uma leitura real de volume
+vm("pactl load-module module-null-sink sink_name=serra sink_properties=device.description=Alto-falantes; sleep 1; pactl set-default-sink serra; wpctl get-volume @DEFAULT_AUDIO_SINK@")
 papel(MANTIQUEIRA)
 fixar()
 abrir_grupo()
 abrir("konsole")
 time.sleep(6)
 for n, g in (("Fotos-da-serra", "200, 200, 900, 600"), ("Projetos", "260, 260, 900, 600"), ("konsole", "1200, 500, 900, 600")):
-    janela(n, f"w.frameGeometry = Qt.rect({g});")
+    janela(n, f"w.frameGeometry = {G(g)};")
 janela("Fotos-da-serra", "workspace.activeWindow = w;")
 parado()
 foto("00-antes")
@@ -179,7 +191,7 @@ fechar_painel()
 
 # Energia: Enter segurado abre a página e não escolhe nada
 abrir_painel()
-teclas("shift+tab", "shift+tab")   # do título para trás: último item = Energia
+teclas("shift+tab")   # do título para trás: o último item é Energia
 foto("04-energia-foco", 0.5)
 _, _, c0 = conta()
 segurar("ret", 2.0)
@@ -205,13 +217,31 @@ confere("segundo Esc fecha", not aberta())
 # aberto pelo teclado (Super+Alt+P leva ao topo)
 teclas("meta_l+alt+p")
 time.sleep(1)
-for i in range(16):
-    teclas("tab")
+for i in range(21):
+    teclas("tab", pausa=0.15)
 foto("05-foco-no-topo", 0.4)
+teclas("spc")
+time.sleep(1.2)
+foto("05-aberta-pelo-teclado", 0.2)
+confere("abre pelo teclado (Super+Alt+P, Tab, Espaço)", aberta(), ultima())
+teclas("tab", "esc")
+time.sleep(0.8)
+foto("05-depois-do-esc", 0.2)
+confere("aberta pelo teclado: Esc fecha", not aberta(), ativa("depois do Esc"))
 teclas("esc")
-time.sleep(0.5)
+janela("Fotos-da-serra", "workspace.activeWindow = w;")
 
 # ================================================================ 3. clique fora
+CENTRAL = "busctl --user call org.serraos.Central /Central org.serraos.Central Aberta"
+clicar(1062, 1400)
+time.sleep(1.6)
+r = ui(CENTRAL, mostra=False)[1]
+foto("06-controle-dock", 0.2)
+confere("controle: o clique na Dock, sem a Central de Controle, abre a de Aplicativos", "true" in r, r)
+teclas("esc")
+time.sleep(1)
+
+
 def cenario_fora(nome, x, y, verificar=None):
     janela("Fotos-da-serra", "workspace.activeWindow = w;")
     fechar_painel()
@@ -232,17 +262,18 @@ cenario_fora("no relógio", 1280, 20)
 teclas("esc"); time.sleep(0.8)
 cenario_fora("na seta da bandeja", 2482, 20)
 teclas("esc"); time.sleep(0.8)
-cenario_fora("na Dock", 1062, 1400, lambda s: "true" in ui("busctl --user call org.serraos.Central /Central org.serraos.Central Aberta", mostra=False)[1])
+cenario_fora("na Dock", 1062, 1400, lambda s: "true" in ui(CENTRAL, mostra=False)[1])
 teclas("esc"); time.sleep(1)
+cenario_fora("no Konsole da Dock", 1275, 1400, lambda s: "konsole" in s.lower())
 # na sobra da sombra (transparente): o clique tem de chegar à janela de baixo
-janela("konsole", "w.frameGeometry = Qt.rect(1500, 300, 900, 700);")
+janela("konsole", f"w.frameGeometry = {G("1500, 300, 900, 700")};")
 janela("Fotos-da-serra", "workspace.activeWindow = w;")
 abrir_painel()
 clicar(CARTAO_X - 20, 330)
 time.sleep(1.2)
 s = ativa("clique na sobra da sombra")
 confere("a sombra não segura cliques", "konsole" in s.lower() and not aberta(), s)
-janela("konsole", "w.frameGeometry = Qt.rect(1200, 500, 900, 600);")
+janela("konsole", f"w.frameGeometry = {G("1200, 500, 900, 600")};")
 
 # ================================================================ 4. nada manda comando
 janela("Fotos-da-serra", "workspace.activeWindow = w;")
@@ -251,7 +282,7 @@ l0 = leitura()
 _, _, c0 = conta()
 abrir_painel()
 X = CARTAO_X
-for (x, y) in ((X + 275, 44 + 96), (X + 42, 44 + 220)):                      # chave do Não perturbe e mudo (sem Bluetooth)
+for (x, y) in ((X + 328, 44 + 96), (X + 42, 44 + 220)):                      # chave do Não perturbe e mudo (sem Bluetooth)
     clicar(x, y); time.sleep(0.4)
 arrastar(X + 262, 44 + 187, X + 60, 44 + 187); time.sleep(0.2)               # brilho
 foto("07-arraste-brilho", 0)
@@ -282,7 +313,7 @@ confere("volume real de 125%", "volume 125" in painel_diz(), painel_diz())
 ui("wpctl set-mute @DEFAULT_AUDIO_SINK@ 1; wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.40", mostra=False); time.sleep(1)
 foto("08-mudo")
 confere("mudo não muda o nível", "volume 40 mudo" in painel_diz(), painel_diz())
-ui("wpctl set-mute @DEFAULT_AUDIO_SINK@ 0; busctl --user call org.kde.ScreenBrightness /org/kde/ScreenBrightness/display0 org.kde.ScreenBrightness.Display SetBrightness iu 7500 1", mostra=False)
+ui("wpctl set-mute @DEFAULT_AUDIO_SINK@ 0; busctl --user call org.kde.ScreenBrightness /org/kde/ScreenBrightness/display0 org.kde.ScreenBrightness.Display SetBrightness iu 10000 1; wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.40", mostra=False)
 time.sleep(1)
 fechar_painel()
 

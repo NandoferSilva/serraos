@@ -2,7 +2,8 @@
 // camada dos painéis: fica abaixo de um aplicativo em tela cheia ativo), presa ao canto superior
 // direito do monitor do botão. Só existe enquanto está aberta. A sobra em volta do cartão é da
 // sombra e não recebe cliques (máscara de entrada). Fecha ao perder o foco ou com um clique em
-// outra janela do Plasma (topo, Dock, área de trabalho), sem consumir esse clique.
+// outra janela do Plasma (topo, Dock, área de trabalho), sem consumir esse clique: com o botão do
+// mouse apertado, espera soltar (fechar no meio do gesto fazia o Plasma perder o clique da Dock).
 #pragma once
 
 #include <QElapsedTimer>
@@ -11,6 +12,7 @@
 #include <QQuickItem>
 #include <QQuickWindow>
 #include <QRectF>
+#include <QTimer>
 
 class JanelaControle : public QQuickWindow
 {
@@ -44,6 +46,10 @@ Q_SIGNALS:
 
 private:
     void posicionar();
+    void fecharAoSoltar(const QString &motivo);
+    bool m_apertado = false;
+    QString m_pendente;
+    QTimer m_limite; // se o Plasma não receber o soltar (ex.: um menu tomou o mouse)
     bool m_aberta = false, m_ativaNestaAbertura = false;
     QRectF m_cartao;
     int m_topo = 44, m_lateral = 15;
