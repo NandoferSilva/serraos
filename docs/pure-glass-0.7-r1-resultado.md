@@ -64,7 +64,7 @@ Todos funcionam por aviso, **sem consulta contínua**. As interfaces de brilho, 
 - Se o teclado ou o mouse for Bluetooth, desligar pode deixar a pessoa sem controle. Por isso o clique no bloco deve abrir detalhes, como você propôs, e não desligar.
 
 ### Não perturbe
-- O Plasma também o ativa sozinho em alguns casos, por exemplo quando um aplicativo pede. O bloco deve mostrar o estado real e, ao desligar, retirar também os pedidos dos aplicativos, como o botão nativo faz.
+- Por padrão, o Plasma também o ativa sozinho com um aplicativo em tela cheia, com telas espelhadas ou quando um programa pede. O bloco deve mostrar o estado real e, ao desligar, retirar também esses motivos, como o botão nativo faz.
 - Ligado pelo nosso botão, fica até ser desligado.
 
 ### Volume
