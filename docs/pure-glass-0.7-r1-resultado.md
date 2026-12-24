@@ -8,14 +8,19 @@
 
 **O HTML da prévia não chegou até mim.** Usei as medidas do roteiro. Por favor, envie `SerraOS-0.7-r1-Central-de-Controle.html` com o próximo roteiro: preciso dele para conferir a fidelidade.
 
-## 1 · Decisões que o desenho precisa antes da programação
+## 1 · Decisões de Fernando e o que falta no desenho
 
-1. **Confirmação de Energia.** O KDE já tem uma tela própria, com fundo preto a 85% cobrindo os monitores e contagem de 30 s. Há duas opções:
-   - **A · Tela do KDE (recomendo para começar).** A escolha no painel abre essa tela, e a confirmação acontece só ali. Segue o fluxo existente, mas o visual ainda não é Pure Glass.
-   - **B · Confirmação no painel.** Fica como na prévia. O KDE oferece a chamada sem a tela dele, então também há uma só confirmação. Perde-se a contagem.
-2. **Luz noturna.** Está disponível no PC, mas **desligada**. O botão do KDE só pausa uma luz noturna já ligada. Proponho que o nosso ligue e desligue de verdade, com três textos: **Desligada**, **Ao anoitecer** e **Ativa**. De dia, ligar não muda a tela, e o texto precisa explicar isso.
+**Decidido por Fernando em 24/12, depois da análise:**
+
+- **Energia sem confirmação.** Escolher Suspender, Reiniciar, Encerrar sessão ou Desligar executa na hora, como no Windows. Ele conhece o risco de um clique errado e o considera muito pequeno. Se um dia houver confirmação, deve ser no painel, não na tela do KDE.
+- **Sem Luz noturna.** Ele não gosta do recurso e não precisa dele. O bloco sai da Central. O recurso continua nas Configurações do sistema.
+
+**Falta no desenho:**
+
+1. **Grade com três blocos.** Sem a Luz noturna ficam rede, Bluetooth e Não perturbe. É preciso definir a nova composição e se a altura de 414 px diminui. Prefiro não preencher o espaço com um controle que ele não pediu.
+2. **Submenu de Energia sem confirmação.** As quatro ações ficam no segundo nível, então ainda são três cliques até desligar: abrir a Central, Energia e a ação. Sugiro que o teclado não entre com uma ação já selecionada, para um Enter repetido não desligar o PC.
 3. **Rede.** O PC tem cabo conectado e também Wi-Fi, hoje sem uso. Falta o desenho para Wi-Fi conectado e para sem rede.
-4. **Recursos ausentes.** Recomendo recolher a linha de brilho ou de volume quando o controle não existir, e reduzir a altura do painel. Bluetooth sem adaptador some, e a grade precisa de uma versão com três blocos.
+4. **Recursos ausentes.** Recomendo recolher a linha de brilho ou de volume quando o controle não existir, e reduzir a altura do painel. Bluetooth sem adaptador some, e a grade precisa de uma versão com dois blocos.
 
 ## 2 · Componente, posição e foco
 
@@ -45,11 +50,10 @@ O pop-up nativo não permite desligar o fundo do tema. Mudar esse fundo no tema 
 | Rede | NetworkManager | Sinal imediato | "Sem rede" | Pública |
 | Bluetooth | BlueZ, pela biblioteca BluezQt | Sinal imediato | Bloco some | Pública |
 | Não perturbe | Serviço de notificações do Plasma | Sinal imediato | Bloco inativo | Leitura por D-Bus; ligar usa módulo do Plasma |
-| Luz noturna | KWin | Sinal imediato | Bloco some | Leitura por D-Bus; ligar grava a preferência do KWin |
 | Brilho | PowerDevil | Sinal, com a exceção abaixo | Linha some | D-Bus do Plasma |
 | Volume | PipeWire, pela biblioteca PulseAudioQt | Sinal imediato | Linha some | Pública |
 
-Todos funcionam por aviso, **sem consulta contínua**. As interfaces de brilho, luz noturna e notificações responderam na VM e no PC.
+Todos funcionam por aviso, **sem consulta contínua**. As interfaces de brilho e notificações responderam na VM e no PC. A luz noturna também respondeu e está desligada no PC.
 
 ### Brilho no Dell S2721DGF
 - **É brilho real do monitor.** O PC detectou DDC/CI, que envia o comando pelo cabo DisplayPort, e o brilho por software está desligado. A leitura foi de 75%. Em 14/12 já havia sido registrado como funcionando.
@@ -80,12 +84,13 @@ O caminho recomendado é o módulo de sessão do próprio Plasma (`org.kde.kwork
 |---|---|---|
 | Bloquear | Bloqueio de tela do KDE | Nenhuma |
 | Suspender | systemd-logind, com autorização se necessário | Nenhuma |
-| Reiniciar, encerrar, desligar | Encerramento de sessão do Plasma | Tela do KDE ou painel (decisão 1) |
+| Reiniciar, encerrar, desligar | Encerramento de sessão do Plasma | Nenhuma, por decisão de Fernando |
 
+- **Sem a tela do KDE.** O próprio módulo tem a opção de pular a confirmação. Não é preciso mudar a preferência geral do KDE, que continua valendo para outros caminhos, como o menu da área de trabalho.
 - **Permissões.** O módulo informa quais ações existem. No PC, suspender, reiniciar e desligar estão liberados. **Hibernar não está disponível** e não deve aparecer.
-- **Trabalho não salvo.** O encerramento passa pelos aplicativos, que podem pedir para salvar ou cancelar. Vale nas opções A e B.
+- **Trabalho não salvo.** O encerramento passa pelos aplicativos, que podem pedir para salvar ou cancelar. Essa proteção continua mesmo sem confirmação, nos programas que a oferecem. A suspensão não fecha nada.
 - **Impedimentos ativos.** Um programa pode bloquear a suspensão ou o desligamento. O módulo do Plasma ainda mostra a ação como disponível e não diz o motivo. Podemos ler a lista do sistema e mostrar algo como "Impedido por: nome do programa".
-- **Suspensão no PC.** O sistema anuncia suporte (S3), mas não encontrei registro de que Fernando tenha testado dormir e acordar. Precisa de um ensaio físico combinado antes de o botão valer.
+- **Suspensão no PC.** O sistema anuncia suporte (S3), mas Fernando nunca suspendeu esse PC com o SerraOS. Ele aceita testar mais para a frente. O botão só deve valer depois desse ensaio.
 
 Nenhuma ação de energia ou sessão foi executada nesta análise.
 
@@ -109,13 +114,13 @@ Um pacote separado, `serraos-prova-07`, somente na VM, sobre a 0.6.0. Desligar d
 
 **Etapa 1 · só leitura**
 - Botão e painel no desenho aprovado, claro e escuro, com vidro e sólido.
-- Estados reais de rede, brilho, volume, Não perturbe e luz noturna, atualizados quando mudam por fora.
+- Estados reais de rede, Bluetooth, brilho, volume e Não perturbe, atualizados quando mudam por fora.
 - Barras e blocos não alteram nada. Energia mostra a lista, **sem ligação com o sistema**.
 - Verificar: 20 aberturas e fechamentos, Esc, Tab, clique em janela, área de trabalho, topo e Dock, volta do foco, tela cheia, relógio no centro, troca de tema com o painel aberto e custo parado.
 
 **Etapa 2 · controles, depois da sua revisão**
-- Volume, mudo, brilho, Não perturbe e luz noturna passam a agir.
-- Bloqueio e as confirmações de reiniciar, encerrar e desligar testados na VM, que pode ser desligada sem risco.
+- Volume, mudo, brilho e Não perturbe passam a agir.
+- Bloquear, reiniciar, encerrar e desligar testados na VM, que pode ser desligada sem risco, incluindo um programa com trabalho não salvo.
 
 **Etapa 3 · PC**
 - Teste curto do brilho no Dell e do Bluetooth. Suspensão em um teste próprio, com aviso antes.
