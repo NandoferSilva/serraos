@@ -48,6 +48,7 @@ O ensaio partiu da mesma situação do PC: base 0.5.12 com a prova 0.6.0 ligada.
 
 **Como ler a comparação:**
 
+- "Iguais" quer dizer diferença de no máximo 3 níveis em 255 por pixel, invisível a olho nu.
 - Foram 74 verificações, com 70 aprovadas. As outras quatro acusaram uma janela do Konsole 2 px mais baixa ao lado da Central. Dentro da Central não havia diferença.
 - Ficaram fora da comparação o ícone do clima, nos dois caminhos em que o tempo real mudou, e os ícones de pasta e de Configurações. O KDE pinta esses dois com a cor de destaque do papel de parede, que alternou entre dois tons também com a prova.
 
