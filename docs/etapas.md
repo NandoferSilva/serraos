@@ -106,6 +106,7 @@ Aprendizados que ficam dos apps arquivados: tipos do serraos-app (apt, jetbrains
 - 19/12/2026: **jogos fechados no PC.** Steam/Proton, controle (Bluetooth e cabo), ES-DE com os quatro consoles em tela cheia, MangoHud escondido até Shift direito + F12. Benchmarks empatados com a CachyOS depois de ligar o NTSync (ver medicoes.md). Melhoria visual do ES-DE fica para depois.
 - 19/12/2026: **interface volta a ser o foco** (identidade Pure Glass: design e plano de implementação do ChatGPT; Claude valida e implementa; a regra do KDE puro deixou de valer). Waydroid, escritório e o resto esperam a interface ficar pronta.
 - 19/12/2026: Pure Glass 0.4 (barra, dock e Central de Aplicativos) testado na VM; teste no PC em andamento.
+- 24/12/2026: **suspensão testada no PC**: S3, 1 sucesso, 0 falhas. Acorda só pelo botão do gabinete (preferência do Fernando, não mexer). OneDrive mostra erro de conexão por instantes ao acordar: tolerar no painel. Falta ver Bluetooth reconectando.
 - Apps próprios como coração do projeto: o **escritório** (editor de textos primeiro, compatível com o Office)
 - Backlog: cliente de APIs próprio (uso simples: GET/POST, JSON/SOAP), Central de Aparência v2
 - Futuro: levar o SerraOS ao PC principal (RTX 5080 → driver NVIDIA, kernel próprio para aquele hardware, dual boot com o Windows), quando estiver completo no PC secundário

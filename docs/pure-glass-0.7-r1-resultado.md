@@ -90,7 +90,7 @@ O caminho recomendado é o módulo de sessão do próprio Plasma (`org.kde.kwork
 - **Permissões.** O módulo informa quais ações existem. No PC, suspender, reiniciar e desligar estão liberados. **Hibernar não está disponível** e não deve aparecer.
 - **Trabalho não salvo.** O encerramento passa pelos aplicativos, que podem pedir para salvar ou cancelar. Essa proteção continua mesmo sem confirmação, nos programas que a oferecem. A suspensão não fecha nada.
 - **Impedimentos ativos.** Um programa pode bloquear a suspensão ou o desligamento. O módulo do Plasma ainda mostra a ação como disponível e não diz o motivo. Podemos ler a lista do sistema e mostrar algo como "Impedido por: nome do programa".
-- **Suspensão no PC.** O sistema anuncia suporte (S3), mas Fernando nunca suspendeu esse PC com o SerraOS. Ele aceita testar mais para a frente. O botão só deve valer depois desse ensaio.
+- **Suspensão no PC.** Testada em 24/12 às 04h03, depois da consulta: **funcionou** (suspensão profunda, uma tentativa, nenhuma falha). Ver a seção 8.
 
 Nenhuma ação de energia ou sessão foi executada nesta análise.
 
@@ -105,7 +105,7 @@ Nenhuma ação de energia ou sessão foi executada nesta análise.
 | Volta do foco | Requer ensaio | Pop-up nativo |
 | Brilho em arraste no Dell | Requer ensaio no PC | Controle nativo de brilho |
 | Bluetooth com aparelho | Requer ensaio no PC; a VM não tem Bluetooth | Item nativo |
-| Suspender e acordar | Requer ensaio no PC | Menu nativo |
+| Suspender e acordar | Testado no PC, liberado | Menu nativo |
 | Escala fracionada, texto grande e segundo monitor | Requer ensaio na VM | – |
 
 ## 6 · Menor prova reversível
@@ -123,10 +123,28 @@ Um pacote separado, `serraos-prova-07`, somente na VM, sobre a 0.6.0. Desligar d
 - Bloquear, reiniciar, encerrar e desligar testados na VM, que pode ser desligada sem risco, incluindo um programa com trabalho não salvo.
 
 **Etapa 3 · PC**
-- Teste curto do brilho no Dell e do Bluetooth. Suspensão em um teste próprio, com aviso antes.
+- Teste curto do brilho no Dell e do Bluetooth. Suspender pelo botão da Central.
 
 ## 7 · Registro
 
 - **Instalações novas:** de acordo com manter a ativação explícita durante a 0.7 e com as três ilhas como layout legado. A decisão final é do Fernando.
 - **Troca automática com a 0.6 consolidada no PC:** ainda não relatada. Fica para o uso normal.
 - **Fora desta consulta:** calendário, seletor de janelas e contraste de 2,4∶1.
+
+## 8 · Ensaio de suspensão no PC · 24/12
+
+Feito por comando, com a 0.6.0 em uso. O PC ficou 54 segundos suspenso.
+
+| Item | Resultado |
+|---|---|
+| Ventoinhas e luzes | Pararam |
+| Acordar | Só pelo botão do gabinete. Teclado e mouse não acordam, e **Fernando prefere assim** |
+| Tela | Voltou normal, pedindo a senha |
+| Janelas, vidro da Dock e ícones do alto | Iguais |
+| Brilho, volume e saída de som | Mesmos valores nas leituras de antes e depois (75% e 40%) |
+| Internet por cabo | Demorou um pouco e voltou sozinha |
+| OneDrive | Mostrou erro de conexão enquanto a rede voltava, depois normalizou |
+| Aparelho Bluetooth | Não testado: nada estava conectado |
+
+- As linhas "GPU reset" do registro são o reinício que o driver da placa AMD faz ao suspender. Não são falha.
+- **Pendência do painel do OneDrive:** ao acordar, esperar a rede por um tempo curto antes de mostrar erro.
