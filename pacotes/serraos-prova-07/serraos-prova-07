@@ -1,0 +1,86 @@
+#!/bin/bash
+# SerraOS — prova 0.7 · etapa 1: Central de Controle, SÓ LEITURA (reversível; para a VM de testes)
+#
+#   serraos-prova-07 ativar        põe o botão no topo, entre a bandeja e o traço (guarda o layout)
+#   serraos-prova-07 desativar     devolve os painéis como estavam
+#   serraos-prova-07 estado        versões e estado
+#   serraos-prova-07 cenario NOME  dados de teste para capturas; "real" volta à leitura do sistema
+#        pc wifi sem-rede sem-bluetooth sem-brilho sem-som minimo volume-125 nao-perturbe
+#        sem-notificacoes impedido
+#
+# Nada aqui (nem no painel) manda comando de energia, sessão, rede, Bluetooth, som ou brilho.
+# Rodar como o próprio usuário (sem sudo).
+set -u
+dados="$HOME/.local/share/serraos-prova-07"
+copia="$dados/copia"
+appletsrc=plasma-org.kde.plasma.desktop-appletsrc
+
+[ "$(id -u)" -eq 0 ] && { echo "Rode sem sudo, como o seu usuário."; exit 1; }
+
+plasma() { dbus-send --session --type=method_call --print-reply --dest=org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "string:$1" 2>&1; }
+
+ativar() {
+    if [ -f "$dados/ativo" ]; then echo "A prova já está ativa. Para voltar: serraos-prova-07 desativar"; exit 0; fi
+    if [ "$(cat "$HOME/.local/share/serraos-pure-glass/versao" 2>/dev/null)" != 0.6 ]; then
+        echo "A prova precisa do Pure Glass 0.6 ativo (serraos-pure-glass estado). Nada foi alterado."; exit 1
+    fi
+    mkdir -p "$copia"
+    local f r ordem
+    for f in $appletsrc plasmashellrc; do cp -a "$HOME/.config/$f" "$copia/$f"; done
+    r=$(plasma 'var topo = null, traco = null;
+panels().forEach(function (p) { p.widgetIds.forEach(function (i) {
+    if (p.widgetById(i).type === "org.serraos.topo.mostrar" && !topo) { topo = p; traco = i; }
+}); });
+if (!topo) throw new Error("topo do Pure Glass 0.6 não encontrado");
+topo.currentConfigGroup = ["General"];
+var ordem = String(topo.readConfig("AppletOrder", "")).split(";").filter(function (x) { return x; });
+if (ordem.indexOf(String(traco)) < 0) throw new Error("ordem dos miniaplicativos do topo não encontrada");
+var novo = topo.addWidget("org.serraos.controle");
+ordem = ordem.filter(function (x) { return x !== String(novo.id); });
+ordem.splice(ordem.indexOf(String(traco)), 0, String(novo.id));
+print("ORDEM " + topo.id + " " + ordem.join(";"));') || { echo "O Plasma recusou o layout; nada foi trocado."; echo "$r"; exit 1; }
+    ordem=$(echo "$r" | grep -o 'ORDEM [0-9]* [0-9;]*' | head -1)
+    [ -n "$ordem" ] || { echo "O Plasma não confirmou o novo layout."; echo "$r"; exit 1; }
+    # a ordem vale ao carregar os painéis; o Plasma grava a atual ao sair
+    systemctl --user stop plasma-plasmashell.service
+    set -- $ordem
+    kwriteconfig6 --file "$appletsrc" --group Containments --group "$2" --group General --key AppletOrder "$3"
+    touch "$dados/ativo"
+    systemctl --user start plasma-plasmashell.service
+    echo "Prova 0.7 ativa: o botão da Central de Controle fica ao lado da seta da bandeja. Só leitura."
+}
+
+desativar() {
+    if [ ! -f "$dados/ativo" ]; then echo "A prova não está ativa."; exit 0; fi
+    local f
+    systemctl --user stop plasma-plasmashell.service
+    for f in $appletsrc plasmashellrc; do [ -f "$copia/$f" ] && cp -a "$copia/$f" "$HOME/.config/$f"; done
+    rm -f "$HOME/.config/serraos-prova-07rc"
+    systemctl --user start plasma-plasmashell.service
+    rm -rf "$dados"
+    echo "Prova desativada: painéis como antes dela."
+}
+
+estado() {
+    [ -f "$dados/ativo" ] && echo "Prova 0.7: ativa" || echo "Prova 0.7: desligada"
+    pacman -Q serraos-prova-07 serraos-pure-glass serraos-visual plasma-workspace kwin 2>/dev/null
+    echo "Dados: $(kreadconfig6 --file serraos-prova-07rc --group Prova --key Cenario --default 'leitura real')"
+    echo "Última leitura: $(journalctl --user -b --no-pager -o cat 2>/dev/null | grep 'serraos-controle: sinal de' | tail -1)"
+}
+
+cenario() {
+    case "${1:-}" in
+        real) kwriteconfig6 --file serraos-prova-07rc --group Prova --key Cenario --notify --delete ;;
+        pc|wifi|sem-rede|sem-bluetooth|sem-brilho|sem-som|minimo|volume-125|nao-perturbe|sem-notificacoes|impedido)
+            kwriteconfig6 --file serraos-prova-07rc --group Prova --key Cenario --notify "$1" ;;
+        *) sed -n '8,10p' "$0"; exit 1 ;;
+    esac
+}
+
+case "${1:-}" in
+    ativar) ativar ;;
+    desativar) desativar ;;
+    estado) estado ;;
+    cenario) cenario "${2:-}" ;;
+    *) sed -n '4,10s/^# *//p' "$0"; exit 1 ;;
+esac

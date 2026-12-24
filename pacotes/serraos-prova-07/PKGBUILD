@@ -1,0 +1,39 @@
+# SerraOS — prova 0.7 · etapa 1: Central de Controle, SÓ LEITURA, para a VM de testes. Reversível.
+# Miniaplicativo do topo + módulo QML com a janela própria (layer-shell) e a leitura dos estados por
+# sinais. Usa o módulo do topo do serraos-pure-glass 0.6.0 sem alterá-lo.
+pkgname=serraos-prova-07
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="SerraOS: prova da Central de Controle 0.7 (só leitura; VM de testes)"
+arch=(x86_64)
+url="https://github.com/NandoferSilva/serraos"
+license=(GPL-3.0-or-later)
+# serraos-pure-glass 0.6.0 também é necessário; fica fora de "depends" porque a fábrica compila num
+# Arch limpo, sem o repositório do SerraOS (o script confere antes de ativar).
+depends=(qt6-base qt6-declarative kconfig kirigami libplasma plasma-workspace networkmanager-qt
+         bluez-qt pulseaudio-qt layer-shell-qt dbus)
+makedepends=(cmake extra-cmake-modules)
+source=()
+sha256sums=()
+
+build() {
+  cmake -B build -S "$startdir/fonte" \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_INSTALL_PREFIX=/usr \
+    -DKDE_INSTALL_QMLDIR=lib/qt6/qml
+  cmake --build build
+}
+
+check() {
+  # a etapa 1 não pode ter chamada que mude o sistema
+  ! grep -rnE 'SetBrightness|setVolume|setMuted|setPowered|setBluetoothBlocked|connectToDevice|disconnectFromDevice|notificationsInhibitedUntil *=|revokeApplicationInhibitions|Suspend\(|PowerOff|Reboot|[Ll]ogout|Shutdown|ScreenSaver|SessionManagement' \
+    "$startdir/fonte" "$startdir/plasmoide"
+}
+
+package() {
+  DESTDIR="$pkgdir" cmake --install build
+  test -f "$pkgdir/usr/lib/qt6/qml/org/serraos/controle/qmldir"
+  install -Dm755 "$startdir/serraos-prova-07" "$pkgdir/usr/bin/serraos-prova-07"
+  install -d "$pkgdir/usr/share/plasma/plasmoids/org.serraos.controle"
+  cp -r "$startdir"/plasmoide/* "$pkgdir/usr/share/plasma/plasmoids/org.serraos.controle/"
+}

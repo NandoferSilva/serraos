@@ -1,21 +1,21 @@
-# 0.7 r1: só lê na VM as interfaces que a Central de Controle usaria. Não instala nem desliga nada.
-name: Leitura da 0.7 r1
+# Ensaio da 0.7 r2a, etapa 1: Central de Controle só leitura (serraos-prova-07) sobre o Pure Glass 0.6.0.
+name: Ensaio da 0.7 r2
 
 on:
   push:
     branches: [main]
-    paths: [".github/workflows/r07-1.yml", "tests/r07-1/**"]
+    paths: [".github/workflows/r07-2.yml", "tests/r07-2/**"]
   workflow_dispatch:
 
 permissions:
   contents: write
 
 concurrency:
-  group: r07-1
+  group: r07-2
   cancel-in-progress: true
 
 jobs:
-  leitura:
+  r07-2:
     runs-on: ubuntu-latest
     timeout-minutes: 150
     env:
@@ -85,14 +85,34 @@ jobs:
       - name: Ensaiar
         run: |
           senha=$(sed -n 's/^SENHA=//p' tests/respostas-teste.conf)
+          # os pacotes vão pela rede local da VM (o endereço público do GitHub guarda o 404 por minutos)
+          mkdir -p papeis; pacotes=()
+          # o que está no PC e, depois, a prova
+          lista="serraos-onedrive-painel-0.1.7-1-x86_64"
+          for p in serraos-visual serraos-pure-glass serraos-prova-07; do
+            v=$(sed -n 's/^pkgver=//p' pacotes/$p/PKGBUILD)-$(sed -n 's/^pkgrel=//p' pacotes/$p/PKGBUILD)
+            a=x86_64; grep -q '^arch=(any)' pacotes/$p/PKGBUILD && a=any
+            lista="$lista $p-$v-$a"
+          done
+          for f in $lista; do
+            f="$f.pkg.tar.zst"
+            for _ in $(seq 80); do
+              gh release download repo -R "$GITHUB_REPOSITORY" -p "$f" -p "$f.sig" -D papeis --clobber 2>/dev/null || true
+              if [ -s "papeis/$f" ] && [ -s "papeis/$f.sig" ]; then break; fi
+              sleep 15
+            done
+            pacotes+=("http://10.0.2.2:8099/$f")
+          done
+          python3 tests/r10/papeis.py papeis
+          (cd papeis && nohup python3 -m http.server 8099 >/dev/null 2>&1 &)
           chmod 600 chave
           rm -f tpm/sock
           DIGITAR_FRASE="frase de teste do serraos" REDE=",hostfwd=tcp:127.0.0.1:2222-:2222" \
-          tests/vm-qemu.sh serial-r07-1.log 90 -action reboot=reset \
+          tests/vm-qemu.sh serial-r07-2.log 90 -action reboot=reset \
             -vga none -device virtio-vga,xres=2560,yres=1440 -device qemu-xhci -device usb-tablet \
             -monitor unix:"$PWD/monitor.sock",server,nowait -qmp unix:"$PWD/qmp.sock",server,nowait > qemu.log 2>&1 &
           vm=$!
-          timeout 20m python3 tests/r07-1/testar.py "$senha" || true
+          timeout 85m python3 tests/r07-2/testar.py "$senha" "${pacotes[@]}" || true
           sleep 15
           echo quit | timeout 5 nc -U monitor.sock || true
           wait $vm || true
@@ -101,6 +121,6 @@ jobs:
         if: always()
         run: |
           shopt -s nullglob
-          for f in serial-r07-1.log qemu.log; do [ -s "$f" ] && cp "$f" "previa/r07-1-$f"; done
-          [ -s previa/r14-registro.log ] && mv previa/r14-registro.log previa/r07-1-registro.log; arquivos=(); for f in previa/*.log; do [ -s "$f" ] && arquivos+=("$f"); done
+          for f in serial-r07-2.log qemu.log; do [ -s "$f" ] && cp "$f" "previa/r07-2-$f"; done
+          arquivos=(); for f in previa/*.png previa/*.log; do [ -s "$f" ] && arquivos+=("$f"); done
           [ ${#arquivos[@]} -gt 0 ] && gh release upload previas -R "$GITHUB_REPOSITORY" --clobber "${arquivos[@]}"
