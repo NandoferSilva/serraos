@@ -5,6 +5,7 @@
 //  - A cor vem do miniaplicativo do traço (org.serraos.topo.mostrar), que já escolhe branco ou
 //    grafite para a região da bandeja: sem outra leitura do papel de parede.
 //  - Também desenha o círculo com traço no item nativo de notificações com o Não perturbe ligado.
+import QtQml
 import QtQuick
 import QtQuick.Effects
 import QtQuick.Layouts
@@ -103,6 +104,39 @@ PlasmoidItem {
         }
     }
 
+    // ---- cancelar uma saída em andamento
+    // Cancelar a pergunta de um aplicativo NÃO cancela a saída no Plasma 6.8: 10 s depois o KWin mostra
+    // um aviso com "Cancelar encerramento de sessão" e, passados 2 minutos, sai mesmo assim. Com o Não
+    // perturbe ligado esse aviso não aparece na tela. A Central oferece o mesmo cancelamento: fecha
+    // o aviso do KWin, que é o jeito nativo de desistir. O modelo só existe enquanto a saída corre.
+    property QtObject saida: null
+    Instantiator {
+        active: Estados.saindo
+        model: 1
+        delegate: Notificacoes.Notifications {
+            id: modelo
+            showExpired: true
+            showDismissed: true
+            showJobs: false
+            urgencies: Notificacoes.Notifications.LowUrgency | Notificacoes.Notifications.NormalUrgency | Notificacoes.Notifications.CriticalUrgency
+            property bool cancelavel: false
+            function aviso() {
+                for (let i = 0; i < rowCount(); ++i) {
+                    const x = index(i, 0)
+                    const dicas = data(x, Notificacoes.Notifications.HintsRole)
+                    if (dicas && dicas["x-kde-eventId"] === "cancellogout" && !data(x, Notificacoes.Notifications.ExpiredRole)) return x
+                }
+                return null
+            }
+            function cancelar() { const x = aviso(); if (x) close(x) }
+            onCountChanged: cancelavel = aviso() !== null
+            Component.onCompleted: cancelavel = aviso() !== null
+        }
+        onObjectAdded: (i, o) => raiz.saida = o
+        onObjectRemoved: raiz.saida = null
+    }
+    readonly property bool saidaCancelavel: Estados.saindo && saida !== null && saida.cancelavel
+
     // ---- sessão e energia, pelo caminho nativo de cada ação
     Sessoes.SessionManagement { id: sessao }
     readonly property var acoes: {
@@ -113,16 +147,22 @@ PlasmoidItem {
                   : !pronto ? "Verificando…" : pode ? "" : "Indisponível"
         })
         return { bloquear: acao(sessao.canLock, "", false),
-                 encerrar: acao(sessao.canLogout, "", true),
+                 encerrar: saidaCancelavel ? { pode: true, motivo: "Um aplicativo não fechou", cancelar: true }
+                                           : acao(sessao.canLogout, "", true),
                  suspender: acao(sessao.canSuspend, Estados.impedeSuspender, false),
                  reiniciar: acao(sessao.canReboot, Estados.impedeDesligar, true),
                  desligar: acao(sessao.canShutdown, Estados.impedeDesligar, true) }
     }
     property string acaoPendente: ""
     function pedirSessao(id) {
-        if (Estados.cenario !== "" || acaoPendente !== "" || !acoes[id].pode) return
+        if (Estados.cenario !== "" || acaoPendente !== "" || !(id === "cancelar" ? saidaCancelavel : acoes[id].pode)) return
         acaoPendente = id
         console.info("serraos-controle: ordem · sessão ·", id)
+        if (id === "cancelar") {              // o painel fica aberto e volta ao normal por sinal
+            saida.cancelar()
+            liberar.restart()
+            return
+        }
         janela.fechar("ação de sessão")
         executar.restart()
     }

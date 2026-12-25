@@ -14,7 +14,8 @@ FocusScope {
     property real alturaMaxima: 1000
     property string motivoNaoPerturbe    // curto; "" quando não há causa conhecida
     property string motivoCompleto       // com a causa inteira, só quando conhecida
-    // por ação: { pode, motivo } — o que o sistema informa
+    // por ação: { pode, motivo, cancelar } — o que o sistema informa; "cancelar" só na primeira, quando
+    // uma saída em andamento ainda pode ser desfeita
     property var acoes: ({ bloquear: { pode: true, motivo: "" }, encerrar: { pode: true, motivo: "" },
                            suspender: { pode: true, motivo: "" }, reiniciar: { pode: true, motivo: "" },
                            desligar: { pode: true, motivo: "" } })
@@ -396,14 +397,16 @@ FocusScope {
                         cores: paleta
                         escala: raiz.escala
                         glifo: modelData.id === "desligar" ? "energia" : modelData.id
-                        titulo: modelData.titulo
                         readonly property var acao: raiz.acoes[modelData.id]
+                        readonly property bool desfazer: !raiz.simulado && acao.cancelar === true
+                        titulo: desfazer ? "Cancelar saída" : modelData.titulo
+                        onDesfazerChanged: raiz.mudouEm = Date.now()   // o mesmo lugar mudou de sentido
                         apoio: raiz.simulado ? (modelData.id === "desligar" ? Estados.impedimento : "") : acao.motivo
                         ligado: raiz.simulado ? apoio === "" : acao.pode
                         onAcionado: (t) => {
                             if (raiz.cedo(t)) return
                             if (raiz.simulado) raiz.avisar("Simulação: " + modelData.titulo)
-                            else raiz.sessaoPedida(modelData.id)
+                            else raiz.sessaoPedida(desfazer ? "cancelar" : modelData.id)
                         }
                     }
                 }

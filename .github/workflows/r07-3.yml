@@ -124,12 +124,10 @@ jobs:
         run: |
           shopt -s nullglob
           for f in serial-r07-3.log qemu.log; do [ -s "$f" ] && cp "$f" "previa/r07-3-$f"; done
-
-      # a página "previas" chegou ao limite de 1000 arquivos: as capturas vão como artefato do ensaio
-      - name: Guardar as capturas
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: r07-3
-          path: previa/
-          retention-days: 30
+          # a página "previas" chegou ao limite de 1000 arquivos: as capturas deste ensaio vão num zip só,
+          # no lugar das que este mesmo ensaio já tinha posto lá
+          python3 -c "import shutil; shutil.make_archive('r07-3-capturas', 'zip', 'previa')"
+          id=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/previas" -q .id)
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases/$id/assets?per_page=100" -q '.[] | select(.name | startswith("r07-3-")) | .id' |
+            while read -r a; do gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$a"; done
+          gh release upload previas -R "$GITHUB_REPOSITORY" --clobber r07-3-capturas.zip
