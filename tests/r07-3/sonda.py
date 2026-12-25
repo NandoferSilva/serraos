@@ -14,23 +14,15 @@ def mem(rotulo):
     log("MEM", rotulo, vm("p=$(pgrep -xo plasmashell); awk '/^(Pss|Pss_Anon|Pss_Shmem|Private_Dirty):/{printf \"%s %d MB  \", $1, $2/1024}' /proc/$p/smaps_rollup", mostra=False)[1])
 
 
-mem("início")
-for r in range(4):
-    for _ in range(10):
-        clicar(*BOTAO); time.sleep(0.5); clicar(*BOTAO); time.sleep(0.5)
-    parado(); time.sleep(3); mem(f"{(r + 1) * 10} aberturas")
-time.sleep(60); mem("60 s parado")
-tema("claro"); tema("escuro"); mem("duas trocas de tema")
-
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "copia.py")).read())
 abrir_painel(); clicar(*NP); time.sleep(1.5); fechar_painel(); parado()
 foto("s1-np-antes", 0.5)
 copiar(); foto("s1-copia-topo", 6)
 mover(*SINO); foto("s1-dica", 2)
-clicar(*SINO); time.sleep(2.5); mover(1280, 1000); foto("s1-copia-janela", 1); log(copiando())
-teclas("esc"); time.sleep(1); mem("durante a cópia")
-esperar_copia(); foto("s1-logo-apos"); time.sleep(8); foto("s1-depois")
-mem("depois da cópia")
+clicar(*SINO); time.sleep(2.5); mover(1280, 1000); foto("s1-copia-janela", 1); log(copiado())
+teclas("esc"); time.sleep(1); parado()
+log("terminou:", esperar_copia()); time.sleep(6); foto("s1-depois")
+vm("systemctl --user is-active org.freedesktop.Notifications; qdbus6 org.kde.kuiserver /JobViewServer 2>/dev/null | head")
 
 # saída cancelada pela Central, com o Não perturbe ligado
 vm("printf 'linha original\\n' > ~/rascunho.txt")
@@ -40,6 +32,7 @@ energia(); clicar(*ACAO["encerrar"]); time.sleep(4); teclas("esc"); time.sleep(1
 abrir_painel(); clicar(*ENERGIA); time.sleep(1); foto("s2-antes-dos-10s")
 time.sleep(9); foto("s2-cancelavel")
 clicar(*ACAO["encerrar"]); time.sleep(1.5); foto("s2-cancelada")
+vm("journalctl --user -b --no-pager -o cat | grep -iE 'TypeError|main.qml' | tail -n 8")
 vm("echo plasmashell $(pgrep -xc plasmashell) kwrite $(pgrep -xc kwrite); journalctl --user -b --no-pager -o cat | grep -E 'serraos-controle|serraos.controle' | tail -n 8")
 time.sleep(130); vm("echo plasmashell $(pgrep -xc plasmashell) kwrite $(pgrep -xc kwrite)"); mem("fim")
 fim()

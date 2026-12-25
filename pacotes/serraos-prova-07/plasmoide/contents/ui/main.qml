@@ -5,7 +5,6 @@
 //  - A cor vem do miniaplicativo do traço (org.serraos.topo.mostrar), que já escolhe branco ou
 //    grafite para a região da bandeja: sem outra leitura do papel de parede.
 //  - Também desenha o círculo com traço no item nativo de notificações com o Não perturbe ligado.
-import QtQml
 import QtQuick
 import QtQuick.Effects
 import QtQuick.Layouts
@@ -110,10 +109,9 @@ PlasmoidItem {
     // perturbe ligado esse aviso não aparece na tela. A Central oferece o mesmo cancelamento: fecha
     // o aviso do KWin, que é o jeito nativo de desistir. O modelo só existe enquanto a saída corre.
     property QtObject saida: null
-    Instantiator {
-        active: Estados.saindo
-        model: 1
-        delegate: Notificacoes.Notifications {
+    Component {
+        id: modeloDaSaida
+        Notificacoes.Notifications {
             id: modelo
             showExpired: true
             showDismissed: true
@@ -121,19 +119,29 @@ PlasmoidItem {
             urgencies: Notificacoes.Notifications.LowUrgency | Notificacoes.Notifications.NormalUrgency | Notificacoes.Notifications.CriticalUrgency
             property bool cancelavel: false
             function aviso() {
-                for (let i = 0; i < rowCount(); ++i) {
-                    const x = index(i, 0)
-                    const dicas = data(x, Notificacoes.Notifications.HintsRole)
-                    if (dicas && dicas["x-kde-eventId"] === "cancellogout" && !data(x, Notificacoes.Notifications.ExpiredRole)) return x
+                for (let i = 0; i < modelo.rowCount(); ++i) {
+                    const x = modelo.index(i, 0)
+                    const dicas = modelo.data(x, Notificacoes.Notifications.HintsRole)
+                    if (dicas && dicas["x-kde-eventId"] === "cancellogout" && !modelo.data(x, Notificacoes.Notifications.ExpiredRole)) return x
                 }
                 return null
             }
-            function cancelar() { const x = aviso(); if (x) close(x) }
-            onCountChanged: cancelavel = aviso() !== null
-            Component.onCompleted: cancelavel = aviso() !== null
+            function rever() {
+                const antes = cancelavel
+                cancelavel = modelo.aviso() !== null
+                if (cancelavel !== antes) console.info("serraos-controle: saída", cancelavel ? "ainda pode ser cancelada" : "não pode mais ser cancelada")
+            }
+            function cancelar() { const x = modelo.aviso(); if (x !== null) modelo.close(x) }
+            onCountChanged: modelo.rever()
         }
-        onObjectAdded: (i, o) => raiz.saida = o
-        onObjectRemoved: raiz.saida = null
+    }
+    Connections {
+        target: Estados
+        function onSaindoMudou() {
+            if (raiz.saida) raiz.saida.destroy()
+            raiz.saida = Estados.saindo ? modeloDaSaida.createObject(raiz) : null
+            if (raiz.saida) raiz.saida.rever()
+        }
     }
     readonly property bool saidaCancelavel: Estados.saindo && saida !== null && saida.cancelavel
 

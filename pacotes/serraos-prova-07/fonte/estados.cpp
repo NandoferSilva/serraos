@@ -445,7 +445,7 @@ void Estados::iniciarEnergia()
         if (m_saindo != sim) {
             m_saindo = sim;
             qInfo().noquote() << "serraos-controle: saída" << (sim ? "em andamento" : "terminada ou cancelada");
-            Q_EMIT energiaMudou();
+            Q_EMIT saindoMudou();
         }
     };
     connect(v, &QDBusServiceWatcher::serviceRegistered, this, [marcar] { marcar(true); });

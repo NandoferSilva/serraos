@@ -6,21 +6,24 @@ abrir("dolphin --new-window /mnt/lento"); time.sleep(6)
 abrir("dolphin --new-window /home/teste/copias"); time.sleep(6)
 janela("lento", f"w.frameGeometry = {G('200, 700, 800, 500')};"); janela("copias", f"w.frameGeometry = {G('1050, 700, 800, 500')};")
 
+janela("lento", "workspace.activeWindow = w;"); clicar(900, 1120); teclas("ctrl+a", "ctrl+c"); time.sleep(1.5)
+parado()
+
 
 def copiar():
-    vm("rm -f ~/copias/*; sync; echo 3 | sudo tee /proc/sys/vm/drop_caches", mostra=False)
-    janela("lento", "workspace.activeWindow = w;"); clicar(900, 1120); teclas("ctrl+a", "ctrl+c"); time.sleep(0.5)
+    vm("rm -f ~/copias/* ~/copias/.??*; sync; echo 3 | sudo tee /proc/sys/vm/drop_caches", mostra=False)
+    time.sleep(1)
     janela("copias", "workspace.activeWindow = w;"); clicar(1750, 1120); teclas("ctrl+v"); time.sleep(0.5)
     parado()
 
 
-def copiando():
-    return vm("ls -s --block-size=M ~/copias | tail -n +2", mostra=False)[1]
+def copiado():
+    r = vm("du -m ~/copias | cut -f1; ls -A ~/copias", mostra=False)[1].split()
+    return int(r[0]) if r and r[0].isdigit() else 0, r[1:]
 
 
 def esperar_copia():
     for _ in range(60):
-        if ".part" not in copiando(): return
-        time.sleep(2)
-
-
+        if copiado()[0] >= 299: return True
+        time.sleep(1)
+    return False

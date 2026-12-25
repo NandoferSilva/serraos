@@ -54,7 +54,7 @@ class Estados : public QObject
     // quem está impedindo, segundo o logind (vazio = ninguém)
     Q_PROPERTY(QString impedeDesligar READ impedeDesligar NOTIFY energiaMudou)
     Q_PROPERTY(QString impedeSuspender READ impedeSuspender NOTIFY energiaMudou)
-    Q_PROPERTY(bool saindo READ saindo NOTIFY energiaMudou)            // um pedido de saída ainda corre
+    Q_PROPERTY(bool saindo READ saindo NOTIFY saindoMudou)            // um pedido de saída ainda corre
 
 public:
     explicit Estados(QObject *parent = nullptr);
@@ -96,6 +96,7 @@ public:
 Q_SIGNALS:
     void mudou();
     void energiaMudou();
+    void saindoMudou();
 
 private Q_SLOTS:
     void brilhoMudou(const QString &tela, int valor, const QString &cliente, const QString &contexto);
