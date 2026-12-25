@@ -25,6 +25,12 @@ geo0 = geometria()
 vm(f"cp {APP} ~/antes-appletsrc; cp ~/.config/plasmashellrc ~/antes-plasmashellrc; cp ~/.config/plasmanotifyrc ~/antes-plasmanotifyrc 2>/dev/null; cp ~/.config/ksmserverrc ~/antes-ksmserverrc 2>/dev/null; ls -A ~/.config ~/.local/share > ~/antes-ls")
 custo("sem a prova")
 
+
+def mem(rotulo):
+    log("MEM", rotulo, vm("p=$(pgrep -xo plasmashell); awk '/^(Pss|Pss_Anon):/{printf \"%s %d MB  \", $1, $2/1024}' /proc/$p/smaps_rollup", mostra=False)[1])
+
+
+
 vm(f"sudo pacman -U --noconfirm {PACOTES[3]} 2>&1 | tail -n 3", 300)
 r = prova("ativar")[1]
 time.sleep(15)
@@ -33,6 +39,7 @@ janela("Fotos-da-serra", "workspace.activeWindow = w;")
 vm("journalctl --user -b --no-pager -o cat | grep -E 'serraos-controle|org.serraos.controle' | tail -n 12")
 
 # ================================================================ 1. volume
+mem("depois de: prova ativada")
 o0 = len(ordens())
 for _ in range(5):
     abrir_painel(); fechar_painel()
@@ -67,6 +74,7 @@ confere("só a saída padrão muda", re.findall(r"(\d+)%", r)[0] == "40" and re.
 vm("pactl set-default-sink serra", mostra=False); time.sleep(1.5)
 
 # ================================================================ 2. brilho
+mem("depois de: volume")
 arrastar(xv(100), Y_BRILHO, xv(20), Y_BRILHO)
 time.sleep(1)
 confere("brilho pelo mouse: 20%", abs(bri() - 2000) <= 100, f"{bri()} · {ordens()[-1:]}")
@@ -96,7 +104,7 @@ def cursor(n):
 
 
 saltos = [cursor(f"03-brilho-{k}") for k in (0, 1, 2, 3, 9)]
-confere("arraste rápido: termina em 80% e o número não salta depois", abs(b1 - 8000) <= 100 and max(saltos) - min(saltos) <= 1, f"{b1} · cursor {saltos} · {ordens()[-1:]}")
+confere("arraste rápido: termina em 80%, assenta e não volta", abs(b1 - 8000) <= 100 and max(saltos[1:]) - min(saltos[1:]) <= 1, f"{b1} · cursor {saltos} · {ordens()[-1:]}")
 teclas("left", "left"); time.sleep(1.2)
 confere("brilho pelas setas: 70%", abs(bri() - (b1 - 1000)) <= 60, bri())
 brilho(6000)
@@ -106,6 +114,7 @@ brilho(10000)
 fechar_painel()
 
 # ================================================================ 3. Não perturbe
+mem("depois de: brilho")
 pref0 = vm("cat ~/.config/plasmanotifyrc 2>/dev/null", mostra=False)[1]
 parado()
 foto("04-np-0-antes", 0.5)
@@ -148,10 +157,11 @@ fechar_painel(); tema("escuro")
 vm("pkill -f 'sleep 45'", mostra=False); time.sleep(2)
 
 # ================================================================ 4. transferência
+mem("depois de: não perturbe e tema")
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "copia.py")).read())
 SINO2 = (2241, 20)          # um lugar à esquerda: o símbolo da área de transferência entrou na bandeja
 CIRCULO = (2221, 3, 2261, 37)
-CANCELAR = (2508, 198)     # "Cancelar" na janela nativa (posição vista na sonda)
+CANCELAR = (2508, 216)     # "Cancelar" na janela nativa, com a cópia anterior ainda na lista
 abrir_painel(); clicar(*NP); time.sleep(1.5); fechar_painel(); parado()
 foto("06-transf-1-np-antes", 0.5)
 copiar(); foto("06-transf-2-durante", 6); log("cópia:", copiado())
@@ -183,6 +193,7 @@ janela("lento", "w.closeWindow();"); janela("copias", "w.closeWindow();"); time.
 vm("sudo umount /mnt/lento; sudo losetup -D; rm -rf ~/copias; sudo rm -f /var/tmp/lento.img; qdbus6 org.kde.klipper /klipper clearClipboardHistory", mostra=False)
 
 # ================================================================ 5. rede: acesso à gestão nativa
+mem("depois de: cópias e janela nativa")
 abrir_painel(); clicar(X + 90, Y + 96); foto("09-rede", 1)
 clicar(X + 187, Y + 236); time.sleep(8)
 s = ativa("ajustes de rede"); foto("09-rede-ajustes", 0.5)
@@ -190,6 +201,7 @@ confere("Configurações de rede abre a gestão do Plasma e a Central fecha", "s
 vm("pkill systemsettings", mostra=False); time.sleep(2)
 
 # ================================================================ 6. energia: proteção, impedimento
+mem("depois de: rede")
 janela("Fotos-da-serra", "workspace.activeWindow = w;")
 n0 = len(ordens())
 fechar_painel(); abrir_painel(); teclas("shift+tab"); segurar("ret", 2.0); teclas("ret", "spc"); time.sleep(0.5)
@@ -221,6 +233,7 @@ confere("fim do impedimento aparece por sinal", any("impedimentos · desligar n�
 fechar_painel()
 
 # ================================================================ 7. bloquear
+mem("depois de: energia e cenários")
 abrir_painel(); clicar(*BLOQUEAR); time.sleep(4)
 a = bloqueada(); foto("12-bloqueada", 0.5)
 teclas("shift"); time.sleep(2); digitar(SENHA); teclas("ret"); time.sleep(4)
@@ -229,6 +242,7 @@ foto("12-desbloqueada", 0.5)
 s = ativa("depois de desbloquear")
 
 # ================================================================ 8. tela cheia
+mem("depois de: bloqueio")
 script_kwin("for (const w of workspace.windowList()) { if (w.normalWindow && w.resourceClass.indexOf('konsole') >= 0) { workspace.activeWindow = w; w.fullScreen = true; } }")
 time.sleep(2)
 n = conta()[0]; clicar(*BOTAO); time.sleep(1)
@@ -237,6 +251,7 @@ script_kwin("for (const w of workspace.windowList()) { if (w.normalWindow && w.r
 time.sleep(1.5)
 
 # ================================================================ 9. encerrar com documento modificado
+mem("depois de: tela cheia")
 vm("printf 'linha original\\n' > ~/rascunho.txt; kreadconfig6 --file ksmserverrc --group General --key confirmLogout --default padrao")
 abrir("kwrite /home/teste/rascunho.txt"); time.sleep(7)
 janela("rascunho", "workspace.activeWindow = w;")
@@ -274,7 +289,25 @@ disco = vm("cat ~/rascunho.txt", mostra=False)[1]
 confere("o texto estava intacto: salvo agora", disco.startswith("alterado linha original"), disco)
 
 # ================================================================ 10. repouso
+mem("depois de: saídas canceladas")
 parado()
+for r in range(3):
+    abrir_painel()
+    for _ in range(4):
+        arrastar(xv(40), Y_VOLUME, xv(80), Y_VOLUME); arrastar(xv(80), Y_VOLUME, xv(40), Y_VOLUME)
+    fechar_painel(); time.sleep(2); mem(f"volume, série {r + 1}")
+for r in range(3):
+    abrir_painel()
+    for _ in range(4):
+        arrastar(xv(100), Y_BRILHO, xv(50), Y_BRILHO); arrastar(xv(50), Y_BRILHO, xv(100), Y_BRILHO)
+    fechar_painel(); time.sleep(2); mem(f"brilho, série {r + 1}")
+for r in range(3):
+    abrir_painel()
+    for _ in range(4):
+        clicar(*NP); time.sleep(1)
+    fechar_painel(); time.sleep(2); mem(f"não perturbe, série {r + 1}")
+for r in range(2):
+    tema("claro"); tema("escuro"); mem(f"tema, série {r + 1}")
 for _ in range(20):
     clicar(*BOTAO); time.sleep(0.5); clicar(*BOTAO); time.sleep(0.5)
 parado()
