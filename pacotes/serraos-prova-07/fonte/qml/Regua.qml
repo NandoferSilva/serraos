@@ -1,5 +1,10 @@
-// SerraOS — prova 0.7: brilho e volume. Mostra o valor real; o arraste e as setas mexem só no desenho
-// e, ao soltar, o valor real volta. Nenhum comando sai daqui.
+// SerraOS — prova 0.7: brilho e volume. Mostra o valor real e pede a mudança enquanto o dedo anda.
+//  - Durante o gesto manda no desenho o valor sob o dedo, e os pedidos saem no máximo a cada 40 ms,
+//    sempre com o último valor. Ao soltar, segura esse valor até o sistema confirmar (ou 0,9 s): uma
+//    resposta atrasada de um pedido antigo não faz o cursor saltar para trás.
+//  - Só pede depois de um gesto: abrir, fechar ou receber um valor de fora não escreve nada.
+//  - Acima de 100% (volume amplificado por fora) o cursor fica em 100% e o número diz o valor real.
+//    Apertar o botão do cursor sem arrastar não muda nada, nem reduz esse valor.
 import QtQuick
 
 Item {
@@ -11,19 +16,44 @@ Item {
     property bool mudo: false
     property bool botaoNoGlifo: false    // volume: o símbolo é o botão de mudo
     property real escala: 1
-    signal tentativa()                   // alguém mexeu: avisar que é só leitura
+    signal pedido(int novo)
     signal mudoAcionado()
 
-    property int ensaio: -1              // valor sob o dedo; -1 = mostrando o real
+    property int ensaio: -1              // valor sob o dedo ou à espera da confirmação; -1 = o real
     readonly property int mostrado: ensaio >= 0 ? ensaio : valor
     readonly property real fracao: Math.max(0, Math.min(100, mostrado)) / 100
     implicitHeight: cabeca.height + 6 + 18
 
-    Timer { id: voltar; interval: 700; onTriggered: raiz.ensaio = -1 }
+    // ---- pedidos
+    property int enviado: -1
     function mexer(v) {
-        voltar.stop()
-        ensaio = Math.max(0, Math.min(100, Math.round(v)))
+        v = Math.max(0, Math.round(v))
+        if (v === mostrado) return
+        assentar.stop()
+        ensaio = v
+        if (!ritmo.running) enviar()
     }
+    function enviar() {
+        if (ensaio < 0 || ensaio === enviado) return
+        enviado = ensaio
+        ritmo.restart()
+        pedido(ensaio)
+    }
+    function terminar() {
+        if (ensaio < 0) return
+        enviar()
+        if (valor === ensaio) assentado()
+        else assentar.restart()
+    }
+    function assentado() {
+        assentar.stop()
+        ensaio = -1
+        enviado = -1
+    }
+    Timer { id: ritmo; interval: 40; onTriggered: raiz.enviar() }
+    Timer { id: assentar; interval: 900; onTriggered: raiz.assentado() }
+    onValorChanged: if (assentar.running && valor === ensaio) assentado()
+    onVisibleChanged: if (!visible) assentado()
 
     Item {
         id: cabeca
@@ -76,7 +106,7 @@ Item {
         opacity: raiz.mudo ? 0.65 : 1
         activeFocusOnTab: true
         property bool foiPeloMouse: false
-        onActiveFocusChanged: if (!activeFocus) foiPeloMouse = false
+        onActiveFocusChanged: if (!activeFocus) { foiPeloMouse = false; raiz.terminar() }
         Accessible.role: Accessible.Slider
         Accessible.name: raiz.titulo
         Accessible.description: (raiz.mudo ? "Mudo, " : "") + raiz.mostrado + "%"
@@ -84,13 +114,20 @@ Item {
         readonly property int value: raiz.mostrado          // para o leitor de tela
         readonly property int minimumValue: 0
         readonly property int maximumValue: 100
+        // a seta parte do valor real: em 125%, aumentar não faz nada e diminuir vai a 120%
         Keys.onPressed: (e) => {
             const passo = { [Qt.Key_Left]: -5, [Qt.Key_Down]: -5, [Qt.Key_Right]: 5, [Qt.Key_Up]: 5 }[e.key]
             if (passo !== undefined) {
                 e.accepted = true
-                raiz.mexer(Math.min(100, raiz.mostrado) + passo)
-                raiz.tentativa()
-                voltar.restart()
+                pista.foiPeloMouse = false
+                raiz.mexer(passo > 0 ? Math.max(raiz.mostrado, Math.min(100, raiz.mostrado + passo)) : raiz.mostrado + passo)
+                if (raiz.ensaio >= 0) assentar.restart()
+            }
+        }
+        Keys.onReleased: (e) => {
+            if (!e.isAutoRepeat && [Qt.Key_Left, Qt.Key_Down, Qt.Key_Right, Qt.Key_Up].indexOf(e.key) >= 0) {
+                e.accepted = true
+                raiz.terminar()
             }
         }
         Rectangle {
@@ -123,22 +160,32 @@ Item {
             visible: pista.activeFocus && !pista.foiPeloMouse
         }
         MouseArea {
+            id: toque
             anchors.fill: parent
             anchors.topMargin: -4
             anchors.bottomMargin: -4
             preventStealing: true
-            function valorEm(x) { return 100 * (x - 8) / (pista.width - 16) }
+            property real folga: 0       // distância do dedo ao centro do cursor, quando pegou nele
+            property real inicio: 0
+            property bool andou: false
+            function valorEm(x) { return Math.max(0, Math.min(100, 100 * (x - folga - 8) / (pista.width - 16))) }
             onPressed: (m) => {
                 pista.foiPeloMouse = true
                 pista.forceActiveFocus(Qt.MouseFocusReason)
+                const d = m.x - (botao.x + 8)
+                const pegou = Math.abs(d) <= 9
+                folga = pegou ? d : 0
+                inicio = m.x
+                andou = !pegou
+                if (!pegou) raiz.mexer(valorEm(m.x))
+            }
+            onPositionChanged: (m) => {
+                if (!andou && Math.abs(m.x - inicio) < 2) return
+                andou = true
                 raiz.mexer(valorEm(m.x))
             }
-            onPositionChanged: (m) => raiz.mexer(valorEm(m.x))
-            onReleased: {
-                raiz.tentativa()
-                voltar.restart()
-            }
-            onCanceled: raiz.ensaio = -1
+            onReleased: raiz.terminar()
+            onCanceled: raiz.terminar()
         }
     }
 }

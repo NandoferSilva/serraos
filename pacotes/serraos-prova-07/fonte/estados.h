@@ -1,8 +1,10 @@
-// SerraOS — prova 0.7 · etapa 1: leitura dos estados que a Central de Controle mostra.
-// SÓ LEITURA: este arquivo não tem nenhuma chamada que mude rede, Bluetooth, notificações, brilho,
-// volume, sessão ou energia. Lê ao iniciar e depois acompanha por sinais; nada de consulta periódica.
+// SerraOS — prova 0.7 · etapa 2: estados que a Central de Controle mostra, e os pedidos de volume e
+// brilho. Lê ao iniciar e depois acompanha por sinais; nada de consulta periódica.
+// Escreve só em pedirVolume, pedirMudo, pedirBrilho e alternarPeloPlasma, chamados por um gesto do
+// usuário e recusados com dados de teste. Rede e Bluetooth são só leitura.
 //   rede: NetworkManagerQt · Bluetooth: BluezQt · volume: PulseAudioQt (bibliotecas públicas)
 //   brilho: org.kde.ScreenBrightness · Não perturbe: org.freedesktop.Notifications (D-Bus)
+//   impedimentos de energia: org.freedesktop.login1 · saída em andamento: org.kde.Shutdown
 // [Prova] Cenario em serraos-prova-07rc troca a leitura por dados de teste (só para as capturas).
 #pragma once
 
@@ -14,6 +16,7 @@
 #include <QObject>
 #include <QPointer>
 #include <QQmlEngine>
+#include <QTimer>
 #include <QVariantList>
 
 namespace BluezQt
@@ -48,6 +51,10 @@ class Estados : public QObject
     Q_PROPERTY(int volume READ volume NOTIFY mudou)                    // pode passar de 100
     Q_PROPERTY(bool mudo READ mudo NOTIFY mudou)
     Q_PROPERTY(QString impedimento READ impedimento NOTIFY mudou)      // só no cenário de teste
+    // quem está impedindo, segundo o logind (vazio = ninguém)
+    Q_PROPERTY(QString impedeDesligar READ impedeDesligar NOTIFY energiaMudou)
+    Q_PROPERTY(QString impedeSuspender READ impedeSuspender NOTIFY energiaMudou)
+    Q_PROPERTY(bool saindo READ saindo NOTIFY energiaMudou)            // um pedido de saída ainda corre
 
 public:
     explicit Estados(QObject *parent = nullptr);
@@ -70,18 +77,32 @@ public:
     bool mudo() const { return d().mudo; }
     QString impedimento() const { return d().impedimento; }
 
+    QString impedeDesligar() const { return m_impedeDesligar; }
+    QString impedeSuspender() const { return m_impedeSuspender; }
+    bool saindo() const { return m_saindo; }
+
+    // ---- pedidos (só por gesto do usuário)
+    Q_INVOKABLE void pedirVolume(int porcento);   // saída padrão; não mexe no mudo
+    Q_INVOKABLE void pedirMudo(bool mudo);        // não mexe no volume
+    Q_INVOKABLE void pedirBrilho(int porcento);   // a tela mostrada
+    // o alternador do próprio Plasma; o único que desfaz o automático por tela cheia ou espelhada
+    Q_INVOKABLE void alternarPeloPlasma();
+    Q_INVOKABLE void lerImpedimentos();
+
     // qual monitor o painel usa (o brilho mostrado é o dele; sem correspondência, o primeiro)
     Q_INVOKABLE void usarTela(const QString &modelo);
     Q_INVOKABLE QString resumo() const;
 
 Q_SIGNALS:
     void mudou();
+    void energiaMudou();
 
 private Q_SLOTS:
     void brilhoMudou(const QString &tela, int valor, const QString &cliente, const QString &contexto);
     void faixaMudou(const QString &tela, int maximo, int valor);
     void telaEntrou(const QString &tela);
     void telaSaiu(const QString &tela);
+    void logindMudou(const QString &interface, const QVariantMap &novos, const QStringList &invalidos);
     void notificacoesMudaram(const QString &interface, const QVariantMap &novos, const QStringList &invalidos);
 
 private:
@@ -118,6 +139,8 @@ private:
     void trocarSaida(PulseAudioQt::Sink *saida);
     void lerVolume();
     void lerCenario();
+    void iniciarEnergia();
+    void anotar(const QString &ordem); // uma linha no diário por gesto, com o último valor
 
     Dados m_real, m_teste;
     QString m_cenario;
@@ -127,5 +150,12 @@ private:
     bool m_btPronto = false;
     QMap<QString, Tela> m_telas;
     QString m_modelo;
+    QString m_tela;                    // a do brilho mostrado
+    quint64 m_pedidoBrilho = 0;        // o último pedido nosso; respostas de anteriores não contam
+    QString m_impedeDesligar, m_impedeSuspender;
+    bool m_saindo = false;
+    QTimer m_anotacao;
+    QString m_ordem;
+    int m_escritas = 0;
     QPointer<PulseAudioQt::Sink> m_saida;
 };

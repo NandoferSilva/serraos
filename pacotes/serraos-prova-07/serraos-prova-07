@@ -1,5 +1,5 @@
 #!/bin/bash
-# SerraOS — prova 0.7 · etapa 1: Central de Controle, SÓ LEITURA (reversível; para a VM de testes)
+# SerraOS — prova 0.7 · etapa 2: Central de Controle com os comandos (reversível; para a VM de testes)
 #
 #   serraos-prova-07 ativar        põe o botão no topo, entre a bandeja e o traço (guarda o layout)
 #   serraos-prova-07 desativar     devolve os painéis como estavam
@@ -8,7 +8,9 @@
 #        pc wifi sem-rede sem-bluetooth sem-brilho sem-som minimo volume-125 nao-perturbe
 #        sem-notificacoes impedido
 #
-# Nada aqui (nem no painel) manda comando de energia, sessão, rede, Bluetooth, som ou brilho.
+# O painel muda volume, mudo, brilho, Não perturbe e a sessão. Com um cenário de teste, não manda nada.
+# Voltar à prova anterior (só leitura): sudo pacman -U com o pacote 0.1.1 do repositório do SerraOS e
+# sair da sessão; o botão e o layout são os mesmos.
 # Rodar como o próprio usuário (sem sudo).
 set -u
 dados="$HOME/.local/share/serraos-prova-07"
@@ -47,7 +49,7 @@ print("ORDEM " + topo.id + " " + ordem.join(";"));') || { echo "O Plasma recusou
     kwriteconfig6 --file "$appletsrc" --group Containments --group "$2" --group General --key AppletOrder "$3"
     touch "$dados/ativo"
     systemctl --user start plasma-plasmashell.service
-    echo "Prova 0.7 ativa: o botão da Central de Controle fica ao lado da seta da bandeja. Só leitura."
+    echo "Prova 0.7 ativa: o botão da Central de Controle fica ao lado da seta da bandeja."
 }
 
 desativar() {
@@ -82,5 +84,5 @@ case "${1:-}" in
     desativar) desativar ;;
     estado) estado ;;
     cenario) cenario "${2:-}" ;;
-    *) sed -n '4,10s/^# *//p' "$0"; exit 1 ;;
+    *) sed -n '3,10s/^# *//p' "$0"; exit 1 ;;
 esac

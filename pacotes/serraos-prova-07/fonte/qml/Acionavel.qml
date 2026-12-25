@@ -11,6 +11,7 @@ Item {
     property bool ligado: true          // falso: visível, mas sem ação
     property int papel: Accessible.Button
     readonly property bool sobre: ligado && toque.containsMouse
+    readonly property bool focoVisivel: activeFocus && !foiPeloMouse
     signal acionado(bool peloTeclado)
 
     activeFocusOnTab: ligado
@@ -49,6 +50,6 @@ Item {
         color: "transparent"
         border.width: 2
         border.color: raiz.cores ? raiz.cores.destaque : "white"
-        visible: raiz.activeFocus && !raiz.foiPeloMouse
+        visible: raiz.focoVisivel
     }
 }

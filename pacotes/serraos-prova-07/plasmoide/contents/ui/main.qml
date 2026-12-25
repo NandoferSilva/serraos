@@ -1,5 +1,7 @@
-// SerraOS — prova 0.7 · etapa 1: botão da Central de Controle no topo, entre a bandeja e o traço de
-// "mostrar área de trabalho". Só leitura: nada aqui muda o sistema.
+// SerraOS — prova 0.7 · etapa 2: botão da Central de Controle no topo, entre a bandeja e o traço de
+// "mostrar área de trabalho". Atende os pedidos do painel pelos caminhos do próprio Plasma: Não
+// perturbe (como o miniaplicativo de notificações) e sessão (SessionManagement, sem confirmação e
+// sem tocar na preferência do KDE).
 //  - A cor vem do miniaplicativo do traço (org.serraos.topo.mostrar), que já escolhe branco ou
 //    grafite para a região da bandeja: sem outra leitura do papel de parede.
 //  - Também desenha o círculo com traço no item nativo de notificações com o Não perturbe ligado.
@@ -11,6 +13,8 @@ import org.kde.plasma.plasmoid
 import org.kde.plasma.core as PlasmaCore
 import org.kde.kirigami as Kirigami
 import org.kde.notificationmanager as Notificacoes
+import org.kde.plasma.private.sessions as Sessoes
+import org.kde.kcmutils as KCMUtils
 import org.serraos.topo
 import org.serraos.controle
 
@@ -61,17 +65,82 @@ PlasmoidItem {
 
     // ---- motivo do Não perturbe automático, só quando o Plasma o informa
     Notificacoes.Settings { id: avisos }
-    readonly property string motivo: {
+    readonly property bool automaticoDaTela: (avisos.inhibitNotificationsWhenFullscreen && avisos.fullscreenFocused)
+        || (avisos.inhibitNotificationsWhenScreensMirrored && avisos.screensMirrored)
+    // { curto, completo }; vazio quando ligado à mão ou sem causa conhecida
+    readonly property var motivo: {
         const ate = avisos.notificationsInhibitedUntil
-        if (ate && !isNaN(ate.getTime()) && ate.getTime() > Date.now()) return ""      // ligado à mão
+        if (ate && !isNaN(ate.getTime()) && ate.getTime() > Date.now()) return { curto: "", completo: "" }   // ligado à mão
+        const auto = (c) => ({ curto: "Automático", completo: "Automático" + (c ? " · " + c : "") })
         if (avisos.notificationsInhibitedByApplication) {
             const quem = avisos.notificationInhibitionApplications
-            return quem && quem.length > 0 && quem[0] ? "Automático · " + quem[0] : "Automático"
+            const porque = avisos.notificationInhibitionReasons
+            return auto([quem && quem.length > 0 ? quem[0] : "", porque && porque.length > 0 ? porque[0] : ""].filter((x) => x).join(": "))
         }
-        if (avisos.inhibitNotificationsWhenFullscreen && avisos.fullscreenFocused) return "Automático · tela cheia"
-        if (avisos.inhibitNotificationsWhenScreensMirrored && avisos.screensMirrored) return "Automático · telas espelhadas"
-        return ""
+        if (avisos.inhibitNotificationsWhenFullscreen && avisos.fullscreenFocused) return auto("tela cheia")
+        if (avisos.inhibitNotificationsWhenScreensMirrored && avisos.screensMirrored) return auto("telas espelhadas")
+        return { curto: "", completo: "" }
     }
+
+    // ---- Não perturbe: o mesmo que a chave do miniaplicativo de notificações faz
+    Timer { id: umaVez; interval: 350 }      // um pedido por gesto, até o estado voltar por sinal
+    function alternarNaoPerturbe() {
+        if (Estados.cenario !== "" || !Estados.notificacoes || umaVez.running) return
+        umaVez.restart()
+        const ligar = !Estados.naoPerturbeReal
+        console.info("serraos-controle: ordem · não perturbe", ligar ? "sim" : "não")
+        if (ligar) {
+            const ate = new Date()
+            ate.setFullYear(ate.getFullYear() + 1)          // para o Plasma, "até desligar"
+            avisos.notificationsInhibitedUntil = ate
+            avisos.save()
+        } else if (automaticoDaTela) {
+            Estados.alternarPeloPlasma()
+        } else {
+            avisos.notificationsInhibitedUntil = undefined
+            avisos.revokeApplicationInhibitions()
+            avisos.save()
+        }
+    }
+
+    // ---- sessão e energia, pelo caminho nativo de cada ação
+    Sessoes.SessionManagement { id: sessao }
+    readonly property var acoes: {
+        const pronto = sessao.state !== Sessoes.SessionManagement.Loading
+        const acao = (pode, quem, sai) => ({
+            pode: pronto && pode && quem === "" && !(sai && Estados.saindo),
+            motivo: quem !== "" ? "Impedido por " + quem : sai && Estados.saindo ? "Saída em andamento"
+                  : !pronto ? "Verificando…" : pode ? "" : "Indisponível"
+        })
+        return { bloquear: acao(sessao.canLock, "", false),
+                 encerrar: acao(sessao.canLogout, "", true),
+                 suspender: acao(sessao.canSuspend, Estados.impedeSuspender, false),
+                 reiniciar: acao(sessao.canReboot, Estados.impedeDesligar, true),
+                 desligar: acao(sessao.canShutdown, Estados.impedeDesligar, true) }
+    }
+    property string acaoPendente: ""
+    function pedirSessao(id) {
+        if (Estados.cenario !== "" || acaoPendente !== "" || !acoes[id].pode) return
+        acaoPendente = id
+        console.info("serraos-controle: ordem · sessão ·", id)
+        janela.fechar("ação de sessão")
+        executar.restart()
+    }
+    Timer {
+        id: executar
+        interval: 150                         // o painel some antes e o foco volta ao aplicativo
+        onTriggered: {
+            const id = raiz.acaoPendente
+            const semPerguntar = Sessoes.SessionManagement.Skip
+            if (id === "bloquear") sessao.lock()
+            else if (id === "encerrar") sessao.requestLogout(semPerguntar)
+            else if (id === "suspender") sessao.suspend()
+            else if (id === "reiniciar") sessao.requestReboot(semPerguntar)
+            else if (id === "desligar") sessao.requestShutdown(semPerguntar)
+            liberar.restart()
+        }
+    }
+    Timer { id: liberar; interval: 1000; onTriggered: raiz.acaoPendente = "" }
 
     // ---- a janela
     JanelaControle {
@@ -98,9 +167,18 @@ PlasmoidItem {
             comVidro: raiz.comVidro
             transparencia: raiz.transparencia
             escala: raiz.escala
-            motivoNaoPerturbe: Estados.cenario === "nao-perturbe" ? "Automático · tela cheia" : raiz.motivo
+            motivoNaoPerturbe: Estados.cenario === "nao-perturbe" ? "Automático" : raiz.motivo.curto
+            motivoCompleto: Estados.cenario === "nao-perturbe" ? "Automático · tela cheia" : raiz.motivo.completo
+            acoes: raiz.acoes
             alturaMaxima: raiz.Screen.height - janela.topo - 14
             onPedirFechar: (m) => janela.fechar(m)
+            onNaoPerturbePedido: raiz.alternarNaoPerturbe()
+            onSessaoPedida: (id) => raiz.pedirSessao(id)
+            onAjustesPedidos: (modulo) => {
+                console.info("serraos-controle: ordem · abrir", modulo)
+                janela.fechar("ajustes do sistema")
+                KCMUtils.KCMLauncher.openSystemSettings(modulo)
+            }
         }
         onAbriu: raiz.pedirDesfoque()
         onCartaoChanged: raiz.pedirDesfoque()
@@ -118,6 +196,7 @@ PlasmoidItem {
             janela.fechar("botão")
         } else if (peloTeclado || !janela.acabouDeFechar()) {
             Estados.usarTela(raiz.Screen.model)
+            Estados.lerImpedimentos()
             abertoPeloTeclado = peloTeclado
             painel.mostrar("principal", peloTeclado ? "rede" : "")
             janela.abrir(raiz)

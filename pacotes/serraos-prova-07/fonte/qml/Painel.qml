@@ -1,6 +1,7 @@
-// SerraOS — prova 0.7 · etapa 1: conteúdo da Central de Controle (desenho aprovado na r2a).
-// Mostra estados reais e navega entre as páginas. NENHUM item manda comando ao sistema: os
-// acionamentos chamam só avisar(), que troca o título por um instante.
+// SerraOS — prova 0.7 · etapa 2: conteúdo da Central de Controle (desenho aprovado na r2a).
+// Mostra estados reais, navega entre as páginas e pede as mudanças: volume e brilho a Estados; Não
+// perturbe, sessão e ajustes do sistema por sinais, que o miniaplicativo atende.
+// Com dados de teste (cenário) nada sai daqui: o título só avisa que é simulação.
 import QtQuick
 import org.serraos.controle
 
@@ -11,7 +12,16 @@ FocusScope {
     property real transparencia: 0
     property real escala: 1
     property real alturaMaxima: 1000
-    property string motivoNaoPerturbe    // só quando conhecido
+    property string motivoNaoPerturbe    // curto; "" quando não há causa conhecida
+    property string motivoCompleto       // com a causa inteira, só quando conhecida
+    // por ação: { pode, motivo } — o que o sistema informa
+    property var acoes: ({ bloquear: { pode: true, motivo: "" }, encerrar: { pode: true, motivo: "" },
+                           suspender: { pode: true, motivo: "" }, reiniciar: { pode: true, motivo: "" },
+                           desligar: { pode: true, motivo: "" } })
+    readonly property bool simulado: Estados.cenario !== ""
+    signal naoPerturbePedido()
+    signal sessaoPedida(string acao)
+    signal ajustesPedidos(string modulo)
     property string pagina: "principal"  // principal | rede | bluetooth | energia
     readonly property alias raio: material.raio
     signal pedirFechar(string motivo)
@@ -28,18 +38,22 @@ FocusScope {
         transparencia: raiz.transparencia
     }
 
-    // ---- aviso da prova
+    // ---- aviso (só com dados de teste)
     property string aviso: ""
     Timer { id: tempoDoAviso; interval: 1900; onTriggered: raiz.aviso = "" }
     function avisar(texto) {
         aviso = texto
         tempoDoAviso.restart()
-        console.info("serraos-controle: acionado (sem comando) ·", texto)
+        console.info("serraos-controle: simulação, sem comando ·", texto)
         titulo.Accessible.announce(texto)
     }
 
     // ---- navegação
+    // o segundo clique de um clique duplo pode cair num item que acabou de aparecer: não vale
+    property real mudouEm: 0
+    function cedo(peloTeclado) { return !peloTeclado && Date.now() - mudouEm < Qt.styleHints.mouseDoubleClickInterval + 100 }
     function mostrar(p, foco) {
+        if (p !== pagina) mudouEm = Date.now()
         pagina = p
         aviso = ""
         rolagem.contentY = 0
@@ -194,7 +208,8 @@ FocusScope {
                         ligado: Estados.notificacoes
                         marcado: Estados.naoPerturbe
                         estado: !Estados.notificacoes ? "Indisponível" : Estados.naoPerturbe ? raiz.motivoNaoPerturbe : ""
-                        onAcionado: raiz.avisar("Só leitura nesta prova")
+                        estadoCompleto: Estados.notificacoes && Estados.naoPerturbe && raiz.motivoCompleto !== "" ? raiz.motivoCompleto : estado
+                        onAcionado: raiz.simulado ? raiz.avisar("Simulação: Não perturbe") : raiz.naoPerturbePedido()
                     }
                 }
                 Item { width: 1; height: 10; visible: ajustes.visible }
@@ -217,7 +232,7 @@ FocusScope {
                             titulo: "Brilho"
                             glifo: "brilho"
                             valor: Estados.brilho
-                            onTentativa: raiz.avisar("Só leitura nesta prova")
+                            onPedido: (v) => raiz.simulado ? raiz.avisar("Simulação: brilho " + v + "%") : Estados.pedirBrilho(v)
                         }
                         Regua {
                             visible: Estados.temVolume
@@ -229,8 +244,8 @@ FocusScope {
                             valor: Estados.volume
                             mudo: Estados.mudo
                             botaoNoGlifo: true
-                            onTentativa: raiz.avisar("Só leitura nesta prova")
-                            onMudoAcionado: raiz.avisar("Só leitura nesta prova")
+                            onPedido: (v) => raiz.simulado ? raiz.avisar("Simulação: volume " + v + "%") : Estados.pedirVolume(v)
+                            onMudoAcionado: raiz.simulado ? raiz.avisar("Simulação: mudo") : Estados.pedirMudo(!Estados.mudo)
                         }
                     }
                 }
@@ -246,7 +261,9 @@ FocusScope {
                         width: textoBloquear.x + textoBloquear.width + 10
                         height: parent.height
                         nome: "Bloquear"
-                        onAcionado: raiz.avisar("Simulação: Bloquear")
+                        ligado: raiz.acoes.bloquear.pode
+                        opacity: ligado ? 1 : 0.68
+                        onAcionado: raiz.simulado ? raiz.avisar("Simulação: Bloquear") : raiz.sessaoPedida("bloquear")
                         Rectangle { anchors.fill: parent; radius: 11; color: paleta.sobre; visible: parent.sobre }
                         Glifo7 { x: 10; anchors.verticalCenter: parent.verticalCenter; nome: "bloquear"; tamanho: 17; cor: paleta.texto }
                         Text {
@@ -295,11 +312,30 @@ FocusScope {
                     valor: Estados.rede === "sem" ? "Sem conexão" : Estados.rede === "indisponivel" ? "Indisponível"
                         : Estados.rede === "carregando" ? "Verificando…" : "Conectado"
                 }
+                Linha {
+                    width: parent.width
+                    cores: paleta
+                    escala: raiz.escala
+                    minimo: 43
+                    titulo: "Configurações de rede"
+                    seta: true
+                    onAcionado: (t) => {
+                        if (raiz.cedo(t)) return
+                        if (raiz.simulado) raiz.avisar("Simulação: Configurações de rede")
+                        else raiz.ajustesPedidos("kcm_networkmanagement")
+                    }
+                }
                 Nota { cores: paleta; escala: raiz.escala; text: "As redes continuam sendo gerenciadas pelo Plasma." }
             }
 
-            // ---- Bluetooth
+            // ---- Bluetooth: detalhes só de leitura; com adaptador real, tudo leva à gestão do Plasma
             Column {
+                function gerir(t, texto) {
+                    if (raiz.cedo(t)) return
+                    if (raiz.simulado) raiz.avisar("Simulação: " + texto)
+                    else raiz.ajustesPedidos("kcm_bluetooth")
+                }
+                id: paginaBluetooth
                 visible: raiz.pagina === "bluetooth"
                 width: conteudo.util
                 spacing: 6
@@ -310,7 +346,7 @@ FocusScope {
                     glifo: "bluetooth"
                     titulo: "Bluetooth"
                     marcado: Estados.bluetooth === "ligado"
-                    onAcionado: raiz.avisar("Só leitura nesta prova")
+                    onAcionado: (t) => paginaBluetooth.gerir(t, "Bluetooth")
                 }
                 Repeater {
                     model: Estados.bluetoothAparelhos
@@ -325,7 +361,7 @@ FocusScope {
                         apoio: (modelData.conectado ? "Conectado" : "Desconectado") + (modelData.bateria >= 0 ? " · bateria " + modelData.bateria + "%" : "")
                         valor: modelData.conectado ? "Desconectar" : "Conectar"
                         destaqueNoValor: true
-                        onAcionado: raiz.avisar("Só leitura nesta prova")
+                        onAcionado: (t) => paginaBluetooth.gerir(t, valor)
                     }
                 }
                 Linha {
@@ -337,7 +373,7 @@ FocusScope {
                     minimo: 43
                     titulo: "Adicionar dispositivo"
                     seta: true
-                    onAcionado: raiz.avisar("Simulação: assistente de Bluetooth")
+                    onAcionado: (t) => paginaBluetooth.gerir(t, "Adicionar dispositivo")
                 }
                 Nota { cores: paleta; escala: raiz.escala; visible: Estados.bluetooth !== "ligado"; text: "Bluetooth desativado" }
             }
@@ -361,13 +397,27 @@ FocusScope {
                         escala: raiz.escala
                         glifo: modelData.id === "desligar" ? "energia" : modelData.id
                         titulo: modelData.titulo
-                        apoio: modelData.id === "desligar" ? Estados.impedimento : ""
-                        ligado: apoio === ""
-                        onAcionado: raiz.avisar("Simulação: " + modelData.titulo)
+                        readonly property var acao: raiz.acoes[modelData.id]
+                        apoio: raiz.simulado ? (modelData.id === "desligar" ? Estados.impedimento : "") : acao.motivo
+                        ligado: raiz.simulado ? apoio === "" : acao.pode
+                        onAcionado: (t) => {
+                            if (raiz.cedo(t)) return
+                            if (raiz.simulado) raiz.avisar("Simulação: " + modelData.titulo)
+                            else raiz.sessaoPedida(modelData.id)
+                        }
                     }
                 }
-                Nota { cores: paleta; escala: raiz.escala; text: "Prova: as ações são simuladas." }
+                Nota { cores: paleta; escala: raiz.escala; visible: raiz.simulado; text: "Dados de teste: as ações são simuladas." }
             }
         }
+    }
+
+    // a causa inteira do Não perturbe automático, quando não coube no controle
+    Dica {
+        cores: paleta
+        escala: raiz.escala
+        alvo: quieto
+        texto: quieto.cortado ? quieto.estadoCompleto : ""
+        pedida: raiz.pagina === "principal" && quieto.visible && quieto.cortado && (quieto.sobre || quieto.focoVisivel)
     }
 }

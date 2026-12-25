@@ -7,7 +7,7 @@
         "Authors": [{ "Name": "SerraOS" }],
         "License": "GPL-3.0-or-later",
         "Category": "System Information",
-        "Version": "0.1.1"
+        "Version": "0.2.0"
     },
     "KPackageStructure": "Plasma/Applet",
     "X-Plasma-API-Minimum-Version": "6.0"

@@ -1,17 +1,17 @@
-# SerraOS — prova 0.7 · etapa 1: Central de Controle, SÓ LEITURA, para a VM de testes. Reversível.
+# SerraOS — prova 0.7 · etapa 2: Central de Controle com os comandos, para a VM de testes. Reversível.
 # Miniaplicativo do topo + módulo QML com a janela própria (layer-shell) e a leitura dos estados por
 # sinais. Usa o módulo do topo do serraos-pure-glass 0.6.0 sem alterá-lo.
 pkgname=serraos-prova-07
-pkgver=0.1.1
+pkgver=0.2.0
 pkgrel=1
-pkgdesc="SerraOS: prova da Central de Controle 0.7 (só leitura; VM de testes)"
+pkgdesc="SerraOS: prova da Central de Controle 0.7 (com comandos; VM de testes)"
 arch=(x86_64)
 url="https://github.com/NandoferSilva/serraos"
 license=(GPL-3.0-or-later)
 # serraos-pure-glass 0.6.0 também é necessário; fica fora de "depends" porque a fábrica compila num
 # Arch limpo, sem o repositório do SerraOS (o script confere antes de ativar).
 depends=(qt6-base qt6-declarative kconfig kirigami libplasma plasma-workspace networkmanager-qt
-         bluez-qt pulseaudio-qt layer-shell-qt dbus)
+         bluez-qt pulseaudio-qt layer-shell-qt kcmutils dbus)
 makedepends=(cmake extra-cmake-modules)
 source=()
 sha256sums=()
@@ -25,8 +25,8 @@ build() {
 }
 
 check() {
-  # a etapa 1 não pode ter chamada que mude o sistema
-  ! grep -rnE 'SetBrightness|setVolume|setMuted|setPowered|setBluetoothBlocked|connectToDevice|disconnectFromDevice|notificationsInhibitedUntil *=|revokeApplicationInhibitions|Suspend\(|PowerOff|Reboot|[Ll]ogout|Shutdown|ScreenSaver|SessionManagement' \
+  # nesta etapa rede e Bluetooth são só leitura, e a sessão só sai pelo SessionManagement do Plasma
+  ! grep -rnE 'setPowered|setBluetoothBlocked|connectToDevice|disconnectFromDevice|activateConnection|deactivateConnection|setWirelessEnabled|"PowerOff"|"Reboot"|"Suspend"|closeSession|loginctl|systemctl' \
     "$startdir/fonte" "$startdir/plasmoide"
 }
 

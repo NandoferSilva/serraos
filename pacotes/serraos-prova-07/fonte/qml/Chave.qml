@@ -1,22 +1,25 @@
-// SerraOS — prova 0.7: linha com chave (Não perturbe, rádio Bluetooth). Mostra o estado real; nesta
-// etapa o acionamento não muda nada.
+// SerraOS — prova 0.7: linha com chave (Não perturbe, rádio Bluetooth). Mostra o estado real; quem usa
+// decide o que o acionamento pede. Se o estado completo não couber numa linha, mostra o curto.
 import QtQuick
 Acionavel {
     id: raiz
     property string glifo
     property string titulo
-    property string estado
+    property string estado              // o texto curto, que sempre cabe
+    property string estadoCompleto: estado
+    readonly property bool cortado: estadoCompleto !== estado && medida.advanceWidth > textos.width
     property bool marcado: false
     property bool compacta: false       // ao lado da rede, sem o símbolo
     property real escala: 1
     nome: titulo
-    descricao: estado
+    descricao: estadoCompleto
     papel: Accessible.CheckBox
     Accessible.checkable: true
     Accessible.checked: marcado
     opacity: ligado ? 1 : 0.68
     implicitHeight: compacta ? Math.max(70, textos.implicitHeight + 24) : Math.max(52, textos.implicitHeight + 18)
 
+    TextMetrics { id: medida; text: raiz.estadoCompleto; font.family: textoEstado.font.family; font.pixelSize: textoEstado.font.pixelSize }
     Cartao { anchors.fill: parent; cores: raiz.cores; aceso: raiz.sobre }
     Glifo7 {
         id: simbolo
@@ -42,11 +45,10 @@ Acionavel {
             font.pixelSize: 13 * raiz.escala; font.weight: 580
         }
         Text {
+            id: textoEstado
             width: parent.width
             visible: text !== ""
-            text: raiz.estado
-            maximumLineCount: 2
-            elide: Text.ElideRight
+            text: raiz.cortado ? raiz.estado : raiz.estadoCompleto
             textFormat: Text.PlainText
             wrapMode: Text.WordWrap
             color: raiz.cores.apoio

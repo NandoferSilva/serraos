@@ -16,6 +16,7 @@
 
 #include <KConfigGroup>
 
+#include <QDBusArgument>
 #include <QDBusConnection>
 #include <QDBusConnectionInterface>
 #include <QDBusMessage>
@@ -31,6 +32,10 @@ const QString s_props = u"org.freedesktop.DBus.Properties"_s;
 const QString s_brilho = u"org.kde.ScreenBrightness"_s;
 const QString s_brilhoObjeto = u"/org/kde/ScreenBrightness"_s;
 const QString s_notif = u"org.freedesktop.Notifications"_s;
+const QString s_logind = u"org.freedesktop.login1"_s;
+const QString s_logindObjeto = u"/org/freedesktop/login1"_s;
+const QString s_saida = u"org.kde.Shutdown"_s;
+const QString s_contexto = u"serraos-controle:"_s;
 const QString s_notifObjeto = u"/org/freedesktop/Notifications"_s;
 
 QDBusMessage obter(const QString &servico, const QString &objeto, const QString &interface, const QString &propriedade)
@@ -57,6 +62,20 @@ Estados::Estados(QObject *parent)
     iniciarNotificacoes();
     iniciarBrilho();
     iniciarVolume();
+    iniciarEnergia();
+    m_anotacao.setSingleShot(true);
+    m_anotacao.setInterval(400);
+    connect(&m_anotacao, &QTimer::timeout, this, [this] {
+        qInfo().noquote() << "serraos-controle: ordem ·" << m_ordem << "·" << m_escritas << (m_escritas == 1 ? "pedido" : "pedidos");
+        m_escritas = 0;
+    });
+}
+
+void Estados::anotar(const QString &ordem)
+{
+    m_ordem = ordem;
+    ++m_escritas;
+    m_anotacao.start();
 }
 
 Estados::~Estados() = default;
@@ -277,8 +296,11 @@ void Estados::lerTela(const QString &tela)
     });
 }
 
-void Estados::brilhoMudou(const QString &tela, int valor, const QString &, const QString &)
+void Estados::brilhoMudou(const QString &tela, int valor, const QString &, const QString &contexto)
 {
+    if (contexto.startsWith(s_contexto) && QStringView(contexto).mid(s_contexto.size()).toULongLong() < m_pedidoBrilho) {
+        return; // eco de um pedido nosso que já foi substituído
+    }
     if (m_telas.contains(tela)) {
         m_telas[tela].valor = valor;
         publicarBrilho();
@@ -316,15 +338,32 @@ void Estados::publicarBrilho()
     Dados x = m_real;
     x.brilho = -1;
     const Tela *t = nullptr;
-    for (const Tela &c : std::as_const(m_telas)) {
+    m_tela.clear();
+    for (auto it = m_telas.cbegin(); it != m_telas.cend(); ++it) {
+        const Tela &c = *it;
         if (c.maximo > 0 && (!t || (!m_modelo.isEmpty() && c.nome.contains(m_modelo) && !t->nome.contains(m_modelo)))) {
             t = &c;
+            m_tela = it.key();
         }
     }
     if (t) {
         x.brilho = qRound(100.0 * t->valor / t->maximo);
     }
     publicar(x, "brilho");
+}
+
+void Estados::pedirBrilho(int porcento)
+{
+    if (!m_cenario.isEmpty() || m_tela.isEmpty()) {
+        return;
+    }
+    const int bruto = qRound(qBound(0, porcento, 100) / 100.0 * m_telas.value(m_tela).maximo);
+    auto m = QDBusMessage::createMethodCall(s_brilho, s_brilhoObjeto + u'/' + m_tela, s_brilho + u".Display"_s, u"SetBrightnessWithContext"_s);
+    // 1 = sem o aviso no meio da tela: o valor já está à vista no painel
+    m << bruto << uint(1) << s_contexto + QString::number(++m_pedidoBrilho);
+    m.setAutoStartService(false);
+    QDBusConnection::sessionBus().asyncCall(m);
+    anotar(u"brilho %1"_s.arg(porcento));
 }
 
 // ---------------------------------------------------------------- volume
@@ -364,6 +403,102 @@ void Estados::lerVolume()
         x.mudo = false;
     }
     publicar(x, "volume");
+}
+
+void Estados::pedirVolume(int porcento)
+{
+    if (!m_cenario.isEmpty() || !m_saida || !temVolume()) {
+        return;
+    }
+    m_saida->setVolume(qRound64(qMax(0, porcento) / 100.0 * PulseAudioQt::normalVolume()));
+    anotar(u"volume %1"_s.arg(porcento));
+}
+
+void Estados::pedirMudo(bool mudo)
+{
+    if (!m_cenario.isEmpty() || !m_saida || !temVolume()) {
+        return;
+    }
+    m_saida->setMuted(mudo);
+    anotar(mudo ? u"mudo sim"_s : u"mudo não"_s);
+}
+
+// ---------------------------------------------------------------- Não perturbe pelo próprio Plasma
+void Estados::alternarPeloPlasma()
+{
+    if (!m_cenario.isEmpty()) {
+        return;
+    }
+    auto m = QDBusMessage::createMethodCall(u"org.kde.kglobalaccel"_s, u"/component/plasmashell"_s, u"org.kde.kglobalaccel.Component"_s, u"invokeShortcut"_s);
+    m << u"toggle do not disturb"_s;
+    QDBusConnection::sessionBus().asyncCall(m);
+}
+
+// ---------------------------------------------------------------- energia: o que impede agora
+void Estados::iniciarEnergia()
+{
+    QDBusConnection::systemBus().connect(s_logind, s_logindObjeto, s_props, u"PropertiesChanged"_s, this, SLOT(logindMudou(QString, QVariantMap, QStringList)));
+    // plasma-shutdown só existe enquanto uma saída corre: some ao cancelar
+    auto sessao = QDBusConnection::sessionBus();
+    auto *v = new QDBusServiceWatcher(s_saida, sessao, QDBusServiceWatcher::WatchForOwnerChange, this);
+    const auto marcar = [this](bool sim) {
+        if (m_saindo != sim) {
+            m_saindo = sim;
+            qInfo().noquote() << "serraos-controle: saída" << (sim ? "em andamento" : "terminada ou cancelada");
+            Q_EMIT energiaMudou();
+        }
+    };
+    connect(v, &QDBusServiceWatcher::serviceRegistered, this, [marcar] { marcar(true); });
+    connect(v, &QDBusServiceWatcher::serviceUnregistered, this, [marcar] { marcar(false); });
+    m_saindo = sessao.interface()->isServiceRegistered(s_saida);
+    lerImpedimentos();
+}
+
+void Estados::logindMudou(const QString &interface, const QVariantMap &novos, const QStringList &invalidos)
+{
+    if (interface == u"org.freedesktop.login1.Manager"_s && (novos.contains(u"BlockInhibited"_s) || invalidos.contains(u"BlockInhibited"_s))) {
+        lerImpedimentos();
+    }
+}
+
+void Estados::lerImpedimentos()
+{
+    auto m = QDBusMessage::createMethodCall(s_logind, s_logindObjeto, u"org.freedesktop.login1.Manager"_s, u"ListInhibitors"_s);
+    m.setAutoStartService(false);
+    auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(m), this);
+    connect(w, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher *w) {
+        w->deleteLater();
+        QString desligar, suspender;
+        const QDBusMessage r = w->reply();
+        if (r.type() == QDBusMessage::ReplyMessage && !r.arguments().isEmpty()) {
+            const auto a = r.arguments().constFirst().value<QDBusArgument>();
+            a.beginArray();
+            while (!a.atEnd()) {
+                QString oque, quem, porque, modo;
+                uint uid = 0, pid = 0;
+                a.beginStructure();
+                a >> oque >> quem >> porque >> modo >> uid >> pid;
+                a.endStructure();
+                if (modo != u"block"_s) {
+                    continue;
+                }
+                const QStringList itens = oque.split(u':');
+                if (desligar.isEmpty() && itens.contains(u"shutdown"_s)) {
+                    desligar = quem.isEmpty() ? u"outro programa"_s : quem;
+                }
+                if (suspender.isEmpty() && itens.contains(u"sleep"_s)) {
+                    suspender = quem.isEmpty() ? u"outro programa"_s : quem;
+                }
+            }
+            a.endArray();
+        }
+        if (desligar != m_impedeDesligar || suspender != m_impedeSuspender) {
+            m_impedeDesligar = desligar;
+            m_impedeSuspender = suspender;
+            qInfo().noquote() << "serraos-controle: impedimentos · desligar" << (desligar.isEmpty() ? "não" : "sim") << "· suspender" << (suspender.isEmpty() ? "não" : "sim");
+            Q_EMIT energiaMudou();
+        }
+    });
 }
 
 // ---------------------------------------------------------------- dados de teste (os cenários da prévia)

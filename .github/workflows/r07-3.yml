@@ -1,21 +1,22 @@
-# Ensaio da 0.7 r2a, etapa 1: Central de Controle só leitura (serraos-prova-07) sobre o Pure Glass 0.6.0.
-name: Ensaio da 0.7 r2
+# Ensaio da 0.7 r3, etapa 2: Central de Controle com os comandos (serraos-prova-07) sobre o Pure Glass 0.6.0.
+# A VM é refeita a partir da cópia guardada a cada ensaio: é o ponto de recuperação.
+name: Ensaio da 0.7 r3
 
 on:
   push:
     branches: [main]
-    paths: [".github/workflows/r07-2.yml", "tests/r07-2/**"]
+    paths: [".github/workflows/r07-3.yml", "tests/r07-3/**"]
   workflow_dispatch:
 
 permissions:
   contents: write
 
 concurrency:
-  group: r07-2
+  group: r07-3
   cancel-in-progress: true
 
 jobs:
-  r07-2:
+  r07-3:
     runs-on: ubuntu-latest
     timeout-minutes: 150
     env:
@@ -94,6 +95,7 @@ jobs:
             a=x86_64; grep -q '^arch=(any)' pacotes/$p/PKGBUILD && a=any
             lista="$lista $p-$v-$a"
           done
+          lista="$lista serraos-prova-07-0.1.1-1-x86_64"   # a prova anterior, para o ensaio da volta
           for f in $lista; do
             f="$f.pkg.tar.zst"
             for _ in $(seq 80); do
@@ -108,11 +110,11 @@ jobs:
           chmod 600 chave
           rm -f tpm/sock
           DIGITAR_FRASE="frase de teste do serraos" REDE=",hostfwd=tcp:127.0.0.1:2222-:2222" \
-          tests/vm-qemu.sh serial-r07-2.log 90 -action reboot=reset \
-            -vga none -device virtio-vga,xres=2560,yres=1440 -device qemu-xhci -device usb-tablet \
+          tests/vm-qemu.sh serial-r07-3.log 90 -action reboot=reset \
+            -global ICH9-LPC.disable_s3=0 -vga none -device virtio-vga,xres=2560,yres=1440 -device qemu-xhci -device usb-tablet \
             -monitor unix:"$PWD/monitor.sock",server,nowait -qmp unix:"$PWD/qmp.sock",server,nowait > qemu.log 2>&1 &
           vm=$!
-          timeout 85m python3 tests/r07-2/testar.py "$senha" "${pacotes[@]}" || true
+          timeout 85m python3 tests/r07-3/testar.py "$senha" "${pacotes[@]}" || true
           sleep 15
           echo quit | timeout 5 nc -U monitor.sock || true
           wait $vm || true
@@ -121,6 +123,6 @@ jobs:
         if: always()
         run: |
           shopt -s nullglob
-          for f in serial-r07-2.log qemu.log; do [ -s "$f" ] && cp "$f" "previa/r07-2-$f"; done
+          for f in serial-r07-3.log qemu.log; do [ -s "$f" ] && cp "$f" "previa/r07-3-$f"; done
           arquivos=(); for f in previa/*.png previa/*.log; do [ -s "$f" ] && arquivos+=("$f"); done
           [ ${#arquivos[@]} -gt 0 ] && gh release upload previas -R "$GITHUB_REPOSITORY" --clobber "${arquivos[@]}"
