@@ -114,7 +114,7 @@ jobs:
             -global ICH9-LPC.disable_s3=0 -vga none -device virtio-vga,xres=2560,yres=1440 -device qemu-xhci -device usb-tablet \
             -monitor unix:"$PWD/monitor.sock",server,nowait -qmp unix:"$PWD/qmp.sock",server,nowait > qemu.log 2>&1 &
           vm=$!
-          timeout 85m python3 tests/r07-3/testar.py "$senha" "${pacotes[@]}" || true
+          timeout 85m python3 "tests/r07-3/$(cat tests/r07-3/modo).py" "$senha" "${pacotes[@]}" || true
           sleep 15
           echo quit | timeout 5 nc -U monitor.sock || true
           wait $vm || true
@@ -124,5 +124,12 @@ jobs:
         run: |
           shopt -s nullglob
           for f in serial-r07-3.log qemu.log; do [ -s "$f" ] && cp "$f" "previa/r07-3-$f"; done
-          arquivos=(); for f in previa/*.png previa/*.log; do [ -s "$f" ] && arquivos+=("$f"); done
-          [ ${#arquivos[@]} -gt 0 ] && gh release upload previas -R "$GITHUB_REPOSITORY" --clobber "${arquivos[@]}"
+
+      # a página "previas" chegou ao limite de 1000 arquivos: as capturas vão como artefato do ensaio
+      - name: Guardar as capturas
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: r07-3
+          path: previa/
+          retention-days: 30
