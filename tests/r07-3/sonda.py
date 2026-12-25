@@ -18,8 +18,9 @@ exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "copia.py")).
 abrir_painel(); clicar(*NP); time.sleep(1.5); fechar_painel(); parado()
 foto("s1-np-antes", 0.5)
 copiar(); foto("s1-copia-topo", 6)
-mover(*SINO); foto("s1-dica", 2)
-clicar(*SINO); time.sleep(2.5); mover(1280, 1000); foto("s1-copia-janela", 1); log(copiado())
+SINO2 = (2241, 20)          # um lugar à esquerda: o símbolo da área de transferência entrou na bandeja
+mover(*SINO2); foto("s1-dica", 2)
+clicar(*SINO2); time.sleep(2.5); mover(1280, 1000); foto("s1-copia-janela", 1); log(copiado())
 teclas("esc"); time.sleep(1); parado()
 log("terminou:", esperar_copia()); time.sleep(6); foto("s1-depois")
 vm("systemctl --user is-active org.freedesktop.Notifications; qdbus6 org.kde.kuiserver /JobViewServer 2>/dev/null | head")

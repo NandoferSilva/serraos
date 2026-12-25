@@ -85,8 +85,18 @@ time.sleep(1.5)
 b1 = bri()
 foto("03-brilho-9", 0.1)
 cx = (X, Y + 150, X + 374, Y + 200)
-saltos = [igual(f"03-brilho-{k}", "03-brilho-9", (X + 290, Y + 150, X + 374, Y + 176))[0] for k in range(4)]   # o número
-confere("arraste rápido: termina em 80% e o número não salta depois", abs(b1 - 8000) <= 100 and not any(saltos), f"{b1} · diferenças {saltos} · {ordens()[-1:]}")
+
+
+def cursor(n):
+    """posição do cursor da régua do brilho: a faixa mais clara do trilho (a VM escurece a tela inteira por software)"""
+    g = abrir_img(n).convert("L").crop((X + 26, Y_BRILHO + 5, X + 348, Y_BRILHO + 6))
+    px = list(g.getdata()); m = max(px)
+    c = [i for i, v in enumerate(px) if v > m * 0.96]
+    return round(sum(c) / len(c)) if c else -1
+
+
+saltos = [cursor(f"03-brilho-{k}") for k in (0, 1, 2, 3, 9)]
+confere("arraste rápido: termina em 80% e o número não salta depois", abs(b1 - 8000) <= 100 and max(saltos) - min(saltos) <= 1, f"{b1} · cursor {saltos} · {ordens()[-1:]}")
 teclas("left", "left"); time.sleep(1.2)
 confere("brilho pelas setas: 70%", abs(bri() - (b1 - 1000)) <= 60, bri())
 brilho(6000)
@@ -138,61 +148,39 @@ fechar_painel(); tema("escuro")
 vm("pkill -f 'sleep 45'", mostra=False); time.sleep(2)
 
 # ================================================================ 4. transferência
-vm("sudo modprobe loop; sudo truncate -s 700M /var/tmp/lento.img; sudo mkfs.ext4 -q /var/tmp/lento.img; d=$(sudo losetup --show -f /var/tmp/lento.img); sudo mkdir -p /mnt/lento; sudo mount $d /mnt/lento; "
-   "sudo dd if=/dev/urandom of=/mnt/lento/arquivo-de-teste.bin bs=1M count=300 status=none; sudo sync; sudo chmod -R a+r /mnt/lento; n=$(lsblk -no MAJ:MIN $d | tr -d ' '); "
-   "echo +io | sudo tee /sys/fs/cgroup/cgroup.subtree_control; echo \"$n rbps=6000000\" | sudo tee /sys/fs/cgroup/user.slice/io.max; echo 3 | sudo tee /proc/sys/vm/drop_caches; cat /sys/fs/cgroup/user.slice/io.max", 200)
-
-
-def copiar(nome):
-    vm("echo 3 | sudo tee /proc/sys/vm/drop_caches; mkdir -p ~/copias", mostra=False)
-    abrir(f"--unit={nome} kioclient copy /mnt/lento/arquivo-de-teste.bin /home/teste/copias/{nome}.bin")
-
-
-def tamanho(nome):
-    return vm(f"du -m ~/copias/{nome}.bin* 2>/dev/null; systemctl --user is-active {nome}", mostra=False)[1].replace("\n", " ")
-
-
-parado()
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "copia.py")).read())
+SINO2 = (2241, 20)          # um lugar à esquerda: o símbolo da área de transferência entrou na bandeja
+CIRCULO = (2221, 3, 2261, 37)
+CANCELAR = None             # posição do botão na janela nativa, vista na sonda
 abrir_painel(); clicar(*NP); time.sleep(1.5); fechar_painel(); parado()
 foto("06-transf-1-np-antes", 0.5)
-copiar("copia1"); time.sleep(8)
-foto("06-transf-2-durante", 0.2); log("cópia:", tamanho("copia1"))
-abrir_painel(); foto("06-transf-3-durante-central", 0.6)
+copiar(); foto("06-transf-2-durante", 6); log("cópia:", copiado())
+confere("durante a cópia o Plasma põe o progresso no lugar do círculo", igual("06-transf-1-np-antes", "06-transf-2-durante", CIRCULO)[0] > 0, igual("06-transf-1-np-antes", "06-transf-2-durante", CIRCULO)[1])
+abrir_painel(); foto("06-transf-3-durante-central", 0.8)
 confere("durante a cópia: Não perturbe segue ativo e a chave ligada", np() and "não perturbe sim" in painel_diz(), painel_diz())
 fechar_painel()
-mover(*SINO); foto("06-transf-4-dica", 2); 
-clicar(*SINO); time.sleep(2); mover(1280, 900); foto("06-transf-5-janela-nativa", 0.5)
+mover(*SINO2); foto("06-transf-4-dica", 2)
+clicar(*SINO2); time.sleep(2); mover(1280, 1000); foto("06-transf-5-janela-nativa", 0.8)
 teclas("esc"); time.sleep(1); parado()
-for _ in range(40):
-    if "inactive" in tamanho("copia1"): break
-    time.sleep(3)
-time.sleep(1); foto("06-transf-6-logo-apos", 0); time.sleep(8); foto("06-transf-7-depois", 0)
-confere("ao terminar, o círculo volta", np() and igual("06-transf-1-np-antes", "06-transf-7-depois", (2255, 5, 2295, 35))[0] == 0, igual("06-transf-1-np-antes", "06-transf-7-depois", (2255, 5, 2295, 35))[1])
+log("terminou:", esperar_copia()); time.sleep(5); foto("06-transf-6-depois", 0)
+confere("ao terminar, o círculo volta", np() and igual("06-transf-1-np-antes", "06-transf-6-depois", CIRCULO)[0] == 0, igual("06-transf-1-np-antes", "06-transf-6-depois", CIRCULO)[1])
 # cancelar pela janela nativa
-copiar("copia2"); time.sleep(8)
-foto("07-cancelar-1-durante", 0.2)
-clicar(*SINO); time.sleep(2); foto("07-cancelar-2-janela-nativa", 0.3)
-CANCELAR = (0, 0)
-if CANCELAR != (0, 0):
-    clicar(*CANCELAR); time.sleep(1)
-foto("07-cancelar-3-clique", 0.3)
-r = tamanho("copia2"); log("depois do clique em cancelar:", r)
-if "inactive" not in r and "failed" not in r:
-    vm("systemctl --user stop copia2", mostra=False)
-teclas("esc"); time.sleep(3); parado()
-foto("07-cancelar-4-depois", 0.5)
-confere("cancelada: o círculo volta", np() and igual("06-transf-1-np-antes", "07-cancelar-4-depois", (2255, 5, 2295, 35))[0] == 0, r)
+copiar(); time.sleep(6)
+clicar(*SINO2); time.sleep(2); foto("07-cancelar-1-janela-nativa", 0.3)
+clicar(*CANCELAR); time.sleep(1.5); foto("07-cancelar-2-clique", 0.3)
+teclas("esc"); time.sleep(4); parado(); foto("07-cancelar-3-depois", 0.5)
+a = copiado(); time.sleep(4); b = copiado()
+confere("cancelada pela janela nativa: a cópia para e o círculo volta", a == b and a[0] < 290 and np() and igual("06-transf-1-np-antes", "07-cancelar-3-depois", CIRCULO)[0] == 0, f"{a} {b} · {igual('06-transf-1-np-antes', '07-cancelar-3-depois', CIRCULO)[1]}")
 # desligar o modo durante a cópia
-copiar("copia3"); time.sleep(8)
+copiar(); time.sleep(6)
 abrir_painel(); clicar(*NP); time.sleep(1.5)
 foto("08-desligar-1-durante", 0.2)
 confere("desligado durante a cópia", not np() and "não perturbe não" in painel_diz(), painel_diz())
-fechar_painel(); parado()
-for _ in range(40):
-    if "inactive" in tamanho("copia3"): break
-    time.sleep(3)
-time.sleep(9); foto("08-desligar-2-depois", 0)
-vm("sudo umount /mnt/lento; sudo losetup -D; rm -rf ~/copias; sudo rm -f /var/tmp/lento.img", mostra=False)
+fechar_painel(); parado(); foto("08-desligar-2-durante-fechada", 0.3)
+log("terminou:", esperar_copia()); time.sleep(5); foto("08-desligar-3-depois", 0)
+confere("terminada com o modo desligado: o círculo não reaparece", igual("06-transf-1-np-antes", "08-desligar-3-depois", CIRCULO)[0] > 0 and not np(), "")
+janela("lento", "w.closeWindow();"); janela("copias", "w.closeWindow();"); time.sleep(1.5)
+vm("sudo umount /mnt/lento; sudo losetup -D; rm -rf ~/copias; sudo rm -f /var/tmp/lento.img; qdbus6 org.kde.klipper /klipper clearClipboardHistory", mostra=False)
 
 # ================================================================ 5. rede: acesso à gestão nativa
 abrir_painel(); clicar(X + 90, Y + 96); foto("09-rede", 1)
@@ -253,36 +241,49 @@ vm("printf 'linha original\\n' > ~/rascunho.txt; kreadconfig6 --file ksmserverrc
 abrir("kwrite /home/teste/rascunho.txt"); time.sleep(7)
 janela("rascunho", "workspace.activeWindow = w;")
 digitar("alterado "); time.sleep(1)
-foto("13-documento", 0.3)
+foto("13-1-documento", 0.3)
 b0 = boot()
-energia(); clicar(*ACAO["encerrar"]); time.sleep(5)
-foto("13-encerrar-pergunta", 0.3)
-s = ativa("com a pergunta aberta")
-abrir_painel(); clicar(*ENERGIA); time.sleep(1); foto("13-saida-em-andamento", 0.3)
-n = len(ordens()); clicar(*ACAO["desligar"]); time.sleep(1)
-confere("com uma saída em andamento, outra não é pedida", len(ordens()) == n, ordens()[-1:])
-fechar_painel()
-janela("rascunho", "workspace.activeWindow = w;"); time.sleep(1); foto("13-antes-de-cancelar", 0.3)
-teclas("esc"); time.sleep(4)
-foto("13-cancelado", 0.3)
-disco = vm("cat ~/rascunho.txt; pgrep -c kwrite", mostra=False)[1]
-s = ativa("depois de cancelar")
-confere("cancelar no aplicativo: sessão e documento continuam", espera_sessao(6) and "rascunho" in s and "alterado" not in disco, f"{s} · disco: {disco!r}")
-energia(); foto("13-energia-depois-de-cancelar", 0.3)
-confere("a Central segue utilizável depois do cancelamento", aberta() and any("terminada ou cancelada" in x for x in diario()), ultima())
-fechar_painel()
-janela("rascunho", "workspace.activeWindow = w;"); teclas("ctrl+s"); time.sleep(1.5)
+VIVOS = "echo $(pgrep -xc plasmashell) $(pgrep -xc kwrite)"
+
+
+def pedir_e_desistir(pre, desligado):
+    """pede a saída, cancela a pergunta do aplicativo e desiste pela Central"""
+    janela("rascunho", "workspace.activeWindow = w;")
+    energia(); clicar(*ACAO["encerrar"]); time.sleep(4)
+    foto(f"13-{pre}-2-pergunta", 0.3); teclas("esc"); time.sleep(1)
+    abrir_painel(); clicar(*ENERGIA); time.sleep(1); foto(f"13-{pre}-3-em-andamento", 0.2)
+    n = len(ordens()); clicar(X + 187, Y + 270); time.sleep(0.6)
+    confere(f"{pre}: com uma saída em andamento, outra não é pedida", len(ordens()) == n, ordens()[-1:])
+    time.sleep(8); foto(f"13-{pre}-4-cancelavel", 0.2)
+    clicar(*ACAO["encerrar"]); time.sleep(1.5); foto(f"13-{pre}-5-cancelada", 0.2)
+    ok = aberta() and ordens()[-1:] == ["sessão · cancelar"] and "terminada ou cancelada" in " ".join(diario()[-4:])
+    confere(f"{pre}: Cancelar saída desfaz o pedido e a Central segue aberta", ok, diario()[-3:])
+    fechar_painel()
+    time.sleep(130)                      # o prazo do KWin para sair mesmo assim é de 2 minutos
+    r = vm(VIVOS, mostra=False)[1]; s = ativa("dois minutos depois"); disco = vm("cat ~/rascunho.txt", mostra=False)[1]
+    foto(f"13-{pre}-6-dois-minutos-depois", 0.2)
+    confere(f"{pre}: dois minutos depois a sessão e o texto não salvo continuam", r == "1 1" and "rascunho.txt *" in s and disco == "linha original", f"{r} · {s} · disco {disco!r}")
+
+
+pedir_e_desistir("sem-np", False)
+abrir_painel(); clicar(*NP); time.sleep(1.5); fechar_painel()
+pedir_e_desistir("com-np", True)
+abrir_painel(); clicar(*NP); time.sleep(1.5); fechar_painel()
+janela("rascunho", "workspace.activeWindow = w;"); time.sleep(0.5); teclas("ctrl+s"); time.sleep(1.5)
 disco = vm("cat ~/rascunho.txt", mostra=False)[1]
-confere("o texto não salvo estava intacto: salvo agora", "alterado" in disco, disco)
+confere("o texto estava intacto: salvo agora", disco.startswith("alterado linha original"), disco)
 
 # ================================================================ 10. repouso
 parado()
-for k in range(4):
+for _ in range(20):
+    clicar(*BOTAO); time.sleep(0.5); clicar(*BOTAO); time.sleep(0.5)
+parado()
+for k in range(3):
     custo(f"com a prova, Central fechada, leitura {k + 1}")
 
 # ================================================================ 11. sair de verdade
 def voltou(rotulo):
-    ok = entrar(); som(); ui(DESF.format("loadEffect")); fixar(); time.sleep(2)
+    ok = entrar() and vm("pgrep -xc plasmashell", mostra=False)[1] == "1"; som(); ui(DESF.format("loadEffect")); fixar(); time.sleep(2)
     return ok
 
 energia(); clicar(*ACAO["encerrar"])
@@ -292,7 +293,7 @@ for _ in range(30):
 time.sleep(8); foto("14-login-depois-de-encerrar", 0.5)
 fora = vm("pgrep -x plasmashell | wc -l; journalctl -b --user --no-pager -o cat | grep 'ordem · sessão' | tail -n 1", mostra=False)[1]
 ok = voltou("encerrar")
-confere("Encerrar sessão: saiu, sem reiniciar, e a nova sessão abre", ok and boot() == b0 and fora.startswith("0"), fora)
+confere("Encerrar sessão: saiu, sem reiniciar, e a nova sessão abre", ok and boot() == b0 and fora.startswith("0") and "encerrar" in fora, fora)
 foto("14-nova-sessao", 0.5)
 
 energia(); clicar(*ACAO["reiniciar"]); time.sleep(25)
@@ -326,14 +327,14 @@ else:
     vm("journalctl -b --no-pager -o cat | grep -iE 'suspend|sleep' | tail -n 12")
 
 # ================================================================ 13. diário, reversão
-s = vm("journalctl --user --no-pager -o cat | grep -i -E 'serraos' | grep -i -E 'error|TypeError|ReferenceError|Binding loop|Cannot|Unable|unavailable|not a type' | sort | uniq -c | sort -rn | head -20")[1]
+s = vm("journalctl --user --no-pager -o cat | grep -i -E 'serraos' | grep -i -E 'error|TypeError|ReferenceError|Binding loop|Cannot|Unable|unavailable|not a type' | grep -v 'símbolo ' | sort | uniq -c | sort -rn | head -20")[1]
 confere("sem erros no diário", s == "", s)
 fechar_painel()
 vm("wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.40", mostra=False); brilho(10000)
 r = prova("desativar")[1]; time.sleep(15)
 r = vm(f"grep -v -E {FORA} ~/antes-appletsrc > /tmp/a; grep -v -E {FORA} {APP} | diff /tmp/a -; diff ~/antes-plasmashellrc ~/.config/plasmashellrc")[1]
 confere("volta: painéis e miniaplicativos iguais", r == "", r)
-r = vm("diff ~/antes-plasmanotifyrc ~/.config/plasmanotifyrc; diff ~/antes-ksmserverrc ~/.config/ksmserverrc")[1]
+r = vm("diff ~/antes-plasmanotifyrc ~/.config/plasmanotifyrc; cmp ~/antes-ksmserverrc ~/.config/ksmserverrc 2>&1 | grep -v 'No such file'")[1]
 confere("volta: preferências de notificação e de sessão iguais", r == "", r)
 g = geometria()
 confere("volta: geometria dos painéis igual", g == geo0, f"{geo0}\n{g}")

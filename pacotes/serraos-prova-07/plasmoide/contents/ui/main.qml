@@ -132,7 +132,11 @@ PlasmoidItem {
                 if (cancelavel !== antes) console.info("serraos-controle: saída", cancelavel ? "ainda pode ser cancelada" : "não pode mais ser cancelada")
             }
             function cancelar() { const x = modelo.aviso(); if (x !== null) modelo.close(x) }
-            onCountChanged: modelo.rever()
+            // "count" muda antes de as linhas chegarem a este modelo: valem os sinais das próprias linhas
+            onRowsInserted: modelo.rever()
+            onRowsRemoved: modelo.rever()
+            onDataChanged: modelo.rever()
+            onModelReset: modelo.rever()
         }
     }
     Connections {
