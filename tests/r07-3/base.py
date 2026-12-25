@@ -141,6 +141,9 @@ def xv(v):
 
 def som(vol="0.40"):
     # a VM não tem placa de som: saídas virtuais do PipeWire
+    for _ in range(20):          # logo depois de entrar o PipeWire pode ainda não atender
+        if vm("pactl info >/dev/null 2>&1", mostra=False)[0] == 0: break
+        time.sleep(2)
     vm("for n in serra serra2; do pactl list short sinks | grep -qw $n || pactl load-module module-null-sink sink_name=$n sink_properties=device.description=$n; done; sleep 1; "
        f"pactl set-default-sink serra; wpctl set-volume @DEFAULT_AUDIO_SINK@ {vol}; pactl set-sink-volume serra2 55%; pactl list short sinks", mostra=False)
     time.sleep(1)
