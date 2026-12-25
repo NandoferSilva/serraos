@@ -151,7 +151,7 @@ vm("pkill -f 'sleep 45'", mostra=False); time.sleep(2)
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "copia.py")).read())
 SINO2 = (2241, 20)          # um lugar à esquerda: o símbolo da área de transferência entrou na bandeja
 CIRCULO = (2221, 3, 2261, 37)
-CANCELAR = None             # posição do botão na janela nativa, vista na sonda
+CANCELAR = (2508, 198)     # "Cancelar" na janela nativa (posição vista na sonda)
 abrir_painel(); clicar(*NP); time.sleep(1.5); fechar_painel(); parado()
 foto("06-transf-1-np-antes", 0.5)
 copiar(); foto("06-transf-2-durante", 6); log("cópia:", copiado())
