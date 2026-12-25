@@ -108,6 +108,7 @@ Aprendizados que ficam dos apps arquivados: tipos do serraos-app (apt, jetbrains
 - 19/12/2026: Pure Glass 0.4 (barra, dock e Central de Aplicativos) testado na VM; teste no PC em andamento.
 - 24/12/2026: **suspensão testada no PC**: S3, 1 sucesso, 0 falhas. Acorda só pelo botão do gabinete (preferência do Fernando, não mexer). OneDrive mostra erro de conexão por instantes ao acordar: tolerar no painel. Falta ver Bluetooth reconectando.
 - 24/12/2026: **0.7 r2a, etapa 1**: Central de Controle só leitura ensaiada na VM (`serraos-prova-07` 0.1.1, relatório em pure-glass-0.7-r2-resultado.md). Aguarda a revisão do design. Depois: etapa 2 (comandos na VM) e etapa 3 (PC).
+- 25/12/2026: **0.7 r3, etapa 2**: comandos da Central de Controle ensaiados na VM (`serraos-prova-07` 0.2.3, relatório em pure-glass-0.7-r3-resultado.md). Achado: no Plasma 6.8, cancelar no aplicativo não cancela a saída (sai em 2 minutos); a Central ganhou "Cancelar saída". Pendente: investigar o crescimento de memória do plasmashell depois de cópias e avisos (acontece também sem a prova).
 - Apps próprios como coração do projeto: o **escritório** (editor de textos primeiro, compatível com o Office)
 - Backlog: cliente de APIs próprio (uso simples: GET/POST, JSON/SOAP), Central de Aparência v2
 - Futuro: levar o SerraOS ao PC principal (RTX 5080 → driver NVIDIA, kernel próprio para aquele hardware, dual boot com o Windows), quando estiver completo no PC secundário
