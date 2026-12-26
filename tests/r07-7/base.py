@@ -245,7 +245,10 @@ def novo_login():
         time.sleep(2)
         if vm("loginctl list-sessions --no-legend | grep teste | grep -c seat0; systemctl --user is-active plasma-workspace.target", mostra=False)[1].split() == ["0", "inactive"]: break
     log("sessão encerrada em", round(time.time() - t0), "s"); time.sleep(12)
-    ok = entrar(); som(); fixar(); parado()
+    ok = entrar(); som(); fixar()
+    # a VM não tem placa de vídeo e o KWin deixa o desfoque desligado a cada login: sem isto, o vidro dos
+    # recortes sai sólido em qualquer nível (foi o que aconteceu na primeira entrega da r7)
+    ui(DESF.format("loadEffect"), mostra=False); time.sleep(3); parado()
     return ok and vm("loginctl list-sessions --no-legend | grep teste | grep -c seat0", mostra=False)[1] == "1"
 
 
