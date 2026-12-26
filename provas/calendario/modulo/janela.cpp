@@ -8,6 +8,8 @@
 #include <QScreen>
 #include <QTimer>
 
+#include <cmath>
+
 using namespace Qt::StringLiterals;
 using LS = LayerShellQt::Window;
 
@@ -55,7 +57,8 @@ void JanelaCalendario::posicionar()
     // centralizado na hora, sem sair da tela; a sobra da sombra fica por fora do cartão
     const qreal largura = screen() ? screen()->geometry().width() : 0;
     const qreal maximo = largura - m_folga - m_cartao.width();
-    const int esquerda = qRound(qMax<qreal>(m_folga, qMin(m_centro - m_cartao.width() / 2, maximo)));
+    // meio pixel vai para a esquerda, como a própria hora faz no painel
+    const int esquerda = int(std::ceil(qMax<qreal>(m_folga, qMin(m_centro - m_cartao.width() / 2, maximo)) - 0.5));
     LS::get(this)->setMargins(QMargins(esquerda - qRound(m_cartao.left()), m_topo - qRound(m_cartao.top()), 0, 0));
 }
 

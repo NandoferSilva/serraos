@@ -217,6 +217,7 @@ PlasmoidItem {
         }
         onAbriu: { raiz.pedirDesfoque(); anotar.restart() }
         onCartaoChanged: raiz.pedirDesfoque()
+        onActiveFocusItemChanged: if (aberta) anotar.restart()
     }
     function pedirDesfoque() {
         if (janela.aberta) Ajustes.desfoque(painel, janela.cartao, painel.raio, raiz.comVidro)

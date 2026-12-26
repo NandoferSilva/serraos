@@ -28,9 +28,9 @@ Item {
     Accessible.focusable: true
     Accessible.onPressAction: raiz.acionado(true)
     Keys.onPressed: (ev) => {
+        raiz.painel.peloTeclado = true
         if (ev.key === Qt.Key_Space || ev.key === Qt.Key_Return || ev.key === Qt.Key_Enter) {
             ev.accepted = true
-            raiz.painel.peloTeclado = true
             if (!ev.isAutoRepeat) raiz.acionado(true)
         }
     }

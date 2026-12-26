@@ -23,6 +23,8 @@ Item {
     Accessible.focusable: true
     Accessible.focused: activeFocus
     Accessible.onPressAction: casa.acionada()
+    // o Tab não chega ao painel: cada parada anota que a navegação é pelo teclado. O resto é tratado nele
+    Keys.onPressed: (ev) => { casa.painel.peloTeclado = true; ev.accepted = false }
 
     Rectangle {
         anchors.fill: parent
