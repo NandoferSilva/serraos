@@ -26,6 +26,7 @@ desfoque=$(busctl --user call org.kde.KWin /Effects org.kde.kwin.Effects isEffec
     echo; echo "## Pacotes"
     pacman -Q | grep -E '^serraos-(pure-glass|prova-0|onedrive|visual|aparencia|desktop)'
     pacman -Q plasma-workspace kwin qt6-base linux-serraos 2>/dev/null
+    echo "Outras atualizações esperando (última conferência): $(pacman -Qu 2>/dev/null | wc -l)"
     echo; echo "## Pure Glass"
     serraos-pure-glass estado
     command -v serraos-prova-07 >/dev/null && LC_ALL=C serraos-prova-07 estado

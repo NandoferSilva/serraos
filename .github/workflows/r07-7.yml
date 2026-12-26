@@ -5,7 +5,7 @@ name: Ensaio da 0.7 r7
 
 on:
   push:
-    branches: [r07-7]
+    branches: [ensaio-r07-7]
     paths: [".github/workflows/r07-7.yml", "tests/r07-7/**", "pacotes/serraos-pure-glass/**", "pacotes/serraos-onedrive-painel/**"]
   workflow_dispatch:
 
