@@ -1,4 +1,4 @@
-// SerraOS — prova 0.7 · etapa 2: botão da Central de Controle no topo, entre a bandeja e o traço de
+// SerraOS — prova 0.7 · etapa 3: botão da Central de Controle no topo, entre a bandeja e o traço de
 // "mostrar área de trabalho". Atende os pedidos do painel pelos caminhos do próprio Plasma: Não
 // perturbe (como o miniaplicativo de notificações) e sessão (SessionManagement, sem confirmação e
 // sem tocar na preferência do KDE).
@@ -23,7 +23,7 @@ PlasmoidItem {
 
     Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
     preferredRepresentation: fullRepresentation
-    toolTipMainText: janela.aberta ? "" : saidaRecolhida ? "Saída pendente" : "Central de Controle"
+    toolTipMainText: janela.aberta ? "" : saidaRecolhida ? textoDaSaida : "Central de Controle"
     toolTipSubText: saidaRecolhida ? "Abrir Energia e sessão" : ""
 
     readonly property real escala: Math.max(1, Paisagem.tamanhoTexto / 10)
@@ -203,6 +203,7 @@ PlasmoidItem {
         janela.abrir(raiz, true)
         painel.anunciarSaida()
     }
+    readonly property string textoDaSaida: painel.saidaFase === "andamento" ? "Saída em andamento" : "Saída pendente"
     readonly property bool saidaRecolhida: painel.saidaFase !== "" && painel.saidaFase !== "cancelada" && !janela.aberta
 
     // ---- sessão e energia, pelo caminho nativo de cada ação
@@ -245,6 +246,20 @@ PlasmoidItem {
         }
     }
     Timer { id: liberar; interval: 1000; onTriggered: raiz.acaoPendente = "" }
+
+    // ---- parear: o assistente do Plasma, pelo mesmo caminho do miniaplicativo de Bluetooth. Carregado só
+    // no uso, porque o módulo é do bluedevil e pode não existir; sem ele, a página das Configurações
+    property QtObject assistente: null
+    function abrirAssistente() {
+        try {
+            if (!assistente) assistente = Qt.createQmlObject("import QtQml; import org.kde.plasma.private.bluetooth as B; QtObject { function abrir() { B.LaunchApp.launchWizard() } }", raiz)
+            assistente.abrir()
+            console.info("serraos-controle: ordem · abrir assistente de Bluetooth")
+        } catch (e) {
+            console.info("serraos-controle: sem o assistente de Bluetooth; abrindo as configurações")
+            KCMUtils.KCMLauncher.openSystemSettings("kcm_bluetooth")
+        }
+    }
 
     // ---- a janela
     JanelaControle {
@@ -295,6 +310,10 @@ PlasmoidItem {
                 console.info("serraos-controle: ordem · abrir", modulo)
                 janela.fechar("ajustes do sistema")
                 KCMUtils.KCMLauncher.openSystemSettings(modulo)
+            }
+            onAssistentePedido: {
+                janela.fechar("adicionar dispositivo")
+                raiz.abrirAssistente()
             }
         }
         onAbriu: raiz.pedirDesfoque()
@@ -394,7 +413,7 @@ PlasmoidItem {
         activeFocusOnTab: true
         Accessible.role: Accessible.Button
         Accessible.name: "Central de Controle"
-        Accessible.description: janela.aberta ? "Aberta" : raiz.saidaRecolhida ? "Saída pendente" : ""
+        Accessible.description: janela.aberta ? "Aberta" : raiz.saidaRecolhida ? raiz.textoDaSaida : ""
         Accessible.onPressAction: raiz.alternar(true)
         onClicked: raiz.alternar(false)
         onActiveFocusChanged: raiz.botaoComFoco = activeFocus

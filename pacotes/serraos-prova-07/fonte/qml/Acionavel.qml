@@ -14,7 +14,7 @@ Item {
     readonly property bool focoVisivel: activeFocus && !foiPeloMouse
     signal acionado(bool peloTeclado)
 
-    activeFocusOnTab: ligado
+    activeFocusOnTab: ligado || activeFocus  // desligar com o foco nele não o tira da ordem de repente
     Accessible.role: papel
     Accessible.name: nome
     Accessible.description: descricao

@@ -1,7 +1,8 @@
-// SerraOS — prova 0.7 · etapa 2: estados que a Central de Controle mostra, e os pedidos de volume e
-// brilho. Lê ao iniciar e depois acompanha por sinais; nada de consulta periódica.
-// Escreve só em pedirVolume, pedirMudo, pedirBrilho e alternarPeloPlasma, chamados por um gesto do
-// usuário e recusados com dados de teste. Rede e Bluetooth são só leitura.
+// SerraOS — prova 0.7 · etapa 3: estados que a Central de Controle mostra, e os pedidos de volume,
+// brilho e Bluetooth. Lê ao iniciar e depois acompanha por sinais; nada de consulta periódica.
+// Escreve só nas funções "pedir…" e em alternarPeloPlasma, chamadas por um gesto do usuário e recusadas
+// com dados de teste. A rede é só leitura. No Bluetooth: ligar ou desligar o rádio e conectar ou
+// desconectar um aparelho já pareado; nunca parear, remover ou mudar a confiança.
 //   rede: NetworkManagerQt · Bluetooth: BluezQt · volume: PulseAudioQt (bibliotecas públicas)
 //   brilho: org.kde.ScreenBrightness · Não perturbe: org.freedesktop.Notifications (D-Bus)
 //   impedimentos de energia: org.freedesktop.login1 · saída em andamento: org.kde.Shutdown e
@@ -23,6 +24,7 @@
 namespace BluezQt
 {
 class Manager;
+class PendingCall;
 }
 namespace PulseAudioQt
 {
@@ -42,7 +44,8 @@ class Estados : public QObject
     // carregando | ausente | desligado | ligado
     Q_PROPERTY(QString bluetooth READ bluetooth NOTIFY mudou)
     Q_PROPERTY(int bluetoothConectados READ bluetoothConectados NOTIFY mudou)
-    Q_PROPERTY(QVariantList bluetoothAparelhos READ bluetoothAparelhos NOTIFY mudou) // [{nome, conectado, bateria}]
+    Q_PROPERTY(QVariantList bluetoothAparelhos READ bluetoothAparelhos NOTIFY mudou) // [{ubi, nome, conectado, bateria, pedido, falha}]
+    Q_PROPERTY(QString bluetoothPedido READ bluetoothPedido NOTIFY mudou) // "" | ligando | desligando | falha
     Q_PROPERTY(bool notificacoes READ notificacoes NOTIFY mudou)       // serviço presente e lido
     Q_PROPERTY(bool naoPerturbe READ naoPerturbe NOTIFY mudou)         // estado efetivo
     Q_PROPERTY(bool naoPerturbeReal READ naoPerturbeReal NOTIFY mudou) // sem os dados de teste (símbolo do topo)
@@ -69,6 +72,7 @@ public:
     QString bluetooth() const { return d().bt; }
     int bluetoothConectados() const { return d().btConectados; }
     QVariantList bluetoothAparelhos() const { return d().btAparelhos; }
+    QString bluetoothPedido() const { return d().btPedido; }
     bool notificacoes() const { return d().notif; }
     bool naoPerturbe() const { return d().notif && d().quieto; }
     bool naoPerturbeReal() const { return m_real.notif && m_real.quieto; }
@@ -88,6 +92,9 @@ public:
     Q_INVOKABLE void pedirVolume(int porcento);   // saída padrão; não mexe no mudo
     Q_INVOKABLE void pedirMudo(bool mudo);        // não mexe no volume
     Q_INVOKABLE void pedirBrilho(int porcento);   // a tela mostrada
+    Q_INVOKABLE void pedirBluetooth(bool ligar);  // o rádio, como o miniaplicativo do Plasma
+    Q_INVOKABLE void pedirAparelho(const QString &ubi, bool conectar);
+    Q_INVOKABLE void esquecerFalhasBluetooth();   // ao abrir a página de novo
     // o alternador do próprio Plasma; o único que desfaz o automático por tela cheia ou espelhada
     Q_INVOKABLE void alternarPeloPlasma();
     Q_INVOKABLE void lerImpedimentos();
@@ -122,6 +129,7 @@ private:
         QString bt = QStringLiteral("carregando");
         int btConectados = 0;
         QVariantList btAparelhos;
+        QString btPedido;
         bool notif = false, quieto = false;
         int brilho = -1, volume = -1;
         bool mudo = false;
@@ -139,6 +147,9 @@ private:
     void lerRede();
     void iniciarBluetooth();
     void lerBluetooth();
+    void bloqueioBluetoothMudou(bool bloqueado);
+    void encerrarPedidoBluetooth(const QString &erro);
+    void aparelhoRespondeu(const QString &ubi, quint64 numero, const QString &erro);
     void iniciarNotificacoes();
     void lerNotificacoes();
     void iniciarBrilho();
@@ -158,6 +169,16 @@ private:
     KConfigWatcher::Ptr m_vigia;
     BluezQt::Manager *m_bt = nullptr;
     bool m_btPronto = false;
+    struct PedidoAparelho {
+        QString tipo;                  // conectando | desconectando | falha-conectar | falha-desconectar
+        quint64 numero = 0;            // respostas de um pedido anterior não valem
+        qint64 inicio = 0;
+    };
+    QMap<QString, PedidoAparelho> m_btAparelhos; // por aparelho (ubi)
+    quint64 m_btNumero = 0;
+    QString m_btPedido;                // do rádio
+    qint64 m_btInicio = 0;
+    QTimer m_btEspera;                 // só o limite para dizer que não veio confirmação
     QMap<QString, Tela> m_telas;
     QString m_modelo, m_medida;
     QString m_tela;                    // a do brilho mostrado

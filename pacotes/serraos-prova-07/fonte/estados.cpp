@@ -5,6 +5,7 @@
 #include <BluezQt/Device>
 #include <BluezQt/InitManagerJob>
 #include <BluezQt/Manager>
+#include <BluezQt/PendingCall>
 
 #include <NetworkManagerQt/AccessPoint>
 #include <NetworkManagerQt/ActiveConnection>
@@ -16,6 +17,7 @@
 
 #include <KConfigGroup>
 
+#include <QDateTime>
 #include <QDBusArgument>
 #include <QDBusConnection>
 #include <QDBusConnectionInterface>
@@ -23,6 +25,8 @@
 #include <QDBusPendingReply>
 #include <QDBusServiceWatcher>
 #include <QDebug>
+
+#include <algorithm>
 
 using namespace Qt::StringLiterals;
 
@@ -168,13 +172,18 @@ void Estados::iniciarBluetooth()
     m_bt = new BluezQt::Manager(this);
     connect(m_bt, &BluezQt::Manager::operationalChanged, this, &Estados::lerBluetooth);
     connect(m_bt, &BluezQt::Manager::bluetoothOperationalChanged, this, &Estados::lerBluetooth);
-    connect(m_bt, &BluezQt::Manager::bluetoothBlockedChanged, this, &Estados::lerBluetooth);
+    connect(m_bt, &BluezQt::Manager::bluetoothBlockedChanged, this, &Estados::bloqueioBluetoothMudou);
     connect(m_bt, &BluezQt::Manager::adapterAdded, this, &Estados::lerBluetooth);
     connect(m_bt, &BluezQt::Manager::adapterRemoved, this, &Estados::lerBluetooth);
     connect(m_bt, &BluezQt::Manager::adapterChanged, this, &Estados::lerBluetooth);
     connect(m_bt, &BluezQt::Manager::deviceAdded, this, &Estados::lerBluetooth);
     connect(m_bt, &BluezQt::Manager::deviceRemoved, this, &Estados::lerBluetooth);
     connect(m_bt, &BluezQt::Manager::deviceChanged, this, &Estados::lerBluetooth);
+    m_btEspera.setSingleShot(true);
+    connect(&m_btEspera, &QTimer::timeout, this, [this] {
+        encerrarPedidoBluetooth(u"sem confirmação"_s);
+        lerBluetooth();
+    });
     auto *inicio = m_bt->init();
     connect(inicio, &BluezQt::InitManagerJob::result, this, [this] {
         m_btPronto = true;
@@ -191,25 +200,139 @@ void Estados::lerBluetooth()
     Dados x = m_real;
     x.btConectados = 0;
     x.btAparelhos.clear();
-    if (!m_bt->isOperational() || m_bt->adapters().isEmpty()) {
+    if (!m_bt->isOperational() || (m_bt->adapters().isEmpty() && !m_bt->isBluetoothBlocked())) {
         x.bt = u"ausente"_s;
     } else if (!m_bt->isBluetoothOperational()) {
         x.bt = u"desligado"_s;
+        m_btAparelhos.clear();
     } else {
         x.bt = u"ligado"_s;
-        const auto aparelhos = m_bt->devices();
-        for (const auto &a : aparelhos) {
+        auto aparelhos = m_bt->devices();
+        // sempre na mesma ordem: conectar não muda a linha de lugar
+        std::sort(aparelhos.begin(), aparelhos.end(), [](const auto &a, const auto &b) {
+            const int c = QString::localeAwareCompare(a->friendlyName(), b->friendlyName());
+            return c != 0 ? c < 0 : a->ubi() < b->ubi();
+        });
+        for (const auto &a : std::as_const(aparelhos)) {
+            const PedidoAparelho p = m_btAparelhos.value(a->ubi());
+            // chegou ao estado pedido, mesmo que por fora ou depois do limite: a falha não vale mais
+            if ((p.tipo == u"falha-conectar"_s && a->isConnected()) || (p.tipo == u"falha-desconectar"_s && !a->isConnected())) {
+                m_btAparelhos.remove(a->ubi());
+            }
             if (!a->isPaired() && !a->isConnected()) {
                 continue;
             }
             x.btConectados += a->isConnected() ? 1 : 0;
             const auto bateria = a->battery();
-            x.btAparelhos.append(QVariantMap{{u"nome"_s, a->friendlyName()},
+            x.btAparelhos.append(QVariantMap{{u"ubi"_s, a->ubi()},
+                                             {u"nome"_s, a->friendlyName()},
                                              {u"conectado"_s, a->isConnected()},
-                                             {u"bateria"_s, a->isConnected() && bateria ? bateria->percentage() : -1}});
+                                             {u"bateria"_s, a->isConnected() && bateria ? bateria->percentage() : -1},
+                                             {u"pedido"_s, m_btAparelhos.value(a->ubi()).tipo}});
         }
     }
+    if ((m_btPedido == u"ligando"_s && x.bt == u"ligado"_s) || (m_btPedido == u"desligando"_s && x.bt == u"desligado"_s)) {
+        encerrarPedidoBluetooth(QString());
+    } else if (m_btPedido == u"falha"_s && x.bt != m_real.bt) {
+        m_btPedido.clear();
+    }
+    x.btPedido = m_btPedido;
     publicar(x, "BlueZ");
+}
+
+// ---- o rádio, pelo mesmo caminho do miniaplicativo do Plasma: o bloqueio (rfkill) e os adaptadores
+void Estados::pedirBluetooth(bool ligar)
+{
+    if (!m_cenario.isEmpty() || !m_btPronto || m_btPedido == u"ligando"_s || m_btPedido == u"desligando"_s
+        || (d().bt != u"ligado"_s && d().bt != u"desligado"_s) || ligar == (d().bt == u"ligado"_s)) {
+        return;
+    }
+    anotar(ligar ? u"bluetooth sim"_s : u"bluetooth não"_s);
+    m_btPedido = ligar ? u"ligando"_s : u"desligando"_s;
+    m_btInicio = QDateTime::currentMSecsSinceEpoch();
+    m_btEspera.start(8000);
+    m_bt->setBluetoothBlocked(!ligar);
+    const auto adaptadores = m_bt->adapters();
+    for (const auto &a : adaptadores) {
+        a->setPowered(ligar);
+    }
+    lerBluetooth();
+}
+
+void Estados::bloqueioBluetoothMudou(bool bloqueado)
+{
+    // o adaptador recusa ligar enquanto o bloqueio não cai: repete quando o sistema avisa que caiu
+    if (!bloqueado && m_btPedido == u"ligando"_s) {
+        const auto adaptadores = m_bt->adapters();
+        for (const auto &a : adaptadores) {
+            if (!a->isPowered()) {
+                a->setPowered(true);
+            }
+        }
+    }
+    lerBluetooth();
+}
+
+void Estados::encerrarPedidoBluetooth(const QString &erro)
+{
+    m_btEspera.stop();
+    qInfo().noquote() << "serraos-controle: bluetooth ·" << m_btPedido << "·" << (erro.isEmpty() ? u"confirmado"_s : erro) << "em"
+                      << QDateTime::currentMSecsSinceEpoch() - m_btInicio << "ms";
+    m_btPedido = erro.isEmpty() ? QString() : u"falha"_s;
+}
+
+// ---- um aparelho já pareado. O resultado mostrado é o estado real; a resposta do BlueZ só encerra a
+// espera, e um erro só conta se o aparelho não chegou ao estado pedido
+void Estados::pedirAparelho(const QString &ubi, bool conectar)
+{
+    if (!m_cenario.isEmpty() || !m_btPronto) {
+        return;
+    }
+    const auto a = m_bt->deviceForUbi(ubi);
+    if (!a || a->isConnected() == conectar || m_btAparelhos.value(ubi).tipo.endsWith(u"ectando"_s)) {
+        return;
+    }
+    anotar(conectar ? u"aparelho conectar"_s : u"aparelho desconectar"_s);
+    const quint64 numero = ++m_btNumero;
+    m_btAparelhos[ubi] = PedidoAparelho{conectar ? u"conectando"_s : u"desconectando"_s, numero, QDateTime::currentMSecsSinceEpoch()};
+    auto *p = conectar ? a->connectToDevice() : a->disconnectFromDevice();
+    connect(p, &BluezQt::PendingCall::finished, this, [this, ubi, numero](BluezQt::PendingCall *p) {
+        if (p->error()) {
+            aparelhoRespondeu(ubi, numero, u"erro %1"_s.arg(p->error()));
+        } else {
+            // a resposta pode chegar um instante antes do sinal com o novo estado
+            QTimer::singleShot(400, this, [this, ubi, numero] { aparelhoRespondeu(ubi, numero, QString()); });
+        }
+    });
+    lerBluetooth();
+}
+
+void Estados::aparelhoRespondeu(const QString &ubi, quint64 numero, const QString &erro)
+{
+    const PedidoAparelho p = m_btAparelhos.value(ubi);
+    if (p.numero != numero || !p.tipo.endsWith(u"ectando"_s)) {
+        return;
+    }
+    const auto a = m_bt->deviceForUbi(ubi);
+    const bool conectar = p.tipo == u"conectando"_s;
+    const bool chegou = a && a->isConnected() == conectar;
+    qInfo().noquote() << "serraos-controle: aparelho ·" << p.tipo << "·" << (chegou ? u"confirmado"_s : erro.isEmpty() ? u"sem confirmação"_s : erro) << "em"
+                      << QDateTime::currentMSecsSinceEpoch() - p.inicio << "ms";
+    if (chegou || !a) {
+        m_btAparelhos.remove(ubi);
+    } else {
+        m_btAparelhos[ubi].tipo = conectar ? u"falha-conectar"_s : u"falha-desconectar"_s;
+    }
+    lerBluetooth();
+}
+
+void Estados::esquecerFalhasBluetooth()
+{
+    m_btAparelhos.removeIf([](const auto &i) { return i.value().tipo.startsWith(u"falha"_s); });
+    if (m_btPedido == u"falha"_s) {
+        m_btPedido.clear();
+    }
+    lerBluetooth();
 }
 
 // ---------------------------------------------------------------- notificações
@@ -588,6 +711,19 @@ void Estados::lerCenario()
         t.notif = false;
     } else if (c == u"impedido"_s) {
         t.impedimento = u"Impedido por uma atualização"_s;
+    } else if (c == u"bt-varios"_s || c == u"bt-pedidos"_s) {
+        const auto linha = [](const QString &nome, bool conectado, int bateria, const QString &pedido) {
+            return QVariantMap{{u"ubi"_s, nome}, {u"nome"_s, nome}, {u"conectado"_s, conectado}, {u"bateria"_s, bateria}, {u"pedido"_s, pedido}};
+        };
+        const bool pedidos = c == u"bt-pedidos"_s;
+        t.btAparelhos = {linha(u"Controle sem fio"_s, !pedidos, pedidos ? -1 : 80, pedidos ? u"conectando"_s : QString()),
+                         linha(u"Fone de ouvido"_s, false, -1, pedidos ? u"falha-conectar"_s : QString()),
+                         linha(u"Teclado"_s, true, -1, QString())};
+        t.btConectados = pedidos ? 1 : 2;
+    } else if (c == u"bt-desligado"_s) {
+        t.bt = u"desligado"_s;
+        t.btConectados = 0;
+        t.btAparelhos.clear();
     } else if (c != u"pc"_s && !c.startsWith(u"saida-"_s)) {
         existe = false;
     }

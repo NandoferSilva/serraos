@@ -1,21 +1,25 @@
 #!/bin/bash
-# SerraOS — prova 0.7 · etapa 2: Central de Controle com os comandos (reversível; para a VM de testes)
+# SerraOS — prova 0.7 · etapa 3: Central de Controle com os comandos (reversível)
 #
 #   serraos-prova-07 ativar        põe o botão no topo, entre a bandeja e o traço (guarda o layout)
 #   serraos-prova-07 desativar     devolve os painéis como estavam
 #   serraos-prova-07 estado        versões e estado
+#   serraos-prova-07 retrato       valores reais do sistema agora, para comparar antes e depois
+#   serraos-prova-07 memoria       série de 11 min da memória do Plasma (reinicia só o Plasma)
 #   serraos-prova-07 cenario NOME  dados de teste para capturas; "real" volta à leitura do sistema
 #        pc wifi sem-rede sem-bluetooth sem-brilho sem-som minimo volume-125 nao-perturbe
-#        sem-notificacoes impedido
+#        sem-notificacoes impedido bt-varios bt-pedidos bt-desligado
 #
-# O painel muda volume, mudo, brilho, Não perturbe e a sessão. Com um cenário de teste, não manda nada.
-# Voltar à prova anterior (só leitura): sudo pacman -U com o pacote 0.1.1 do repositório do SerraOS e
-# sair da sessão; o botão e o layout são os mesmos.
+# "retrato" e "memoria" só leem, mostram na tela e acrescentam a ~/SerraOS-r5.txt, sem nomes de redes
+# nem de aparelhos Bluetooth.
+# O painel muda volume, mudo, brilho, Não perturbe, Bluetooth e a sessão. Com um cenário de teste, não
+# manda nada.
 # Rodar como o próprio usuário (sem sudo).
 set -u
 dados="$HOME/.local/share/serraos-prova-07"
 copia="$dados/copia"
 appletsrc=plasma-org.kde.plasma.desktop-appletsrc
+registro="$HOME/SerraOS-r5.txt"
 
 [ "$(id -u)" -eq 0 ] && { echo "Rode sem sudo, como o seu usuário."; exit 1; }
 
@@ -73,10 +77,65 @@ estado() {
 cenario() {
     case "${1:-}" in
         real) kwriteconfig6 --file serraos-prova-07rc --group Prova --key Cenario --notify --delete ;;
-        pc|wifi|sem-rede|sem-bluetooth|sem-brilho|sem-som|minimo|volume-125|nao-perturbe|sem-notificacoes|impedido|saida-*)
+        pc|wifi|sem-rede|sem-bluetooth|sem-brilho|sem-som|minimo|volume-125|nao-perturbe|sem-notificacoes|impedido|saida-*|bt-varios|bt-pedidos|bt-desligado)
             kwriteconfig6 --file serraos-prova-07rc --group Prova --key Cenario --notify "$1" ;;
-        *) sed -n '8,10p' "$0"; exit 1 ;;
+        *) sed -n '9,11p' "$0"; exit 1 ;;
     esac
+}
+
+pss() {
+    local p; p=$(pgrep -xo plasmashell) || { echo "Plasma fora do ar"; return; }
+    echo "$(awk '/^Pss:/{printf "%.1f MB", $2/1024}' "/proc/$p/smaps_rollup") · processo $p há $(ps -o etime= -p "$p" | xargs)"
+}
+
+propriedade() { busctl "$1" --auto-start=no get-property "$2" "$3" "$4" "$5" 2>/dev/null | cut -d' ' -f2-; }
+
+retrato() {
+    local t b x n=0 c=0 tipos=""
+    echo "==== RETRATO $(date '+%d/%m %H:%M:%S') · prova $([ -f "$dados/ativo" ] && echo ativa || echo desligada)"
+    echo "Versões: $(pacman -Q serraos-prova-07 serraos-pure-glass serraos-visual plasma-workspace bluez linux-serraos 2>/dev/null | tr '\n' ';')"
+    echo "Monitor: $(timeout 10 kscreen-doctor -o 2>/dev/null | sed 's/\x1b\[[0-9;]*m//g' | grep -iE '^ *(Output:|Geometry:|Scale:|Brightness control:|DDC/CI:)' | sed -E 's/ [0-9a-f]{8}-[0-9a-f-]{27}//; s/^[[:space:]]+//' | tr '\n' ';')"
+    for t in $(busctl --user --auto-start=no tree --list org.kde.ScreenBrightness 2>/dev/null | grep '/display'); do
+        b=org.kde.ScreenBrightness.Display
+        echo "Brilho no Plasma: $(propriedade --user org.kde.ScreenBrightness "$t" $b Brightness) de $(propriedade --user org.kde.ScreenBrightness "$t" $b MaxBrightness) · $(propriedade --user org.kde.ScreenBrightness "$t" $b Label)"
+    done
+    x=$(timeout 15 ddcutil getvcp 10 --brief 2>/dev/null | grep '^VCP 10' | head -1)
+    echo "Brilho lido no próprio monitor: $(echo "$x" | awk '{ if ($1) print $4 " de " $5; else print "sem leitura" }')"
+    echo "Saída de som: $(LC_ALL=C pactl list sinks 2>/dev/null | grep -A2 "Name: $(pactl get-default-sink 2>/dev/null)$" | sed -n 's/^[[:space:]]*Description: //p' | head -1) · $(wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null)"
+    echo "Não perturbe: $(propriedade --user org.freedesktop.Notifications /org/freedesktop/Notifications org.freedesktop.Notifications Inhibited)"
+    for t in $(busctl --system --auto-start=no tree --list org.bluez 2>/dev/null | grep -E '/hci[0-9]+(/dev_[0-9A-F_]+)?$'); do
+        case "$t" in
+            */dev_*) [ "$(propriedade --system org.bluez "$t" org.bluez.Device1 Paired)" = true ] && n=$((n + 1))
+                     if [ "$(propriedade --system org.bluez "$t" org.bluez.Device1 Connected)" = true ]; then
+                         c=$((c + 1)); tipos="$tipos $(propriedade --system org.bluez "$t" org.bluez.Device1 Icon)"
+                     fi ;;
+            *) echo "Rádio Bluetooth ligado: $(propriedade --system org.bluez "$t" org.bluez.Adapter1 Powered)" ;;
+        esac
+    done
+    echo "Bluetooth: $n pareados, $c conectados$tipos"
+    echo "Painéis: $(grep -vE '^(ItemGeometries|lastScreen|popup|DialogHeight|DialogWidth|SortedItems)' "$HOME/.config/$appletsrc" | sha256sum | cut -c1-10) · plasmashellrc $(sha256sum < "$HOME/.config/plasmashellrc" | cut -c1-10)"
+    echo "Memória do Plasma: $(pss)"
+    if [ -f "$dados/ativo" ]; then
+        echo "Últimos pedidos feitos pela Central:"
+        journalctl --user -b --no-pager -o short-precise 2>/dev/null | grep -E 'serraos-controle: (ordem ·|bluetooth ·|aparelho ·)' | tail -n 25 | sed -E 's/^\S+ \S+ (\S+) .*serraos-controle: /  \1 /'
+    fi
+    echo
+}
+
+# a mesma série com e sem a prova: Plasma recém-iniciado, 1 min de acomodação, 3 min parado, dois avisos,
+# 6 min parado. SERRAOS_MINUTO encurta os intervalos nos ensaios.
+memoria() {
+    local i m=${SERRAOS_MINUTO:-60}
+    echo "==== MEMÓRIA $(date '+%d/%m %H:%M:%S') · prova $([ -f "$dados/ativo" ] && echo ativa || echo desligada)"
+    echo "antes de reiniciar o Plasma: $(pss)"
+    systemctl --user restart plasma-plasmashell.service
+    sleep "$m"; echo "início: $(pss)"
+    for i in 1 2 3; do sleep "$m"; echo "$i min parado: $(pss)"; done
+    for i in 1 2; do notify-send -a "Prova da Central" "Aviso $i de 2" "Faz parte da medição; pode ignorar."; sleep 3; done
+    echo "dois avisos: $(pss)"
+    for i in 1 2 3 4 5 6; do sleep "$m"; echo "$i min depois dos avisos: $(pss)"; done
+    echo "Série terminada. Pode usar o PC."
+    echo
 }
 
 case "${1:-}" in
@@ -85,5 +144,7 @@ case "${1:-}" in
     estado) estado ;;
     cenario) cenario "${2:-}" ;;
     medir) kwriteconfig6 --file serraos-prova-07rc --group Prova --key Medir --notify "$(date +%s%N)" ;;
-    *) sed -n '3,10s/^# *//p' "$0"; exit 1 ;;
+    retrato) retrato 2>&1 | tee -a "$registro" ;;
+    memoria) memoria 2>&1 | tee -a "$registro" ;;
+    *) sed -n '4,11s/^# *//p' "$0"; exit 1 ;;
 esac

@@ -40,6 +40,7 @@ FocusScope {
     signal naoPerturbePedido()
     signal sessaoPedida(string acao)
     signal ajustesPedidos(string modulo)
+    signal assistentePedido()            // parear um aparelho novo
     property string pagina: "principal"  // principal | rede | bluetooth | energia
     readonly property alias raio: material.raio
     signal pedirFechar(string motivo)
@@ -72,6 +73,7 @@ FocusScope {
     function cedo(peloTeclado) { return !peloTeclado && Date.now() - mudouEm < Qt.styleHints.mouseDoubleClickInterval + 100 }
     function mostrar(p, foco) {
         if (p !== pagina) mudouEm = Date.now()
+        if (p === "bluetooth" && p !== pagina) Estados.esquecerFalhasBluetooth()
         pagina = p
         aviso = ""
         rolagem.contentY = 0
@@ -365,40 +367,56 @@ FocusScope {
                 }
             }
 
-            // ---- Bluetooth: detalhes só de leitura; com adaptador real, tudo leva à gestão do Plasma
+            // ---- Bluetooth: o rádio e os aparelhos já pareados. Parear é com o assistente do Plasma
             Column {
-                function gerir(t, texto) {
-                    if (raiz.cedo(t)) return
-                    if (raiz.simulado) raiz.avisar("Simulação: " + texto)
-                    else raiz.ajustesPedidos("kcm_bluetooth")
-                }
                 id: paginaBluetooth
                 visible: raiz.pagina === "bluetooth"
                 width: conteudo.util
                 spacing: 6
                 Chave {
+                    readonly property bool mudando: Estados.bluetoothPedido === "ligando" || Estados.bluetoothPedido === "desligando"
                     width: parent.width
                     cores: paleta
                     escala: raiz.escala
                     glifo: "bluetooth"
                     titulo: "Bluetooth"
+                    ligado: !mudando
                     marcado: Estados.bluetooth === "ligado"
-                    onAcionado: (t) => paginaBluetooth.gerir(t, "Bluetooth")
+                    estado: ({ ligando: "Ativando…", desligando: "Desativando…",
+                               falha: marcado ? "Não foi possível desativar" : "Não foi possível ativar" })[Estados.bluetoothPedido] || ""
+                    onAcionado: (t) => {
+                        if (raiz.cedo(t)) return
+                        if (raiz.simulado) raiz.avisar("Simulação: Bluetooth")
+                        else Estados.pedirBluetooth(!marcado)
+                    }
                 }
                 Repeater {
-                    model: Estados.bluetoothAparelhos
+                    // pela quantidade: a linha continua a mesma, com o foco, quando só o estado muda
+                    model: Estados.bluetoothAparelhos.length
                     delegate: Linha {
-                        required property var modelData
+                        required property int index
+                        readonly property var aparelho: Estados.bluetoothAparelhos[index] || ({ ubi: "", nome: "", conectado: false, bateria: -1, pedido: "" })
+                        readonly property string pedido: aparelho.pedido || ""
+                        readonly property bool mudando: pedido === "conectando" || pedido === "desconectando"
                         width: parent.width
                         cores: paleta
                         escala: raiz.escala
                         minimo: 60
                         glifo: "bluetooth"
-                        titulo: modelData.nome
-                        apoio: (modelData.conectado ? "Conectado" : "Desconectado") + (modelData.bateria >= 0 ? " · bateria " + modelData.bateria + "%" : "")
-                        valor: modelData.conectado ? "Desconectar" : "Conectar"
+                        ligado: !mudando
+                        titulo: aparelho.nome
+                        apoio: ({ conectando: "Conectando…", desconectando: "Desconectando…", "falha-conectar": "Não foi possível conectar",
+                                  "falha-desconectar": "Não foi possível desconectar" })[pedido]
+                            || (aparelho.conectado ? "Conectado" : "Desconectado") + (aparelho.bateria >= 0 ? " · bateria " + aparelho.bateria + "%" : "")
+                        valor: mudando ? "" : aparelho.conectado ? "Desconectar" : "Conectar"
+                        nome: titulo + (valor ? ", " + valor : "")
                         destaqueNoValor: true
-                        onAcionado: (t) => paginaBluetooth.gerir(t, valor)
+                        onApoioChanged: if (visible && activeFocus && raiz.pagina === "bluetooth") Accessible.announce(titulo + ": " + apoio)
+                        onAcionado: (t) => {
+                            if (raiz.cedo(t)) return
+                            if (raiz.simulado) raiz.avisar("Simulação: " + valor)
+                            else Estados.pedirAparelho(aparelho.ubi, !aparelho.conectado)
+                        }
                     }
                 }
                 Linha {
@@ -410,7 +428,11 @@ FocusScope {
                     minimo: 43
                     titulo: "Adicionar dispositivo"
                     seta: true
-                    onAcionado: (t) => paginaBluetooth.gerir(t, "Adicionar dispositivo")
+                    onAcionado: (t) => {
+                        if (raiz.cedo(t)) return
+                        if (raiz.simulado) raiz.avisar("Simulação: Adicionar dispositivo")
+                        else raiz.assistentePedido()
+                    }
                 }
                 Nota { cores: paleta; escala: raiz.escala; visible: Estados.bluetooth !== "ligado"; text: "Bluetooth desativado" }
             }

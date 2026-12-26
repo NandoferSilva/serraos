@@ -1,10 +1,10 @@
-# SerraOS — prova 0.7 · etapa 2: Central de Controle com os comandos, para a VM de testes. Reversível.
+# SerraOS — prova 0.7 · etapa 3: Central de Controle com os comandos, para a prova no PC. Reversível.
 # Miniaplicativo do topo + módulo QML com a janela própria (layer-shell) e a leitura dos estados por
 # sinais. Usa o módulo do topo do serraos-pure-glass 0.6.0 sem alterá-lo.
 pkgname=serraos-prova-07
-pkgver=0.3.1
+pkgver=0.4.0
 pkgrel=1
-pkgdesc="SerraOS: prova da Central de Controle 0.7 (com comandos; VM de testes)"
+pkgdesc="SerraOS: prova da Central de Controle 0.7 (com comandos; reversível)"
 arch=(x86_64)
 url="https://github.com/NandoferSilva/serraos"
 license=(GPL-3.0-or-later)
@@ -25,8 +25,9 @@ build() {
 }
 
 check() {
-  # nesta etapa rede e Bluetooth são só leitura, e a sessão só sai pelo SessionManagement do Plasma
-  ! grep -rnE 'setPowered|setBluetoothBlocked|connectToDevice|disconnectFromDevice|activateConnection|deactivateConnection|setWirelessEnabled|"PowerOff"|"Reboot"|"Suspend"|closeSession|loginctl|systemctl' \
+  # a rede é só leitura; no Bluetooth, nada de parear, remover ou mudar a confiança; e a sessão só sai
+  # pelo SessionManagement do Plasma
+  ! grep -rnE 'removeDevice|>pair\(|cancelPairing|setTrusted|setBlocked\(|activateConnection|deactivateConnection|setWirelessEnabled|"PowerOff"|"Reboot"|"Suspend"|closeSession|loginctl|systemctl' \
     "$startdir/fonte" "$startdir/plasmoide"
 }
 
