@@ -13,7 +13,7 @@
 
 1. **Aprovação da candidata** para uma etapa separada no PC.
 2. **Mensagens e prioridade do OneDrive** em `VM/04` e `VM/05`.
-3. **Símbolos que entraram e os que ficaram nativos** (seção 5, `VM/06` e `VM/07`). O Fernando ainda precisa dizer se aprova os desenhos. Se algum não agradar, sai antes do PC.
+3. **Símbolos que entraram e os que ficaram nativos** (seção 5, `VM/06` e `VM/07`). **O Fernando aprovou os 15 desenhos** em 26/12. O de Wi-Fi desconectado fica guardado, sem uso, pelo motivo técnico da seção 5.
 
 ## 2 · O que mudou na composição
 
