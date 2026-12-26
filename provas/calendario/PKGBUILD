@@ -1,0 +1,30 @@
+# SerraOS — prova do calendário, rodada 1. NÃO é publicada: fica fora de "pacotes/", que é a pasta que a
+# fábrica monta e envia para o canal de atualização. É montada só dentro do ensaio na VM.
+# Reaproveita, sem alterar, os módulos org.serraos.topo e org.serraos.controle do serraos-pure-glass 0.7.1.
+pkgname=serraos-prova-calendario
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="SerraOS: prova do calendário do topo (reversível)"
+arch=(x86_64)
+url="https://github.com/NandoferSilva/serraos"
+license=(GPL-3.0-or-later)
+depends=(qt6-base qt6-declarative layer-shell-qt libplasma plasma-workspace kirigami)
+makedepends=(cmake extra-cmake-modules)
+source=()
+sha256sums=()
+
+build() {
+  cmake -B build -S "$startdir/modulo" \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_INSTALL_PREFIX=/usr \
+    -DKDE_INSTALL_QMLDIR=lib/qt6/qml
+  cmake --build build
+}
+
+package() {
+  DESTDIR="$pkgdir" cmake --install build
+  test -f "$pkgdir/usr/lib/qt6/qml/org/serraos/calendario/qmldir"
+  install -Dm755 "$startdir/serraos-prova-calendario" "$pkgdir/usr/bin/serraos-prova-calendario"
+  install -d "$pkgdir/usr/share/serraos/prova-calendario"
+  cp -r "$startdir/relogio" "$pkgdir/usr/share/serraos/prova-calendario/relogio"
+}
