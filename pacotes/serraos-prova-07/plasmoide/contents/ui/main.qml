@@ -434,6 +434,15 @@ PlasmoidItem {
             border.width: janela.aberta ? 1 : 0
             border.color: Qt.rgba(224 / 255, 239 / 255, 1, 0.16)
         }
+        // o Plasma só mostra a dica do miniaplicativo na representação compacta; com a completa no painel
+        // é preciso ter a própria, como o "mostrar área de trabalho" dele
+        PlasmaCore.ToolTipArea {
+            anchors.fill: parent
+            active: !janela.aberta
+            mainText: raiz.toolTipMainText
+            subText: raiz.toolTipSubText
+            textFormat: Text.PlainText
+        }
         Foco { alvo: botao; anchors.margins: 1; cor: raiz.cor }
         Glifo7 {
             id: glifo

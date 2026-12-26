@@ -73,6 +73,7 @@ abrir_painel(); time.sleep(0.6); foto("01-sem-bluetooth", 0.2); confere("sem ada
 open("papeis/bluez_falso.py", "w").write(open("tests/r07-5/bluez_falso.py").read())
 vm("sudo systemctl mask --now bluetooth 2>&1 | tail -n1; curl -fsSo bluez_falso.py http://10.0.2.2:8099/bluez_falso.py; sudo systemd-run --unit=bluez-falso --collect -p StandardOutput=file:/tmp/bluez.log -p StandardError=file:/tmp/bluez.log python3 /home/teste/bluez_falso.py; sleep 4; cat /tmp/bluez.log; ls -l /dev/rfkill; getfacl /dev/rfkill | grep teste; busctl --system tree --list org.bluez")
 n0 = len(falso())
+mover(2490, 24); time.sleep(0.2); mover(*BOTAO); time.sleep(0.3); mover(2512, 22); time.sleep(2); foto("01-dica", 0)
 abrir_painel(); time.sleep(0.8); parado(); foto("02-principal", 0.3); m = medidas()
 confere("o adaptador chegou: bloco com 1 conectado", bt() == "ligado (1)" and m["cartão"][1] == 396, f"{bt()} · {m['cartão']}")
 for _ in range(3): fechar_painel(); pagina()
@@ -126,11 +127,11 @@ b = bri(); fechar_painel(); abrir_painel(); d = painel_diz()
 confere("brilho: arraste com volta fica na última escolha", 66 <= b / 100 <= 72 and f"brilho {round(b / 100)}" in d, f"{b} · {d}")
 clicar(xv(30), Y + 304); time.sleep(1); confere("volume segue", vol().startswith("0.3") or vol().startswith("0.29"), vol()); fechar_painel(); brilho(7500)
 vm("printf 'linha\\n' > ~/rascunho.txt"); abrir("kwrite /home/teste/rascunho.txt"); time.sleep(7); digitar("a ")
-abrir_painel(); aciona("Energia"); time.sleep(0.9); aciona("Encerrar"); time.sleep(3.5); teclas("esc"); parado(); mover(2490, 24); time.sleep(0.2); mover(*BOTAO); time.sleep(0.3); mover(2512, 22); time.sleep(2.2); foto("15-dica-andamento", 0)
+abrir_painel(); aciona("Energia"); time.sleep(0.9); aciona("Encerrar"); time.sleep(3.5); teclas("esc"); parado(); mover(2490, 24); time.sleep(0.2); mover(*BOTAO); time.sleep(0.3); mover(2512, 22); time.sleep(2.2); foto("15-dica-andamento", 0); d1 = ativa("dica no andamento")
 for _ in range(40):
     if any("fase pendente" in x for x in linhas(n)): break
     time.sleep(0.5)
-parado(); mover(2490, 24); time.sleep(0.2); mover(*BOTAO); time.sleep(0.3); mover(2512, 22); time.sleep(2.2); foto("16-dica-pendente", 0)
+parado(); mover(2490, 24); time.sleep(0.2); mover(*BOTAO); time.sleep(0.3); mover(2512, 22); time.sleep(2.2); foto("16-dica-pendente", 0); d2 = ativa("dica pendente"); confere("dica do botão aparece", "dicas: 0" not in d1 and "dicas: 0" not in d2, f"{d1} · {d2}")
 clicar(*BOTAO); time.sleep(1.2); aciona("Cancelar saída"); time.sleep(2); confere("cancelamento da saída segue", any("fase cancelada" in x for x in linhas(n)), linhas(n)[-3:]); aciona("Concluir"); time.sleep(1)
 janela("rascunho", "workspace.activeWindow = w;"); teclas("ctrl+s"); time.sleep(1); teclas("alt+f4")
 

@@ -2,7 +2,7 @@
 # Miniaplicativo do topo + módulo QML com a janela própria (layer-shell) e a leitura dos estados por
 # sinais. Usa o módulo do topo do serraos-pure-glass 0.6.0 sem alterá-lo.
 pkgname=serraos-prova-07
-pkgver=0.4.1
+pkgver=0.4.2
 pkgrel=1
 pkgdesc="SerraOS: prova da Central de Controle 0.7 (com comandos; reversível)"
 arch=(x86_64)

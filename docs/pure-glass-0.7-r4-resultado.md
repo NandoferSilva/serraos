@@ -33,7 +33,7 @@
 
 | Área | Resultado |
 |---|---|
-| Recolher | Não cancela e não reabre sozinha. O ponto âmbar e a dica "Saída pendente" ficam no botão |
+| Recolher | Não cancela e não reabre sozinha. O ponto âmbar fica no botão. **Correção de 26/12:** a dica "Saída pendente" não aparecia; corrigida na 0.4.2 (r5) |
 | Clique fora | O aviso pendente continua. O resultado final fecha |
 | Esc | No editor, não afeta a Central. Com o foco no aviso, só recolhe |
 | Teclado | Com o aviso à vista e sem foco, dá para chegar ao botão da Central pelo atalho do topo e Tab. Espaço leva o foco ao aviso |
