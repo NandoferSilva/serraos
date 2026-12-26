@@ -3,6 +3,7 @@
 // (escala 0) enquanto houver um desenho para o nome que ele está usando. Se o estado mudar
 // para um sem desenho (sem dispositivo, desconectado…), o nativo volta sozinho.
 import QtQuick
+import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.workspace.components as PlasmaWorkspace
 import org.serraos.topo
 import "simbolos.js" as Simbolos
@@ -59,6 +60,19 @@ Item {
             return false
         }
     }
+    // desenhos que valem só em parte dos estados em que o Plasma usa o mesmo ícone. Na dúvida, o nativo.
+    readonly property bool estadoClaro: {
+        try {
+            const a = entrega ? entrega.applet : null
+            const n = Simbolos.paraNome(nomeNativo, origem)
+            if (n === "serra-vault-open") return a.plasmoid.status === PlasmaCore.Types.ActiveStatus   // há cofre aberto
+            if (n === "serra-virtual-keyboard-off") return a.state === "disabled"   // e não "abre sozinho" ou indisponível
+            if (n.indexOf("serra-wifi-") === 0 || n === "serra-network-wired-disconnected") return a.plasmoid.busy === false
+            return true
+        } catch (e) {
+            return false
+        }
+    }
     // número sobre o ícone (trabalhos na impressora): o do Plasma é filho do ícone nativo e some com ele
     readonly property string numero: {
         try {
@@ -72,6 +86,7 @@ Item {
         const d = Simbolos.paraNome(nomeNativo, origem)
         if (d === "serra-volume-muted" && !mudoDeVerdade) return ""
         if (d === "serra-caps-lock" && !soCapsLock) return ""
+        if (d !== "" && !estadoClaro) return ""
         return d
     }
     readonly property bool usado: desenho !== ""

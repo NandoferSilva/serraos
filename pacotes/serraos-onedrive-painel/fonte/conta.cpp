@@ -19,6 +19,8 @@
 
 using namespace Qt::Literals::StringLiterals;
 
+namespace { constexpr int Linhas = 200; }   // o fim do registro que é lido
+
 Conta::Conta(const QString &id, const QString &nome, const QString &pasta, const QString &icone, QObject *parent)
     : QObject(parent), m_id(id), m_nome(nome), m_pasta(pasta), m_icone(icone)
 {
@@ -122,21 +124,27 @@ void Conta::lerDiario(Situacao sit, bool tentando)
         p->deleteLater();
         if (m_pausando)
             return;
-        const QStringList linhas = QString::fromUtf8(p->readAllStandardOutput()).split(u'\n', Qt::SkipEmptyParts);
+        QStringList linhas = QString::fromUtf8(p->readAllStandardOutput()).split(u'\n', Qt::SkipEmptyParts);
         // cada linha: "2026-12-15T16:20:01-03:00 host onedrive[123]: mensagem"
         auto mensagem = [](const QString &l) { const qsizetype i = l.indexOf(u"]: "_s); return i < 0 ? l : l.mid(i + 3); };
-        QStringList mensagens;
-        for (const QString &l : linhas) mensagens << mensagem(l);
         auto quando = [](const QString &l) { return QDateTime::fromString(l.section(u' ', 0, 0), Qt::ISODate); };
-        qsizetype inicio = -1, fim = -1, caiu = -1, voltou = -1, erro = -1, arquivo = -1, desistiu = -1;
+        // o registro guarda também o que veio antes do último login feito aqui, talvez de outra conta
+        const QDateTime desde = KConfigGroup(KSharedConfig::openConfig(u"serraos-onedrive-painelrc"_s), m_id).readEntry("Desde", QDateTime());
+        if (desde.isValid()) linhas.removeIf([&](const QString &l) { const QDateTime t = quando(l); return t.isValid() && t < desde; });
+        QStringList mensagens;
+        for (const QString &l : std::as_const(linhas)) mensagens << mensagem(l);
+        qsizetype inicio = -1, fim = -1, caiu = -1, voltou = -1, erro = -1, arquivo = -1, desistiu = -1, inicioDoFim = -1;
+        bool completa = false;   // a última sincronização terminou sem faltar nada
         QString textoErro, tecnicoErro;
         QList<Diagnostico> erros;   // os que o próprio cliente escreveu
         for (qsizetype i = 0; i < linhas.size(); ++i) {
             const QString &m = mensagens[i];
             if (m.startsWith(u"Starting a sync with Microsoft OneDrive"_s)) inicio = i;
-            else if (m.startsWith(u"Sync with Microsoft OneDrive is complete"_s)) fim = i;
+            else if (m.startsWith(u"Sync with Microsoft OneDrive is complete"_s)) { fim = i; inicioDoFim = inicio; completa = true; }
             else if (m.startsWith(u"Sync with Microsoft OneDrive has completed, however"_s)) {
                 fim = i;
+                inicioDoFim = inicio;
+                completa = false;
                 erro = i + 1;  // terminou, mas o próprio cliente diz que faltaram itens
                 textoErro = u"A última sincronização terminou, mas alguns itens não foram sincronizados."_s;
             }
@@ -144,7 +152,8 @@ void Conta::lerDiario(Situacao sit, bool tentando)
                      || m.startsWith(u"Cannot connect to the Microsoft OneDrive Service"_s)
                      || m.startsWith(u"Unable to reach the Microsoft OneDrive API"_s)) caiu = i;
             else if (m.contains(u"connectivity to Microsoft OneDrive service has been restored"_s)) voltou = i;
-            if (m.startsWith(u"ERROR"_s) || m.endsWith(u"failed!"_s)) {
+            if (m.startsWith(u"ERROR"_s) || m.endsWith(u"failed!"_s)
+                || m.contains(u"due to insufficient free space available on Microsoft OneDrive"_s) || m.startsWith(u"Insufficient local disk space"_s)) {
                 const Diagnostico d = diagnosticar(mensagens, i);
                 erros << d;
                 if (d.tipo == Diagnostico::Desistiu) desistiu = i;
@@ -160,11 +169,18 @@ void Conta::lerDiario(Situacao sit, bool tentando)
         // o estado já a mostra. Dúvida nunca é escondida: vira o aviso geral, com os detalhes.
         Diagnostico pior;
         for (const Diagnostico &d : std::as_const(erros)) {
-            if (d.linha <= fim) continue;
+            // uma sincronização que terminou com itens faltando não resolve a causa registrada nela mesma
+            const bool causaConhecida = d.tipo == Diagnostico::Permissao || (exigeAcao(d.tipo) && d.tipo != Diagnostico::Desistiu);
+            if (d.linha <= (causaConhecida && !completa ? inicioDoFim : fim)) continue;
             if (d.tipo == Diagnostico::Sessao && loginMaisNovoQue(quando(linhas[d.linha]))) continue;
             if (d.tipo == Diagnostico::Desistiu && voltou > d.linha) continue;
             if (d.tipo >= pior.tipo) pior = d;
         }
+        // as novas tentativas sem rede podem empurrar a falha para fora das linhas lidas: ela continua
+        // valendo até uma sincronização terminar (ou, no login, até ele ser renovado)
+        if (exigeAcao(pior.tipo)) m_vigente = pior;
+        else if (fim >= 0 || linhas.size() < Linhas || m_vigente.tipo == Diagnostico::Desistiu || m_vigente.tipo == Diagnostico::Sessao) m_vigente = Diagnostico();
+        else if (exigeAcao(m_vigente.tipo)) pior = m_vigente;
         QString novoAviso = (erro > fim) ? textoErro : QString();
         if (pior.tipo > Diagnostico::SemRede) {
             novoAviso = textoDoDiagnostico(pior.tipo);
@@ -199,9 +215,14 @@ void Conta::lerDiario(Situacao sit, bool tentando)
         } else if (pior.tipo == Diagnostico::Sessao) {
             // com ou sem rede, sem um novo login nada volta
             definir(u"erro"_s, u"É preciso entrar novamente."_s);
+        } else if (desistiu > voltou && desistiu > fim) {
+            definir(u"erro"_s, u"As tentativas de reconexão terminaram."_s);
+        } else if (exigeAcao(pior.tipo)) {
+            // a falta de espaço vale mais que a falta de rede e fica até uma sincronização terminar
+            definir(u"erro"_s, caiu > voltou && caiu > fim ? u"Sem conexão com a internet no momento."_s : QString());
         } else if (caiu > voltou && caiu > fim) {
             // a nova tentativa só é prometida com o cliente em execução e sem ter desistido
-            definir(u"semconexao"_s, desistiu > caiu ? QString() : u"O OneDrive tentará sincronizar novamente quando a conexão voltar."_s);
+            definir(u"semconexao"_s, u"O OneDrive tentará se reconectar automaticamente."_s);
         } else if (inicio > fim) {
             QString d = u"Procurando mudanças…"_s;
             if (arquivo > inicio) {
@@ -221,7 +242,7 @@ void Conta::lerDiario(Situacao sit, bool tentando)
             definir(u"iniciando"_s, u"Preparando a sincronização…"_s);
         }
     });
-    p->start(u"journalctl"_s, {u"--user"_s, u"-u"_s, servico(), u"-n"_s, u"200"_s, u"-o"_s, u"short-iso"_s,
+    p->start(u"journalctl"_s, {u"--user"_s, u"-u"_s, servico(), u"-n"_s, QString::number(Linhas), u"-o"_s, u"short-iso"_s,
                                u"--no-pager"_s, u"-q"_s});
 }
 
@@ -287,6 +308,7 @@ void Conta::entrar()
         return;
     auto *p = new QProcess(this);
     m_entrada = p;
+    m_inicioEntrada = QDateTime::currentDateTime();
     p->setProcessChannelMode(QProcess::MergedChannels);
     connect(p, &QProcess::finished, this, [this, p](int codigo, QProcess::ExitStatus status) {
         p->deleteLater();
@@ -294,6 +316,10 @@ void Conta::entrar()
         const QString saida = QString::fromUtf8(p->readAll());
         if (status == QProcess::NormalExit && codigo == 0 && logado()) {
             guardarPausa(false);
+            KConfigGroup g(KSharedConfig::openConfig(u"serraos-onedrive-painelrc"_s), m_id);
+            g.writeEntry("Desde", m_inicioEntrada);
+            g.sync();
+            m_vigente = Diagnostico();
             Q_EMIT avisar(u"OneDrive — "_s + m_nome, u"Conta conectada. Sincronizando em ~/"_s + m_pasta + u'.');
             definir(u"iniciando"_s, u"Preparando a sincronização…"_s);
         } else {

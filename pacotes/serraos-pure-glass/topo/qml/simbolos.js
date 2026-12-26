@@ -42,6 +42,21 @@ var desenhos = {
     'serra-caps-lock': '<title>Caps Lock</title><path d="M2.6 10.4 10 2.3l7.4 8.1h-4.2v3H6.8v-3ZM6.8 17.3h6.4"/>',
     'serra-dwell-click': '<title>Clique por permanência</title><rect x="4.1" y="1.85" width="11.8" height="16.3" rx="5.9"/><path d="M10 5v3"/>',
     'serra-display-settings': '<title>Configurações da tela</title><rect x="1.6" y="3.2" width="16.8" height="12.2" rx="2.2"/><path d="M5 11.5 9.4 7.1M5.4 7.1h4v4M6.5 18h7"/>',
+    // 0.7 r7: complemento, desenhos do pacote sem alteração (também só pela associação por item)
+    'serra-vault-open': '<title>Cofre aberto</title><path d="M7 16.8H3.8q-1.8 0-1.8-1.8V4.7q0-1.7 1.8-1.7h9.5q1.7 0 1.7 1.7v.9M5.2 7v5.8M8.8 6.3l8.6-2v13.9l-8.6-2.1Z"/><circle cx="12.25" cy="11.25" r="1.18" stroke="none" fill="currentColor"/>',
+    'serra-vault-error': '<title>Erro no cofre</title><path d="M17.7 7V4.6q0-2.1-2.1-2.1H4.2Q2 2.5 2 4.7v10.7q0 2.1 2.2 2.1H12"/><circle cx="8.45" cy="9.8" r="2.85"/><path d="M16.5 10.2v3.5"/><circle cx="16.5" cy="17.25" r="1.18" stroke="none" fill="currentColor"/>',
+    'serra-camera-ready': '<title>Câmera pronta</title><rect x="1.5" y="4.9" width="11.2" height="10.2" rx="2.5"/><path d="m12.7 8.5 5.6-3v9l-5.6-3"/>',
+    'serra-camera-in-use': '<title>Câmera em uso</title><path d="M8.1 4.9H4q-2.5 0-2.5 2.5v5.2q0 2.5 2.5 2.5h6.2q2.5 0 2.5-2.5V11M12.7 11l5.4-1.5v5.6l-5.4-2.7"/><circle cx="14.75" cy="4.6" r="3.17" fill="#F53346" stroke="currentColor" stroke-width="1.25"/>',
+    'serra-camera-off': '<title>Câmera desligada</title><path d="M7.9 4.9h2.3q2.5 0 2.5 2.5v1.1l5.6-3v8.6M12 14.5q-.7.6-1.8.6H4q-2.5 0-2.5-2.5V7.4q0-1.4 1.2-2M2.2 2.1l15.6 15.8"/>',
+    'serra-virtual-keyboard-show': '<title>Mostrar teclado virtual</title><rect x="1.6" y="1.9" width="16.8" height="10.4" rx="2.1"/><path d="M5.1 5.8h.1m3.1 0h.1m3.1 0h.1m3.1 0h.1M7 9.1h6"/><path d="m6.6 18.1 3.4-2.7 3.4 2.7"/>',
+    'serra-virtual-keyboard-hide': '<title>Ocultar teclado virtual</title><rect x="1.6" y="1.9" width="16.8" height="10.4" rx="2.1"/><path d="M5.1 5.8h.1m3.1 0h.1m3.1 0h.1m3.1 0h.1M7 9.1h6"/><path d="m6.6 15.4 3.4 2.7 3.4-2.7"/>',
+    'serra-virtual-keyboard-off': '<title>Teclado virtual desligado</title><path d="M8.4 4.1h7.9q2.2 0 2.2 2.2v6.4M12.5 15.9H3.7q-2.2 0-2.2-2.2V6.3Q1.5 4.1 3.7 4.1H4M5.1 8h.1M12 8h.1M15 8h.1M6 12h2M2 2l16 16"/>',
+    'serra-network-wired-disconnected': '<title>Cabo de rede desconectado</title><path d="M18.2 8V5.4q0-2.1-2.1-2.1H3.8q-2.1 0-2.1 2.1v7.2q0 2.1 2.1 2.1h6.8M6 17.8h4.4M8.2 15v2.6M13.45 11.85l4.9 4.9m0-4.9-4.9 4.9"/>',
+    'serra-wifi-0': '<title>Wi-Fi conectado · sinal mínimo</title><path d="M8.1 13.1q1.9-1.65 3.8 0" opacity=".32"/><path d="M5.95 10.44q4.05-3.75 8.1 0" opacity=".32"/><path d="M3.85 7.69q6.15-5.45 12.3 0" opacity=".32"/><path d="M1.76 4.94Q10-2.25 18.24 4.94" opacity=".32"/><circle cx="10" cy="16.6" r="1.42" stroke="none" fill="currentColor"/>',
+    'serra-wifi-1': '<title>Wi-Fi conectado · sinal fraco</title><path d="M8.1 13.1q1.9-1.65 3.8 0"/><path d="M5.95 10.44q4.05-3.75 8.1 0" opacity=".32"/><path d="M3.85 7.69q6.15-5.45 12.3 0" opacity=".32"/><path d="M1.76 4.94Q10-2.25 18.24 4.94" opacity=".32"/><circle cx="10" cy="16.6" r="1.42" stroke="none" fill="currentColor"/>',
+    'serra-wifi-2': '<title>Wi-Fi conectado · sinal médio</title><path d="M8.1 13.1q1.9-1.65 3.8 0"/><path d="M5.95 10.44q4.05-3.75 8.1 0"/><path d="M3.85 7.69q6.15-5.45 12.3 0" opacity=".32"/><path d="M1.76 4.94Q10-2.25 18.24 4.94" opacity=".32"/><circle cx="10" cy="16.6" r="1.42" stroke="none" fill="currentColor"/>',
+    'serra-wifi-3': '<title>Wi-Fi conectado · sinal forte</title><path d="M8.1 13.1q1.9-1.65 3.8 0"/><path d="M5.95 10.44q4.05-3.75 8.1 0"/><path d="M3.85 7.69q6.15-5.45 12.3 0"/><path d="M1.76 4.94Q10-2.25 18.24 4.94" opacity=".32"/><circle cx="10" cy="16.6" r="1.42" stroke="none" fill="currentColor"/>',
+    'serra-wifi-4': '<title>Wi-Fi conectado · sinal máximo</title><path d="M8.1 13.1q1.9-1.65 3.8 0"/><path d="M5.95 10.44q4.05-3.75 8.1 0"/><path d="M3.85 7.69q6.15-5.45 12.3 0"/><path d="M1.76 4.94Q10-2.25 18.24 4.94"/><circle cx="10" cy="16.6" r="1.42" stroke="none" fill="currentColor"/>',
 }
 
 // nome nativo do ícone → desenho. O que não estiver aqui continua com o ícone nativo
@@ -68,11 +83,11 @@ var nativos = {
     'arrow-up': 'serra-expand'
 }
 
-// 0.7 r6: nomes que outros programas também usam ("pausa" é botão em todo lugar). Só valem no item da
-// bandeja que os publica, para o estado que o desenho representa. Ficam nativos, de propósito: cofres
-// (o item só aparece com um cofre aberto, e o desenho é de cofre fechado), câmera (a nativa distingue
-// "pronta" de "em uso", com o ponto vermelho), método de entrada (três estados do teclado virtual),
-// layout do teclado (sigla do idioma) e dispositivos que não são USB.
+// 0.7: nomes que outros programas também usam ("pausa" é botão em todo lugar). Só valem no item da
+// bandeja que os publica, para o estado que o desenho representa. Ficam nativos, de propósito: layout do
+// teclado (sigla do idioma), dispositivos que não são USB e, na rede, tudo o que o desenho não distingue:
+// conexão em curso, VPN, acesso limitado, modo avião, sinal sem leitura (0) e Wi-Fi desconectado, que o
+// Plasma mostra igual com o rádio desligado.
 var porItem = {
     'org.kde.plasma.mediacontroller': {          // mostra o estado, não a ação disponível
         'media-playback-playing': 'serra-media-play',
@@ -86,7 +101,26 @@ var porItem = {
     'org.kde.plasma.printmanager': { 'printer': 'serra-printer' },
     'org.kde.plasma.keyboardindicator': { 'input-caps-on': 'serra-caps-lock' },   // ver SimboloTopo: só Caps Lock
     'org.kde.plasma.dwellclicker': { 'input-mouse-click-left': 'serra-dwell-click' },
-    'org.kde.kscreen': { 'preferences-desktop-display-randr': 'serra-display-settings' }
+    'org.kde.kscreen': { 'preferences-desktop-display-randr': 'serra-display-settings' },
+    'org.kde.plasma.vault': { 'plasmavault': 'serra-vault-open', 'plasmavault_error': 'serra-vault-error' },   // ver SimboloTopo
+    'org.kde.plasma.cameraindicator': {          // sem detecção, o Plasma usa outro ícone, que fica nativo
+        'camera-ready': 'serra-camera-ready',
+        'camera-on': 'serra-camera-in-use',
+        'camera-off': 'serra-camera-off'
+    },
+    'org.kde.plasma.manage-inputmethod': {       // aqui o desenho é a ação do clique, como o nativo
+        'input-keyboard-virtual-show': 'serra-virtual-keyboard-show',
+        'input-keyboard-virtual-hide': 'serra-virtual-keyboard-hide',
+        'input-keyboard-virtual-off': 'serra-virtual-keyboard-off'   // ver SimboloTopo: só quando desligado
+    },
+    'org.kde.plasma.networkmanagement': {        // os cinco níveis com sinal do próprio Plasma, um a um
+        'network-wired-disconnected': 'serra-network-wired-disconnected',
+        'network-wireless-20': 'serra-wifi-0',
+        'network-wireless-40': 'serra-wifi-1',
+        'network-wireless-60': 'serra-wifi-2',
+        'network-wireless-80': 'serra-wifi-3',
+        'network-wireless-100': 'serra-wifi-4'
+    }
 }
 
 function paraNome(nome, origem) {

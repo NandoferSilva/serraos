@@ -1,5 +1,7 @@
 // SerraOS — Painel do OneDrive: uma conta do OneDrive (hoje só a pessoal)
 #pragma once
+#include "diagnostico.h"
+
 #include <QDateTime>
 #include <QObject>
 #include <QPointer>
@@ -60,6 +62,8 @@ private:
 
     QString m_id, m_nome, m_pasta, m_icone;
     QString m_estado = QStringLiteral("semlogin");
+    Diagnostico m_vigente;      // falha que exige ação, enquanto nada confirma que foi resolvida
+    QDateTime m_inicioEntrada;
     QString m_detalhe, m_tamanho, m_aviso, m_avisoTecnico;
     QPointer<QProcess> m_entrada;
     QPointer<QProcess> m_consulta;

@@ -23,16 +23,43 @@ QString motivoSemConexao(const QString &m)
     return r.match(m).captured(1).trimmed();
 }
 
+// "Detalhes" vai para a tela: sem conta, senha, código de acesso, identificador ou pasta pessoal
+QString limpar(QString t)
+{
+    static const QRegularExpression endereco(u"(https?://[^\\s?#]+)[?#]\\S+"_s, QRegularExpression::CaseInsensitiveOption);
+    static const QRegularExpression email(u"[\\w.+-]+@[\\w-]+(?:\\.[\\w-]+)+"_s);
+    static const QRegularExpression guid(u"\\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\\b"_s, QRegularExpression::CaseInsensitiveOption);
+    static const QRegularExpression unidade(u"\\b[0-9a-f]{16}(?:![\\w.]+)?(?![\\w])"_s, QRegularExpression::CaseInsensitiveOption);
+    static const QRegularExpression codigo(u"[A-Za-z0-9_\\-.~+/=!*$]{40,}"_s);
+    static const QRegularExpression casa(u"/home/[^/\\s]+"_s);
+    const QString oculto = u"(oculto)"_s;
+    t.replace(endereco, u"\\1"_s).replace(email, oculto).replace(guid, oculto).replace(casa, u"~"_s);
+    // um código longo mistura letras e números; um caminho ou uma frase colada, não
+    static const QRegularExpression misto(u"(?=.*[A-Za-z])(?=.*\\d)"_s);
+    for (qsizetype de = 0;;) {
+        const auto m = codigo.match(t, de);
+        if (!m.hasMatch()) break;
+        const bool caminho = m.captured().startsWith(u'/') || m.captured().startsWith(u"~/"_s) || m.captured().startsWith(u"http"_s);
+        if (!caminho && misto.match(m.captured()).hasMatch()) {
+            t.replace(m.capturedStart(), m.capturedLength(), oculto);
+            de = m.capturedStart() + oculto.size();
+        } else {
+            de = m.capturedEnd();
+        }
+    }
+    return t.replace(unidade, oculto);
+}
+
 Diagnostico::Tipo tipoDoTexto(const QString &t)
 {
     // códigos HTTP e códigos de erro da API da Microsoft; a ordem é a da gravidade
     static const QRegularExpression sessao(u"--reauth|\\bAADSTS\\d+|\\b401\\b|InvalidAuthenticationToken|unauthenticated|invalid_grant"_s,
                                            QRegularExpression::CaseInsensitiveOption);
-    static const QRegularExpression nuvemCheia(u"\\b507\\b|quotaLimitReached|insufficientStorage|storage quota"_s, QRegularExpression::CaseInsensitiveOption);
+    static const QRegularExpression nuvemCheia(u"\\b507\\b|quotaLimitReached|insufficientStorage|storage quota|zero space available|insufficient free space available on Microsoft OneDrive"_s, QRegularExpression::CaseInsensitiveOption);
     static const QRegularExpression permissao(u"\\b403\\b|accessDenied"_s, QRegularExpression::CaseInsensitiveOption);
     if (sessao.match(t).hasMatch()) return Diagnostico::Sessao;
     if (nuvemCheia.match(t).hasMatch()) return Diagnostico::SemEspacoNaNuvem;
-    if (t.contains(u"Zero disk space detected"_s)) return Diagnostico::SemEspacoNoPc;
+    if (t.contains(u"Zero disk space detected"_s) || t.contains(u"Insufficient local disk space"_s)) return Diagnostico::SemEspacoNoPc;
     if (permissao.match(t).hasMatch()) return Diagnostico::Permissao;
     if (t.contains(u"Was unable to reconnect to the Microsoft OneDrive service"_s)) return Diagnostico::Desistiu;
     return Diagnostico::Incerto;
@@ -49,7 +76,7 @@ Diagnostico diagnosticar(const QStringList &mensagens, qsizetype i)
     const QString primeira = mensagens[i].trimmed();
     if (primeira != Cabecalho) {
         d.tipo = tipoDoTexto(primeira);
-        d.tecnico = primeira;
+        d.tecnico = limpar(primeira);
         return d;
     }
     // as linhas do mesmo erro vêm recuadas: "  Error Message:", "  Error Reason:", "  Error Code:"…
@@ -75,7 +102,13 @@ Diagnostico diagnosticar(const QStringList &mensagens, qsizetype i)
     } else {
         d.tipo = tipoDoTexto(d.tecnico);
     }
+    d.tecnico = limpar(d.tecnico);
     return d;
+}
+
+bool exigeAcao(Diagnostico::Tipo tipo)
+{
+    return tipo == Diagnostico::Sessao || tipo == Diagnostico::SemEspacoNaNuvem || tipo == Diagnostico::SemEspacoNoPc || tipo == Diagnostico::Desistiu;
 }
 
 QString textoDoDiagnostico(Diagnostico::Tipo tipo)
@@ -84,9 +117,9 @@ QString textoDoDiagnostico(Diagnostico::Tipo tipo)
     case Diagnostico::Sessao:
         return u"O OneDrive não aceitou o login salvo. Em “Mais opções”, desconecte a conta e entre novamente."_s;
     case Diagnostico::SemEspacoNaNuvem:
-        return u"Não há espaço livre no OneDrive. Libere espaço para a sincronização continuar."_s;
+        return u"Não há espaço livre no OneDrive. Libere espaço para continuar a sincronização."_s;
     case Diagnostico::SemEspacoNoPc:
-        return u"O disco deste PC está cheio. Libere espaço para a sincronização continuar."_s;
+        return u"O disco deste PC está cheio. Libere espaço para continuar a sincronização."_s;
     case Diagnostico::Permissao:
         return u"O OneDrive recusou o acesso a um item. Os outros arquivos podem continuar sincronizando."_s;
     case Diagnostico::Desistiu:

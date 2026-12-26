@@ -1,5 +1,5 @@
 #!/bin/bash
-# SerraOS — Pure Glass 0.6
+# SerraOS — Pure Glass 0.7 (o layout do topo e da Dock continua o da 0.6)
 #
 #   serraos-pure-glass ativar        topo livre, Dock e Central de Aplicativos (Super)
 #   serraos-pure-glass desativar     volta ao layout de antes do Pure Glass
@@ -7,8 +7,8 @@
 #   serraos-pure-glass voltar-base   desfaz o "consolidar": devolve a 0.5 guardada
 #   serraos-pure-glass bandeja esconder|mostrar ID   item da bandeja, só neste usuário
 #   serraos-pure-glass cor auto|branco|grafite       cor do topo (automática pelo papel de parede)
-#   serraos-pure-glass estado        mostra o que está ativo e quanto a Central ocupa de memória
-#   serraos-pure-glass medir [N]     abre e fecha a Central N vezes pelo Super (pede a senha)
+#   serraos-pure-glass estado        mostra o que está ativo e quanto a Central de Aplicativos ocupa de memória
+#   serraos-pure-glass central ativar|retirar        Central de Controle: o botão ao lado da bandeja
 #
 # Antes de ativar, guarda os painéis em ~/.local/share/serraos-pure-glass/copia; antes de
 # consolidar, a base inteira em ~/.local/share/serraos-pure-glass/base-0.5.
@@ -151,6 +151,7 @@ desativar() {
     done
     systemctl --user start plasma-plasmashell.service
     rm -f "$dados/ativo" "$dados/versao"
+    esquecer_prova7
     echo "Layout anterior restaurado."
 }
 
@@ -279,8 +280,67 @@ if (!n) print("SEM BANDEJA");')
     case "$r" in ESCONDIDOS*) echo "Itens escondidos na bandeja: ${r#ESCONDIDOS }" ;; *) echo "Não encontrei a bandeja do sistema."; exit 1 ;; esac
 }
 
+# ---- Central de Controle: um miniaplicativo do topo. Quem diz se está ativa é o próprio painel.
+prova7="$HOME/.local/share/serraos-prova-07"
+central_no_painel() { grep -c '^plugin=org.serraos.controle$' "$appletsrc" 2>/dev/null; }
+# a prova 0.7 guardava aqui que estava ativa e o layout de antes dela. Fica enquanto a Central estiver no
+# painel, para dar para voltar à prova; sem a Central, não vale mais
+esquecer_prova7() { rm -rf "$prova7"; rm -f "$HOME/.config/serraos-prova-07rc"; }
+
+central() {
+    case "${1:-}" in ativar|retirar) ;; *) echo "uso: serraos-pure-glass central ativar|retirar"; exit 1 ;; esac
+    local r ordem quantas
+    quantas=$(central_no_painel)
+    if [ "$1" = ativar ]; then
+        [ "${quantas:-0}" -gt 0 ] && { echo "A Central de Controle já está no topo."; exit 0; }
+        if [ ! -f "$dados/ativo" ] || [ "$(cat "$dados/versao" 2>/dev/null)" != 0.6 ]; then
+            echo "A Central de Controle precisa do Pure Glass ativo (serraos-pure-glass estado). Nada foi alterado."; exit 1
+        fi
+        if ldd /usr/lib/qt6/qml/org/serraos/controle/*.so 2>/dev/null | grep "not found"; then
+            echo "A Central de Controle foi compilada para outra versão do sistema. Nada foi alterado."; exit 1
+        fi
+    elif [ "${quantas:-0}" -eq 0 ]; then
+        echo "A Central de Controle não está no topo."; exit 0
+    fi
+    r=$(plasma 'var retirar = '"$([ "$1" = retirar ] && echo true || echo false)"', topo = null, traco = null, velhos = [];
+panels().forEach(function (p) { p.widgetIds.forEach(function (i) {
+    var t = p.widgetById(i).type;
+    if (t === "org.serraos.topo.mostrar" && !topo) { topo = p; traco = i; }
+    if (t === "org.serraos.controle") velhos.push(p.widgetById(i));
+}); });
+if (!topo && !retirar) throw new Error("topo do Pure Glass não encontrado");
+var saiu = velhos.map(function (w) { return String(w.id); });
+if (retirar) velhos.forEach(function (w) { w.remove(); });
+if (topo) {
+    topo.currentConfigGroup = ["General"];
+    var ordem = String(topo.readConfig("AppletOrder", "")).split(";").filter(function (x) { return x && saiu.indexOf(x) < 0; });
+    if (!retirar) {
+        if (ordem.indexOf(String(traco)) < 0) throw new Error("ordem dos miniaplicativos do topo não encontrada");
+        var novo = String(topo.addWidget("org.serraos.controle").id);
+        ordem = ordem.filter(function (x) { return x !== novo; });
+        ordem.splice(ordem.indexOf(String(traco)), 0, novo);
+    }
+    print("ORDEM " + topo.id + " " + ordem.join(";"));
+}') || { echo "O Plasma recusou o layout; nada foi trocado."; echo "$r"; exit 1; }
+    ordem=$(echo "$r" | grep -o 'ORDEM [0-9]* [0-9;]*' | head -1)
+    # a ordem vale ao carregar os painéis; o Plasma grava a atual ao sair
+    systemctl --user stop plasma-plasmashell.service
+    if [ -n "$ordem" ]; then
+        set -- "$1" $ordem
+        kwriteconfig6 --file "$appletsrc" --group Containments --group "$3" --group General --key AppletOrder "$4"
+    fi
+    systemctl --user start plasma-plasmashell.service
+    if [ "$1" = ativar ]; then
+        echo "Central de Controle ativa: o botão fica ao lado da seta da bandeja."
+    else
+        esquecer_prova7
+        echo "Central de Controle retirada do topo. O resto do Pure Glass continua como estava."
+    fi
+}
+
 estado() {
-    if [ -f "$dados/ativo" ]; then echo "Pure Glass: ativo ($(cat "$dados/versao" 2>/dev/null || echo 0.5)$([ -f "$prova/ativo" ] && echo ", com a prova 0.6 ligada"))"; else echo "Pure Glass: desativado"; fi
+    if [ -f "$dados/ativo" ]; then echo "Pure Glass: ativo (layout $(cat "$dados/versao" 2>/dev/null || echo 0.5)$([ -f "$prova/ativo" ] && echo ", com a prova 0.6 ligada"))"; else echo "Pure Glass: desativado"; fi
+    if [ "$(central_no_painel)" -gt 0 ] 2>/dev/null; then echo "Central de Controle: ativa"; else echo "Central de Controle: desligada (serraos-pure-glass central ativar)"; fi
     echo "Tema em uso: $(tema_em_uso) · estilo da Dock: $(estilo_em_uso) · troca automática: $(kreadconfig6 --file kdeglobals --group KDE --key AutomaticLookAndFeel --default false)"
     echo "Cor do topo: $(kreadconfig6 --file serraos-topo-livrerc --group Topo --key Cor --default auto)"
     [ -d "$base" ] && echo "Cópia da base 0.5: $base"
@@ -311,46 +371,6 @@ estado() {
     fi
 }
 
-pss_central() {
-    local pid
-    pid=$(dbus --print-reply --dest=org.freedesktop.DBus /org/freedesktop/DBus \
-        org.freedesktop.DBus.GetConnectionUnixProcessID string:org.serraos.Central 2>/dev/null | awk '/uint32/{print $2}')
-    [ -n "$pid" ] && awk '/^Pss:/{print int($2/1024)}' /proc/$pid/smaps_rollup
-}
-
-# Latência completa: do Super solto (teclado virtual) até o primeiro quadro da Central na tela
-medir() {
-    local n=$1 antes depois quadros
-    dbus --print-reply --dest=org.serraos.Central /Central org.serraos.Central.Aberta >/dev/null \
-        || { echo "A Central de Aplicativos não está respondendo."; exit 1; }
-    antes=$(pss_central)
-    echo "Vou abrir e fechar a Central $n vezes pela tecla Super. Não use o teclado nem o mouse até terminar."
-    local supers
-    supers=$(sudo /usr/lib/serraos/pure-glass/tecla-teste "$n") || exit 1
-    sleep 0.5
-    quadros=$(dbus --print-reply --dest=org.serraos.Central /Central org.serraos.Central.Quadros | awk -F'"' '/string/{print $2}')
-    depois=$(pss_central)
-    SUPERS="$supers" QUADROS="$quadros" python3 - <<'PY'
-import os
-supers = [float(x) for x in os.environ["SUPERS"].split()]
-quadros = sorted(float(x) for x in os.environ["QUADROS"].split())
-tempos = []
-for i, s in enumerate(supers):
-    limite = supers[i + 1] if i + 1 < len(supers) else float("inf")
-    depois = [q for q in quadros if s <= q < limite]
-    if depois:
-        tempos.append(depois[0] - s)
-        print(f"  {i + 1:2d}: {depois[0] - s:6.1f} ms")
-    else:
-        print(f"  {i + 1:2d}: não abriu")
-if tempos:
-    tempos.sort()
-    print(f"Super solto -> Central na tela: média {sum(tempos) / len(tempos):.1f} ms, "
-          f"menor {tempos[0]:.1f} ms, maior {tempos[-1]:.1f} ms ({len(tempos)} de {len(supers)} aberturas)")
-PY
-    echo "Memória própria da Central: $antes MB antes, $depois MB depois"
-}
-
 case "${1:-}" in
     ativar) ativar ;;
     desativar) desativar ;;
@@ -360,6 +380,6 @@ case "${1:-}" in
     cor) case "${2:-auto}" in auto|branco|grafite) ;; *) echo "uso: serraos-pure-glass cor auto|branco|grafite"; exit 1 ;; esac
         kwriteconfig6 --file serraos-topo-livrerc --group Topo --key Cor --notify "${2:-auto}" ;;
     estado) estado ;;
-    medir) medir "${2:-10}" ;;
+    central) central "${2:-}" ;;
     *) sed -n '4,11s/^# *//p' "$0"; exit 1 ;;
 esac

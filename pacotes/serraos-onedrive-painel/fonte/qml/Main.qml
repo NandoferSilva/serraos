@@ -134,7 +134,8 @@ Kirigami.ApplicationWindow {
                             Layout.fillWidth: true
                             type: Kirigami.MessageType.Warning
                             visible: cartao.conta.aviso !== ""
-                            onVisibleChanged: if (!visible) cartao.avisoAberto = false
+                            readonly property string qual: cartao.conta.aviso   // outro aviso começa recolhido
+                            onQualChanged: cartao.avisoAberto = false
                             text: cartao.conta.aviso + (cartao.avisoAberto ? "\n" + cartao.conta.avisoTecnico : "")
                             actions: Kirigami.Action {
                                 visible: cartao.conta.avisoTecnico !== ""

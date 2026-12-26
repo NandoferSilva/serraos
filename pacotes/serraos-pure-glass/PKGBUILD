@@ -1,15 +1,16 @@
-# SerraOS — Pure Glass 0.6: topo livre (clima, hora, bandeja), Dock flutuante com o lançador e a
-# Central de Aplicativos (Super). Design do ChatGPT (direção criativa), aprovado por Fernando no
+# SerraOS — Pure Glass 0.7: topo livre (clima, hora, bandeja), Dock flutuante com o lançador, a
+# Central de Aplicativos (Super) e a Central de Controle (botão ao lado da bandeja). Design do ChatGPT (direção criativa), aprovado por Fernando no
 # PC em 23/12/2026 (r14). Substitui a base 0.5.12 e a prova serraos-prova-06.
 #   fonte/       a Central de Aplicativos
+#   controle/    a Central de Controle (módulo QML org.serraos.controle), da prova serraos-prova-07 0.4.2
 #   topo/        o módulo QML org.serraos.topo (cor pelo papel de parede, clima, vidro da Dock)
 #   plasmoides/  os miniaplicativos do topo e da Dock (org.serraos.central é o símbolo da 0.5,
 #                mantido para a volta à base)
 # Os indicadores da Dock (estilos serraos-dock-claro e serraos-dock-escuro) vêm no serraos-visual.
 pkgname=serraos-pure-glass
-pkgver=0.6.1
+pkgver=0.7.0
 pkgrel=1
-pkgdesc="SerraOS: Pure Glass (topo livre, Dock e Central de Aplicativos)"
+pkgdesc="SerraOS: Pure Glass (topo livre, Dock, Central de Aplicativos e Central de Controle)"
 arch=(x86_64)
 url="https://github.com/NandoferSilva/serraos"
 license=(GPL-3.0-or-later)
@@ -18,10 +19,11 @@ license=(GPL-3.0-or-later)
 # o script confere antes de ativar).
 depends=(qt6-base qt6-declarative kirigami qqc2-desktop-style kservice kio kwindowsystem
          layer-shell-qt plasma-workspace plasma-desktop libplasma 'kdeplasma-addons>=6.8' kconfig
-         kcoreaddons kunitconversion qt6-wayland wayland noto-fonts dbus python)
+         kcoreaddons kunitconversion qt6-wayland wayland noto-fonts dbus python
+         networkmanager-qt bluez-qt pulseaudio-qt kcmutils)
 makedepends=(cmake extra-cmake-modules wayland-protocols pkgconf)
-conflicts=(serraos-prova-06)
-replaces=(serraos-prova-06)
+conflicts=(serraos-prova-06 serraos-prova-07)
+replaces=(serraos-prova-06 serraos-prova-07)
 source=()
 sha256sums=()
 
@@ -35,17 +37,32 @@ build() {
     -DCMAKE_INSTALL_PREFIX=/usr \
     -DKDE_INSTALL_QMLDIR=lib/qt6/qml
   cmake --build build-topo
+  cmake -B build-controle -S "$startdir/controle" \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_INSTALL_PREFIX=/usr \
+    -DKDE_INSTALL_QMLDIR=lib/qt6/qml
+  cmake --build build-controle
+}
+
+check() {
+  # Central de Controle: a rede é só leitura; no Bluetooth, nada de parear, remover ou mudar a confiança;
+  # e a sessão só sai pelo SessionManagement do Plasma
+  ! grep -rnE 'removeDevice|>pair\(|cancelPairing|setTrusted|setBlocked\(|activateConnection|deactivateConnection|setWirelessEnabled|"PowerOff"|"Reboot"|"Suspend"|closeSession|loginctl|systemctl' \
+    "$startdir/controle" "$startdir/plasmoides/org.serraos.controle"
+  # e nada das ferramentas de ensaio da prova
+  ! grep -rniE 'cen[aá]rio|simula|medir|serraos-prova' "$startdir/controle" "$startdir/plasmoides/org.serraos.controle"
 }
 
 package() {
   DESTDIR="$pkgdir" cmake --install build
   DESTDIR="$pkgdir" cmake --install build-topo
+  DESTDIR="$pkgdir" cmake --install build-controle
   test -f "$pkgdir/usr/lib/qt6/qml/org/serraos/topo/qmldir"
+  test -f "$pkgdir/usr/lib/qt6/qml/org/serraos/controle/qmldir"
   install -Dm755 "$startdir/serraos-pure-glass" "$pkgdir/usr/bin/serraos-pure-glass"
   install -d "$pkgdir/usr/share/plasma/plasmoids"
   cp -r "$startdir"/plasmoides/* "$pkgdir/usr/share/plasma/plasmoids/"
   install -Dm644 "$startdir/serraos-aplicativos.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/serraos-aplicativos.svg"
-  install -Dm755 "$startdir/tecla-teste" "$pkgdir/usr/lib/serraos/pure-glass/tecla-teste"
   install -Dm644 "$startdir/materiais.json" "$pkgdir/usr/share/serraos/pure-glass/materiais.json"
   install -Dm644 "$startdir/layout.js" "$pkgdir/usr/share/serraos/pure-glass/layout.js"
   install -Dm644 "$startdir/layout-atualizar.js" "$pkgdir/usr/share/serraos/pure-glass/layout-atualizar.js"

@@ -1,19 +1,19 @@
-# Ensaio da 0.7 r6: indicadores temporários da bandeja (serraos-pure-glass) e mensagens do painel do OneDrive.
+# Ensaio da 0.7 r7: a candidata 0.7.0 (serraos-pure-glass) e o painel do OneDrive 0.1.8, com migração e volta.
 # Os pacotes novos são montados aqui, só para o ensaio: nada vai para o repositório que o PC usa.
 # A VM é refeita a partir da cópia guardada a cada ensaio: é o ponto de recuperação.
-name: Ensaio da 0.7 r6
+name: Ensaio da 0.7 r7
 
 on:
   push:
-    branches: [r07-6]
-    paths: [".github/workflows/r07-6.yml", "tests/r07-6/**", "pacotes/serraos-pure-glass/**", "pacotes/serraos-onedrive-painel/**"]
+    branches: [r07-7]
+    paths: [".github/workflows/r07-7.yml", "tests/r07-7/**", "pacotes/serraos-pure-glass/**", "pacotes/serraos-onedrive-painel/**"]
   workflow_dispatch:
 
 permissions:
   contents: write
 
 concurrency:
-  group: r07-6
+  group: r07-7
   cancel-in-progress: true
 
 jobs:
@@ -33,14 +33,14 @@ jobs:
           done
           rm -f /saida/*-debug-*; ls -l /saida
       - uses: actions/upload-artifact@v4
-        with: { name: pacotes-r6, path: /saida, retention-days: 7 }
+        with: { name: pacotes-r7, path: /saida, retention-days: 7 }
 
-  r07-6:
+  r07-7:
     needs: montar
     strategy:
       fail-fast: false
       matrix:
-        modo: [detalhes]
+        modo: [migracao, semprova, onedrive]
     runs-on: ubuntu-latest
     timeout-minutes: 150
     env:
@@ -108,7 +108,7 @@ jobs:
           key: remoto-vm-1-${{ hashFiles('tests/remoto/boot-remoto') }}
 
       - uses: actions/download-artifact@v4
-        with: { name: pacotes-r6, path: r6 }
+        with: { name: pacotes-r7, path: r7 }
 
       - name: Ensaiar
         run: |
@@ -127,17 +127,18 @@ jobs:
             pacotes+=("http://10.0.2.2:8099/$f")
           done
           python3 tests/r10/papeis.py papeis
-          mkdir -p papeis/r6 && cp r6/*.pkg.tar.zst papeis/r6/ && ls papeis/r6 > papeis/r6/lista
+          cp tests/r07-7/amostra.qml papeis/
+          mkdir -p papeis/r7 && cp r7/*.pkg.tar.zst papeis/r7/ && ls papeis/r7 > papeis/r7/lista
           truncate -s 64M pendrive.img && /usr/sbin/mkfs.fat -n PENDRIVE pendrive.img
           (cd papeis && nohup python3 -m http.server 8099 >/dev/null 2>&1 &)
           chmod 600 chave
           rm -f tpm/sock
           DIGITAR_FRASE="frase de teste do serraos" REDE=",hostfwd=tcp:127.0.0.1:2222-:2222" \
-          tests/vm-qemu.sh serial-r07-6.log 90 -action reboot=reset \
+          tests/vm-qemu.sh serial-r07-7.log 90 -action reboot=reset \
             -global ICH9-LPC.disable_s3=0 -vga none -device virtio-vga,xres=2560,yres=1440 -device qemu-xhci -device usb-tablet \
             -monitor unix:"$PWD/monitor.sock",server,nowait -qmp unix:"$PWD/qmp.sock",server,nowait > qemu.log 2>&1 &
           vm=$!
-          timeout 85m python3 "tests/r07-6/${{ matrix.modo }}.py" "$senha" "${pacotes[@]}" || true
+          timeout 85m python3 "tests/r07-7/${{ matrix.modo }}.py" "$senha" "${pacotes[@]}" || true
           sleep 15
           echo quit | timeout 5 nc -U monitor.sock || true
           wait $vm || true
@@ -146,11 +147,11 @@ jobs:
         if: always()
         run: |
           shopt -s nullglob
-          for f in serial-r07-6.log qemu.log; do [ -s "$f" ] && cp "$f" "previa/r07-6-$f"; done
+          for f in serial-r07-7.log qemu.log; do [ -s "$f" ] && cp "$f" "previa/r07-7-$f"; done
           # a página "previas" chegou ao limite de 1000 arquivos: as capturas deste ensaio vão num zip só,
           # no lugar das que este mesmo ensaio já tinha posto lá
-          python3 -c "import shutil; shutil.make_archive('r07-6-${{ matrix.modo }}', 'zip', 'previa')"
+          python3 -c "import shutil; shutil.make_archive('r07-7-${{ matrix.modo }}', 'zip', 'previa')"
           id=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/previas" -q .id)
-          gh api --paginate "repos/$GITHUB_REPOSITORY/releases/$id/assets?per_page=100" -q '.[] | select(.name | startswith("r07-6-${{ matrix.modo }}")) | .id' |
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases/$id/assets?per_page=100" -q '.[] | select(.name | startswith("r07-7-${{ matrix.modo }}")) | .id' |
             while read -r a; do gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$a"; done
-          gh release upload previas -R "$GITHUB_REPOSITORY" --clobber r07-6-${{ matrix.modo }}.zip
+          gh release upload previas -R "$GITHUB_REPOSITORY" --clobber r07-7-${{ matrix.modo }}.zip
