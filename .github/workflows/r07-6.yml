@@ -1,0 +1,156 @@
+# Ensaio da 0.7 r6: indicadores temporários da bandeja (serraos-pure-glass) e mensagens do painel do OneDrive.
+# Os pacotes novos são montados aqui, só para o ensaio: nada vai para o repositório que o PC usa.
+# A VM é refeita a partir da cópia guardada a cada ensaio: é o ponto de recuperação.
+name: Ensaio da 0.7 r6
+
+on:
+  push:
+    branches: [r07-6]
+    paths: [".github/workflows/r07-6.yml", "tests/r07-6/**", "pacotes/serraos-pure-glass/**", "pacotes/serraos-onedrive-painel/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: r07-6
+  cancel-in-progress: true
+
+jobs:
+  montar:
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    steps:
+      - uses: actions/checkout@v4
+      - name: Montar os pacotes do ensaio (sem assinar, sem publicar)
+        run: |
+          pacman -Syu --noconfirm --needed git
+          useradd -m construtor
+          echo 'construtor ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/construtor
+          chown -R construtor "$GITHUB_WORKSPACE"; install -d -o construtor /saida
+          for p in serraos-pure-glass serraos-onedrive-painel; do
+            (cd pacotes/$p && sudo -u construtor env PKGDEST=/saida makepkg --syncdeps --noconfirm --cleanbuild)
+          done
+          rm -f /saida/*-debug-*; ls -l /saida
+      - uses: actions/upload-artifact@v4
+        with: { name: pacotes-r6, path: /saida, retention-days: 7 }
+
+  r07-6:
+    needs: montar
+    strategy:
+      fail-fast: false
+      matrix:
+        modo: [testar]
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      GH_TOKEN: ${{ github.token }}
+      OVMF_CODE: /usr/share/OVMF/OVMF_CODE_4M.secboot.fd
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Ferramentas
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          sudo apt-get update -q
+          sudo apt-get install -yq qemu-system-x86 qemu-utils ovmf swtpm swtpm-tools mtools dosfstools \
+            openssh-client python3-pil
+          mkdir -p previa
+
+      - name: VM já instalada (de um ensaio anterior)
+        id: guardada
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            disco.qcow2
+            vars.fd
+            tpm
+            chave
+            chave.pub
+          key: remoto-vm-1-${{ hashFiles('tests/remoto/boot-remoto') }}
+
+      - name: Instalar o SerraOS e a área de trabalho
+        if: steps.guardada.outputs.cache-hit != 'true'
+        run: |
+          gh release download iso -R "$GITHUB_REPOSITORY" -p 'serraos-instalador.iso*'
+          sha256sum -c serraos-instalador.iso.sha256
+          cp /usr/share/OVMF/OVMF_VARS_4M.fd vars.fd
+          qemu-img create -f qcow2 disco.qcow2 40G
+          ssh-keygen -q -t ed25519 -N '' -f chave
+          dd if=/dev/zero of=respostas.img bs=1M count=8
+          /usr/sbin/mkfs.fat -n SERRARESP respostas.img
+          mcopy -i respostas.img tests/respostas-teste.conf ::/respostas.conf
+          mcopy -i respostas.img tests/remoto/boot-remoto ::/serraos-teste-boot
+          mcopy -i respostas.img tests/serraos-teste-boot.service ::/serraos-teste-boot.service
+          mkdir -p servir && cp chave.pub servir/
+          (cd servir && nohup python3 -m http.server 8099 >/dev/null 2>&1 &)
+          tests/vm-qemu.sh serial-instalacao.log 60 \
+            -drive file=respostas.img,if=virtio,format=raw \
+            -drive file=serraos-instalador.iso,media=cdrom,readonly=on -boot order=d
+          grep -q SERRAOS_INSTALACAO_OK serial-instalacao.log
+          rm -f serraos-instalador.iso
+          DIGITAR_FRASE="frase de teste do serraos" tests/vm-qemu.sh serial-desktop.log 40
+          cp serial-desktop.log previa/remoto-serial-desktop.log
+          grep -aq SERRAOS_REMOTO_PRONTO serial-desktop.log
+          rm -f tpm/sock
+
+      - name: Guardar a VM para os próximos ensaios
+        if: steps.guardada.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            disco.qcow2
+            vars.fd
+            tpm
+            chave
+            chave.pub
+          key: remoto-vm-1-${{ hashFiles('tests/remoto/boot-remoto') }}
+
+      - uses: actions/download-artifact@v4
+        with: { name: pacotes-r6, path: r6 }
+
+      - name: Ensaiar
+        run: |
+          senha=$(sed -n 's/^SENHA=//p' tests/respostas-teste.conf)
+          # os pacotes vão pela rede local da VM (o endereço público do GitHub guarda o 404 por minutos)
+          mkdir -p papeis; pacotes=()
+          # o que está no PC e, depois, a prova
+          lista="serraos-onedrive-painel-0.1.7-1-x86_64 serraos-visual-0.8.0-1-any serraos-pure-glass-0.6.0-1-x86_64 serraos-prova-07-0.4.2-1-x86_64"
+          for f in $lista; do
+            f="$f.pkg.tar.zst"
+            for _ in $(seq 80); do
+              gh release download repo -R "$GITHUB_REPOSITORY" -p "$f" -p "$f.sig" -D papeis --clobber 2>/dev/null || true
+              if [ -s "papeis/$f" ] && [ -s "papeis/$f.sig" ]; then break; fi
+              sleep 15
+            done
+            pacotes+=("http://10.0.2.2:8099/$f")
+          done
+          python3 tests/r10/papeis.py papeis
+          mkdir -p papeis/r6 && cp r6/*.pkg.tar.zst papeis/r6/ && ls papeis/r6 > papeis/r6/lista
+          truncate -s 64M pendrive.img && /usr/sbin/mkfs.fat -n PENDRIVE pendrive.img
+          (cd papeis && nohup python3 -m http.server 8099 >/dev/null 2>&1 &)
+          chmod 600 chave
+          rm -f tpm/sock
+          DIGITAR_FRASE="frase de teste do serraos" REDE=",hostfwd=tcp:127.0.0.1:2222-:2222" \
+          tests/vm-qemu.sh serial-r07-6.log 90 -action reboot=reset \
+            -global ICH9-LPC.disable_s3=0 -vga none -device virtio-vga,xres=2560,yres=1440 -device qemu-xhci -device usb-tablet \
+            -monitor unix:"$PWD/monitor.sock",server,nowait -qmp unix:"$PWD/qmp.sock",server,nowait > qemu.log 2>&1 &
+          vm=$!
+          timeout 85m python3 "tests/r07-6/${{ matrix.modo }}.py" "$senha" "${pacotes[@]}" || true
+          sleep 15
+          echo quit | timeout 5 nc -U monitor.sock || true
+          wait $vm || true
+
+      - name: Publicar o resultado
+        if: always()
+        run: |
+          shopt -s nullglob
+          for f in serial-r07-6.log qemu.log; do [ -s "$f" ] && cp "$f" "previa/r07-6-$f"; done
+          # a página "previas" chegou ao limite de 1000 arquivos: as capturas deste ensaio vão num zip só,
+          # no lugar das que este mesmo ensaio já tinha posto lá
+          python3 -c "import shutil; shutil.make_archive('r07-6-${{ matrix.modo }}', 'zip', 'previa')"
+          id=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/previas" -q .id)
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases/$id/assets?per_page=100" -q '.[] | select(.name | startswith("r07-6-${{ matrix.modo }}")) | .id' |
+            while read -r a; do gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$a"; done
+          gh release upload previas -R "$GITHUB_REPOSITORY" --clobber r07-6-${{ matrix.modo }}.zip

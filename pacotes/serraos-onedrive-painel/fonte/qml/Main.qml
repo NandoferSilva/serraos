@@ -77,6 +77,7 @@ Kirigami.ApplicationWindow {
                     id: cartao
                     required property var modelData
                     readonly property var conta: modelData
+                    property bool avisoAberto: false   // "Detalhes": o que o cliente disse, no original
                     readonly property var visual: janela.aparencia[conta.estado] || janela.aparencia["semlogin"]
                     Layout.fillWidth: true
                     Layout.topMargin: Kirigami.Units.smallSpacing
@@ -116,7 +117,9 @@ Kirigami.ApplicationWindow {
                                     text: cartao.conta.detalhe
                                     visible: text !== ""
                                     Layout.fillWidth: true
-                                    elide: Text.ElideMiddle
+                                    // os nomes de arquivo cortam no meio; as frases quebram a linha
+                                    wrapMode: cartao.conta.estado === "sincronizando" ? Text.NoWrap : Text.Wrap
+                                    elide: cartao.conta.estado === "sincronizando" ? Text.ElideMiddle : Text.ElideNone
                                     opacity: 0.8
                                 }
                             }
@@ -131,7 +134,13 @@ Kirigami.ApplicationWindow {
                             Layout.fillWidth: true
                             type: Kirigami.MessageType.Warning
                             visible: cartao.conta.aviso !== ""
-                            text: cartao.conta.aviso
+                            onVisibleChanged: if (!visible) cartao.avisoAberto = false
+                            text: cartao.conta.aviso + (cartao.avisoAberto ? "\n" + cartao.conta.avisoTecnico : "")
+                            actions: Kirigami.Action {
+                                visible: cartao.conta.avisoTecnico !== ""
+                                text: cartao.avisoAberto ? "Ocultar detalhes" : "Detalhes"
+                                onTriggered: cartao.avisoAberto = !cartao.avisoAberto
+                            }
                         }
 
                         RowLayout {

@@ -3,6 +3,7 @@
 // (escala 0) enquanto houver um desenho para o nome que ele está usando. Se o estado mudar
 // para um sem desenho (sem dispositivo, desconectado…), o nativo volta sozinho.
 import QtQuick
+import org.kde.plasma.workspace.components as PlasmaWorkspace
 import org.serraos.topo
 import "simbolos.js" as Simbolos
 
@@ -49,9 +50,29 @@ Item {
             return false
         }
     }
+    // o Plasma usa o ícone de Caps Lock também para Shift, Ctrl, Alt… presos (teclas de aderência)
+    readonly property bool soCapsLock: {
+        try {
+            const a = entrega ? entrega.applet : null
+            return a !== null && ("capsLockState" in a) && a.capsLockState && a.capsLockState.locked === true && a.anyModifierActive === false
+        } catch (e) {
+            return false
+        }
+    }
+    // número sobre o ícone (trabalhos na impressora): o do Plasma é filho do ícone nativo e some com ele
+    readonly property string numero: {
+        try {
+            const a = entrega ? entrega.applet : null
+            return a !== null && ("badgeText" in a) ? String(a.badgeText) : ""
+        } catch (e) {
+            return ""
+        }
+    }
     readonly property string desenho: {
-        const d = Simbolos.paraNome(nomeNativo)
-        return d === "serra-volume-muted" && !mudoDeVerdade ? "" : d
+        const d = Simbolos.paraNome(nomeNativo, origem)
+        if (d === "serra-volume-muted" && !mudoDeVerdade) return ""
+        if (d === "serra-caps-lock" && !soCapsLock) return ""
+        return d
     }
     readonly property bool usado: desenho !== ""
 
@@ -102,5 +123,14 @@ Item {
         source: raiz.usado ? "data:image/svg+xml;utf8," + encodeURIComponent(Simbolos.svg(raiz.desenho, raiz.hex(raiz.cor), raiz.corEscura)) : ""
         sourceSize: Qt.size(width, height)
         smooth: true
+    }
+    Loader {
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        active: raiz.usado && raiz.numero !== ""
+        sourceComponent: PlasmaWorkspace.BadgeOverlay {   // o mesmo do Plasma
+            text: raiz.numero
+            icon: raiz
+        }
     }
 }

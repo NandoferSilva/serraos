@@ -20,6 +20,7 @@ class Conta : public QObject
     Q_PROPERTY(QString detalhe READ detalhe NOTIFY mudou)
     Q_PROPERTY(QString tamanho READ tamanho NOTIFY mudou)
     Q_PROPERTY(QString aviso READ aviso NOTIFY mudou)
+    Q_PROPERTY(QString avisoTecnico READ avisoTecnico NOTIFY mudou)   // o que o cliente disse, para "Detalhes"
     Q_PROPERTY(bool rodando READ rodando NOTIFY mudou)   // há um serviço para pausar
 
 public:
@@ -29,6 +30,7 @@ public:
     QString detalhe() const { return m_detalhe; }
     QString tamanho() const { return m_tamanho; }
     QString aviso() const { return m_aviso; }
+    QString avisoTecnico() const { return m_avisoTecnico; }
     bool rodando() const { return m_rodando; }
     QString caminho() const;
 
@@ -48,6 +50,7 @@ Q_SIGNALS:
 
 private:
     bool logado() const;
+    bool loginMaisNovoQue(const QDateTime &t) const;
     QString servico() const;
     enum class Situacao { Ativo, Iniciando, Pausado, Parado, Falhou, Desconhecida };
     void lerDiario(Situacao sit, bool tentando);
@@ -57,7 +60,7 @@ private:
 
     QString m_id, m_nome, m_pasta, m_icone;
     QString m_estado = QStringLiteral("semlogin");
-    QString m_detalhe, m_tamanho, m_aviso;
+    QString m_detalhe, m_tamanho, m_aviso, m_avisoTecnico;
     QPointer<QProcess> m_entrada;
     QPointer<QProcess> m_consulta;
     bool m_avisouErro = false;

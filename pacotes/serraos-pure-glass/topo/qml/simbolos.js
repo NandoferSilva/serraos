@@ -33,6 +33,15 @@ var desenhos = {
     'serra-notifications': '<path d="M4 14.7c-.7 0-.9-.7-.5-1.2C5 11.7 5 10.2 5 8a5 5 0 1 1 10 0c0 2.2 0 3.7 1.5 5.5.4.5.2 1.2-.5 1.2Z"/><path d="M8.3 17.25q1.7 1.85 3.4 0"/>',
     'serra-notifications-active': '<path d="M4 14.7c-.7 0-.9-.7-.5-1.2C5 11.7 5 10.2 5 8a5 5 0 1 1 10 0c0 2.2 0 3.7 1.5 5.5.4.5.2 1.2-.5 1.2Z"/><path d="M8.3 17.25q1.7 1.85 3.4 0"/><path d="M3 3.5Q1.4 5.25 1.4 7.8M17 3.5q1.6 1.75 1.6 4.3" stroke-width="1.55"/>',
     'serra-volume-muted': '<path d="M2 7h3l4.6-4v14L5 13H2Z"/><path d="m13.2 7.55 4.9 4.9m0-4.9-4.9 4.9"/>',
+    // 0.7 r6: indicadores temporários, desenhos do pacote sem alteração (só entram pela associação por item)
+    'serra-media-play': '<title>Reproduzir</title><circle cx="10" cy="10" r="7.82"/><path d="M8.05 6.65q0-.62.56-.28l5.2 3.18q.72.45 0 .9l-5.2 3.18q-.56.34-.56-.28Z" stroke="none" fill="currentColor"/>',
+    'serra-media-pause': '<title>Pausa</title><circle cx="10" cy="10" r="7.82"/><path d="M7.75 7.7v4.6m4.5-4.6v4.6"/>',
+    'serra-media-stop': '<title>Parar</title><circle cx="10" cy="10" r="7.82"/><rect x="7.05" y="7.05" width="5.9" height="5.9" rx="1.15" stroke="none" fill="currentColor"/>',
+    'serra-drive-usb': '<title>Dispositivo USB</title><path d="M6.7 7V2.2h6.6V7M4.5 7h11v6.4q0 4.4-5.5 4.4t-5.5-4.4Z"/><path d="M8.5 10.8h3"/>',
+    'serra-printer': '<title>Impressora</title><path d="M5.3 7V2.7h9.4V7M5 15H3.5q-1.5 0-1.5-1.5v-5Q2 7 3.5 7h13Q18 7 18 8.5v5q0 1.5-1.5 1.5H15"/><rect x="5.4" y="12.2" width="9.2" height="5.2" rx=".7"/><path d="M14.85 9.6h.1"/>',
+    'serra-caps-lock': '<title>Caps Lock</title><path d="M2.6 10.4 10 2.3l7.4 8.1h-4.2v3H6.8v-3ZM6.8 17.3h6.4"/>',
+    'serra-dwell-click': '<title>Clique por permanência</title><rect x="4.1" y="1.85" width="11.8" height="16.3" rx="5.9"/><path d="M10 5v3"/>',
+    'serra-display-settings': '<title>Configurações da tela</title><rect x="1.6" y="3.2" width="16.8" height="12.2" rx="2.2"/><path d="M5 11.5 9.4 7.1M5.4 7.1h4v4M6.5 18h7"/>',
 }
 
 // nome nativo do ícone → desenho. O que não estiver aqui continua com o ícone nativo
@@ -59,9 +68,32 @@ var nativos = {
     'arrow-up': 'serra-expand'
 }
 
-function paraNome(nome) {
+// 0.7 r6: nomes que outros programas também usam ("pausa" é botão em todo lugar). Só valem no item da
+// bandeja que os publica, para o estado que o desenho representa. Ficam nativos, de propósito: cofres
+// (o item só aparece com um cofre aberto, e o desenho é de cofre fechado), câmera (a nativa distingue
+// "pronta" de "em uso", com o ponto vermelho), método de entrada (três estados do teclado virtual),
+// layout do teclado (sigla do idioma) e dispositivos que não são USB.
+var porItem = {
+    'org.kde.plasma.mediacontroller': {          // mostra o estado, não a ação disponível
+        'media-playback-playing': 'serra-media-play',
+        'media-playback-paused': 'serra-media-pause',
+        'media-playback-stopped': 'serra-media-stop'
+    },
+    'org.kde.plasma.devicenotifier': {
+        'drive-removable-media-usb': 'serra-drive-usb',
+        'drive-removable-media-usb-pendrive': 'serra-drive-usb'
+    },
+    'org.kde.plasma.printmanager': { 'printer': 'serra-printer' },
+    'org.kde.plasma.keyboardindicator': { 'input-caps-on': 'serra-caps-lock' },   // ver SimboloTopo: só Caps Lock
+    'org.kde.plasma.dwellclicker': { 'input-mouse-click-left': 'serra-dwell-click' },
+    'org.kde.kscreen': { 'preferences-desktop-display-randr': 'serra-display-settings' }
+}
+
+function paraNome(nome, origem) {
     const n = String(nome || '').replace(/-symbolic$/, '')
-    if (desenhos[n]) return n
+    const item = porItem[origem || '']
+    if (item && item[n]) return item[n]
+    if (n.indexOf('serra-onedrive-') === 0 && desenhos[n]) return n
     return nativos[n] || ''
 }
 

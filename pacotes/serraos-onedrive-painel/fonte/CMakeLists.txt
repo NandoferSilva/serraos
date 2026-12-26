@@ -7,7 +7,10 @@ find_package(Qt6 6.6 REQUIRED COMPONENTS Core Gui Widgets Qml Quick QuickControl
 find_package(KF6DBusAddons REQUIRED)
 find_package(KF6Config REQUIRED)
 qt_standard_project_setup(REQUIRES 6.5)
-qt_add_executable(serraos-onedrive-painel main.cpp painel.cpp painel.h conta.cpp conta.h)
+qt_add_executable(serraos-onedrive-painel main.cpp painel.cpp painel.h conta.cpp conta.h diagnostico.cpp diagnostico.h)
+# conferência das mensagens, só para o check() do pacote
+qt_add_executable(teste-diagnostico teste-diagnostico.cpp diagnostico.cpp diagnostico.h)
+target_link_libraries(teste-diagnostico PRIVATE Qt6::Core)
 qt_add_qml_module(serraos-onedrive-painel URI SerraOS.OneDrive VERSION 1.0 QML_FILES qml/Main.qml)
 qt_add_resources(serraos-onedrive-painel "icones" PREFIX "/"
     FILES icones/bandeja-emdia.svg icones/bandeja-sincronizando.svg icones/bandeja-pausado.svg icones/bandeja-erro.svg)
