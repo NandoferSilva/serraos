@@ -16,7 +16,7 @@ Não usei uma única janela que troca de conteúdo, e não cheguei a testá-la. 
 
 ## 2 · Verificações
 
-A última passada completa teve 61 verificações, e 60 passaram. A outra comparava pixels e acusou só o tipo de suavização das letras, que já varia entre aberturas do Plasma desde a 0.6. Um complemento sobre o cancelamento passou nas 7 verificações.
+A última passada completa teve 61 verificações, e 60 passaram. A outra comparava pixels e acusou só o tipo de suavização das letras, que já varia entre aberturas do Plasma na própria 0.7.1. Um complemento sobre o cancelamento passou nas 7 verificações.
 
 | Área | Resultado |
 |---|---|
