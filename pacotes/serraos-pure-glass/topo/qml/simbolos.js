@@ -89,10 +89,12 @@ var nativos = {
 // conexão em curso, VPN, acesso limitado, modo avião, sinal sem leitura (0) e Wi-Fi desconectado, que o
 // Plasma mostra igual com o rádio desligado.
 var porItem = {
-    'org.kde.plasma.mediacontroller': {          // mostra o estado, não a ação disponível
-        'media-playback-playing': 'serra-media-play',
-        'media-playback-paused': 'serra-media-pause',
-        'media-playback-stopped': 'serra-media-stop'
+    // o que o clique do meio vai fazer, como o botão de um tocador (pedido do Fernando no PC, 26/12): o
+    // ícone do Plasma publica o estado, por isso os desenhos aparecem trocados aqui
+    'org.kde.plasma.mediacontroller': {
+        'media-playback-playing': 'serra-media-pause',
+        'media-playback-paused': 'serra-media-play',
+        'media-playback-stopped': 'serra-media-play'
     },
     'org.kde.plasma.devicenotifier': {
         'drive-removable-media-usb': 'serra-drive-usb',
