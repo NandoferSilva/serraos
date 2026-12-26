@@ -105,10 +105,9 @@ PlasmoidItem {
 
         hoverEnabled: true
         property bool jaAbriu: false
-        onContainsMouseChanged: jaAbriu = false
         Connections {
             target: janela
-            function onAbertaMudou() { compacto.jaAbriu = janela.aberta && compacto.containsMouse }
+            function onAbertaMudou() { compacto.jaAbriu = janela.aberta && ponteiro.hovered }
         }
         activeFocusOnTab: true
         Accessible.role: Accessible.Button
@@ -134,7 +133,7 @@ PlasmoidItem {
                  : Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.12)
             // resposta ao apontar e ao apertar. Com o calendário aberto não fica realce na hora (decisão da direção de
             // design, 26/12/2026): o ponteiro que o abriu não conta até sair e voltar
-            visible: compacto.containsPress || (compacto.containsMouse && !compacto.jaAbriu)
+            visible: compacto.containsPress || (ponteiro.hovered && !compacto.jaAbriu)
         }
         TextoTopo {
             id: texto
@@ -152,6 +151,12 @@ PlasmoidItem {
             anchors.fill: parent
             mainText: raiz.dataTexto
             active: !janela.aberta
+            // a área da dica fica por cima e retém o ponteiro: é nela que se sabe se ele está na hora (até a
+            // 0.7.1, por isso, a hora não respondia ao apontar)
+            HoverHandler {
+                id: ponteiro
+                onHoveredChanged: compacto.jaAbriu = false
+            }
         }
         Foco {
             alvo: compacto

@@ -84,13 +84,15 @@ log("######## 2. posição, pela geometria")
 def centros(rotulo, escala=1.0, e=1.0):
     """meio do realce da hora (diferença ao apontar, na foto) e do cartão (geometria que o KWin informa)"""
     parado(); foto("p0", 0.5); mover(1280, round(20 * escala)); time.sleep(0.6); foto("p1"); z = (1160, 0, 1400, round(40 * escala))
-    b = ImageChops.difference(abrir_img("p0").crop(z), abrir_img("p1").crop(z)).convert("L").point(lambda v: 255 * (v > 6)).getbbox(); hora = (z[0] + (b[0] + b[2]) / 2) / escala
-    clicar(1280, round(20 * escala)); time.sleep(1.5); g = [x.split("| ")[1] for x in camada().splitlines() if x.startswith("CAMADA") and float(x.split(",")[-1]) > 200]; log(g); g = g[-1]
+    b = ImageChops.difference(abrir_img("p0").crop(z), abrir_img("p1").crop(z)).convert("L").point(lambda v: 255 * (v > 6)).getbbox(); confere(f"{rotulo}: a hora responde ao apontar", bool(b)); b = b or (80, 0, 160, 0); hora = (z[0] + (b[0] + b[2]) / 2) / escala
+    clicar(1280, round(20 * escala)); time.sleep(1.5); foto("p2"); confere(f"{rotulo}: aberto, sem realce na hora, mesmo com o ponteiro nela", igual("p0", "p2", (z[0], 0, z[2], z[3] - 8), 6)[0] == 0, igual("p0", "p2", (z[0], 0, z[2], z[3] - 8), 6)[1]); g = [x.split("| ")[1] for x in camada().splitlines() if x.startswith("CAMADA") and float(x.split(",")[-1]) > 200]; log(g); g = g[-1]
     x, y, w, h = map(float, g.split(",")); cartao = x + 40 + (w - 80) / 2; fecha(); parado()
     confere(f"{rotulo}: cartão centralizado na hora, a 44 px do alto", abs(cartao - hora) <= 1 and y + 20 == 44 and round(w - 80) == round(352 * e), f"hora {hora} · cartão {cartao} · alto {y + 20} · largura {w - 80}")
-centros("100%")
+tema("claro"); centros("100%")
+mover(*RELOGIO); time.sleep(0.4); qmp({"execute": "input-send-event", "arguments": {"events": [{"type": "btn", "data": {"down": True, "button": "left"}}]}}); time.sleep(0.4); foto("p3"); qmp({"execute": "input-send-event", "arguments": {"events": [{"type": "btn", "data": {"down": False, "button": "left"}}]}}); time.sleep(1)
+longe(); mover(*RELOGIO); time.sleep(0.5); foto("p4"); a, b = igual("p0", "p3", (1160, 0, 1400, 32), 6)[0], igual("p0", "p4", (1160, 0, 1400, 32), 6)[0]; confere("e responde ao apertar, e ao sair e voltar", a > 100 and b > 100 and cal_aberto(), f"{a} {b}"); recortar("p1", CENTRO); fecha(); parado()
 ui("o=$(kscreen-doctor -o | sed 's/\\x1b\\[[0-9;]*m//g' | awk '/Output:/{print $3; exit}'); kscreen-doctor output.$o.scale.1.25"); time.sleep(8); centros("escala da tela 125%", 1.25)
-ui("o=$(kscreen-doctor -o | sed 's/\\x1b\\[[0-9;]*m//g' | awk '/Output:/{print $3; exit}'); kscreen-doctor output.$o.scale.1"); time.sleep(8); parado(); foto("2-voltou", 0.5); log("de volta a 100%:", igual("1-topo", "2-voltou", CENTRO)[1])
+ui("o=$(kscreen-doctor -o | sed 's/\\x1b\\[[0-9;]*m//g' | awk '/Output:/{print $3; exit}'); kscreen-doctor output.$o.scale.1"); tema("escuro"); time.sleep(3); parado(); foto("2-voltou", 0.5); log("de volta a 100%:", igual("1-topo", "2-voltou", CENTRO)[1])
 
 log("######## 3. troca de painéis, foco e clique externo")
 for t in ("claro", "escuro"):
@@ -152,7 +154,7 @@ if np(): nao_perturbe()
 janela("Alvo", "w.closeWindow();"); vm("loginctl list-sessions --no-legend; pgrep -c plasmashell")
 
 log("######## 5. texto a 150%, seis semanas")
-fonte("Inter,15,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"); centros("texto a 150%", 1.0, 1.5); abre(); teclas("pgdn"); time.sleep(0.4); longe(); ve("janeiro de 2027", "Janeiro 2027"); F("5-150-seis", (960, 0, 1600, 640)); fecha(); fonte(""); ui("sed -i '/^font\\[/d' ~/.config/kdeglobals; " + PLASMA, mostra=False); time.sleep(18); fixar()
+tema("claro"); fonte("Inter,15,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"); centros("texto a 150%", 1.0, 1.5); abre(); teclas("pgdn"); time.sleep(0.4); longe(); ve("janeiro de 2027", "Janeiro 2027"); F("5-150-seis", (960, 0, 1600, 640)); fecha(); tema("escuro"); fonte(""); ui("sed -i '/^font\\[/d' ~/.config/kdeglobals; " + PLASMA, mostra=False); time.sleep(18); fixar()
 
 log("######## 6. hora, fuso, retomada e reserva")
 sem_hora_teste(); abre(); d0 = diz(); vm("sudo timedatectl set-timezone Pacific/Kiritimati"); time.sleep(4); d1 = diz(); vm("sudo timedatectl set-timezone America/Sao_Paulo"); time.sleep(4); d2 = diz(); confere("fuso: a hora e o dia acompanham, ida e volta", "Hoje ·" in d1 and d1 != d0 and d2 == d0, f"{d0} → {d1} → {d2}"); fecha()
