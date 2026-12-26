@@ -8,7 +8,7 @@ vm("sudo pacman -Sy --noconfirm --needed kwrite 2>&1 | tail -n 1")
 # preferências que não são as de fábrica
 nivel("low"); pg("cor", "branco"); pg("bandeja", "esconder", "org.kde.plasma.clipboard"); time.sleep(3)
 abrir_video(); fechar_video()        # o Plasma grava o reprodutor na bandeja na primeira mídia
-ui(PLASMA, mostra=False); time.sleep(18); parado(); guardar("sem-prova"); foto("00-sem-prova", 0.5)
+novo_login(); guardar("sem-prova"); foto("00-sem-prova", 0.5)
 r = prova("ativar")[1]; time.sleep(18); parado(); confere("ponto de partida: prova 0.4.2 ativa", "Prova 0.7 ativa" in r, r)
 novo_login(); guardar("pc"); t0 = no_topo(); foto("01-pc-topo", 0.5); abrir_painel(); parado_painel(); foto("01-pc-central", 0.3); fechar_painel()
 
@@ -42,7 +42,7 @@ for i in (1, 2):
     d = ImageChops.difference(abrir_img("04-fechado").crop(FAIXA), abrir_img(f"06-caps-{i}").crop(FAIXA)).getbbox(); caps.append((bool(tem("→ serra-caps-lock", n)), d is not None))
 confere("Caps Lock: desenho novo nas duas vezes, e igual", caps[0][1] and caps[1][1] and igual("06-caps-1", "06-caps-2", FAIXA)[0] == 0 and tem("→ serra-caps-lock", 0), caps)
 # atalhos do próprio painel: volume, brilho e Não perturbe continuam mandando
-abrir_painel(); clicar(xv(60), Y_VOLUME); time.sleep(1); v1 = vol(); clicar(xv(40), Y_VOLUME); time.sleep(1); v2 = vol(); clicar(xv(50), Y_BRILHO); time.sleep(1.5); b1 = bri(); fechar_painel(); brilho(100)
+abrir_painel(); clicar(xv(60), Y_VOLUME); time.sleep(1); v1 = vol(); clicar(xv(40), Y_VOLUME); time.sleep(1); v2 = vol(); clicar(xv(50), Y_BRILHO); time.sleep(1.5); b1 = bri(); fechar_painel(); brilho(10000)
 confere("volume e brilho pela Central", v1 != v2 and "0.4" in v2 and b1 < 100, f"{v1} {v2} {b1}")
 
 # um cancelamento com rascunho e Não perturbe ligado
@@ -64,7 +64,7 @@ while time.time() - t < 135: time.sleep(2)
 r = vm("echo $(pgrep -xc plasmashell) $(pgrep -xc kwrite); cat ~/rascunho.txt; loginctl list-sessions --no-legend | grep teste | grep seat0 | awk '{print $1}'", mostra=False)[1]
 confere("dois minutos depois: mesma sessão, editor aberto, nada salvo sozinho", r.split("\n")[:2] == ["1 1", "linha original"] and r.split("\n")[-1] == login0 and boot() == boot0, r)
 abrir_painel(); clicar(*NP); time.sleep(1.5); fechar_painel(); confere("Não perturbe desligado", not np())
-vm("pkill kwrite", mostra=False); time.sleep(2); erros("candidata")
+vm("pkill -9 -x kwrite", mostra=False); time.sleep(2); erros("candidata")
 
 log("######## 4a. volta à configuração do PC: 0.6.0 com a prova 0.4.2 ativa")
 nivel("low"); pg("cor", "branco"); tema("escuro")

@@ -68,6 +68,7 @@ private:
     QPointer<QProcess> m_entrada;
     QPointer<QProcess> m_consulta;
     bool m_avisouErro = false;
+    bool m_primeira = true;     // primeira leitura do registro
     bool m_rodando = false;
     bool m_pausando = false;
 };

@@ -19,7 +19,9 @@
 
 using namespace Qt::Literals::StringLiterals;
 
-namespace { constexpr int Linhas = 200; }   // o fim do registro que é lido
+// quanto do fim do registro é lido: na primeira vez, o bastante para achar uma falha de horas atrás que
+// ainda valha; depois só o que mudou
+namespace { constexpr int Linhas = 200, LinhasNaPrimeira = 3000; }
 
 Conta::Conta(const QString &id, const QString &nome, const QString &pasta, const QString &icone, QObject *parent)
     : QObject(parent), m_id(id), m_nome(nome), m_pasta(pasta), m_icone(icone)
@@ -118,9 +120,11 @@ void Conta::guardarPausa(bool pausada)
 // lê as últimas linhas do registro do cliente e resume o estado
 void Conta::lerDiario(Situacao sit, bool tentando)
 {
+    const int lidas = m_primeira ? LinhasNaPrimeira : Linhas;
+    m_primeira = false;
     auto *p = new QProcess(this);
     m_consulta = p;
-    connect(p, &QProcess::finished, this, [this, p, sit, tentando](int) {
+    connect(p, &QProcess::finished, this, [this, p, sit, tentando, lidas](int) {
         p->deleteLater();
         if (m_pausando)
             return;
@@ -179,7 +183,7 @@ void Conta::lerDiario(Situacao sit, bool tentando)
         // as novas tentativas sem rede podem empurrar a falha para fora das linhas lidas: ela continua
         // valendo até uma sincronização terminar (ou, no login, até ele ser renovado)
         if (exigeAcao(pior.tipo)) m_vigente = pior;
-        else if (fim >= 0 || linhas.size() < Linhas || m_vigente.tipo == Diagnostico::Desistiu || m_vigente.tipo == Diagnostico::Sessao) m_vigente = Diagnostico();
+        else if (fim >= 0 || linhas.size() < lidas || m_vigente.tipo == Diagnostico::Desistiu || m_vigente.tipo == Diagnostico::Sessao) m_vigente = Diagnostico();
         else if (exigeAcao(m_vigente.tipo)) pior = m_vigente;
         QString novoAviso = (erro > fim) ? textoErro : QString();
         if (pior.tipo > Diagnostico::SemRede) {
@@ -242,7 +246,7 @@ void Conta::lerDiario(Situacao sit, bool tentando)
             definir(u"iniciando"_s, u"Preparando a sincronização…"_s);
         }
     });
-    p->start(u"journalctl"_s, {u"--user"_s, u"-u"_s, servico(), u"-n"_s, QString::number(Linhas), u"-o"_s, u"short-iso"_s,
+    p->start(u"journalctl"_s, {u"--user"_s, u"-u"_s, servico(), u"-n"_s, QString::number(lidas), u"-o"_s, u"short-iso"_s,
                                u"--no-pager"_s, u"-q"_s});
 }
 

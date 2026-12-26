@@ -49,6 +49,20 @@ Kirigami.ApplicationWindow {
     }
 
     pageStack.initialPage: Kirigami.ScrollablePage {
+        id: pagina
+        // com o teclado, o botão que recebe o foco fica à vista ("Detalhes" longo, texto ampliado)
+        Connections {
+            target: janela
+            function onActiveFocusItemChanged() {
+                const i = janela.activeFocusItem, f = pagina.flickable
+                let p = i
+                while (p && p !== f.contentItem) p = p.parent
+                if (!p || i.height > f.height) return
+                const y = i.mapToItem(f.contentItem, 0, 0).y, folga = Kirigami.Units.largeSpacing * 2
+                if (y < f.contentY) f.contentY = Math.max(-f.topMargin, y - folga)
+                else if (y + i.height > f.contentY + f.height) f.contentY = Math.min(f.contentHeight + f.bottomMargin - f.height, y + i.height + folga - f.height)
+            }
+        }
         padding: Kirigami.Units.gridUnit * 1.5
         topPadding: Kirigami.Units.gridUnit
 

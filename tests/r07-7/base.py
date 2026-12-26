@@ -126,7 +126,7 @@ def custo(rotulo):
 
 
 
-TOPO = (0, 0, L, 40)
+TOPO = (120, 0, L, 40)          # sem o clima, que é o de verdade e muda
 HORA = (1200, 0, 1360, 40)
 X, Y = CARTAO_X, 44
 NP, MUDO, BLOQUEAR, ENERGIA = (X + 328, Y + 96), (X + 38, Y + 220), (X + 65, Y + 307), (X + 300, Y + 307)
@@ -144,8 +144,8 @@ def som(vol="0.40"):
     for _ in range(20):          # logo depois de entrar o PipeWire pode ainda não atender
         if vm("pactl info >/dev/null 2>&1", mostra=False)[0] == 0: break
         time.sleep(2)
-    vm("for n in serra serra2; do pactl list short sinks | grep -qw $n || pactl load-module module-null-sink sink_name=$n sink_properties=device.description=$n; done; sleep 1; "
-       f"pactl set-default-sink serra; wpctl set-volume @DEFAULT_AUDIO_SINK@ {vol}; pactl set-sink-volume serra2 55%; pactl list short sinks", mostra=False)
+    vm("pactl unload-module module-null-sink 2>/dev/null; sleep 1; for n in serra serra2; do pactl list short sinks | grep -qw $n || pactl load-module module-null-sink sink_name=$n sink_properties=device.description=$n; done; sleep 1; "
+       f"pactl set-default-sink serra; wpctl set-volume @DEFAULT_AUDIO_SINK@ {vol}; pactl set-sink-volume serra2 55%; LC_ALL=C pactl info | grep Default; pactl list short sinks")
     time.sleep(1)
 
 
@@ -240,12 +240,13 @@ def antigos(*nomes):
 def novo_login():
     fechar_painel()
     ui("busctl --user call org.kde.Shutdown /Shutdown org.kde.Shutdown logout", mostra=False)
-    for _ in range(40):
+    t0 = time.time()
+    while time.time() - t0 < 240:       # a sessão gráfica tem de acabar de verdade antes de digitar a senha
         time.sleep(2)
-        if vm("pgrep -xc plasmashell", mostra=False)[1] == "0": break
-    time.sleep(14)
+        if vm("loginctl list-sessions --no-legend | grep teste | grep -c seat0; systemctl --user is-active plasma-workspace.target", mostra=False)[1].split() == ["0", "inactive"]: break
+    log("sessão encerrada em", round(time.time() - t0), "s"); time.sleep(12)
     ok = entrar(); som(); fixar(); parado()
-    return ok
+    return ok and vm("loginctl list-sessions --no-legend | grep teste | grep -c seat0", mostra=False)[1] == "1"
 
 
 def guardar(nome):
@@ -255,7 +256,10 @@ def guardar(nome):
 
 def compara(a, b, arquivos=CFG + " autostart servicos"):
     """o que mudou entre duas cópias, sem as medidas que o Plasma regrava sozinho"""
-    return vm(f"for f in {arquivos}; do for d in {a} {b}; do grep -v -E {FORA} ~/$d/$f 2>/dev/null > /tmp/$d.txt; done; "
+    # fora também: os pares de atalhos que o KWin regrava em outra ordem a cada entrada, e as cores que a
+    # Central de Aparência e o KDE recalculam do papel de parede
+    return vm(f"for f in {arquivos}; do for d in {a} {b}; do grep -v -E {FORA} ~/$d/$f 2>/dev/null | "
+              f"if [ $f = kglobalshortcutsrc ]; then grep ',' | grep -v _k_friendly_name; elif [ $f = kdeglobals ]; then grep -v -E '^(Background|Decoration|Foreground|AccentColor|activeB|activeF|inactiveB|inactiveF)'; elif [ $f = plasma-org.kde.plasma.desktop-appletsrc ]; then grep -v '^$'; else cat; fi > /tmp/$d.txt; done; "
               f"diff /tmp/{a}.txt /tmp/{b}.txt | grep '^[<>]' | sed \"s/^/$f: /\"; done", mostra=False)[1]
 
 

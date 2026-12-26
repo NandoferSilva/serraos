@@ -83,7 +83,7 @@ cliente([INI, FIM] + COTA + CAIU); nuvem("cota-sem-rede", "error", "Precisa de a
 cliente([INI, FIM] + COTA + CAIU + [VOLTOU, INI]); nuvem("cota-rede-voltou", "error", "Precisa de atenção")
 cliente([INI, FIM] + COTA + CAIU + [VOLTOU, INI] + COTA + ["Sync with Microsoft OneDrive has completed, however there are items that failed to sync."]); nuvem("cota-terminou-faltando", "error", "Precisa de atenção")
 cliente([INI, FIM] + COTA + CAIU + [VOLTOU, INI, FIM]); nuvem("cota-resolvida", "synced", "Tudo em dia")
-cliente([INI, FIM] + COTA + (CAIU + ["", "tentando de novo"]) * 40); nuvem("cota-antiga-no-registro", "error", "Precisa de atenção")
+cliente([INI, FIM] + COTA + (CAIU + ["", "tentando de novo"]) * 40); time.sleep(3); ui(PAINEL, mostra=False); time.sleep(5); ui("serraos-onedrive-painel & sleep 4", mostra=False); nuvem("cota-antiga-no-registro", "error", "Precisa de atenção")
 cliente([INI, FIM] + CAIU + [CAB]); nuvem("sem-rede-e-incerto", "offline", "Sem conexão")
 cliente([INI, FIM] + CAIU + ["ERROR: Was unable to reconnect to the Microsoft OneDrive service after 100 attempts!"]); nuvem("desistiu", "error", "Precisa de atenção")
 cliente([INI, FIM] + http(401, "Unauthorized", "Access token has expired", "InvalidAuthenticationToken") + CAIU); nuvem("sessao-sem-rede", "error", "Precisa de atenção")
@@ -113,8 +113,10 @@ for v in (1, 2):
     confere(f"Detalhes, volta {v}: abre e recolhe com o mouse", ImageChops.difference(a, f).getbbox() is not None and d is None, d)
 # teclado: Tab até "Detalhes" (depois de "Pausar tudo"), Espaço abre, Espaço recolhe; e os comandos continuam ao alcance
 ui(PAINEL, mostra=False); time.sleep(5); ui("serraos-onedrive-painel & sleep 4", mostra=False); arrumar()
-for i in (1, 2, 3):
-    teclas("tab"); foto_od(f"tecla-tab{i}")
+teclas("tab", "tab"); foto_od("tecla-1-foco"); teclas("spc"); time.sleep(1); foto_od("tecla-2-aberto"); teclas("tab"); time.sleep(0.8); foto_od("tecla-3-proximo"); teclas("shift+tab"); time.sleep(0.8); foto_od("tecla-4-ocultar")
+teclas("spc"); time.sleep(1.2); foto_od("tecla-5-recolhido"); teclas("spc"); time.sleep(1); foto_od("tecla-6-aberto-de-novo"); teclas("spc"); time.sleep(1.2); foto_od("tecla-7-recolhido-de-novo")
+a, b, c = (Image.open(f"previa/r07-7-od-tecla-{n}.png").convert("L") for n in ("2-aberto", "5-recolhido", "7-recolhido-de-novo"))
+confere("Detalhes: abre e recolhe duas vezes só com o teclado", ImageChops.difference(a, b).getbbox() and not ImageChops.difference(b, c).point(lambda x: 255 * (x > 40)).getbbox())
 janela("nedrive", "w.closeWindow();"); time.sleep(1.5); ui("serraos-onedrive-painel & sleep 3", mostra=False)
 arrumar(); foto_od("tecla-volta")
 log("foco no teclado: ver as capturas tecla-*")
@@ -129,12 +131,13 @@ cliente([INI, FIM] + grande + CAIU); ui(PAINEL, mostra=False); time.sleep(5); ui
 rolar(30); parado(); foto_od("150-fim"); b = botao("150-fim")
 if b: clicar(b[0] - 15, b[1] - 6); time.sleep(1); parado(); foto_od("150-aberto"); rolar(40); parado(); foto_od("150-aberto-fim")
 arrumar()
+rolar(60, False); arrumar(); foto_od("150-topo")
 for i in range(1, 7):
-    teclas("tab"); foto_od(f"150-tab{i}")
+    teclas("tab"); time.sleep(0.4); foto_od(f"150-tab{i}")
 ui("kwriteconfig6 --file kdeglobals --group General --key font --notify --delete", mostra=False)
 
 log("######## 3. volta só do painel")
 r = antigos("onedrive-painel"); confere("painel 0.1.7 de volta, sem mexer no Pure Glass", "painel 0.1.7" in r and "pure-glass 0.7.0" in r, r)
-cliente([INI, FIM] + CAIU); novo_login(); time.sleep(6); ui("serraos-onedrive-painel & sleep 4", mostra=False); nuvem("volta", "offline", "Sem conexão")
+cliente([INI, FIM] + CAIU); novo_login(); cliente([INI, FIM] + CAIU); time.sleep(6); ui("serraos-onedrive-painel & sleep 4", mostra=False); nuvem("volta", "offline", "Sem conexão")
 confere("a Central continua no topo", no_topo().count("org.serraos.controle") <= 1); erros("OneDrive")
 fim()
