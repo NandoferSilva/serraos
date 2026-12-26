@@ -47,9 +47,11 @@ sem_hora_teste(); foto("0-fuso-antes", 0.6); vm("timedatectl show -p Timezone; s
 guardar("antes"); t0 = no_topo()
 
 log("######## 2. ativar a prova")
-r = candidata(); confere("prova instalada, sem mexer nos outros pacotes", "serraos-prova-calendario 0.1.0" in r and "pure-glass 0.7.1" in r, r)
+r = vm("sudo pacman -U --noconfirm http://10.0.2.2:8099/r7/$(curl -fsS http://10.0.2.2:8099/r7/lista | grep calendario | head -1) 2>&1 | tail -n 5; pacman -Q | grep serraos-", 300)[1]; confere("prova instalada, sem mexer nos outros pacotes", "serraos-prova-calendario 0.1.0" in r and "pure-glass 0.7.1" in r, r)
 confere("instalada e não ativada: nada muda", "desligada" in ui("serraos-prova-calendario estado")[1])
-r = ui("serraos-prova-calendario ativar", 60)[1]; confere("ativar", "Prova ativa" in r, r); time.sleep(18); fixar(); novo_login()
+r = ui("serraos-prova-calendario ativar", 60)[1]; confere("ativar", "Prova ativa" in r, r)
+if "Prova ativa" not in r: fim(); sys.exit(1)
+time.sleep(18); fixar(); novo_login()
 log("desfoque depois do login:", desfoque()); parado(); foto("1-topo", 0.5); guardar("com"); d = compara("antes", "com")
 confere("nenhuma configuração mudou; mesmos miniaplicativos", d == "" and no_topo() == t0, d)
 confere("a hora está no mesmo lugar e igual", igual("0-topo", "1-topo", CENTRO)[0] == 0, igual("0-topo", "1-topo", CENTRO)[1])
@@ -119,8 +121,7 @@ for t in ("escuro", "claro"):
 tema("escuro"); parado()
 
 log("######## 6. texto a 150% e outra região")
-f0 = vm("kreadconfig6 --file kdeglobals --group General --key font", mostra=False)[1]
-fonte("Inter,15,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"); parado(); abre(); longe(); F("4-150-hoje", (960, 0, 1600, 640)); log(camada()); teclas("pgdn"); time.sleep(0.4); F("4-150-seis", (960, 0, 1600, 640)); fecha(); fonte(f0)
+fonte("Inter,15,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"); parado(); abre(); longe(); F("4-150-hoje", (960, 0, 1600, 640)); log(camada()); teclas("pgdn"); time.sleep(0.4); F("4-150-seis", (960, 0, 1600, 640)); fecha(); fonte("")
 ui("systemctl --user set-environment LC_TIME=de_DE.UTF-8; " + PLASMA, mostra=False); time.sleep(18); abre(); longe(); F("4-alemao"); s = diz(); teclas("home"); time.sleep(0.5); log(s, "→", diz()); fecha(); ui("systemctl --user unset-environment LC_TIME; " + PLASMA, mostra=False); time.sleep(18); fixar()
 
 log("######## 7. virada do dia pelo fuso, retomada e custo fechado")
