@@ -34,9 +34,11 @@
 | **0.6.0 sem a prova → candidata** | A Central não aparece sozinha. Ativar, pedir de novo e retirar funcionam, sem duplicar |
 | **Perfil sem o Pure Glass** | O layout não muda, e a Central recusa a ativação |
 | **Abrir e fechar** | Mouse e teclado. Abrir não muda volume, brilho nem Não perturbe |
-| **Temas** | Claro e escuro, com vidro e sólido (`VM/02`). Vídeo em tela cheia cobre o topo |
+| **Temas** | Claro e escuro. **Correção:** os quatro recortes de baixo de `VM/02` são todos sólidos, veja a nota abaixo. Vídeo em tela cheia cobre o topo |
 | **Mídia e Caps Lock** | Um ciclo completo de mídia e duas aparições iguais de Caps Lock. O relógio não se move |
 | **Saída com rascunho e Não perturbe** | O aviso apareceu uma vez e o editor continuou com o foco. Dois minutos depois do cancelamento, sessão e texto continuavam lá (`VM/03`) |
+
+> **Correção de 26/12, 14h: o vidro em `VM/02`.** Eu tinha apresentado aqueles recortes como vidro médio e sólido, e isso estava errado. A VM não tem placa de vídeo, e o KDE deixa o desfoque desligado a cada login. O ensaio só o ligava no primeiro, então a Central usou a alternativa sólida em todos os níveis, na prova e na candidata. Refiz com o desfoque ligado depois do login (`VM/08`): o vidro aparece em Baixa, Média e Alta, fica sólido ao desativar ou sem o efeito e volta depois. A candidata ficou igual à prova nos quatro níveis e nos dois temas, com variação máxima de 4 em 255. Nenhuma opacidade foi alterada.
 
 As três voltas são diferentes, e cada uma foi testada com os comandos abaixo.
 
@@ -113,3 +115,4 @@ Tudo nesta seção usou mensagens **simuladas**, no formato do cliente instalado
 - `VM/05`: "Detalhes" recolhido, aberto e com texto a 150%
 - `VM/06`: símbolos vistos na VM
 - `VM/07`: amostra simulada
+- `VM/08`: vidro médio e sólido com o desfoque ligado, na prova e na candidata
