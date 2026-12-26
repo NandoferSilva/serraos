@@ -5,7 +5,7 @@
 **A Central funcionou no PC do Fernando, com o brilho físico do Dell e o Bluetooth real.** Ele achou "muito útil e muito bonita" e escolheu continuar usando. A prova não foi consolidada e está parada para revisão.
 
 - **Versão:** `serraos-prova-07` 0.4.2, sobre `serraos-pure-glass` 0.6.0 e `serraos-visual` 0.8.0, no Plasma 6.8.4.
-- **Falta confirmar:** o botão "Desconectar" e o mudo clicados na Central (seção 3).
+- **Resultado:** todos os itens do roteiro físico passaram, menos a comparação de memória, que ficou incompleta (seção 5).
 - **Correção da r4:** informei que a dica "Saída pendente" aparecia no botão, e ela não aparecia. Está corrigida e conferida na VM (`VM/02`). A dica comum também apareceu no PC (`PC/05`).
 
 ## 1 · O que peço na revisão
@@ -29,20 +29,20 @@ Antes do PC, a 0.4.2 passou em 34 de 34 verificações na VM. Lá o Bluetooth er
 | Brilho do Dell S2721DGF | A luz do monitor mudou de verdade. Há um pequeno atraso, que ele aceita e já existia no controle do Plasma. Voltou a 75% (`PC/04`) | Fernando e registro |
 | Origem do brilho | DDC/CI permitido. Plasma e monitor informaram 75 nas três leituras, antes, durante e depois da prova | Registro |
 | Volume | Funcionou e acompanhou a tecla de volume do teclado | Fernando e registro |
+| Mudo | Ligou e desligou pela Central | Registro |
 | Não perturbe | Ícone aparece e some. O relógio continuou no centro | Fernando e registro |
 | Rádio Bluetooth | Desligou em cerca de 0,06 s e ligou em 0,6 s, duas vezes cada | Registro |
 | Conectar o controle do Xbox | Confirmado em 4,5 s, com bateria de 100% (`PC/02`) | Registro e imagem |
+| Desconectar o controle | Confirmado em 2,5 s | Registro |
 | Adicionar dispositivo | Abriu o assistente nativo (`PC/07`) | Fernando e imagem |
 | Energia e sessão | Ordem correta (`PC/06`) | Fernando e imagem |
-| Suspender pela Central | Fernando testou por conta própria e funcionou | Fernando |
-
-**Pendentes de confirmação.** O registro guarda os últimos 25 eventos, até 09:14. Nele não há clique em "Desconectar" nem no mudo. O controle foi desconectado ao desligar o rádio. Fernando pode ter feito os dois depois, quando reativou a prova.
+| Suspender pela Central | Fernando testou por conta própria e funcionou | Fernando e registro |
 
 ## 4 · Retomada da suspensão
 
 - **Rede e OneDrive:** depois da volta, o painel ainda mostrou "Sem conexão" (`PC/08`). Ele normaliza sozinho depois de um tempo, e Fernando diz que não atrapalha.
 - **Mensagem do painel:** o estado está certo, mas o quadro laranja mostra só o começo de um erro técnico em inglês. É o painel copiando a primeira linha do registro do cliente.
-- **Bluetooth após a retomada:** Fernando não relatou problema, mas não confirmou a reconexão do controle.
+- **Bluetooth após a retomada:** o controle do Xbox não volta sozinho, porque ele se desliga ao perder a conexão. Fernando prefere assim e pediu para não mexer. Não testamos um acessório que continue ligado.
 
 ## 5 · Memória do Plasma no PC
 
@@ -53,7 +53,7 @@ Antes do PC, a 0.4.2 passou em 34 de 34 verificações na VM. Lá o Bluetooth er
 | 0.6, das 7:50 às 9:05 | 314 MB |
 | Prova, logo após os testes | 357 MB |
 | Prova, Plasma recém-iniciado, 1 a 6 min | 267 a 288 MB |
-| Prova, reativada e após a suspensão | 299 a 301 MB |
+| Prova, reativada e após a suspensão, das 9:40 às 9:50 | 286 a 301 MB |
 
 - **O que dá para concluir:** o crescimento visto na VM não se repetiu na 0.6 com a placa de vídeo real, nesse período.
 - **O que não dá:** calcular o custo da prova. As duas séries comparáveis foram interrompidas, a da 0.6 antes da primeira leitura e a da prova aos 6 minutos. O comando não avisava que levava 11 minutos.
@@ -61,7 +61,7 @@ Antes do PC, a 0.4.2 passou em 34 de 34 verificações na VM. Lá o Bluetooth er
 
 ## 6 · Reversão
 
-Fernando desativou a prova e os painéis voltaram idênticos, conferidos pela assinatura dos arquivos. Depois ele reativou por escolha própria, às 9:21. O brilho terminou em 75%, como no início. O volume começou em 35% e terminou em 30%.
+Fernando desativou a prova e os painéis voltaram idênticos, conferidos pela assinatura dos arquivos. Depois ele reativou por escolha própria, às 9:21. O brilho terminou em 75%, como no início. O volume passou de 35% para 30% por escolha dele.
 
 ## 7 · Recortes, todos a 100%
 
