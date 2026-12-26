@@ -1,5 +1,4 @@
 #include "janela.h"
-#include "diario.h"
 
 #include <LayerShellQt/Window>
 
@@ -8,18 +7,19 @@
 #include <QScreen>
 #include <QTimer>
 
+#include <cmath>
+
 using namespace Qt::StringLiterals;
 using LS = LayerShellQt::Window;
 
-JanelaControle::JanelaControle(QWindow *parent)
+QList<JanelaPainel *> JanelaPainel::s_abertas;
+
+JanelaPainel::JanelaPainel(QWindow *parent)
     : QQuickWindow(parent)
 {
     setColor(Qt::transparent);
-    setTitle(u"Central de Controle"_s);
     LS *l = LS::get(this);
-    l->setScope(u"serraos-controle"_s);
     l->setLayer(LS::LayerTop);
-    l->setAnchors(LS::Anchors(LS::AnchorTop | LS::AnchorRight));
     l->setExclusiveZone(-1); // medidas a partir da borda da tela; não reserva espaço
     l->setKeyboardInteractivity(LS::KeyboardInteractivityOnDemand);
     l->setActivateOnShow(true);
@@ -34,10 +34,26 @@ JanelaControle::JanelaControle(QWindow *parent)
     m_limite.setSingleShot(true);
     m_limite.setInterval(700);
     connect(&m_limite, &QTimer::timeout, this, [this] { m_apertado = false; fechar(m_pendente); });
-    connect(this, &JanelaControle::medidasMudaram, this, &JanelaControle::posicionar);
+    connect(this, &JanelaPainel::medidasMudaram, this, &JanelaPainel::posicionar);
 }
 
-void JanelaControle::definirCartao(const QRectF &r)
+JanelaPainel::~JanelaPainel()
+{
+    s_abertas.removeAll(this);
+}
+
+void JanelaPainel::definirNome(const QString &nome)
+{
+    if (!m_nome.isEmpty()) {
+        return; // é a identidade da superfície: não muda
+    }
+    m_nome = nome;
+    m_categoria = "serraos." + nome.toUtf8();
+    m_diario = std::make_unique<QLoggingCategory>(m_categoria.constData(), QtWarningMsg);
+    LS::get(this)->setScope(u"serraos-"_s + nome);
+}
+
+void JanelaPainel::definirCartao(const QRectF &r)
 {
     if (r == m_cartao) {
         return;
@@ -48,25 +64,59 @@ void JanelaControle::definirCartao(const QRectF &r)
     Q_EMIT cartaoMudou();
 }
 
-void JanelaControle::posicionar()
+void JanelaPainel::posicionar()
 {
     // margens da janela = distância do cartão às bordas da tela menos a sobra da sombra
-    const int sobraDireita = width() - qRound(m_cartao.right());
-    LS::get(this)->setMargins(QMargins(0, m_topo - qRound(m_cartao.top()), m_lateral - sobraDireita, 0));
+    LS *l = LS::get(this);
+    const int alto = m_topo - qRound(m_cartao.top());
+    if (m_centro < 0) {
+        l->setAnchors(LS::Anchors(LS::AnchorTop | LS::AnchorRight));
+        l->setMargins(QMargins(0, alto, m_lateral - (width() - qRound(m_cartao.right())), 0));
+    } else {
+        l->setAnchors(LS::Anchors(LS::AnchorTop | LS::AnchorLeft));
+        l->setMargins(QMargins(esquerda() - qRound(m_cartao.left()), alto, 0, 0));
+    }
 }
 
-void JanelaControle::abrir(QQuickItem *botao, bool discreta)
+int JanelaPainel::esquerda() const
 {
-    if (m_aberta || !botao || !botao->window()) {
+    // sem sair da tela; meio pixel vai para a esquerda, como a própria hora faz no painel
+    const qreal maximo = (screen() ? screen()->geometry().width() : 0) - m_folga - m_cartao.width();
+    return int(std::ceil(qMax<qreal>(m_folga, qMin(m_centro - m_cartao.width() / 2, maximo)) - 0.5));
+}
+
+QRectF JanelaPainel::cartaoNaTela() const
+{
+    const qreal x = m_centro < 0 ? (screen() ? screen()->geometry().width() : 0) - m_lateral - m_cartao.width() : esquerda();
+    return QRectF(QPointF(x, m_topo), m_cartao.size());
+}
+
+void JanelaPainel::abrir(QQuickItem *botao, bool discreta)
+{
+    if (m_aberta || !m_diario || !botao || !botao->window()) {
         return;
     }
     m_botao = botao;
+    // superfície nova a cada abertura: a anterior guardava a escala da tela em que foi usada, e o painel
+    // aparecia levemente borrado depois de a escala mudar (aqui, e não ao fechar, porque o fechamento pode
+    // vir de dentro de um evento da própria janela)
+    if (handle()) {
+        destroy();
+    }
     QScreen *tela = botao->window()->screen();
     setScreen(tela);
     LS *l = LS::get(this);
     l->setScreen(tela);
     l->setKeyboardInteractivity(discreta ? LS::KeyboardInteractivityNone : LS::KeyboardInteractivityOnDemand);
     l->setActivateOnShow(!discreta);
+    // um painel por vez. O aviso que aparece sozinho não tira o painel em uso, a não ser que o cobrisse
+    const auto outras = s_abertas;
+    for (JanelaPainel *outra : outras) {
+        if (!discreta || (outra->screen() == tela && outra->cartaoNaTela().intersects(cartaoNaTela()))) {
+            outra->fechar(u"outro painel"_s);
+        }
+    }
+    s_abertas.append(this);
     m_aberta = true;
     m_ativaNestaAbertura = false;
     m_apertado = false;
@@ -78,27 +128,28 @@ void JanelaControle::abrir(QQuickItem *botao, bool discreta)
     if (!discreta) {
         requestActivate();
     }
-    qCDebug(CONTROLE).noquote() << "serraos-controle: aberta" << (discreta ? "· sem foco" : "");
+    qCDebug((*m_diario)).noquote().nospace() << "serraos-" << m_nome << ": aberta" << (discreta ? " · sem foco" : "");
     Q_EMIT abriu();
 }
 
-void JanelaControle::fechar(const QString &motivo)
+void JanelaPainel::fechar(const QString &motivo)
 {
     if (!m_aberta) {
         return;
     }
     m_aberta = false;
+    s_abertas.removeAll(this);
     m_limite.stop();
     m_fechadaHa.start();
     qGuiApp->removeEventFilter(this);
     hide();
     releaseResources(); // fechada, não guarda nada na placa de vídeo
-    qCDebug(CONTROLE).noquote() << "serraos-controle: fechada ·" << motivo;
+    qCDebug((*m_diario)).noquote().nospace() << "serraos-" << m_nome << ": fechada · " << motivo;
     Q_EMIT abertaMudou();
     Q_EMIT fechou(motivo);
 }
 
-void JanelaControle::focar()
+void JanelaPainel::focar()
 {
     if (!m_aberta || isActive()) {
         return;
@@ -108,12 +159,12 @@ void JanelaControle::focar()
     requestUpdate();
 }
 
-bool JanelaControle::acabouDeFechar() const
+bool JanelaPainel::acabouDeFechar() const
 {
     return m_fechadaHa.isValid() && m_fechadaHa.elapsed() < 300;
 }
 
-void JanelaControle::fecharAoSoltar(const QString &motivo)
+void JanelaPainel::fecharAoSoltar(const QString &motivo)
 {
     if (m_persistente) {
         return;
@@ -126,7 +177,7 @@ void JanelaControle::fecharAoSoltar(const QString &motivo)
     }
 }
 
-bool JanelaControle::eventFilter(QObject *o, QEvent *e)
+bool JanelaPainel::eventFilter(QObject *o, QEvent *e)
 {
     // cliques em outras janelas deste processo (painéis e área de trabalho)
     if (m_aberta && o != this && o->isWindowType()) {

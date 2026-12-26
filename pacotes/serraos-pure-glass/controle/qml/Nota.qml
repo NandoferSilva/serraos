@@ -1,5 +1,6 @@
 // SerraOS — Central de Controle (0.7): nota curta no fim de uma página de detalhe.
 import QtQuick
+import org.serraos.painel
 Text {
     property Cores cores
     property real escala: 1

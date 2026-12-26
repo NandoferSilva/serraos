@@ -14,15 +14,12 @@ include(ECMQmlModule)
 find_package(Qt6 REQUIRED COMPONENTS Core Gui Quick Qml DBus)
 find_package(KF6 REQUIRED COMPONENTS NetworkManagerQt BluezQt)
 find_package(KF6PulseAudioQt REQUIRED)
-find_package(LayerShellQt REQUIRED)
 find_package(LibTaskManager REQUIRED)
 
 ecm_add_qml_module(serraoscontrole URI "org.serraos.controle" VERSION 1.0 GENERATE_PLUGIN_SOURCE DEPENDENCIES QtQuick)
-target_sources(serraoscontrole PRIVATE estados.cpp estados.h janela.cpp janela.h aplicativos.cpp aplicativos.h diario.h)
+target_sources(serraoscontrole PRIVATE estados.cpp estados.h aplicativos.cpp aplicativos.h diario.h)
 ecm_target_qml_sources(serraoscontrole SOURCES
     qml/Painel.qml
-    qml/Material.qml
-    qml/Cores.qml
     qml/Glifo7.qml
     qml/Cartao.qml
     qml/Acionavel.qml
@@ -38,5 +35,5 @@ ecm_target_qml_sources(serraoscontrole SOURCES
     qml/NaoPerturbe.qml
     qml/desenhos.js)
 target_link_libraries(serraoscontrole PRIVATE Qt6::Quick Qt6::Qml Qt6::DBus
-    KF6::NetworkManagerQt KF6::BluezQt KF6::PulseAudioQt LayerShellQt::Interface PW::LibTaskManager)
+    KF6::NetworkManagerQt KF6::BluezQt KF6::PulseAudioQt PW::LibTaskManager)
 ecm_finalize_qml_module(serraoscontrole DESTINATION ${KDE_INSTALL_QMLDIR})

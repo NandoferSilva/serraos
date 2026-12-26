@@ -1,4 +1,4 @@
-// SerraOS — Central de Controle (0.7): material do painel, no mesmo princípio da Dock aprovada na 0.6 (sombra só do
+// SerraOS — Pure Glass: material dos painéis do topo (Central de Controle e calendário), no mesmo princípio da Dock aprovada na 0.6 (sombra só do
 // lado de fora, uma base de vidro, luz discreta, borda de 1 px). O desfoque é o do KWin, pedido só
 // para o contorno do cartão. Sem desfoque ou com a transparência desativada: base sólida.
 import QtQuick
@@ -9,7 +9,7 @@ Item {
     property Cores cores
     property bool comVidro: false
     property real transparencia: 0
-    readonly property real raio: 21
+    property real raio: 21
     readonly property int sobra: 60
 
     Item {

@@ -16,6 +16,7 @@ import org.kde.notificationmanager as Notificacoes
 import org.kde.plasma.private.sessions as Sessoes
 import org.kde.kcmutils as KCMUtils
 import org.serraos.topo
+import org.serraos.painel
 import org.serraos.controle
 
 PlasmoidItem {
@@ -245,8 +246,10 @@ PlasmoidItem {
     }
 
     // ---- a janela
-    JanelaControle {
+    JanelaPainel {
         id: janela
+        nome: "controle"
+        title: "Central de Controle"
         topo: Math.round((raiz.Window.window ? raiz.Window.window.height : 40) + 4)
         lateral: 15
         // sobra em volta do cartão, só para a sombra (fora da área de clique)
@@ -418,11 +421,16 @@ PlasmoidItem {
         // o Plasma só mostra a dica do miniaplicativo na representação compacta; com a completa no painel
         // é preciso ter a própria, como o "mostrar área de trabalho" dele
         PlasmaCore.ToolTipArea {
+            id: dica
             anchors.fill: parent
             active: !janela.aberta
             mainText: raiz.toolTipMainText
             subText: raiz.toolTipSubText
             textFormat: Text.PlainText
+        }
+        Connections {
+            target: janela
+            function onAbertaMudou() { if (janela.aberta) dica.hideImmediately() }   // senão fica 0,2 s por cima
         }
         Foco { alvo: botao; anchors.margins: 1; cor: raiz.cor }
         Glifo7 {

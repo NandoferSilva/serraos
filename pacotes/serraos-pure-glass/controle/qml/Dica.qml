@@ -1,6 +1,7 @@
 // SerraOS — Central de Controle (0.7): dica curta dentro do cartão, para um texto que não coube no controle. Aparece com
 // o ponteiro parado ou com o foco do teclado no controle.
 import QtQuick
+import org.serraos.painel
 
 Rectangle {
     id: raiz

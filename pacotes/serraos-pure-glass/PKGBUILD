@@ -3,12 +3,14 @@
 # PC em 23/12/2026 (r14). Substitui a base 0.5.12 e a prova serraos-prova-06.
 #   fonte/       a Central de Aplicativos
 #   controle/    a Central de Controle (módulo QML org.serraos.controle), da prova serraos-prova-07 0.4.2
+#   painel/      comum aos painéis do topo: a janela, o material e as cores (org.serraos.painel)
+#   calendario/  o calendário que abre na hora (org.serraos.calendario), só em QML
 #   topo/        o módulo QML org.serraos.topo (cor pelo papel de parede, clima, vidro da Dock)
 #   plasmoides/  os miniaplicativos do topo e da Dock (org.serraos.central é o símbolo da 0.5,
 #                mantido para a volta à base)
 # Os indicadores da Dock (estilos serraos-dock-claro e serraos-dock-escuro) vêm no serraos-visual.
 pkgname=serraos-pure-glass
-pkgver=0.7.1
+pkgver=0.7.2
 pkgrel=1
 pkgdesc="SerraOS: Pure Glass (topo livre, Dock, Central de Aplicativos e Central de Controle)"
 arch=(x86_64)
@@ -37,6 +39,11 @@ build() {
     -DCMAKE_INSTALL_PREFIX=/usr \
     -DKDE_INSTALL_QMLDIR=lib/qt6/qml
   cmake --build build-topo
+  cmake -B build-painel -S "$startdir/painel" \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_INSTALL_PREFIX=/usr \
+    -DKDE_INSTALL_QMLDIR=lib/qt6/qml
+  cmake --build build-painel
   cmake -B build-controle -S "$startdir/controle" \
     -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_INSTALL_PREFIX=/usr \
@@ -47,18 +54,19 @@ build() {
 check() {
   # Central de Controle: a rede é só leitura; no Bluetooth, nada de parear, remover ou mudar a confiança;
   # e a sessão só sai pelo SessionManagement do Plasma
-  ! grep -rnE 'removeDevice|>pair\(|cancelPairing|setTrusted|setBlocked\(|activateConnection|deactivateConnection|setWirelessEnabled|"PowerOff"|"Reboot"|"Suspend"|closeSession|loginctl|systemctl' \
-    "$startdir/controle" "$startdir/plasmoides/org.serraos.controle"
+  if grep -rnE 'removeDevice|>pair\(|cancelPairing|setTrusted|setBlocked\(|activateConnection|deactivateConnection|setWirelessEnabled|"PowerOff"|"Reboot"|"Suspend"|closeSession|loginctl|systemctl' \
+    "$startdir/controle" "$startdir/painel" "$startdir/calendario" "$startdir/plasmoides/org.serraos.controle"; then return 1; fi
   # e nada das ferramentas de ensaio da prova
-  ! grep -rniE 'cen[aá]rio|simula|medir|serraos-prova' "$startdir/controle" "$startdir/plasmoides/org.serraos.controle"
+  if grep -rniE 'cen[aá]rio|simula|medir|serraos-prova' "$startdir/controle" "$startdir/painel" "$startdir/calendario" "$startdir/plasmoides/org.serraos.controle"; then return 1; fi
 }
 
 package() {
   DESTDIR="$pkgdir" cmake --install build
   DESTDIR="$pkgdir" cmake --install build-topo
+  DESTDIR="$pkgdir" cmake --install build-painel
   DESTDIR="$pkgdir" cmake --install build-controle
   test -f "$pkgdir/usr/lib/qt6/qml/org/serraos/topo/qmldir"
-  test -f "$pkgdir/usr/lib/qt6/qml/org/serraos/controle/qmldir"
+  for m in controle painel calendario; do test -f "$pkgdir/usr/lib/qt6/qml/org/serraos/$m/qmldir"; done
   install -Dm755 "$startdir/serraos-pure-glass" "$pkgdir/usr/bin/serraos-pure-glass"
   install -d "$pkgdir/usr/share/plasma/plasmoids"
   cp -r "$startdir"/plasmoides/* "$pkgdir/usr/share/plasma/plasmoids/"

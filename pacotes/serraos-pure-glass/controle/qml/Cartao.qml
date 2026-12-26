@@ -1,5 +1,6 @@
 // SerraOS — Central de Controle (0.7): fundo dos blocos da Central de Controle.
 import QtQuick
+import org.serraos.painel
 Item {
     id: raiz
     property Cores cores

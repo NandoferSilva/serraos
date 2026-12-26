@@ -1,6 +1,7 @@
 // SerraOS — Central de Controle (0.7): conteúdo do aviso de saída pendente, no lugar das ações de Energia
 // (desenho aprovado na prévia r4). Só mostra o estado recebido; quem usa atende os sinais.
 import QtQuick
+import org.serraos.painel
 
 Column {
     id: raiz
