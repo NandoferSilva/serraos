@@ -30,8 +30,11 @@ ativar() {
     if [ "$(cat "$HOME/.local/share/serraos-pure-glass/versao" 2>/dev/null)" != 0.6 ]; then
         echo "A prova precisa do Pure Glass 0.6 ativo (serraos-pure-glass estado). Nada foi alterado."; exit 1
     fi
-    mkdir -p "$copia"
     local f r ordem
+    if ldd /usr/lib/qt6/qml/org/serraos/controle/*.so 2>/dev/null | grep "not found"; then
+        echo "A prova foi compilada para outra versão do sistema. Nada foi alterado."; exit 1
+    fi
+    mkdir -p "$copia"
     for f in $appletsrc plasmashellrc; do cp -a "$HOME/.config/$f" "$copia/$f"; done
     r=$(plasma 'var topo = null, traco = null;
 panels().forEach(function (p) { p.widgetIds.forEach(function (i) {
@@ -53,6 +56,7 @@ print("ORDEM " + topo.id + " " + ordem.join(";"));') || { echo "O Plasma recusou
     kwriteconfig6 --file "$appletsrc" --group Containments --group "$2" --group General --key AppletOrder "$3"
     touch "$dados/ativo"
     systemctl --user start plasma-plasmashell.service
+    echo "$(date '+%d/%m %H:%M:%S') prova ativada" >> "$registro"
     echo "Prova 0.7 ativa: o botão da Central de Controle fica ao lado da seta da bandeja."
 }
 
@@ -64,6 +68,7 @@ desativar() {
     rm -f "$HOME/.config/serraos-prova-07rc"
     systemctl --user start plasma-plasmashell.service
     rm -rf "$dados"
+    echo "$(date '+%d/%m %H:%M:%S') prova desativada" >> "$registro"
     echo "Prova desativada: painéis como antes dela."
 }
 
@@ -94,7 +99,7 @@ retrato() {
     local t b x n=0 c=0 tipos=""
     echo "==== RETRATO $(date '+%d/%m %H:%M:%S') · prova $([ -f "$dados/ativo" ] && echo ativa || echo desligada)"
     echo "Versões: $(pacman -Q serraos-prova-07 serraos-pure-glass serraos-visual plasma-workspace bluez linux-serraos 2>/dev/null | tr '\n' ';')"
-    echo "Monitor: $(timeout 10 kscreen-doctor -o 2>/dev/null | sed 's/\x1b\[[0-9;]*m//g' | grep -iE '^ *(Output:|Geometry:|Scale:|Brightness control:|DDC/CI:)' | sed -E 's/ [0-9a-f]{8}-[0-9a-f-]{27}//; s/^[[:space:]]+//' | tr '\n' ';')"
+    echo "Monitor: $(timeout 10 kscreen-doctor -o 2>/dev/null | sed 's/\x1b\[[0-9;]*m//g' | grep -iE '^[[:space:]]*(Output:|Geometry:|Scale:|Brightness control:|DDC/CI:)' | sed -E 's/ [0-9a-f]{8}-[0-9a-f-]{27}//; s/^[[:space:]]+//' | tr '\n' ';')"
     for t in $(busctl --user --auto-start=no tree --list org.kde.ScreenBrightness 2>/dev/null | grep '/display'); do
         b=org.kde.ScreenBrightness.Display
         echo "Brilho no Plasma: $(propriedade --user org.kde.ScreenBrightness "$t" $b Brightness) de $(propriedade --user org.kde.ScreenBrightness "$t" $b MaxBrightness) · $(propriedade --user org.kde.ScreenBrightness "$t" $b Label)"
