@@ -78,7 +78,7 @@ Kirigami.ApplicationWindow {
                     required property var modelData
                     readonly property var conta: modelData
                     property bool avisoAberto: false   // "Detalhes": o que o cliente disse, no original
-                    readonly property var visual: janela.aparencia[conta.estado] || janela.aparencia["semlogin"]
+                    readonly property var visual: janela.aparencia[conta.estado === "emdia" && conta.aviso !== "" ? "erro" : conta.estado] || janela.aparencia["semlogin"]
                     Layout.fillWidth: true
                     Layout.topMargin: Kirigami.Units.smallSpacing
                     implicitHeight: corpo.implicitHeight + Kirigami.Units.gridUnit * 2

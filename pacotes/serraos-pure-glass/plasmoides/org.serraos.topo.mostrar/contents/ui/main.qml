@@ -107,7 +107,13 @@ PlasmoidItem {
         // os que perderam o ícone já foram destruídos junto com o item da bandeja
         trocas = trocas.filter((t) => t && t.icone)
         for (const ic of icones) {
-            if (!trocaDe(ic)) {
+            const existente = trocaDe(ic)
+            if (existente) {
+                // o ícone é o mesmo, mas o Plasma refaz o item da bandeja quando ele some e volta (Caps
+                // Lock, por exemplo): sem isto o símbolo ficaria sem saber de quem é
+                const dono = delegadoDe(ic)
+                if (dono && existente.entrega !== dono) existente.entrega = dono
+            } else {
                 const t = trocaComponente.createObject(ic.parent, { icone: ic, entrega: delegadoDe(ic) })
                 if (t) {
                     trocas.push(t)

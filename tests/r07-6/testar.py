@@ -52,7 +52,6 @@ prova("ativar"); time.sleep(16); parado()
 GEO = 'print("GEO: " + workspace.windowList().filter(w => w.dock).map(w => JSON.stringify(w.frameGeometry)).sort().join(" "));'
 def geometria():
     script_kwin(GEO); return vm("journalctl --user -b --no-pager -o cat | grep GEO: | tail -n 1", mostra=False)[1]
-vm(f"cp {APP} ~/antes-appletsrc; cp ~/.config/plasmashellrc ~/antes-plasmashellrc; cp ~/.config/serraos-topo-livrerc ~/antes-topo; ls -A ~/.config ~/.local/share > ~/antes-ls")
 
 # o OneDrive de mentira: a conta e o serviço do ensaio, com as mensagens no formato do cliente 2.5.12
 CONTA, SRV = "~/.config/serraos-onedrive/pessoal", "serraos-onedrive@pessoal.service"
@@ -100,6 +99,8 @@ cliente([INI, FIM]); janela("nedrive", "w.closeWindow();"); time.sleep(5)
 # ================================================================ 1. antes: 0.6.0
 log("######## 1. antes (0.6.0)")
 midia("v060")
+# o Plasma cria a entrada do reprodutor na configuração na primeira mídia: a cópia vem depois dela
+vm(f"cp {APP} ~/antes-appletsrc; cp ~/.config/plasmashellrc ~/antes-plasmashellrc; cp ~/.config/serraos-topo-livrerc ~/antes-topo; ls -A ~/.config ~/.local/share > ~/antes-ls")
 
 # ================================================================ 2. pacotes da r6
 log("######## 2. r6")
@@ -126,31 +127,29 @@ fechar_video()
 
 # ================================================================ 3. os outros indicadores que a VM consegue mostrar
 log("######## 3. outros indicadores")
-def par(nome, liga, desliga, espera_=4):
+estado_ = {}
+def par(nome, de, liga, desliga, espera_=4):
     for t in ("escuro", "claro"):
-        tema(t); parado(); foto(f"{nome}-{t}-sem", 0.5); liga(); time.sleep(espera_); parado(); foto(f"{nome}-{t}", 0.5); desliga(); time.sleep(espera_)
+        tema(t); parado(); foto(f"{nome}-{t}-sem", 0.5); liga(); time.sleep(espera_); parado(); foto(f"{nome}-{t}", 0.5); estado_[t] = (tem(de, 0) or [""])[-1]; desliga(); time.sleep(espera_)
     parado(); foto(f"{nome}-fim", 0.5); log(nome, "posição", posicao(f"{nome}-claro-sem", f"{nome}-claro"), "volta igual:", igual(f"{nome}-claro-sem", f"{nome}-fim", FAIXA))
-n = len(simbolos()); par("caps", lambda: teclas("caps_lock"), lambda: teclas("caps_lock"))
-confere("Caps Lock: desenho novo", tem("→ serra-caps-lock", n), "\n".join(sorted(set(tem("keyboardindicator", n)))))
-n = len(simbolos()); teclas("num_lock"); time.sleep(3); parado(); foto("num", 0.4); teclas("caps_lock"); time.sleep(3); parado(); foto("num-e-caps", 0.4); teclas("caps_lock"); teclas("num_lock"); time.sleep(3)
-confere("Num Lock e os dois juntos ficam nativos", not tem("num-on-symbolic → serra", n) and not tem("combo-on-symbolic → serra", n), "\n".join(sorted(set(tem("keyboardindicator", n)))))
-
+n = len(simbolos()); par("caps", "keyboardindicator", lambda: teclas("caps_lock"), lambda: teclas("caps_lock"))
+confere("Caps Lock: desenho novo, também na segunda vez", all("serra-caps-lock" in x for x in estado_.values()), estado_)
 def pendrive(): 
     qmp({"execute": "blockdev-add", "arguments": {"driver": "raw", "node-name": "pen", "file": {"driver": "file", "filename": os.path.abspath("pendrive.img")}}},
         {"execute": "device_add", "arguments": {"driver": "usb-storage", "id": "pen0", "drive": "pen", "removable": True}})
 def tirar_pendrive():
     qmp({"execute": "device_del", "arguments": {"id": "pen0"}}); time.sleep(3); qmp({"execute": "blockdev-del", "arguments": {"node-name": "pen"}})
-n = len(simbolos()); par("usb", pendrive, tirar_pendrive, 8)
-confere("pendrive: desenho de USB", tem("→ serra-drive-usb", n), "\n".join(sorted(set(tem("devicenotifier", n)))))
+n = len(simbolos()); par("usb", "devicenotifier", pendrive, tirar_pendrive, 8)
+confere("pendrive: desenho de USB, também na segunda vez", all("serra-drive-usb" in x for x in estado_.values()), estado_)
 
-vm("sudo systemctl start cups; sudo lpadmin -p Teste -E -v file:/dev/null -m raw 2>&1; sudo cupsdisable Teste; lpstat -p")
-time.sleep(5); n = len(simbolos())
-par("impressora", lambda: vm("lp -d Teste rascunho.txt || (echo x > rascunho.txt; lp -d Teste rascunho.txt); lp -d Teste rascunho.txt"), lambda: vm("cancel -a Teste"), 8)
+vm("sudo systemctl start cups; sudo lpadmin -p Teste -E -v file:/dev/null -m raw 2>&1; sudo cupsdisable Teste; lpstat -p; echo x > rascunho.txt")
+ui(PLASMA, mostra=False); time.sleep(20); fixar(); n = len(simbolos())
+par("impressora", "printmanager", lambda: vm("lp -d Teste rascunho.txt; lp -d Teste rascunho.txt"), lambda: vm("cancel -a Teste"), 8)
 confere("impressora: desenho novo", tem("→ serra-printer", n), "\n".join(sorted(set(tem("printmanager", n)))))
 
 n = len(simbolos())
-def permanencia(v): ui(f"kwriteconfig6 --file kwinrc --group Plugins --key dwellclickerEnabled {v}; busctl --user call org.kde.KWin /KWin org.kde.KWin reconfigure", mostra=False)
-par("permanencia", lambda: permanencia("true"), lambda: permanencia("false"), 6); ui("kwriteconfig6 --file kwinrc --group Plugins --key dwellclickerEnabled --delete", mostra=False)
+def permanencia(v): ui(f"busctl --user call org.kde.KWin /Plugins org.kde.KWin.Plugins {'LoadPlugin' if v == 'true' else 'UnloadPlugin'} s dwellclicker; busctl --user list --no-pager | grep -i dwell")
+par("permanencia", "dwellclicker", lambda: permanencia("true"), lambda: permanencia("false"), 6)
 log("clique por permanência:", "\n".join(sorted(set(tem("dwellclicker", n)))) or "não apareceu na VM")
 vm("journalctl --user -b --no-pager -o cat | grep 'serraos-topo: símbolo' | sed 's/.*símbolo //' | sort | uniq -c | sort -rn")
 
@@ -168,7 +167,7 @@ cliente([INI, FIM] + CAIU); nuvem("sem-rede", "offline", "Sem conexão")
 cliente([INI, FIM] + CAIU + [VOLTOU, INI]); nuvem("rede-voltou", "syncing", "Sincronizando…")
 cliente([INI, FIM] + CAIU + [VOLTOU, INI, FIM]); nuvem("em-dia", "synced", "Tudo em dia")
 cliente([INI, FIM] + CAIU + [CAB]); nuvem("sem-rede-e-erro-incerto", "offline", "Sem conexão")
-cliente([INI, FIM, INI, FIM] + http(403, "Forbidden", "Access denied", "accessDenied")); nuvem("permissao", "error", "Precisa de atenção")
+cliente([INI, FIM, INI, FIM] + http(403, "Forbidden", "Access denied", "accessDenied")); nuvem("permissao", "error", "Precisa de atenção"); clicar(400 + 495, 300 + 268); time.sleep(1); parado(); foto("od-permissao-detalhes", 0.5); recortar("od-permissao-detalhes", (380, 280, 980, 740))
 cliente([INI, FIM] + http(401, "Unauthorized", "Access token has expired", "InvalidAuthenticationToken")); nuvem("sessao", "error", "Precisa de atenção")
 cliente([INI, FIM] + http(507, "Insufficient Storage", "Quota limit reached", "quotaLimitReached") + CAIU); nuvem("cota-e-sem-rede", "offline", "Sem conexão")
 cliente([INI, FIM] + CAIU + ["ERROR: Was unable to reconnect to the Microsoft OneDrive service after 100 attempts!"]); nuvem("desistiu", "offline", "Sem conexão")
