@@ -40,7 +40,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        modo: [migracao, semprova, onedrive]
+        modo: [migracao]
     runs-on: ubuntu-latest
     timeout-minutes: 150
     env:

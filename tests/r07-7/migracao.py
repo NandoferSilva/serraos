@@ -14,7 +14,7 @@ novo_login(); guardar("pc"); t0 = no_topo(); foto("01-pc-topo", 0.5); abrir_pain
 
 log("######## 1. 0.6.0 com a prova → candidata")
 r = candidata()
-confere("a candidata substitui a prova sozinha", "pure-glass 0.7.0" in r and "prova-07" not in r and "onedrive-painel 0.1.8" in r, r)
+confere("a candidata substitui a prova sozinha", "pure-glass 0.7.0" in r and "serraos-prova-07 0" not in r and "onedrive-painel 0.1.8" in r and r.count("removing serraos-prova-07") == 1, r)
 vm("ls /usr/bin | grep serraos-prova; ls /usr/share/plasma/plasmoids | grep serraos; pacman -Qkq serraos-pure-glass; sudo snapper -c root list 2>&1 | tail -n 4")
 abrir_painel(); confere("antes do novo login, a Central continua respondendo", aberta(), ultima()); fechar_painel()
 confere("novo login", novo_login()); guardar("candidata"); t1 = no_topo(); foto("02-topo", 0.5)
@@ -43,7 +43,7 @@ for i in (1, 2):
 confere("Caps Lock: desenho novo nas duas vezes, e igual", caps[0][1] and caps[1][1] and igual("06-caps-1", "06-caps-2", FAIXA)[0] == 0 and tem("→ serra-caps-lock", 0), caps)
 # atalhos do próprio painel: volume, brilho e Não perturbe continuam mandando
 abrir_painel(); clicar(xv(60), Y_VOLUME); time.sleep(1); v1 = vol(); clicar(xv(40), Y_VOLUME); time.sleep(1); v2 = vol(); clicar(xv(50), Y_BRILHO); time.sleep(1.5); b1 = bri(); fechar_painel(); brilho(10000)
-confere("volume e brilho pela Central", v1 != v2 and "0.4" in v2 and b1 < 100, f"{v1} {v2} {b1}")
+confere("volume e brilho pela Central", v1.startswith("0.6") and v2.startswith("0.4") and 4500 < b1 < 5500, f"{v1} {v2} {b1}")
 
 # um cancelamento com rascunho e Não perturbe ligado
 log("######## 3b. saída com rascunho e Não perturbe")
