@@ -16,6 +16,8 @@ log("######## 1. 0.6.0 com a prova → candidata")
 r = candidata()
 confere("a candidata substitui a prova sozinha", "pure-glass 0.7.0" in r and "serraos-prova-07 0" not in r and "onedrive-painel 0.1.8" in r and r.count("removing serraos-prova-07") == 1, r)
 vm("ls /usr/bin | grep serraos-prova; ls /usr/share/plasma/plasmoids | grep serraos; pacman -Qkq serraos-pure-glass; sudo snapper -c root list 2>&1 | tail -n 4")
+r = vm("pacman -Qlq serraos-pure-glass | grep -v '/$' > /tmp/arquivos; wc -l < /tmp/arquivos; grep -aliE 'DADOS DE TESTE|bt-varios|retrato|tecla-teste|medirPedido|Cenario' $(cat /tmp/arquivos)")[1]
+confere("nenhuma ferramenta de ensaio no pacote", len(r.split()) == 1, r)
 abrir_painel(); confere("antes do novo login, a Central continua respondendo", aberta(), ultima()); fechar_painel()
 confere("novo login", novo_login()); guardar("candidata"); t1 = no_topo(); foto("02-topo", 0.5)
 confere("mesmos miniaplicativos, na mesma ordem", t0 == t1, f"{t0}\n{t1}")
