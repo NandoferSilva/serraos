@@ -97,6 +97,12 @@ void JanelaPainel::abrir(QQuickItem *botao, bool discreta)
         return;
     }
     m_botao = botao;
+    // superfície nova a cada abertura: a anterior guardava a escala da tela em que foi usada, e o painel
+    // aparecia levemente borrado depois de a escala mudar (aqui, e não ao fechar, porque o fechamento pode
+    // vir de dentro de um evento da própria janela)
+    if (handle()) {
+        destroy();
+    }
     QScreen *tela = botao->window()->screen();
     setScreen(tela);
     LS *l = LS::get(this);
