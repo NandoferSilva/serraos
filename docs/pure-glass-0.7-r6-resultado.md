@@ -14,6 +14,7 @@
 2. **Aprovação das mensagens do OneDrive** em `VM/05` a `VM/07`, incluindo o botão "Detalhes", que acrescentei.
 3. **Uma frase para decidir:** "tentará sincronizar novamente quando a conexão voltar" é um pouco otimista (seção 4).
 4. **Decisão sobre a consolidação** proposta na seção 6.
+5. **Desenhos que faltam**, pedidos no fim da seção 3. Sem pressa: não seguram a consolidação.
 
 ## 2 · Mídia
 
@@ -45,6 +46,15 @@ Testado com um vídeo local real no reprodutor do sistema.
 - **Câmera:** o símbolo nativo distingue "pronta" de "em uso", com o ponto vermelho de privacidade.
 - **Método de entrada:** são três estados do teclado virtual, que um desenho só não distingue.
 - **Layout do teclado:** mostra a sigla do idioma.
+
+**Desenhos que faltam.** O Fernando perguntou se esses também podem seguir o padrão do topo. É possível, com um desenho para cada estado, na mesma grade 20 × 20 e nas três versões da r6:
+
+- **Cofres:** aberto e com erro.
+- **Câmera:** pronta, em uso (mantendo o ponto vermelho) e desligada.
+- **Teclado virtual:** mostrar, ocultar e desligado.
+- **Rede:** níveis de sinal do Wi-Fi, Wi-Fi desconectado e cabo desconectado.
+
+São itens que raramente aparecem no PC dele. Podem entrar na 0.7, se chegarem a tempo, ou em uma atualização depois. O layout do teclado continua com a sigla do idioma.
 
 **Cuidados nos novos desenhos:** o número de trabalhos da impressora continua visível (`VM/03`). O desenho de Caps Lock não aparece para outras teclas presas, que usam o mesmo ícone no Plasma.
 
