@@ -1,4 +1,4 @@
-// SerraOS — prova do calendário: uma casa da grade (dia, mês ou ano). O foco de verdade fica na casa escolhida,
+// SerraOS — calendário do topo: uma casa da grade (dia, mês ou ano). O foco de verdade fica na casa escolhida,
 // para o leitor de tela anunciar a data; as outras não entram na ordem do Tab.
 import QtQuick
 

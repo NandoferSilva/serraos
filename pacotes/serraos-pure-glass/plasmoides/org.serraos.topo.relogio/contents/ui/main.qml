@@ -1,22 +1,24 @@
-// SerraOS — Pure Glass 0.6 · r7: hora em uma linha, no centro do painel (espaçadores nativos dos dois
-// lados). Só o botão da hora responde ao mouse. Data ao apontar, calendário ao clicar, ancorado
-// na hora. Atualiza uma vez por minuto, no virar do minuto.
+// SerraOS — Pure Glass: hora em uma linha, no centro do painel (espaçadores nativos dos dois lados). Só o botão
+// da hora responde ao mouse. Data ao apontar; ao clicar, o calendário do SerraOS (org.serraos.calendario),
+// numa janela própria igual à da Central de Controle, centralizada sob a hora. Atualiza no virar do minuto.
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Window
 import org.kde.plasma.plasmoid
 import org.kde.plasma.core as PlasmaCore
-import org.kde.plasma.components as PlasmaComponents3
-import org.kde.plasma.extras as PlasmaExtras
-import org.kde.plasma.workspace.calendar as PlasmaCalendar
 import org.kde.kirigami as Kirigami
 import org.serraos.topo
+import org.serraos.painel
+import org.serraos.calendario
 
 PlasmoidItem {
     id: raiz
 
     Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
-    preferredRepresentation: compactRepresentation
+    // sem popup do Plasma: o próprio botão é a representação no painel, como na Central de Controle
+    preferredRepresentation: fullRepresentation
+    activationTogglesExpanded: false
+    Plasmoid.onActivated: raiz.alternar(true)       // atalho global, se a pessoa tiver posto um
     toolTipMainText: ""
     toolTipSubText: ""
     FundoDoPainel {
@@ -24,15 +26,23 @@ PlasmoidItem {
         plasmoide: raiz.plasmoid
     }
 
+    LoggingCategory { id: diario; name: "serraos.calendario"; defaultLogLevel: LoggingCategory.Warning }
+
     property date agora: new Date()
-    Timer {
-        id: tique
-        running: true
-        interval: 1000
-        onTriggered: {
+    // o relógio do Plasma ou, se ele faltar numa versão futura, o nosso cronômetro
+    Loader {
+        id: minuto
+        source: "MinutoDoPlasma.qml"
+        onStatusChanged: if (status === Loader.Error && String(source).indexOf("MinutoProprio") < 0) {
+            console.warn("serraos-calendario: sem o relógio do Plasma; a hora usa o cronômetro próprio")
+            Qt.callLater(() => { minuto.source = "MinutoProprio.qml" })
+        }
+    }
+    Connections {
+        target: minuto.item
+        function onVirou() {
             raiz.agora = new Date()
-            interval = 60000 - (raiz.agora.getSeconds() * 1000 + raiz.agora.getMilliseconds()) + 50
-            start()
+            console.debug(diario, "serraos-calendario: minuto ·", raiz.hora, "·", raiz.dataTexto)
         }
     }
     readonly property string hora: Qt.formatTime(agora, Qt.locale().timeFormat(Locale.ShortFormat).indexOf("AP") >= 0 ? "h:mm AP" : "HH:mm")
@@ -48,7 +58,7 @@ PlasmoidItem {
     // r7: o miniaplicativo tem a largura do botão da hora; os dois espaçadores nativos do painel
     // (modo "ótimo") centralizam o botão no painel. Assim o realce de "aberto", a âncora do
     // calendário e a área de clique ficam só na hora.
-    compactRepresentation: MouseArea {
+    fullRepresentation: MouseArea {
         id: compacto
 
         readonly property real escala: Math.max(1, Paisagem.tamanhoTexto / 10)
@@ -78,10 +88,11 @@ PlasmoidItem {
                 p.widthChanged.connect(esperaAjuste.restart)
             }
             esperaAjuste.restart()
+            raiz.botao = compacto
         }
-        readonly property var janela: Window.window
+        readonly property var painel: Window.window
         Connections {
-            target: compacto.janela
+            target: compacto.painel
             ignoreUnknownSignals: true
             function onWidthChanged() { esperaAjuste.restart() }
             function onXChanged() { esperaAjuste.restart() }
@@ -93,14 +104,22 @@ PlasmoidItem {
         Layout.fillHeight: true
 
         hoverEnabled: true
+        property bool jaAbriu: false
+        onContainsMouseChanged: jaAbriu = false
+        Connections {
+            target: janela
+            function onAbertaMudou() { compacto.jaAbriu = janela.aberta && compacto.containsMouse }
+        }
         activeFocusOnTab: true
         Accessible.role: Accessible.Button
         Accessible.name: "Hora: " + raiz.horaMostrada + ". " + raiz.dataTexto
-        onClicked: raiz.expanded = !raiz.expanded
+        Accessible.description: janela.aberta ? "Calendário aberto" : "Calendário fechado"
+        Accessible.onPressAction: raiz.alternar(true)
+        onClicked: raiz.alternar(false)
         Keys.onPressed: (e) => {
             if (e.key === Qt.Key_Space || e.key === Qt.Key_Return || e.key === Qt.Key_Enter) {
-                raiz.expanded = !raiz.expanded
                 e.accepted = true
+                if (!e.isAutoRepeat) raiz.alternar(true)
             }
         }
 
@@ -113,7 +132,9 @@ PlasmoidItem {
             color: compacto.tinta === "branco" ? Qt.rgba(21 / 255, 30 / 255, 50 / 255, 0.21)
                  : compacto.tinta === "grafite" ? Qt.rgba(1, 1, 1, 0.25)
                  : Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.12)
-            visible: compacto.containsMouse || raiz.expanded
+            // resposta ao apontar e ao apertar. Com o calendário aberto não fica realce na hora (decisão da direção de
+            // design, 26/12/2026): o ponteiro que o abriu não conta até sair e voltar
+            visible: compacto.containsPress || (compacto.containsMouse && !compacto.jaAbriu)
         }
         TextoTopo {
             id: texto
@@ -130,7 +151,7 @@ PlasmoidItem {
         PlasmaCore.ToolTipArea {
             anchors.fill: parent
             mainText: raiz.dataTexto
-            active: !raiz.expanded
+            active: !janela.aberta
         }
         Foco {
             alvo: compacto
@@ -148,25 +169,81 @@ PlasmoidItem {
             function onImplicitWidthChanged() { regiao.agendar() }
         }
         onAjusteChanged: regiao.agendar()
+        Component.onDestruction: if (raiz.botao === compacto) raiz.botao = null
     }
 
-    fullRepresentation: PlasmaExtras.Representation {
-        Layout.preferredWidth: Kirigami.Units.gridUnit * 20
-        Layout.preferredHeight: Kirigami.Units.gridUnit * 20
-        Layout.minimumWidth: Layout.preferredWidth
-        Layout.minimumHeight: Layout.preferredHeight
-        header: PlasmaExtras.PlasmoidHeading {
-            PlasmaExtras.Heading {
-                anchors.centerIn: parent
-                level: 3
-                text: raiz.dataTexto
-            }
+    // ---- tema, vidro e escala: os mesmos valores da Central de Controle
+    readonly property bool escuro: Kirigami.ColorUtils.brightnessForColor(Kirigami.Theme.backgroundColor) === Kirigami.ColorUtils.Dark
+    readonly property var tabela: ({ claro: { off: 0, low: 24, medium: 38, high: 44 },
+                                     escuro: { off: 0, low: 24, medium: 32, high: 40 } })
+    readonly property real transparencia: (tabela[escuro ? "escuro" : "claro"][Vidro.nivel] || 0) / 100
+    readonly property bool comVidro: Vidro.desfoque && transparencia > 0
+
+    // ---- o calendário
+    property Item botao: null
+    function alternar(peloTeclado) {
+        if (janela.aberta) {
+            janela.fechar("botão")
+        } else if (botao && (peloTeclado || !janela.acabouDeFechar())) {
+            agora = new Date()
+            janela.medir()
+            painel.abrir(peloTeclado)
+            janela.abrir(botao)
         }
-        PlasmaCalendar.MonthView {
-            anchors.fill: parent
-            anchors.margins: Kirigami.Units.smallSpacing
-            today: raiz.agora
-            showWeekNumbers: false
+    }
+    JanelaPainel {
+        id: janela
+        nome: "calendario"
+        title: "Calendário"
+        // sobra em volta do cartão, só para a sombra (fora da área de clique)
+        readonly property int sobraL: 40
+        readonly property int sobraC: 20
+        readonly property int sobraB: 52
+        property real larguraDaTela: 1920
+        property real alturaDaTela: 1080
+        // o meio da hora e a base do painel de verdade, na tela em que o clique aconteceu
+        function medir() {
+            const j = raiz.botao.Window.window
+            const p = raiz.botao.mapToItem(null, raiz.botao.width / 2 + raiz.botao.ajuste, 0)
+            larguraDaTela = raiz.botao.Screen.width
+            alturaDaTela = raiz.botao.Screen.height
+            centro = j.x - raiz.botao.Screen.virtualX + p.x
+            topo = Math.round(j.y - raiz.botao.Screen.virtualY + j.height + 4)
         }
+        width: painel.width + 2 * sobraL
+        height: painel.height + sobraC + sobraB
+        cartao: Qt.rect(sobraL, sobraC, painel.width, painel.height)
+
+        Calendario {
+            id: painel
+            x: janela.sobraL
+            y: janela.sobraC
+            width: Math.ceil(implicitWidth)
+            height: Math.ceil(implicitHeight)
+            focus: true
+            escuro: raiz.escuro
+            comVidro: raiz.comVidro
+            transparencia: raiz.transparencia
+            // a do texto do sistema, sem passar da área útil da tela
+            escala: Math.min(Math.max(1, Paisagem.tamanhoTexto / 10), (janela.larguraDaTela - 2 * janela.folga) / 352,
+                             (janela.alturaDaTela - janela.topo - 14) / 372)
+            dataDeHoje: raiz.agora
+            onPedirFechar: (m) => janela.fechar(m)
+            onRodapeChanged: anotar.restart()
+            onCabecalhoChanged: anotar.restart()
+        }
+        onAbriu: { raiz.pedirDesfoque(); anotar.restart() }
+        onCartaoChanged: raiz.pedirDesfoque()
+        onActiveFocusItemChanged: if (aberta) anotar.restart()
+    }
+    function pedirDesfoque() {
+        if (janela.aberta) Ajustes.desfoque(painel, janela.cartao, painel.raio, raiz.comVidro)
+    }
+    onComVidroChanged: pedirDesfoque()
+    // diário de diagnóstico, desligado por padrão: o que está à mostra
+    Timer {
+        id: anotar
+        interval: 60
+        onTriggered: if (janela.aberta) console.debug(diario, "serraos-calendario: à mostra ·", painel.cabecalho, "·", painel.rodape, "· foco:", painel.nomeDoFoco())
     }
 }

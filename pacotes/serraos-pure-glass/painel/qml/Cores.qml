@@ -1,4 +1,4 @@
-// SerraOS — Central de Controle (0.7): cores da Central de Controle nos dois temas (valores da prévia r2a).
+// SerraOS — Pure Glass: cores dos painéis do topo nos dois temas (valores da prévia r2a).
 import QtQuick
 
 QtObject {

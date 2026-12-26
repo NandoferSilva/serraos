@@ -6,6 +6,7 @@
 //  - Acima de 100% (volume amplificado por fora) o cursor fica em 100% e o número diz o valor real.
 //    Apertar o botão do cursor sem arrastar não muda nada, nem reduz esse valor.
 import QtQuick
+import org.serraos.painel
 
 Item {
     id: raiz

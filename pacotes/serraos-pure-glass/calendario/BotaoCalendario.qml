@@ -1,4 +1,4 @@
-// SerraOS — prova do calendário: botões do cabeçalho (título, Hoje e setas).
+// SerraOS — calendário do topo: botões do cabeçalho (título, Hoje e setas).
 import QtQuick
 import QtQuick.Shapes
 

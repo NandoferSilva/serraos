@@ -1,9 +1,9 @@
-// SerraOS — prova do calendário (Estudo 01, aprovado por Fernando em 26/12/2026). Três níveis: dias, meses e
+// SerraOS — Pure Glass: calendário do topo (Estudo 01, aprovado por Fernando em 26/12/2026). Três níveis: dias, meses e
 // anos. A conta de datas é a do próprio Qt (Date e Qt.locale): primeiro dia da semana e nomes vêm das
 // preferências regionais. Não consulta agendas. Fechado, não faz nada.
 import QtQuick
 import QtQuick.Window
-import org.serraos.controle
+import org.serraos.painel
 
 Item {
     id: raiz
@@ -163,7 +163,7 @@ Item {
     Accessible.role: Accessible.Pane
     Accessible.name: "Calendário"
 
-    MaterialCalendario {
+    Material {
         anchors.fill: parent
         raio: raiz.raio
         cores: raiz.cores

@@ -4,6 +4,7 @@
 import QtQuick
 import QtQuick.Window
 import org.serraos.controle
+import org.serraos.painel
 
 FocusScope {
     id: raiz

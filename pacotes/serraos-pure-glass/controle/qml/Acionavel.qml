@@ -1,6 +1,7 @@
 // SerraOS — Central de Controle (0.7): base dos itens acionáveis. Um acionamento por gesto: a repetição de uma tecla
 // segurada é ignorada. O anel de foco só aparece quando a navegação é pelo teclado.
 import QtQuick
+import org.serraos.painel
 
 Item {
     id: raiz

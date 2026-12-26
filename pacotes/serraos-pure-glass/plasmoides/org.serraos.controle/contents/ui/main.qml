@@ -16,6 +16,7 @@ import org.kde.notificationmanager as Notificacoes
 import org.kde.plasma.private.sessions as Sessoes
 import org.kde.kcmutils as KCMUtils
 import org.serraos.topo
+import org.serraos.painel
 import org.serraos.controle
 
 PlasmoidItem {
@@ -245,8 +246,10 @@ PlasmoidItem {
     }
 
     // ---- a janela
-    JanelaControle {
+    JanelaPainel {
         id: janela
+        nome: "controle"
+        title: "Central de Controle"
         topo: Math.round((raiz.Window.window ? raiz.Window.window.height : 40) + 4)
         lateral: 15
         // sobra em volta do cartão, só para a sombra (fora da área de clique)

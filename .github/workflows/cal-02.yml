@@ -1,19 +1,19 @@
-# Ensaio do calendário · rodada 1: a prova (provas/calendario) sobre a base 0.7.1, só na VM.
+# Ensaio do calendário · rodada 2: o calendário integrado ao Pure Glass (0.7.2) sobre a base 0.7.1, só na VM.
 # O pacote é montado aqui, só para o ensaio: nada vai para o repositório que o PC usa.
 # A VM é refeita a partir da cópia guardada a cada ensaio: é o ponto de recuperação.
-name: Ensaio do calendário 01
+name: Ensaio do calendário 02
 
 on:
   push:
-    branches: [calendario-01]
-    paths: [".github/workflows/cal-01.yml", "tests/cal-01/**", "provas/calendario/**"]
+    branches: [calendario-02]
+    paths: [".github/workflows/cal-02.yml", "tests/cal-02/**", "pacotes/serraos-pure-glass/**"]
   workflow_dispatch:
 
 permissions:
   contents: write
 
 concurrency:
-  group: cal-01
+  group: cal-02
   cancel-in-progress: true
 
 jobs:
@@ -28,8 +28,8 @@ jobs:
           useradd -m construtor
           echo 'construtor ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/construtor
           chown -R construtor "$GITHUB_WORKSPACE"; install -d -o construtor /saida
-          for p in calendario; do
-            (cd provas/$p && sudo -u construtor env PKGDEST=/saida makepkg --syncdeps --noconfirm --cleanbuild)
+          for p in serraos-pure-glass; do
+            (cd pacotes/$p && sudo -u construtor env PKGDEST=/saida makepkg --syncdeps --noconfirm --cleanbuild)
           done
           rm -f /saida/*-debug-*; ls -l /saida
       - uses: actions/upload-artifact@v4
@@ -40,7 +40,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        modo: [prova]
+        modo: [integra]
     runs-on: ubuntu-latest
     timeout-minutes: 150
     env:
@@ -137,7 +137,7 @@ jobs:
             -global ICH9-LPC.disable_s3=0 -vga none -device virtio-vga,xres=2560,yres=1440 -device qemu-xhci -device usb-tablet \
             -monitor unix:"$PWD/monitor.sock",server,nowait -qmp unix:"$PWD/qmp.sock",server,nowait > qemu.log 2>&1 &
           vm=$!
-          timeout 85m python3 "tests/cal-01/${{ matrix.modo }}.py" "$senha" "${pacotes[@]}" || true
+          timeout 88m python3 "tests/cal-02/${{ matrix.modo }}.py" "$senha" "${pacotes[@]}" || true
           sleep 15
           echo quit | timeout 5 nc -U monitor.sock || true
           wait $vm || true
@@ -149,8 +149,8 @@ jobs:
           for f in serial-r07-7.log qemu.log; do [ -s "$f" ] && cp "$f" "previa/r07-7-$f"; done
           # a página "previas" chegou ao limite de 1000 arquivos: as capturas deste ensaio vão num zip só,
           # no lugar das que este mesmo ensaio já tinha posto lá
-          python3 -c "import shutil; shutil.make_archive('cal-01-${{ matrix.modo }}', 'zip', 'previa')"
+          python3 -c "import shutil; shutil.make_archive('cal-02-${{ matrix.modo }}', 'zip', 'previa')"
           id=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/previas" -q .id)
-          gh api --paginate "repos/$GITHUB_REPOSITORY/releases/$id/assets?per_page=100" -q '.[] | select(.name | startswith("cal-01-${{ matrix.modo }}")) | .id' |
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases/$id/assets?per_page=100" -q '.[] | select(.name | startswith("cal-02-${{ matrix.modo }}")) | .id' |
             while read -r a; do gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$a"; done
-          gh release upload previas -R "$GITHUB_REPOSITORY" --clobber cal-01-${{ matrix.modo }}.zip
+          gh release upload previas -R "$GITHUB_REPOSITORY" --clobber cal-02-${{ matrix.modo }}.zip
