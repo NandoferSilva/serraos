@@ -183,7 +183,7 @@ PlasmoidItem {
     Connections {
         target: Estados
         function onMedirPedido() {
-            console.info("serraos-controle: medidas · cartão=" + painel.width + "," + painel.height + " | " + raiz.medir(painel, []).join(" | "))
+            console.info("serraos-controle: medidas · cartão=" + painel.width + "," + painel.height + " | botão=" + (raiz.botaoComFoco ? 1 : 0) + ",0 | " + raiz.medir(painel, []).join(" | "))
         }
     }
 
@@ -203,7 +203,7 @@ PlasmoidItem {
         janela.abrir(raiz, true)
         painel.anunciarSaida()
     }
-    readonly property bool saidaRecolhida: saida.fase !== "" && saida.fase !== "cancelada" && !janela.aberta
+    readonly property bool saidaRecolhida: painel.saidaFase !== "" && painel.saidaFase !== "cancelada" && !janela.aberta
 
     // ---- sessão e energia, pelo caminho nativo de cada ação
     Sessoes.SessionManagement { id: sessao }
@@ -309,6 +309,7 @@ PlasmoidItem {
     onComVidroChanged: pedirDesfoque()
 
     property bool abertoPeloTeclado: false
+    property bool botaoComFoco: false
     function alternar(peloTeclado) {
         if (janela.aberta && peloTeclado && !janela.active) {
             painel.focar("")                                 // apareceu sozinha: o teclado pede acesso
@@ -396,6 +397,7 @@ PlasmoidItem {
         Accessible.description: janela.aberta ? "Aberta" : raiz.saidaRecolhida ? "Saída pendente" : ""
         Accessible.onPressAction: raiz.alternar(true)
         onClicked: raiz.alternar(false)
+        onActiveFocusChanged: raiz.botaoComFoco = activeFocus
         Keys.onPressed: (e) => {
             if (e.key === Qt.Key_Space || e.key === Qt.Key_Return || e.key === Qt.Key_Enter) {
                 e.accepted = true
