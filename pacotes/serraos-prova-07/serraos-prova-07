@@ -73,7 +73,7 @@ estado() {
 cenario() {
     case "${1:-}" in
         real) kwriteconfig6 --file serraos-prova-07rc --group Prova --key Cenario --notify --delete ;;
-        pc|wifi|sem-rede|sem-bluetooth|sem-brilho|sem-som|minimo|volume-125|nao-perturbe|sem-notificacoes|impedido)
+        pc|wifi|sem-rede|sem-bluetooth|sem-brilho|sem-som|minimo|volume-125|nao-perturbe|sem-notificacoes|impedido|saida-*)
             kwriteconfig6 --file serraos-prova-07rc --group Prova --key Cenario --notify "$1" ;;
         *) sed -n '8,10p' "$0"; exit 1 ;;
     esac
@@ -84,5 +84,6 @@ case "${1:-}" in
     desativar) desativar ;;
     estado) estado ;;
     cenario) cenario "${2:-}" ;;
+    medir) kwriteconfig6 --file serraos-prova-07rc --group Prova --key Medir --notify "$(date +%s%N)" ;;
     *) sed -n '3,10s/^# *//p' "$0"; exit 1 ;;
 esac

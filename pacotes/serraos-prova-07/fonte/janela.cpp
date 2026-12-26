@@ -55,7 +55,7 @@ void JanelaControle::posicionar()
     LS::get(this)->setMargins(QMargins(0, m_topo - qRound(m_cartao.top()), m_lateral - sobraDireita, 0));
 }
 
-void JanelaControle::abrir(QQuickItem *botao)
+void JanelaControle::abrir(QQuickItem *botao, bool discreta)
 {
     if (m_aberta || !botao || !botao->window()) {
         return;
@@ -63,7 +63,10 @@ void JanelaControle::abrir(QQuickItem *botao)
     m_botao = botao;
     QScreen *tela = botao->window()->screen();
     setScreen(tela);
-    LS::get(this)->setScreen(tela);
+    LS *l = LS::get(this);
+    l->setScreen(tela);
+    l->setKeyboardInteractivity(discreta ? LS::KeyboardInteractivityNone : LS::KeyboardInteractivityOnDemand);
+    l->setActivateOnShow(!discreta);
     m_aberta = true;
     m_ativaNestaAbertura = false;
     m_apertado = false;
@@ -72,8 +75,10 @@ void JanelaControle::abrir(QQuickItem *botao)
     posicionar();
     qGuiApp->installEventFilter(this);
     show();
-    requestActivate();
-    qInfo().noquote() << "serraos-controle: aberta";
+    if (!discreta) {
+        requestActivate();
+    }
+    qInfo().noquote() << "serraos-controle: aberta" << (discreta ? "· sem foco" : "");
     Q_EMIT abriu();
 }
 
@@ -93,6 +98,16 @@ void JanelaControle::fechar(const QString &motivo)
     Q_EMIT fechou(motivo);
 }
 
+void JanelaControle::focar()
+{
+    if (!m_aberta || isActive()) {
+        return;
+    }
+    // ao passar a aceitar o teclado, o KWin ativa a superfície
+    LS::get(this)->setKeyboardInteractivity(LS::KeyboardInteractivityOnDemand);
+    requestUpdate();
+}
+
 bool JanelaControle::acabouDeFechar() const
 {
     return m_fechadaHa.isValid() && m_fechadaHa.elapsed() < 300;
@@ -100,6 +115,9 @@ bool JanelaControle::acabouDeFechar() const
 
 void JanelaControle::fecharAoSoltar(const QString &motivo)
 {
+    if (m_persistente) {
+        return;
+    }
     if (!m_apertado) {
         fechar(motivo);
     } else if (m_pendente.isEmpty()) {

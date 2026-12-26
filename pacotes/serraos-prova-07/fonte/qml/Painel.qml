@@ -1,8 +1,9 @@
-// SerraOS — prova 0.7 · etapa 2: conteúdo da Central de Controle (desenho aprovado na r2a).
+// SerraOS — prova 0.7 · etapa 2: conteúdo da Central de Controle (desenho aprovado na r2a; saída, na r4).
 // Mostra estados reais, navega entre as páginas e pede as mudanças: volume e brilho a Estados; Não
 // perturbe, sessão e ajustes do sistema por sinais, que o miniaplicativo atende.
 // Com dados de teste (cenário) nada sai daqui: o título só avisa que é simulação.
 import QtQuick
+import QtQuick.Window
 import org.serraos.controle
 
 FocusScope {
@@ -14,12 +15,28 @@ FocusScope {
     property real alturaMaxima: 1000
     property string motivoNaoPerturbe    // curto; "" quando não há causa conhecida
     property string motivoCompleto       // com a causa inteira, só quando conhecida
-    // por ação: { pode, motivo, cancelar } — o que o sistema informa; "cancelar" só na primeira, quando
-    // uma saída em andamento ainda pode ser desfeita
+    // por ação: { pode, motivo } — o que o sistema informa
     property var acoes: ({ bloquear: { pode: true, motivo: "" }, encerrar: { pode: true, motivo: "" },
                            suspender: { pode: true, motivo: "" }, reiniciar: { pode: true, motivo: "" },
                            desligar: { pode: true, motivo: "" } })
     readonly property bool simulado: Estados.cenario !== ""
+    // uma saída em andamento ocupa o lugar das ações de Energia (estados em Saida.qml)
+    property string saidaFase: ""
+    property alias saidaAcao: avisoSaida.acao
+    property alias saidaAplicativo: avisoSaida.aplicativo
+    property alias saidaHaAplicativo: avisoSaida.haAplicativo
+    property alias saidaCancelavel: avisoSaida.cancelavel
+    property alias saidaJaOfereceu: avisoSaida.jaOfereceu
+    readonly property bool emSaida: pagina === "energia" && saidaFase !== ""
+    readonly property alias leituraDaSaida: avisoSaida.leitura
+    signal cancelamentoPedido()
+    function anunciarSaida() { if (emSaida) avisoSaida.titulo.Accessible.announce(avisoSaida.leitura, Accessible.Assertive) }
+    onSaidaFaseChanged: {
+        mudouEm = Date.now()                     // o mesmo lugar mudou de sentido
+        if (!emSaida) return
+        if (Window.visibility !== Window.Hidden) anunciarSaida()     // já estava à vista: atualiza no lugar
+        if (!(avisoSaida.principal.visible && avisoSaida.principal.activeFocus)) focar("")
+    }
     signal naoPerturbePedido()
     signal sessaoPedida(string acao)
     signal ajustesPedidos(string modulo)
@@ -65,11 +82,13 @@ FocusScope {
         if (alvo && alvo.visible) {
             alvo.forceActiveFocus(Qt.TabFocusReason)
         } else {
-            titulo.forceActiveFocus(Qt.OtherFocusReason)
+            (emSaida ? avisoSaida.titulo : titulo).forceActiveFocus(Qt.OtherFocusReason)
         }
     }
     function voltar(peloTeclado) {
-        if (pagina === "principal") {
+        if (emSaida) {
+            pedirFechar("recolhida")             // recolher não cancela
+        } else if (pagina === "principal") {
             pedirFechar("Esc")
         } else {
             const de = pagina
@@ -94,7 +113,7 @@ FocusScope {
             enabled: rolagem.interactive
             function onActiveFocusItemChanged() {
                 const i = raiz.Window.window.activeFocusItem
-                if (!i || i === titulo) return
+                if (!i || i === titulo || i === avisoSaida.titulo) return
                 const p = i.mapToItem(conteudo, 0, 0)
                 if (p.y < rolagem.contentY + 8) rolagem.contentY = Math.max(0, p.y - 12)
                 else if (p.y + i.height > rolagem.contentY + rolagem.height - 8)
@@ -105,14 +124,32 @@ FocusScope {
         Column {
             id: conteudo
             width: rolagem.width
-            topPadding: 14
+            topPadding: raiz.emSaida ? 16 : 14
             leftPadding: 16
             rightPadding: 16
-            bottomPadding: raiz.pagina === "principal" ? 12 : 17
+            bottomPadding: raiz.emSaida ? 16 : raiz.pagina === "principal" ? 12 : 17
             readonly property real util: width - 32
+
+            // ---- saída em andamento (r4)
+            AvisoSaida {
+                id: avisoSaida
+                visible: raiz.emSaida
+                width: conteudo.util
+                cores: paleta
+                escala: raiz.escala
+                fase: raiz.saidaFase
+                onRecolherAcionado: raiz.pedirFechar(pronta ? "concluída" : "recolhida")
+                onConcluirAcionado: (t) => { if (!raiz.cedo(t)) raiz.pedirFechar("concluída") }
+                onCancelarAcionado: (t) => {
+                    if (raiz.cedo(t)) return
+                    if (raiz.simulado) raiz.avisar("Simulação: cancelar saída")
+                    else raiz.cancelamentoPedido()
+                }
+            }
 
             // cabeçalho
             Item {
+                visible: !raiz.emSaida
                 width: conteudo.util
                 height: Math.max(34, titulo.implicitHeight) + 13
                 BotaoIcone {
@@ -326,7 +363,6 @@ FocusScope {
                         else raiz.ajustesPedidos("kcm_networkmanagement")
                     }
                 }
-                Nota { cores: paleta; escala: raiz.escala; text: "As redes continuam sendo gerenciadas pelo Plasma." }
             }
 
             // ---- Bluetooth: detalhes só de leitura; com adaptador real, tudo leva à gestão do Plasma
@@ -381,7 +417,7 @@ FocusScope {
 
             // ---- energia e sessão (ordem pedida por Fernando na r2a)
             Column {
-                visible: raiz.pagina === "energia"
+                visible: raiz.pagina === "energia" && !raiz.emSaida
                 width: conteudo.util
                 spacing: 6
                 Repeater {
@@ -398,15 +434,13 @@ FocusScope {
                         escala: raiz.escala
                         glifo: modelData.id === "desligar" ? "energia" : modelData.id
                         readonly property var acao: raiz.acoes[modelData.id]
-                        readonly property bool desfazer: !raiz.simulado && acao.cancelar === true
-                        titulo: desfazer ? "Cancelar saída" : modelData.titulo
-                        onDesfazerChanged: raiz.mudouEm = Date.now()   // o mesmo lugar mudou de sentido
+                        titulo: modelData.titulo
                         apoio: raiz.simulado ? (modelData.id === "desligar" ? Estados.impedimento : "") : acao.motivo
                         ligado: raiz.simulado ? apoio === "" : acao.pode
                         onAcionado: (t) => {
                             if (raiz.cedo(t)) return
                             if (raiz.simulado) raiz.avisar("Simulação: " + modelData.titulo)
-                            else raiz.sessaoPedida(desfazer ? "cancelar" : modelData.id)
+                            else raiz.sessaoPedida(modelData.id)
                         }
                     }
                 }

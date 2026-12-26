@@ -15,6 +15,10 @@ QtObject {
     readonly property color simbolo: escuro ? "#DFEBFA" : "#233745"
     readonly property color discoAtivo: escuro ? "#A7D5FF" : "#216DA5"
     readonly property color simboloAtivo: escuro ? "#194D76" : "#D7EDFF"
+    readonly property color alerta: escuro ? "#FFCF83" : "#945009"                       // aviso de saída (r4)
+    readonly property color alertaFundo: escuro ? Qt.rgba(246 / 255, 190 / 255, 89 / 255, 0.12) : Qt.rgba(216 / 255, 157 / 255, 37 / 255, 0.16)
+    readonly property color acao: escuro ? "#A7D5FF" : "#216DA5"
+    readonly property color sobreAcao: escuro ? "#112F48" : "#FFFFFF"
     readonly property color trilho: escuro ? rgba(203, 227, 255, 0x32) : rgba(41, 66, 90, 0x30)
     readonly property color moldura: rgba(255, 255, 255, escuro ? 0x34 : 0x85)
     readonly property color linha: escuro ? rgba(255, 255, 255, 0x26) : rgba(23, 41, 60, 0x24)

@@ -1,4 +1,4 @@
-// SerraOS — prova 0.7: símbolos da Central de Controle, copiados da prévia r2a (viewBox 24, traço 1,85).
+// SerraOS — prova 0.7: símbolos da Central de Controle, copiados das prévias r2a e r4 (viewBox 24, traço 1,85).
 .pragma library
 var desenhos = {
     controle: 'M3 7h8m6 0h4M3 17h4m6 0h8M17 7a3 3 0 1 1-6 0 3 3 0 1 1 6 0M13 17a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
@@ -17,7 +17,12 @@ var desenhos = {
     fechar: 'm6 6 12 12M18 6 6 18',
     encerrar: 'M10 4H5q-2 0-2 2v12q0 2 2 2h5M10 12h11m-5-5 5 5-5 5',
     suspender: 'M20.9 13A9 9 0 1 1 11 3a7.9 7.9 0 0 0 9.9 10Z',
-    reiniciar: 'M4 10a8 8 0 1 1 1 7M4 4v6h6'
+    reiniciar: 'M4 10a8 8 0 1 1 1 7M4 4v6h6',
+    recolher: 'm5 15 7-7 7 7',
+    espera: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M12 7v5l3 2',
+    alerta: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M12 7v6m0 3v.25',
+    certo: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M8 12l3 3 5-6',
+    desfazer: 'M9 5l-6 6 6 6M4 11h10a6 6 0 0 1 6 6v2'
 }
 function svg(nome, cor, traco) {
     return '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' + cor

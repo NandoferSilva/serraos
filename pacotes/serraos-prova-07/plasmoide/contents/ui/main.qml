@@ -23,8 +23,8 @@ PlasmoidItem {
 
     Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
     preferredRepresentation: fullRepresentation
-    toolTipMainText: janela.aberta ? "" : "Central de Controle"
-    toolTipSubText: ""
+    toolTipMainText: janela.aberta ? "" : saidaRecolhida ? "Saída pendente" : "Central de Controle"
+    toolTipSubText: saidaRecolhida ? "Abrir Energia e sessão" : ""
 
     readonly property real escala: Math.max(1, Paisagem.tamanhoTexto / 10)
     Layout.minimumWidth: Math.round(32 * escala)
@@ -103,12 +103,13 @@ PlasmoidItem {
         }
     }
 
-    // ---- cancelar uma saída em andamento
-    // Cancelar a pergunta de um aplicativo NÃO cancela a saída no Plasma 6.8: 10 s depois o KWin mostra
-    // um aviso com "Cancelar encerramento de sessão" e, passados 2 minutos, sai mesmo assim. Com o Não
-    // perturbe ligado esse aviso não aparece na tela. A Central oferece o mesmo cancelamento: fecha
-    // o aviso do KWin, que é o jeito nativo de desistir. O modelo só existe enquanto a saída corre.
-    property QtObject saida: null
+    // ---- saída em andamento (r4)
+    // Cancelar a pergunta de um aplicativo NÃO cancela a saída no Plasma 6.8: algum tempo depois o KWin
+    // publica um aviso com "Cancelar encerramento de sessão" e, sem resposta, sai mesmo assim. Com o
+    // Não perturbe ligado esse aviso não aparece na tela. A Central mostra o estado no lugar das ações
+    // de Energia e oferece o mesmo cancelamento: fecha o aviso do KWin, o jeito nativo de desistir.
+    // O modelo e a lista de aplicativos só existem enquanto a saída corre.
+    property QtObject modeloAviso: null
     Component {
         id: modeloDaSaida
         Notificacoes.Notifications {
@@ -139,15 +140,70 @@ PlasmoidItem {
             onModelReset: modelo.rever()
         }
     }
+    AplicativosAbertos { id: abertos; ativo: Estados.saindo }
+    Saida {
+        id: saida
+        cancelavel: raiz.modeloAviso !== null && raiz.modeloAviso.cancelavel
+        naoPerturbe: Estados.naoPerturbeReal
+        impedida: Estados.bloqueada || abertos.telaCheia || Estados.cenario !== ""
+        onFaseChanged: {
+            console.info("serraos-controle: saída · fase", fase || "nenhuma", "· pedido", pedido, "· origem", acao || "outra")
+            if (fase === "cancelada" && !janela.aberta) vista()
+        }
+        onApresentar: raiz.apresentarSaida()
+        onCancelar: raiz.modeloAviso.cancelar()
+        onVerificar: (n) => Estados.perguntarSessao(n)
+        onResolvida: if (janela.aberta && painel.emSaida) janela.fechar("saída resolvida")
+    }
     Connections {
         target: Estados
         function onSaindoMudou() {
-            if (raiz.saida) raiz.saida.destroy()
-            raiz.saida = Estados.saindo ? modeloDaSaida.createObject(raiz) : null
-            if (raiz.saida) raiz.saida.rever()
+            if (raiz.modeloAviso) raiz.modeloAviso.destroy()
+            raiz.modeloAviso = null
+            saida.saindo = Estados.saindo
+            if (!Estados.saindo) return
+            raiz.modeloAviso = modeloDaSaida.createObject(raiz)
+            raiz.modeloAviso.rever()
+        }
+        function onSessaoRespondeu(pedido, resposta) { saida.respondida(pedido, resposta) }
+    }
+    // [Prova] "serraos-prova-07 medir": centro de cada controle à vista, a partir do canto do cartão. Os
+    // ensaios clicam por aqui, sem posições fixas.
+    function medir(item, lista) {
+        for (const f of item.children) {
+            if (!f.visible) continue
+            if (("acionado" in f) && ("nome" in f)) {
+                const p = f.mapToItem(painel, f.width / 2, f.height / 2)
+                lista.push(f.nome + "=" + Math.round(p.x) + "," + Math.round(p.y) + (f.ligado ? "" : ",desligado"))
+            }
+            medir(f, lista)
+        }
+        return lista
+    }
+    Connections {
+        target: Estados
+        function onMedirPedido() {
+            console.info("serraos-controle: medidas · cartão=" + painel.width + "," + painel.height + " | " + raiz.medir(painel, []).join(" | "))
         }
     }
-    readonly property bool saidaCancelavel: Estados.saindo && saida !== null && saida.cancelavel
+
+    // uma vez por pedido, sem tirar o foco do aplicativo nem o teclado
+    function apresentarSaida() {
+        console.info("serraos-controle: aviso de saída apresentado")
+        if (janela.aberta) {
+            if (!painel.emSaida) {
+                painel.mostrar("energia", "")
+                painel.anunciarSaida()
+            }
+            return
+        }
+        Estados.usarTela(raiz.Screen.model)
+        abertoPeloTeclado = false
+        painel.mostrar("energia", "")
+        janela.abrir(raiz, true)
+        painel.anunciarSaida()
+    }
+    readonly property bool saidaRecolhida: saida.fase !== "" && saida.fase !== "cancelada" && !janela.aberta
 
     // ---- sessão e energia, pelo caminho nativo de cada ação
     Sessoes.SessionManagement { id: sessao }
@@ -159,22 +215,18 @@ PlasmoidItem {
                   : !pronto ? "Verificando…" : pode ? "" : "Indisponível"
         })
         return { bloquear: acao(sessao.canLock, "", false),
-                 encerrar: saidaCancelavel ? { pode: true, motivo: "Um aplicativo não fechou", cancelar: true }
-                                           : acao(sessao.canLogout, "", true),
+                 encerrar: acao(sessao.canLogout, "", true),
                  suspender: acao(sessao.canSuspend, Estados.impedeSuspender, false),
                  reiniciar: acao(sessao.canReboot, Estados.impedeDesligar, true),
                  desligar: acao(sessao.canShutdown, Estados.impedeDesligar, true) }
     }
     property string acaoPendente: ""
     function pedirSessao(id) {
-        if (Estados.cenario !== "" || acaoPendente !== "" || !(id === "cancelar" ? saidaCancelavel : acoes[id].pode)) return
+        if (Estados.cenario !== "" || acaoPendente !== "" || !acoes[id].pode) return
+        if (Estados.saindo && id !== "bloquear") return          // nenhuma outra ação de energia durante a saída
         acaoPendente = id
         console.info("serraos-controle: ordem · sessão ·", id)
-        if (id === "cancelar") {              // o painel fica aberto e volta ao normal por sinal
-            saida.cancelar()
-            liberar.restart()
-            return
-        }
+        if (id !== "bloquear" && id !== "suspender") saida.pedida(id)
         janela.fechar("ação de sessão")
         executar.restart()
     }
@@ -206,6 +258,7 @@ PlasmoidItem {
         readonly property int sobraB: 52
         width: Math.ceil(painel.implicitWidth) + sobraE + sobraD
         height: Math.ceil(painel.implicitHeight) + sobraC + sobraB
+        persistente: painel.emSaida && painel.saidaFase !== "cancelada"
         cartao: Qt.rect(sobraE, sobraC, Math.ceil(painel.implicitWidth), Math.ceil(painel.implicitHeight))
 
         Painel {
@@ -222,6 +275,18 @@ PlasmoidItem {
             motivoNaoPerturbe: Estados.cenario === "nao-perturbe" ? "Automático" : raiz.motivo.curto
             motivoCompleto: Estados.cenario === "nao-perturbe" ? "Automático · tela cheia" : raiz.motivo.completo
             acoes: raiz.acoes
+            // [Prova] cenários "saida-FASE" e "saida-anonima" mostram os estados sem pedir saída nenhuma
+            readonly property string ensaiada: Estados.cenario.indexOf("saida-") === 0 ? Estados.cenario.slice(6) : ""
+            saidaFase: ensaiada === "anonima" ? "pendente" : ensaiada || saida.fase
+            saidaAcao: saida.acao
+            saidaAplicativo: ensaiada === "anonima" ? "" : ensaiada ? "KWrite" : abertos.aplicativo
+            saidaHaAplicativo: ensaiada ? true : abertos.quantos > 0
+            saidaCancelavel: ensaiada ? true : saida.cancelavel
+            saidaJaOfereceu: saida.jaOfereceu
+            onCancelamentoPedido: {
+                console.info("serraos-controle: ordem · cancelar saída")
+                saida.pedirCancelamento()
+            }
             alturaMaxima: raiz.Screen.height - janela.topo - 14
             onPedirFechar: (m) => janela.fechar(m)
             onNaoPerturbePedido: raiz.alternarNaoPerturbe()
@@ -233,6 +298,7 @@ PlasmoidItem {
             }
         }
         onAbriu: raiz.pedirDesfoque()
+        onFechou: saida.vista()
         onCartaoChanged: raiz.pedirDesfoque()
     }
     function pedirDesfoque() {
@@ -244,13 +310,17 @@ PlasmoidItem {
 
     property bool abertoPeloTeclado: false
     function alternar(peloTeclado) {
-        if (janela.aberta) {
-            janela.fechar("botão")
+        if (janela.aberta && peloTeclado && !janela.active) {
+            painel.focar("")                                 // apareceu sozinha: o teclado pede acesso
+            janela.focar()
+        } else if (janela.aberta) {
+            janela.fechar(painel.emSaida ? "recolhida" : "botão")
         } else if (peloTeclado || !janela.acabouDeFechar()) {
             Estados.usarTela(raiz.Screen.model)
             Estados.lerImpedimentos()
             abertoPeloTeclado = peloTeclado
-            painel.mostrar("principal", peloTeclado ? "rede" : "")
+            if (painel.saidaFase !== "") painel.mostrar("energia", "")
+            else painel.mostrar("principal", peloTeclado ? "rede" : "")
             janela.abrir(raiz)
         }
     }
@@ -323,7 +393,7 @@ PlasmoidItem {
         activeFocusOnTab: true
         Accessible.role: Accessible.Button
         Accessible.name: "Central de Controle"
-        Accessible.description: janela.aberta ? "Aberta" : ""
+        Accessible.description: janela.aberta ? "Aberta" : raiz.saidaRecolhida ? "Saída pendente" : ""
         Accessible.onPressAction: raiz.alternar(true)
         onClicked: raiz.alternar(false)
         Keys.onPressed: (e) => {
@@ -365,6 +435,15 @@ PlasmoidItem {
             shadowBlur: 0.2
             shadowVerticalOffset: 1
             shadowColor: Qt.rgba(2 / 255, 14 / 255, 28 / 255, 0.61)
+        }
+        // saída pendente com o painel recolhido: por cima do botão, sem mudar a largura do grupo
+        Rectangle {
+            visible: raiz.saidaRecolhida
+            x: parent.width - 2 - width
+            y: (parent.height - 30) / 2 + 1
+            width: 8; height: 8; radius: 4
+            color: "#FFD184"
+            Rectangle { z: -1; anchors.centerIn: parent; width: 11; height: 11; radius: 5.5; color: "#192B41" }
         }
     }
 }

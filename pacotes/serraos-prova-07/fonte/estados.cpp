@@ -54,6 +54,12 @@ Estados::Estados(QObject *parent)
     m_vigia = KConfigWatcher::create(m_pref);
     connect(m_vigia.data(), &KConfigWatcher::configChanged, this, [this] {
         m_pref->reparseConfiguration();
+        const QString medida = KConfigGroup(m_pref, u"Prova"_s).readEntry("Medir", QString());
+        if (medida != m_medida) {
+            m_medida = medida;
+            Q_EMIT medirPedido();
+            return;
+        }
         lerCenario();
     });
     lerCenario();
@@ -451,7 +457,41 @@ void Estados::iniciarEnergia()
     connect(v, &QDBusServiceWatcher::serviceRegistered, this, [marcar] { marcar(true); });
     connect(v, &QDBusServiceWatcher::serviceUnregistered, this, [marcar] { marcar(false); });
     m_saindo = sessao.interface()->isServiceRegistered(s_saida);
+    const QString bloqueio = u"org.freedesktop.ScreenSaver"_s, bloqueioObjeto = u"/ScreenSaver"_s;
+    sessao.connect(bloqueio, bloqueioObjeto, bloqueio, u"ActiveChanged"_s, this, SLOT(bloqueioMudou(bool)));
+    auto m = QDBusMessage::createMethodCall(bloqueio, bloqueioObjeto, bloqueio, u"GetActive"_s);
+    m.setAutoStartService(false);
+    auto *w = new QDBusPendingCallWatcher(sessao.asyncCall(m), this);
+    connect(w, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher *w) {
+        w->deleteLater();
+        const QDBusPendingReply<bool> r = *w;
+        if (r.isValid()) {
+            bloqueioMudou(r.value());
+        }
+    });
     lerImpedimentos();
+}
+
+void Estados::bloqueioMudou(bool sim)
+{
+    if (m_bloqueada != sim) {
+        m_bloqueada = sim;
+        Q_EMIT bloqueadaMudou();
+    }
+}
+
+void Estados::perguntarSessao(int pedido)
+{
+    auto m = QDBusMessage::createMethodCall(u"org.kde.ksmserver"_s, u"/KSMServer"_s, u"org.kde.KSMServerInterface"_s, u"isShuttingDown"_s);
+    m.setAutoStartService(false);
+    auto *w = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(m, 3000), this);
+    connect(w, &QDBusPendingCallWatcher::finished, this, [this, pedido](QDBusPendingCallWatcher *w) {
+        w->deleteLater();
+        const QDBusPendingReply<bool> r = *w;
+        const QString resposta = !r.isValid() ? QString() : r.value() ? u"sim"_s : u"nao"_s;
+        qInfo().noquote() << "serraos-controle: gerenciador da sessão · saindo" << (resposta.isEmpty() ? u"sem resposta"_s : resposta);
+        Q_EMIT sessaoRespondeu(pedido, resposta);
+    });
 }
 
 void Estados::logindMudou(const QString &interface, const QVariantMap &novos, const QStringList &invalidos)
@@ -548,7 +588,7 @@ void Estados::lerCenario()
         t.notif = false;
     } else if (c == u"impedido"_s) {
         t.impedimento = u"Impedido por uma atualização"_s;
-    } else if (c != u"pc"_s) {
+    } else if (c != u"pc"_s && !c.startsWith(u"saida-"_s)) {
         existe = false;
     }
     m_teste = t;
