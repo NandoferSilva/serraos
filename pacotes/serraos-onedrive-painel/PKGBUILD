@@ -2,7 +2,7 @@
 # perto do relógio, com o estado da conta pessoal, login, pausar/retomar e abrir a pasta.
 # A sincronização em si é o serraos-onedrive (cliente abraunegg), que roda mesmo sem o painel.
 pkgname=serraos-onedrive-painel
-pkgver=0.1.7
+pkgver=0.1.8
 pkgrel=1
 pkgdesc="SerraOS: Painel do OneDrive (estado, login e pausa)"
 arch=(x86_64)
@@ -16,6 +16,10 @@ sha256sums=()
 build() {
   cmake -B build -S "$startdir/fonte" -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
   cmake --build build
+}
+
+check() {
+  ./build/teste-diagnostico
 }
 
 package() {

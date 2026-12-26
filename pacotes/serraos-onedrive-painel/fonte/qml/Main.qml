@@ -49,6 +49,20 @@ Kirigami.ApplicationWindow {
     }
 
     pageStack.initialPage: Kirigami.ScrollablePage {
+        id: pagina
+        // com o teclado, o botão que recebe o foco fica à vista ("Detalhes" longo, texto ampliado)
+        Connections {
+            target: janela
+            function onActiveFocusItemChanged() {
+                const i = janela.activeFocusItem, f = pagina.flickable
+                let p = i
+                while (p && p !== f.contentItem) p = p.parent
+                if (!p || i.height > f.height) return
+                const y = i.mapToItem(f.contentItem, 0, 0).y, folga = Kirigami.Units.largeSpacing * 2
+                if (y < f.contentY) f.contentY = Math.max(-f.topMargin, y - folga)
+                else if (y + i.height > f.contentY + f.height) f.contentY = Math.min(f.contentHeight + f.bottomMargin - f.height, y + i.height + folga - f.height)
+            }
+        }
         padding: Kirigami.Units.gridUnit * 1.5
         topPadding: Kirigami.Units.gridUnit
 
@@ -77,7 +91,8 @@ Kirigami.ApplicationWindow {
                     id: cartao
                     required property var modelData
                     readonly property var conta: modelData
-                    readonly property var visual: janela.aparencia[conta.estado] || janela.aparencia["semlogin"]
+                    property bool avisoAberto: false   // "Detalhes": o que o cliente disse, no original
+                    readonly property var visual: janela.aparencia[conta.estado === "emdia" && conta.aviso !== "" ? "erro" : conta.estado] || janela.aparencia["semlogin"]
                     Layout.fillWidth: true
                     Layout.topMargin: Kirigami.Units.smallSpacing
                     implicitHeight: corpo.implicitHeight + Kirigami.Units.gridUnit * 2
@@ -116,7 +131,9 @@ Kirigami.ApplicationWindow {
                                     text: cartao.conta.detalhe
                                     visible: text !== ""
                                     Layout.fillWidth: true
-                                    elide: Text.ElideMiddle
+                                    // os nomes de arquivo cortam no meio; as frases quebram a linha
+                                    wrapMode: cartao.conta.estado === "sincronizando" ? Text.NoWrap : Text.Wrap
+                                    elide: cartao.conta.estado === "sincronizando" ? Text.ElideMiddle : Text.ElideNone
                                     opacity: 0.8
                                 }
                             }
@@ -131,7 +148,14 @@ Kirigami.ApplicationWindow {
                             Layout.fillWidth: true
                             type: Kirigami.MessageType.Warning
                             visible: cartao.conta.aviso !== ""
-                            text: cartao.conta.aviso
+                            readonly property string qual: cartao.conta.aviso   // outro aviso começa recolhido
+                            onQualChanged: cartao.avisoAberto = false
+                            text: cartao.conta.aviso + (cartao.avisoAberto ? "\n" + cartao.conta.avisoTecnico : "")
+                            actions: Kirigami.Action {
+                                visible: cartao.conta.avisoTecnico !== ""
+                                text: cartao.avisoAberto ? "Ocultar detalhes" : "Detalhes"
+                                onTriggered: cartao.avisoAberto = !cartao.avisoAberto
+                            }
                         }
 
                         RowLayout {

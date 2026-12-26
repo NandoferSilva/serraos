@@ -1,0 +1,14 @@
+{
+    "KPlugin": {
+        "Id": "org.serraos.controle",
+        "Name": "Central de Controle",
+        "Description": "Botão do topo que abre a Central de Controle do SerraOS.",
+        "Icon": "configure",
+        "Authors": [{ "Name": "SerraOS" }],
+        "License": "GPL-3.0-or-later",
+        "Category": "System Information",
+        "Version": "0.7.0"
+    },
+    "KPackageStructure": "Plasma/Applet",
+    "X-Plasma-API-Minimum-Version": "6.0"
+}
