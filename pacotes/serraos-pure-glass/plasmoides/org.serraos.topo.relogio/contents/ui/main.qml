@@ -81,13 +81,28 @@ PlasmoidItem {
             interval: 0
             onTriggered: compacto.reajustar()
         }
-        Component.onCompleted: {
-            let p = compacto
-            for (let i = 0; p && i < 6; ++i, p = p.parent) {
+        // Ao ser criado, o botão ainda não está no painel: quem o contém só é conhecido quando ele entra na
+        // janela. Sem refazer isto ali, em alguns logins a hora ficava 1 px à esquerda.
+        property var vigiados: []
+        function vigiar() {
+            for (const v of vigiados) {
+                try {
+                    v.xChanged.disconnect(esperaAjuste.restart)
+                    v.widthChanged.disconnect(esperaAjuste.restart)
+                } catch (e) { }                      // já não existe
+            }
+            const novos = []
+            for (let p = compacto; p; p = p.parent) {
                 p.xChanged.connect(esperaAjuste.restart)
                 p.widthChanged.connect(esperaAjuste.restart)
+                novos.push(p)
             }
+            vigiados = novos
             esperaAjuste.restart()
+        }
+        onPainelChanged: vigiar()
+        Component.onCompleted: {
+            vigiar()
             raiz.botao = compacto
         }
         readonly property var painel: Window.window
@@ -107,7 +122,10 @@ PlasmoidItem {
         property bool jaAbriu: false
         Connections {
             target: janela
-            function onAbertaMudou() { compacto.jaAbriu = janela.aberta && ponteiro.hovered }
+            function onAbertaMudou() {
+                compacto.jaAbriu = janela.aberta && ponteiro.hovered
+                if (janela.aberta) dica.hideImmediately()   // o Plasma a deixaria 0,2 s por cima do calendário
+            }
         }
         activeFocusOnTab: true
         Accessible.role: Accessible.Button
@@ -148,6 +166,7 @@ PlasmoidItem {
             opacidadeBorda: regiao.opacidadeBorda
         }
         PlasmaCore.ToolTipArea {
+            id: dica
             anchors.fill: parent
             mainText: raiz.dataTexto
             active: !janela.aberta

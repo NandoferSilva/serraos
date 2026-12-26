@@ -421,11 +421,16 @@ PlasmoidItem {
         // o Plasma só mostra a dica do miniaplicativo na representação compacta; com a completa no painel
         // é preciso ter a própria, como o "mostrar área de trabalho" dele
         PlasmaCore.ToolTipArea {
+            id: dica
             anchors.fill: parent
             active: !janela.aberta
             mainText: raiz.toolTipMainText
             subText: raiz.toolTipSubText
             textFormat: Text.PlainText
+        }
+        Connections {
+            target: janela
+            function onAbertaMudou() { if (janela.aberta) dica.hideImmediately() }   // senão fica 0,2 s por cima
         }
         Foco { alvo: botao; anchors.margins: 1; cor: raiz.cor }
         Glifo7 {

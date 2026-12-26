@@ -37,6 +37,13 @@ def sem_hora_teste(): ui("kwriteconfig6 --file serraos-topo-livrerc --group Test
 
 def fase(): d = [x for x in diario() if "saída · fase" in x]; return d[-1].split("fase ")[1].split(" ")[0] if d else ""
 def central(nome): abrir_painel(); parado_painel(); foto(nome, 0.4); recortar(nome, (2120, 0, 2560, 480)); fechar_painel(); parado()
+def com_volume(quando):
+    """às vezes o Plasma da VM entra antes da saída de som virtual e a Central fica sem Volume (também na 0.6)"""
+    for i in range(4):
+        parado(); foto("v0"); abrir_painel(); parado_painel(); foto("v1", 0.4); fechar_painel()
+        if dif(abrir_img("v0"), abrir_img("v1"), (X + 60, Y + 300, X + 300, Y + 325)) > 300: return log(quando, "com o volume na Central", i)
+        som(); ui(PLASMA, mostra=False); time.sleep(18); fixar()
+    log(quando, "SEM volume na Central")
 def abre_alvo(): abrir("bash -c 'exec $(command -v qml6 || echo /usr/lib/qt6/bin/qml) /home/teste/alvo.qml'"); time.sleep(7); janela("Alvo", f"w.frameGeometry = {G('300, 560, 1160, 700')}; workspace.activeWindow = w;")
 def simular():
     vm("cat > ~/saida-simulada.sh <<'S'\ndbus-test-tool echo --session --name=org.kde.Shutdown & p=$!\nsleep 2\nnotify-send --wait -t 0 -a KWin -h string:x-kde-eventId:cancellogout 'Saida simulada' 'So do ensaio'\nkill $p\nS", mostra=False)
@@ -56,13 +63,13 @@ def rajada(x, y, nome, n=14):
 def dif(a, b, r): h = ImageChops.difference(a.crop(r), b.crop(r)).convert("L").histogram(); return sum(h[13:])
 
 
-vm("cat > ~/alvo.qml <<'Q'\nimport QtQuick\nWindow { id: j; title: 'Alvo'; width: 1160; height: 700; visible: true; color: '#20303c'\n property int n: 0\n TextInput { id: t; focus: true; color: 'white'; font.pixelSize: 40; x: 40; y: 120; onTextChanged: console.log('ALVO texto ' + text) }\n MouseArea { anchors.fill: parent; onClicked: { j.n++; console.log('ALVO clique ' + j.n) } } }\nQ", mostra=False)
 def alvo(): return vm("journalctl --user -b --no-pager -o cat | grep -o 'ALVO .*' | tail -n 4", mostra=False)[1].splitlines()
 
 # ================================================================ base 0.7.1
 preparar(com_prova=False)
 vm("printf '[Rules]\\nserraos.controle.debug=true\\nserraos.calendario.debug=true\\n' > ~/.config/QtProject/qtlogging.ini")
-som(); papel(MANTIQUEIRA); fixar(); ui("serraos-pure-glass central ativar", 60); time.sleep(18); novo_login(); log("desfoque:", desfoque())
+vm("cat > ~/alvo.qml <<'Q'\nimport QtQuick\nWindow { id: j; title: 'Alvo'; width: 1160; height: 700; visible: true; color: '#20303c'\n property int n: 0\n TextInput { id: t; focus: true; color: 'white'; font.pixelSize: 40; x: 40; y: 120; onTextChanged: console.log('ALVO texto ' + text) }\n MouseArea { anchors.fill: parent; onClicked: { j.n++; console.log('ALVO clique ' + j.n) } } }\nQ", mostra=False)
+som(); papel(MANTIQUEIRA); fixar(); ui("serraos-pure-glass central ativar", 60); time.sleep(18); novo_login(); log("desfoque:", desfoque()); com_volume("0.7.1")
 guardar("antes"); t0 = no_topo(); parado(); foto("0-topo", 0.5)
 for t in ("claro", "escuro"):
     tema(t)
@@ -74,11 +81,14 @@ log("######## 1. pacote integrado")
 r = vm("cd /tmp; f=$(curl -fsS http://10.0.2.2:8099/r7/lista | grep pure-glass | head -1); curl -fsSO http://10.0.2.2:8099/r7/$f; sudo pacman -U --noconfirm ./$f 2>&1 | tail -n 5; pacman -Q | grep serraos-; pacman -Qkq serraos-pure-glass", 300)[1]
 confere("0.7.2 no lugar da 0.7.1", "pure-glass 0.7.2" in r, r)
 if "pure-glass 0.7.2" not in r: fim(); sys.exit(1)
-novo_login(); log("desfoque:", desfoque()); guardar("com"); parado(); foto("1-topo", 0.5)
+novo_login(); log("desfoque:", desfoque()); com_volume("0.7.2"); guardar("com"); parado(); foto("1-topo", 0.5)
 r = vm("ls ~/.local/share/plasma/plasmoids 2>&1; pacman -Qo /usr/share/plasma/plasmoids/org.serraos.topo.relogio/contents/ui/main.qml; ls /usr/lib/qt6/qml/org/serraos")[1]
 confere("o relógio em uso é o do pacote, sem cópia na pasta do usuário", "org.serraos.topo.relogio\n" not in r.split("/usr/share")[0] and "owned by serraos-pure-glass 0.7.2" in r, r)
 d = compara("antes", "com"); confere("nenhuma configuração mudou; mesmos miniaplicativos", d == "" and no_topo() == t0, d)
 confere("topo igual, com a hora no mesmo lugar", igual("0-topo", "1-topo", TOPO)[0] == 0, igual("0-topo", "1-topo", TOPO)[1])
+
+for i in (1, 2, 3): ui(PLASMA, mostra=False); time.sleep(18); fixar(); parado(); foto(f"1-topo-{i}", 0.5); confere(f"a hora no mesmo pixel ao reiniciar o Plasma ({i})", igual("0-topo", f"1-topo-{i}", (1160, 0, 1400, 40))[0] == 0, igual("0-topo", f"1-topo-{i}", (1160, 0, 1400, 40))[1])
+com_volume("0.7.2")
 
 log("######## 2. posição, pela geometria")
 def centros(rotulo, escala=1.0, e=1.0):
@@ -108,7 +118,7 @@ def julga(rotulo, quadros, novo, r_novo, velho, r_velho):
     for t, q in quadros:
         a = min((dif(q, livre, r_novo), "fechado"), (dif(q, novo, r_novo), "aberto")); b = min((dif(q, livre, r_velho), "fechado"), (dif(q, velho, r_velho), "outro aberto"))
         ok &= not (a[1] == "aberto" and b[1] == "outro aberto"); linhas.append(f"{t}s novo {a} velho {b}")
-        if a[0] > 400: ok = False
+        if a[1] == "aberto" and a[0] > 400 or b[0] > 400: ok = False
     ok &= "novo (0, 'aberto')" in linhas[-1] or min(dif(quadros[-1][1], novo, r_novo), 9999) < 400
     confere(rotulo, ok, "\n" + "\n".join(linhas)); return ok
 # a Central fica em Energia e o calendário nos anos de outra época antes de cada troca: nada disso pode aparecer
@@ -140,7 +150,7 @@ parado(); foto("4-aviso", 0.4); recortar("4-aviso", (1000, 0, 2560, 480))
 clicar(*RELOGIO); time.sleep(1.2); longe(); confere("clicar na hora: abre o calendário e recolhe o aviso; o pedido continua", cal_aberto() and not aberta() and fase() == "pendente", f"{ultima()} · {fase()}"); foto("4-calendario-com-ponto", 0.4)
 ponto = [abrir_img("4-calendario-com-ponto").getpixel((x, y)) for x in range(2495, 2530) for y in range(2, 20)]; confere("o ponto âmbar aparece no botão da Central", sum(1 for p in ponto if p[0] > 225 and 180 < p[1] < 235 and p[2] < 170) > 15, sum(1 for p in ponto if p[0] > 225 and 180 < p[1] < 235 and p[2] < 170)); recortar("4-calendario-com-ponto", (1000, 0, 2560, 480))
 clicar(*BOTAO); time.sleep(1.2); parado_painel(); foto("4-central-de-volta", 0.4); recortar("4-central-de-volta", (1000, 0, 2560, 480)); confere("clicar na Central: volta ao aviso, com o calendário fechado", aberta() and not cal_aberto() and fase() == "pendente", f"{estado_cal()} · {fase()}")
-clicar(*RELOGIO); time.sleep(1); clicar(*BOTAO); time.sleep(1); clicar(*CANCELAR); time.sleep(2.5); parado_painel(); foto("4-cancelada", 0.3); recortar("4-cancelada", (2120, 0, 2560, 480)); confere("depois de duas trocas, Cancelar saída funciona", fase() == "cancelada", f"{fase()} · {ordens()[-2:]}")
+clicar(*RELOGIO); time.sleep(1); clicar(*BOTAO); time.sleep(1); clicar(X + 187, Y + 140); time.sleep(2.5); parado_painel(); foto("4-cancelada", 0.3); recortar("4-cancelada", (2120, 0, 2560, 480)); confere("depois de duas trocas, Cancelar saída funciona", fase() == "cancelada", f"{fase()} · {ordens()[-2:]}")
 fechar_painel(); fim_simulada(); confere("e tudo volta ao normal", fase() in ("nenhuma", ""), fase())
 # o aviso chega com o calendário em uso
 parado(); clicar(400, 900); abre(); teclas("left"); time.sleep(0.4); d0 = diz(); n = simular(); teclas("left"); time.sleep(0.6); d1 = diz(); longe(); foto("4-os-dois", 0.4); recortar("4-os-dois", (1000, 0, 2560, 480))
@@ -168,7 +178,7 @@ vm(f"sudo mv {M} {M}.guardado"); ui(PLASMA, mostra=False); time.sleep(20); r = v
 confere("sem o módulo do Plasma, a hora usa a reserva e o calendário abre", r != "0" and m and m[0].startswith(h) and "Hoje ·" in s, f"{r} · {m} · agora {h} · {s}"); fixar()
 
 log("######## 7. volta à 0.7.1")
-tema("escuro"); nivel("medium"); r = antigos("pure-glass"); confere("0.7.1 de volta", "pure-glass 0.7.1" in r, r); novo_login(); parado(); foto("7-topo", 0.5); guardar("volta")
+tema("escuro"); nivel("medium"); r = antigos("pure-glass"); confere("0.7.1 de volta", "pure-glass 0.7.1" in r, r); novo_login(); com_volume("volta"); parado(); foto("7-topo", 0.5); guardar("volta")
 d = compara("antes", "volta"); confere("configuração e topo iguais ao começo", d == "" and no_topo() == t0 and igual("0-topo", "7-topo", TOPO)[0] == 0, d)
 clicar(*RELOGIO); time.sleep(1.5); longe(); F("7-popup", (960, 0, 1600, 560)); q, x = igual("0-popup", "7-popup", (0, 40, 640, 560), 40); confere("o calendário do Plasma voltou", q < 400, x); teclas("esc"); time.sleep(0.6)
 central("7-central"); confere("e a Central é a mesma", igual("0-central-escuro-medium", "7-central", (0, 40, 440, 480))[0] == 0, igual("0-central-escuro-medium", "7-central", (0, 40, 440, 480))[1])
