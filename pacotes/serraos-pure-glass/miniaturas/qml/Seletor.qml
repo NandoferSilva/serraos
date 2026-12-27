@@ -56,6 +56,11 @@ Item {
         if (sim) apontada = j
         else if (apontada === j) apontada = ""
     }
+    function perder(j) {                     // a janela fechou, ou outra tomou o lugar dela
+        if (j === "" || apontada !== j) return
+        apontada = ""
+        conter()
+    }
     function andou(p) {
         if (!contida) return
         if (!partida) partida = Qt.point(p.x, p.y)
@@ -162,8 +167,8 @@ Item {
                 onMenuPedido: raiz.menu(index)
                 onApontada: (sim) => raiz.apontar(janela, sim)
                 onMoveu: (p) => raiz.andou(p)
-                onJanelaChanged: raiz.apontada = ""
-                Component.onDestruction: raiz.apontar(janela, false)
+                onJanelaChanged: raiz.perder(raiz.apontada)
+                Component.onDestruction: raiz.perder(janela)
             }
         }
         ListView {
@@ -221,8 +226,8 @@ Item {
                 onMenuPedido: raiz.menu(0)
                 onApontada: (sim) => raiz.apontar(janela, sim)
                 onMoveu: (p) => raiz.andou(p)
-                onJanelaChanged: raiz.apontada = ""
-                Component.onDestruction: raiz.apontar(janela, false)
+                onJanelaChanged: raiz.perder(raiz.apontada)
+                Component.onDestruction: raiz.perder(janela)
             }
         }
     }

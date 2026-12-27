@@ -32,6 +32,19 @@ jobs:
             (cd pacotes/$p && sudo -u construtor env PKGDEST=/saida makepkg --syncdeps --noconfirm --cleanbuild)
           done
           rm -f /saida/*-debug-*
+          # variantes do módulo das miniaturas com uma peça a menos, só para o ensaio das faltas
+          mkdir -p /saida/faltas; m=pacotes/serraos-pure-glass/miniaturas
+          for v in inteiro windows janela midia; do
+            rm -rf /tmp/v /tmp/vb /tmp/vi; cp -r $m /tmp/v
+            case $v in
+              windows) sed -i 's/"windows", "isGroup"/"windowsX", "isGroup"/' /tmp/v/qml/Miniaturas.qml; grep -q windowsX /tmp/v/qml/Miniaturas.qml ;;
+              janela) sed -i 's/PlasmaQuick::DialogBackground")/PlasmaQuick::NaoExiste")/' /tmp/v/moldura.cpp; grep -q NaoExiste /tmp/v/moldura.cpp ;;
+              midia) sed -i 's/org.kde.plasma.private.mpris/org.kde.plasma.private.naoexiste/' /tmp/v/qml/Midia.qml; grep -q naoexiste /tmp/v/qml/Midia.qml ;;
+            esac
+            cmake -B /tmp/vb -S /tmp/v -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DKDE_INSTALL_QMLDIR=lib/qt6/qml > /dev/null
+            cmake --build /tmp/vb > /dev/null; DESTDIR=/tmp/vi cmake --install /tmp/vb > /dev/null
+            tar -cf /saida/faltas/$v.tar -C /tmp/vi/usr/lib/qt6/qml/org/serraos miniaturas
+          done
           (cd /saida && sha256sum *.zst); ls -lR /saida
       - uses: actions/upload-artifact@v4
         with: { name: pacotes-cal, path: /saida, retention-days: 7 }
@@ -41,7 +54,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        modo: [candidata, bateria]
+        modo: [candidata, bateria, aberturas]
     runs-on: ubuntu-latest
     timeout-minutes: 150
     env:
@@ -129,7 +142,7 @@ jobs:
           done
           python3 tests/r10/papeis.py papeis
           cp tests/min-02/janelas.qml tests/min-02/*.webm papeis/
-          mkdir -p papeis/r7 && cp r7/*.pkg.tar.zst papeis/r7/ && ls papeis/r7 > papeis/r7/lista
+          mkdir -p papeis/r7 && cp r7/*.pkg.tar.zst papeis/r7/ && ls papeis/r7 > papeis/r7/lista && cp -r r7/faltas papeis/
           truncate -s 64M pendrive.img && /usr/sbin/mkfs.fat -n PENDRIVE pendrive.img
           (cd papeis && nohup python3 -m http.server 8099 >/dev/null 2>&1 &)
           chmod 600 chave
