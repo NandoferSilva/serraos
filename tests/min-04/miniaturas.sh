@@ -148,7 +148,7 @@ desligar)
         echo "A Dock e o topo vão sumir por alguns segundos e voltar como eram."
         $prova desativar || { rm -rf "$local_" "$cfg/serraos-prova-miniaturasrc"; systemctl --user restart plasma-plasmashell.service; }
     fi
-    if pacman -Q $prova >/dev/null 2>&1; then sudo pacman -R --noconfirm $prova || echo "O pacote ainda está instalado, mas desligado. Rode este comando de novo."; fi
+    if pacman -Q $prova >/dev/null 2>&1; then echo; echo ">>> Falta remover o pacote: digite a sua senha abaixo e espere o \"Pronto\"."; sudo pacman -R --noconfirm $prova || echo "O pacote ainda está instalado, mas desligado. Rode este comando de novo."; fi
     sleep 12; anotar depois; sobra=""
     for x in "$local_" "$cfg/serraos-prova-miniaturasrc" /usr/share/serraos/prova-miniaturas /usr/lib/qt6/qml/org/serraos/miniaturas; do [ -e "$x" ] && sobra="$sobra $x"; done
     mudou=$(comparar)
