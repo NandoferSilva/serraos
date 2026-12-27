@@ -27,7 +27,7 @@ Nenhuma regressão relatada e nenhuma reversão necessária. A 0.7.3 pode ser re
 | Dock sem o alto-falante | OK |
 | Dica da hora com o tempo de sempre | OK |
 
-**Versão instalada.** Fernando confirmou o tempo novo na Dock com a dica da hora no tempo antigo. Ele já tinha desfeito o teste manual do tempo, então essa combinação só existe na 0.7.3-2. O texto do comando de conferência não foi enviado.
+**Versão instalada.** O comando de conferência mostrou `serraos-pure-glass 0.7.3-2`, com ver a janela na miniatura: sim · ícone de som: não. Tema claro em uso, com a troca automática ligada.
 
 ## O que a 0.7.3 trouxe
 
