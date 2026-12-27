@@ -26,7 +26,7 @@ r = ui("cp -r ~/Downloads/SerraOS-073 ~/torto; echo x >> ~/torto/*.zst; echo | b
 r = ui(f"mkdir -p ~/.local/share/plasma/plasmoids/org.serraos.lancador; echo | bash {H} ligar; rmdir ~/.local/share/plasma/plasmoids/org.serraos.lancador")[1]; confere("cópia de prova no perfil: recusa", "Ainda há uma cópia" in r and "0.7.2-1" in pacote(), r)
 
 log("######## ligar")
-r = ui(f"echo | bash {H} ligar; echo saiu $?", 300)[1]; confere("ligar", "Pronto: a 0.7.3" in r and "saiu 0" in r and "0.7.3-1" in pacote(), r[-900:]); time.sleep(8); fixar(); log(vm("cat ~/SerraOS-073/COMO-VOLTAR.txt ~/SerraOS-073/antes/estado.txt; ls -R ~/SerraOS-073")[1])
+r = ui(f"echo | bash {H} ligar; echo saiu $?", 300)[1]; confere("ligar", "Pronto: a 0.7.3" in r and "saiu 0" in r and "quebrado" not in r and "0.7.3-1" in pacote(), r[-900:]); time.sleep(8); fixar(); log(vm("cat ~/SerraOS-073/COMO-VOLTAR.txt ~/SerraOS-073/antes/estado.txt; ls -R ~/SerraOS-073")[1])
 r = ui(f"echo | bash {H} ligar")[1]; confere("ligar de novo: avisa", "já está instalada" in r, r)
 def uso():
     """depois de ligar: espiada, retorno e vídeo"""
@@ -37,7 +37,7 @@ def uso():
 bloco(uso)
 abrir(f"bash -c 'bash {M} foto dock-video > ~/foto.log 2>&1'"); time.sleep(1.5); mover(*W); time.sleep(13); longe(); r = vm("cat ~/foto.log")[1]; confere("foto", "foto guardada" in r, r); fx_fim()
 log("######## relatório, ficando na 0.7.3")
-r = ui(f"bash {M} relatorio; echo saiu $?", 120)[1]; n, t = ler(); log(t); confere("relatório: só as duas preferências, sem nome de usuário, sem quedas", "continua na 0.7.3" in r and "Outra configuração" not in r and sorted(x.split(": ", 1)[1] for x in mudou(t)) == ["< highlightWindows=false", "> highlightWindows=true", "> indicateAudioStreams=false"] and "teste/" not in t and "/home" not in t and "esquecida: nenhuma" in t and "durante o teste: 0" in t and any("dock-video" in x for x in n), f"{r} {n} {mudou(t)}")
+r = ui(f"bash {M} relatorio; echo saiu $?", 120)[1]; n, t = ler(); log(t); confere("relatório: só as duas preferências, sem nome de usuário, sem quedas", "continua na 0.7.3" in r and "Outra configuração" not in r and sorted(x.split(": ", 1)[1] for x in mudou(t)) == ["< highlightWindows=false", "> highlightWindows=true", "> indicateAudioStreams=false"] and "teste/" not in t and "/home" not in t and "esquecida: nenhuma" in t and "KWin ou do Firefox durante o usuario: 0" in t and any("dock-video" in x for x in n), f"{r} {n} {mudou(t)}")
 
 log("######## voltar, com a senha esquecida na primeira vez")
 r = ui(f"mkdir -p ~/falso; printf '#!/bin/bash\\nexit 1\\n' > ~/falso/sudo; chmod +x ~/falso/sudo; PATH=$HOME/falso:$PATH bash {M} voltar; echo saiu $?", 200)[1]; confere("sem a senha: avisa o que falta", "ainda não foi reinstalada" in r and "saiu 1" in r and "0.7.3-1" in pacote() and chaves() == k0, r[-500:]); time.sleep(12)

@@ -77,7 +77,7 @@ ligar)
     [ "$v" = 0.7.3 ] && { echo "A 0.7.3 já está instalada. Para sair dela:  bash $R/teste.sh voltar"; exit 1; }
     [ "$v" = 0.7.2 ] || { echo "O Pure Glass instalado é o ${v:-?}, e não o 0.7.2. Nada foi alterado. Me avise antes de seguir."; exit 1; }
     if [ -e "$local_" ] || pacman -Q serraos-prova-miniaturas >/dev/null 2>&1; then echo "Ainda há uma cópia da prova das miniaturas neste PC. Nada foi alterado. Me avise antes de seguir."; exit 1; fi
-    serraos-pure-glass estado | grep -q '^Pure Glass: ativo' || { echo "O Pure Glass não está ativo neste usuário. Nada foi alterado. Me avise antes de seguir."; exit 1; }
+    [[ "$(serraos-pure-glass estado)" == "Pure Glass: ativo"* ]] || { echo "O Pure Glass não está ativo neste usuário. Nada foi alterado. Me avise antes de seguir."; exit 1; }
     [ -s "$aqui/$nova" ] || { echo "Não achei o pacote ao lado deste arquivo. Extraia o zip inteiro e tente de novo."; exit 1; }
     (cd "$aqui" && sha256sum --quiet -c pacote.sha256) || { echo "O pacote não confere com o que foi ensaiado. Nada foi alterado. Baixe o zip de novo."; exit 1; }
     mkdir -p "$R/pacote-0.7.2"; [ "$aqui" = "$R" ] || cp "$aqui/teste.sh" "$aqui/pacote.sha256" "$aqui/$nova" "$R/"
@@ -107,7 +107,7 @@ V
     sudo pacman -U --noconfirm "$R/$nova" || { echo "A instalação não foi até o fim. Me mande o que apareceu."; exit 1; }
     t=$(date '+%Y-%m-%d %H:%M:%S')
     if ! serraos-pure-glass miniaturas ativar; then echo "As preferências não foram aplicadas. Voltando à 0.7.2…"; sudo pacman -U --noconfirm "$p"; systemctl --user restart plasma-plasmashell.service; exit 1; fi
-    if esperar_dock "$t" && serraos-pure-glass estado | grep -q 'ver a janela na miniatura: sim · ícone de som: não'; then echo; echo "Pronto: a 0.7.3 está ligada. Comece pelo teste 1."
+    if esperar_dock "$t" && [[ "$(serraos-pure-glass estado)" == *"ver a janela na miniatura: sim · ícone de som: não"* ]]; then echo; echo "Pronto: a 0.7.3 está ligada. Comece pelo teste 1."
     else echo "Alguma coisa não ficou como no ensaio. Rode:  bash $R/teste.sh voltar"; exit 1; fi
     ;;
 foto)
