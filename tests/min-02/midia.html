@@ -1,0 +1,22 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>…</title>
+<style>body{margin:0;background:#111;color:#fff;font:28px sans-serif}video{width:100%;display:block}p{padding:20px}</style>
+<video controls loop></video><p></p>
+<script>
+// página de teste: um vídeo local, ou só texto. Conta ao ensaio o que de fato acontece nela, sem depender do desenho dos botões
+const q = new URLSearchParams(location.search), n = q.get('n'), fila = (q.get('v') || '').split(',').filter(Boolean), V = document.querySelector('video')
+let i = 0, ant = 0, prox = 0
+document.title = q.get('t') || n
+document.querySelector('p').textContent = fila.length ? '' : 'Página comum, sem mídia: ' + document.title
+function por(k) { i = (k + fila.length) % fila.length; V.src = fila[i]; V.play() }
+if (fila.length) {
+  V.volume = 1; por(0)
+  if ('mediaSession' in navigator) {
+    navigator.mediaSession.metadata = new MediaMetadata({ title: document.title, artist: 'Ensaio' })
+    if (fila.length > 1) {
+      navigator.mediaSession.setActionHandler('previoustrack', () => { ant++; por(i - 1) })
+      navigator.mediaSession.setActionHandler('nexttrack', () => { prox++; por(i + 1) })
+    }
+  }
+} else V.remove()
+setInterval(() => fetch('/e?' + new URLSearchParams({ n, t: V.currentTime || 0, p: V.paused ? 1 : 0, vol: V.volume, m: V.muted ? 1 : 0, i, ant, prox, h: document.hidden ? 1 : 0 })), 400)
+</script></html>
