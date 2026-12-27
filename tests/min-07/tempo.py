@@ -15,6 +15,10 @@ def uma(p, espera=2.0):
 def serie(rot, p, n=10):
     L = [uma(p) for _ in range(n)]; V = [x for x in L if x is not None]; log(rot, L, "· mediana", statistics.median(V) if V else None, "ms"); return statistics.median(V) if len(V) == n else None
 def dolphin(): vm("pkill dolphin", mostra=False); time.sleep(2); abrir_grupo(); return icone("Fotos-da-serra")
+def clique_cedo(rot):
+    """mouse no ícone e clique 0,12 s depois, antes de qualquer espera acabar"""
+    vm("pkill dolphin; pkill konsole", mostra=False); time.sleep(2); abrir("konsole"); time.sleep(5); K = icone("onsole"); minimizar_j("onsole"); time.sleep(1); longe(); n = len(tempos()); mover(*K); time.sleep(0.12); botao(True); time.sleep(0.05); botao(False); time.sleep(1.8)
+    t = tempos()[n:]; q = quem(); d = dica(); log(rot, t, q, d); longe(); vm("pkill konsole", mostra=False); return not [1 for k, _ in t if k == "abriu"] and d is None and "onsole" in q
 def avisos(): return [x for x in min_log() if "espera de" in x]
 
 preparar(com_prova=False)
@@ -35,10 +39,6 @@ for passo in (0.05, 0.1, 0.2):
 n = len(tempos()); longe()
 for x in range(1016, 1530, 36): mover(x, 1400); time.sleep(0.05)
 longe(); time.sleep(0.8); confere("atravessar a Dock não abre nada", not [1 for k, _ in tempos()[n:] if k == "abriu"], tempos()[n:])
-def clique_cedo(rot):
-    """mouse no ícone e clique 0,12 s depois, antes de qualquer espera acabar"""
-    vm("pkill dolphin; pkill konsole", mostra=False); time.sleep(2); abrir("konsole"); time.sleep(5); K = icone("onsole"); minimizar_j("onsole"); time.sleep(1); longe(); n = len(tempos()); mover(*K); time.sleep(0.12); botao(True); time.sleep(0.05); botao(False); time.sleep(1.8)
-    t = tempos()[n:]; q = quem(); d = dica(); log(rot, t, q, d); longe(); vm("pkill konsole", mostra=False); return not [1 for k, _ in t if k == "abriu"] and d is None and "onsole" in q
 confere("clicar logo ativa a janela, sem o seletor surgir depois", clique_cedo("candidata, clique cedo:"))
 log("######## a preferência do KDE manda")
 def kde(v): ui("kwriteconfig6 --file plasmarc --group PlasmaToolTips --key Delay --notify " + (f"-- {v}" if v is not None else "--delete"), mostra=False); time.sleep(1.5)
