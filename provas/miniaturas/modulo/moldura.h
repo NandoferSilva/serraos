@@ -62,6 +62,7 @@ Q_SIGNALS:
 private Q_SLOTS:
     void conferir();
     void semBordas();
+    void areaDaDock();
     void aplicar();
 
 private:

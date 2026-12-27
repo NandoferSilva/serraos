@@ -29,10 +29,12 @@ Item {
     readonly property real alturaDaMiniatura: 162 * escala
     readonly property real larguraTotal: quantas * larguraDaMiniatura + (quantas - 1) * 3 * escala
     readonly property real larguraMaxima: Screen.width - 24
+    // a janela inteira, com a folga do estilo (4 px de cada lado), tem de caber na tela, ou o KWin a empurra de lado
+    readonly property int lado: Math.max(0, Math.min(sobraLado, Math.floor((Screen.width - 8 - Math.min(larguraMaxima, larguraTotal + 2 * margem)) / 2)))
     readonly property bool sobra: larguraTotal + 2 * margem > larguraMaxima
     readonly property rect cartao: Qt.rect(cartaoItem.x, cartaoItem.y, cartaoItem.width, cartaoItem.height)
 
-    implicitWidth: Math.ceil(Math.min(larguraMaxima, larguraTotal + 2 * margem)) + 2 * sobraLado
+    implicitWidth: Math.ceil(Math.min(larguraMaxima, larguraTotal + 2 * margem)) + 2 * lado
     implicitHeight: Math.ceil(alturaDaMiniatura + 2 * margem + (sobra ? 8 * escala : 0)) + sobraCima + sobraBaixo
 
     // ---- ações, todas do gerenciador de tarefas do Plasma
@@ -66,7 +68,7 @@ Item {
         id: cartaoItem
         x: Math.round((parent.width - width) / 2)
         y: parent.height - raiz.sobraBaixo - height
-        width: raiz.implicitWidth - 2 * raiz.sobraLado
+        width: raiz.implicitWidth - 2 * raiz.lado
         height: raiz.implicitHeight - raiz.sobraCima - raiz.sobraBaixo
 
         Material {
