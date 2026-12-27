@@ -16,7 +16,7 @@ def pt(c, i, o, vol=None, som_so=False):
     x, y = c[0] + 6 + 216 * i, c[1] + 6; ys = y + 162 + (14 if som_so else 56)
     return tuple(round(v) for v in {"toca": (x + 106.5, y + 181.5), "ant": (x + 66, y + 181.5), "prox": (x + 147, y + 181.5), "mudo": (x + 18.5, ys), "vol": (x + 43.5 + (vol or 0) / 100 * 115, ys), "x": (x + 196, y + 18), "img": (x + 106, y + 95), "vazio": (x + 106, y + 200)}[o])
 def ap(p): mover(*p); time.sleep(0.3); clicar(*p); time.sleep(1.1)
-def fl(t): r = [x for x in tudo()["fluxos"] if t in (x["midia"] or "")]; return r[0] if r else None
+def fl(t): r = [x for x in tudo()["fluxos"] if t in (x["midia"] or "")]; return r[0] if r else {"vol": "-1%", "mudo": None, "corked": None, "falta": t}
 def arrasta(p0, p1, sai=None):
     mover(*p0); time.sleep(0.2); qmp({"execute": "input-send-event", "arguments": {"events": [{"type": "btn", "data": {"down": True, "button": "left"}}]}})
     for k in range(1, 13): mover(round(p0[0] + (p1[0] - p0[0]) * k / 12), round(p0[1] + (p1[1] - p0[1]) * k / 12)); time.sleep(0.05)
@@ -26,6 +26,7 @@ A, B = ("A", "Oceano", "A-Oceano.webm,B-Poente.webm"), ("B", "Poente", "B-Poente
 def ordem(): return [x.split(" — ")[0] for x in consulta('for (const w of workspace.windowList()) if (w.normalWindow && w.resourceClass.indexOf("plasmashell") < 0) SAI(w.caption);')]
 def qual(c, n=2):
     """em que posição do seletor está cada janela: pela cor da imagem (Oceano azulado, Poente vinho, página quase preta)"""
+    if not c: return ["?"] * n
     foto("qual", 0.3); im = abrir_img("qual"); r = []
     for i in range(n):
         x, y = pt(c, i, "img"); P = [im.getpixel((x + dx, y + dy)) for dx in range(-60, 61, 6) for dy in range(-25, 26, 5)]; v = [sum(p[k] for p in P) / len(P) for k in range(3)]
@@ -35,7 +36,7 @@ def qual(c, n=2):
 preparar(com_prova=False)
 vm("printf '[Rules]\\nserraos.controle.debug=true\\nserraos.miniaturas.debug=true\\n' > ~/.config/QtProject/qtlogging.ini; pacman -Q plasma-desktop plasma-workspace plasma-pa libplasma kwin kpipewire qt6-base serraos-pure-glass")
 vm("mkdir -p ~/oceano ~/poente; cd ~; curl -fsS http://10.0.2.2:8099/A-Oceano.webm -o oceano/1-Oceano.webm; cp oceano/1-Oceano.webm oceano/2-Oceano.webm; curl -fsS http://10.0.2.2:8099/B-Poente.webm -o poente/1-Poente.webm; cp poente/1-Poente.webm poente/2-Poente.webm")
-som(); papel(MANTIQUEIRA); fixar(); ui("serraos-pure-glass central ativar", 60); time.sleep(18); abrir_haruna("/home/teste/oceano/1-Oceano.webm"); haruna_fim(); fx_preparar(); novo_login(); som(); guardar("antes")
+som(); papel(MANTIQUEIRA); fixar(); ui("serraos-pure-glass central ativar", 60); time.sleep(18); abrir_haruna("/home/teste/oceano/1-Oceano.webm"); haruna_fim(); fx_preparar(); novo_login(); som(); vm("pkill dolphin; pkill konsole; pkill haruna", mostra=False); time.sleep(3); guardar("antes")   # o que a sessão reabriu sozinha
 longe(); foto("0-dock", 0.4); recortar("0-dock", (980, 1350, 1580, 1440)); t0 = no_topo()
 
 log("######## 1. a base 0.7.2")
@@ -43,8 +44,17 @@ abrir_grupo(); D = icone("Fotos-da-serra"); pairar(D); F("1-nativo-dolphin"); lo
 fx(pag(*A), 20); W = icone("Oceano"); pairar(W, 2.2); F("1-nativo-uma"); longe()
 fx(pag("P", "Roteiros da serra")); pairar(W, 2.2); F("1-nativo-video-e-pagina"); longe(); janela("Roteiros", "w.closeWindow();"); time.sleep(2)
 fx(pag(*B)); tudo("base: duas mídias, um Firefox"); pairar(W, 2.2); F("1-nativo-duas-midias"); g = dica(); log("nativo:", g)
-def nat(g, i, o): return (round(g[0] + 4 + (288 + 18) * i + {"toca": 252 - 4, "x": 280}[o]), round(g[1] + g[3] - 4 - {"toca": 0, "x": 0}[o]))
 longe(); fx_fim()
+def nat(g, i, o, moldura=False):
+    """os controles do Plasma no seletor nativo (ou dentro da nossa moldura)"""
+    if not g: return 1280, 700
+    x = g[0] + (54 if moldura else 4) + 306 * i; y = g[1] + g[3] - (66 if moldura else 4); return round(x + {"toca": 239, "vol50": 135}[o]), round(y - {"toca": 46, "vol50": 13}[o])
+def com_capa(rot, moldura):
+    """duas mídias com capa, num Firefox só: onde o Plasma põe os controles, e quem obedece a eles"""
+    fx(pag(*A, "1"), 20); fx(pag(*B, "1"), 14); W = icone("Oceano"); ativar_j("Oceano"); tudo(rot + ": duas mídias com capa"); pairar(W, 2.4); F(rot + "-com-capa"); g = dica(); log(rot, "seletor", g)
+    ap(nat(g, 1, "toca", moldura)); a, b = anda("A"), anda("B"); F(rot + "-com-capa-pausada"); log(rot, "· cliquei na pausa sob a 2ª janela · A", a, "· B", b); ap(nat(g, 1, "toca", moldura)); a, b = anda("A"), anda("B"); log(rot, "· de novo · A", a, "· B", b)
+    ap(nat(g, 1, "vol50", moldura)); x, y = fl("Oceano"), fl("Poente"); log(rot, "· volume sob a 2ª janela · Oceano", x["vol"], "· Poente", y["vol"]); longe(); fx_fim(); return a, b, x, y
+com_capa("1-nativo", False)
 
 log("######## 2. a prova")
 vm("cd /tmp; f=$(curl -fsS http://10.0.2.2:8099/r7/lista | grep miniaturas | head -1); curl -fsSO http://10.0.2.2:8099/r7/$f; sudo pacman -U --noconfirm ./$f 2>&1 | tail -n 4; pacman -Q | grep serraos-", 300)
@@ -61,6 +71,7 @@ log("-------- o mesmo Firefox, duas janelas")
 longe(); fx(pag("P", "Roteiros da serra")); pairar(W, 2.2); F("4-video-e-pagina"); confere("vídeo e página no mesmo processo: controles do Plasma na moldura", sit() == "plasma" and dica() is not None, f"{sit()} {dica()}"); longe(); janela("Roteiros", "w.closeWindow();"); time.sleep(2.5)
 pairar(W, 2); confere("fechada a página, volta a ser por janela", sit() == "janela", sit()); longe()
 fx(pag(*B)); pairar(W, 2.2); F("4-duas-midias"); confere("duas mídias no mesmo processo: controles do Plasma na moldura", sit() == "plasma", sit()); g = dica(); log("moldura:", g); longe(); fx_fim()
+a, b, x, y = com_capa("4-moldura", True); confere("com capa, a moldura mantém os controles do Plasma", sit() == "plasma" and x["vol"] == y["vol"] != "100%", f"{sit()} {x} {y}")
 
 log("-------- dois Firefox (dois perfis): dois processos, uma janela cada")
 fx(pag(*A), 18); fx(pag(*B), 22, "ff2"); W = icone("Oceano"); ativar_j("Poente"); tudo("dois processos"); pairar(W, 2); c = card(); q = qual(c); log("posições:", q, c); F("5-duas-escuro"); confere("dois processos: controles sob cada janela, 441 × 249", sit() == "janela" and c and abs(c[3] - 249) < 1 and sorted(q) == ["A", "B"], f"{sit()} {c} {q}")
@@ -100,7 +111,7 @@ if sorted(q) == ["A", "B"]:
             if igual("tab-base", "tab-agora", (int(p[0]) - 30, 1366, int(p[0]) + 30, 1400), 30)[0] > 30: return i + 1
         return 0
     n = dock_ate(W); teclas("ret"); time.sleep(1.2); teclas("tab", "tab", "tab"); time.sleep(0.4); F("9-teclado-pausar"); c = card(); q = qual(c); teclas("ret"); time.sleep(1); pr = q[0] if q else "?"; a, b = anda("A"), anda("B"); par = {"A": a, "B": b}; confere("Tab chega ao botão da primeira janela e Enter pausa só ela", n and pr in par and par[pr][0] is False and par["B" if pr == "A" else "A"][0] is True and dica() is not None, f"{n} {q} {par}")
-    teclas("ret"); time.sleep(0.8); teclas("tab", "tab", "tab"); time.sleep(0.3); teclas("left", "left"); time.sleep(1.2); F("9-teclado-volume"); t = {"A": "Oceano", "B": "Poente"}; x = fl(t[pr]); y = fl(t["B" if pr == "A" else "A"]); confere("setas no volume mudam só o dela", x["vol"] == "90%" and y["vol"] == "100%", f"{x} {y}")
+    teclas("ret"); time.sleep(0.8); teclas("tab", "tab", "tab"); time.sleep(0.3); teclas("left", "left"); time.sleep(1.2); F("9-teclado-volume"); t = {"A": "Oceano", "B": "Poente"}; x = fl(t.get(pr, "?")); y = fl(t["B" if pr == "A" else "A"]); confere("setas no volume mudam só o dela", x.get("vol") == "90%" and y.get("vol") == "100%", f"{x} {y}")
     teclas("esc"); time.sleep(0.8); a = dica(); teclas("esc"); time.sleep(0.8); confere("Esc fecha; o segundo devolve o teclado ao aplicativo", a is None and "Poente" in quem(), quem())
     log("-------- escala 125% e tela cheia")
     f1 = "o=$(kscreen-doctor -o | sed 's/\\x1b\\[[0-9;]*m//g' | awk '/Output:/{print $3; exit}'); kscreen-doctor output.$o.scale."

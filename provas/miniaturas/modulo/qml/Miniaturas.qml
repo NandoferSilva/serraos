@@ -58,17 +58,17 @@ Item {
         console.info("serraos-miniaturas: seletor encontrado · modo", modo, "· desenhos nativos", unicaNativa !== null, grupoNativo !== null && grupoNativo !== unicaNativa)
     }
     Loader {
-        id: midia
+        id: mediador      // e não "midia": dentro de Seletor, esse nome é o da propriedade dele
         active: raiz.delegado !== null
         source: moldura.faltando() === "midia" ? "NaoExiste.qml" : "Midia.qml"
         onStatusChanged: if (status === Loader.Error) console.warn("serraos-miniaturas: sem os módulos de mídia deste Plasma: com som, ficam os controles dele")
-        Binding { target: midia.item; property: "gerente"; value: raiz.delegado && raiz.delegado.parentTask ? raiz.delegado.parentTask.tasksRoot : raiz.gerenteDaDock; when: midia.item !== null }
+        Binding { target: mediador.item; property: "gerente"; value: raiz.delegado && raiz.delegado.parentTask ? raiz.delegado.parentTask.tasksRoot : raiz.gerenteDaDock; when: mediador.item !== null }
     }
     readonly property var gerenteDaDock: { for (const t of tarefas) if (t && t.tasksRoot) return t.tasksRoot; return null }
     readonly property string situacao: {
         const t = delegado ? delegado.parentTask : null
         if (!t) return "nenhuma"
-        if (midia.item && midia.item.pronto) return midia.item.situacao(delegado)
+        if (mediador.item && mediador.item.pronto) return mediador.item.situacao(delegado)
         return t.tooltipControlsEnabled === true && (!!delegado.playerData || t.hasAudioStream === true) ? "plasma" : "nenhuma"
     }
     onSituacaoChanged: console.info("serraos-miniaturas: mídia:", situacao)
@@ -106,7 +106,7 @@ Item {
         id: seletor
         Seletor {
             delegado: raiz.delegado
-            midia: raiz.situacao === "janela" ? midia.item : null
+            midia: raiz.situacao === "janela" ? mediador.item : null
             cores: paleta
             comVidro: raiz.comVidro
             transparencia: raiz.transparencia

@@ -38,7 +38,7 @@ done; pacman -Q firefox haruna pipewire pipewire-pulse mpv plasma-browser-integr
 def fx(url, espera=9, perfil="ff"): abrir(f"firefox --profile /home/teste/{perfil} --new-window '{url}'"); time.sleep(espera)
 def fx_fim(): vm("pkill -x firefox; sleep 3; pkill -9 -x firefox; pkill -f firefox", mostra=False); time.sleep(3)
 import urllib.parse
-def pag(n, t, v=""): return URL + urllib.parse.urlencode({"n": n, "t": t, "v": v})
+def pag(n, t, v="", capa=""): return URL + urllib.parse.urlencode({"n": n, "t": t, "v": v, "capa": capa})
 def abrir_haruna(arq, espera=9): abrir(f"haruna {arq}"); time.sleep(espera)
 def haruna_fim(): vm("pkill haruna", mostra=False); time.sleep(3)
 def sessao(d, parte): return [x for x in d["sessoes"] if parte in x["nome"]]

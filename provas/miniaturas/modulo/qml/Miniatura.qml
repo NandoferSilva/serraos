@@ -31,7 +31,7 @@ Item {
     // como o Plasma: sem o " — Aplicativo" do fim, que o ícone já diz
     readonly property string titulo: {
         const m = completo.match(/^(.*\S)\s+[—–-]\s+([^—–]+?)(\s*<\d+>)?$/)
-        return m && m[2] === aplicativo ? m[1] + (m[3] || "") : completo || aplicativo
+        return m && (m[2] === aplicativo || m[2].endsWith(" " + aplicativo)) ? m[1] + (m[3] || "") : completo || aplicativo
     }
     readonly property bool sobre: ponteiro.hovered
     onSobreChanged: item.apontada(sobre)

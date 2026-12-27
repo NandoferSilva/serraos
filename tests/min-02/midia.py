@@ -11,7 +11,7 @@ class H(http.server.BaseHTTPRequestHandler):
             PAG[q["n"]] = dict(q, quando=time.time()); self.send_response(204); self.send_header("Content-Length", "0"); self.end_headers(); return
         f = os.path.join(AQUI, os.path.basename(u.path))
         if not os.path.isfile(f): self.send_response(404); self.send_header("Content-Length", "0"); self.end_headers(); return
-        d = open(f, "rb").read(); t = "video/webm" if f.endswith("webm") else "text/html; charset=utf-8"; r = self.headers.get("Range")
+        d = open(f, "rb").read(); t = "video/webm" if f.endswith("webm") else "image/png" if f.endswith("png") else "text/html; charset=utf-8"; r = self.headers.get("Range")
         try:
             if r:
                 a, b = r.split("=")[1].split("-"); a = int(a or 0); b = int(b) if b else len(d) - 1

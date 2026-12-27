@@ -11,7 +11,7 @@ function por(k) { i = (k + fila.length) % fila.length; V.src = fila[i]; V.play()
 if (fila.length) {
   V.volume = 1; por(0)
   if ('mediaSession' in navigator) {
-    navigator.mediaSession.metadata = new MediaMetadata({ title: document.title, artist: 'Ensaio' })
+    navigator.mediaSession.metadata = new MediaMetadata({ title: document.title, artist: 'Ensaio', artwork: q.get('capa') ? [{ src: '/capa-' + n + '.png', sizes: '256x256', type: 'image/png' }] : [] })
     if (fila.length > 1) {
       navigator.mediaSession.setActionHandler('previoustrack', () => { ant++; por(i - 1) })
       navigator.mediaSession.setActionHandler('nexttrack', () => { prox++; por(i + 1) })
