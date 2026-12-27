@@ -5,13 +5,14 @@
 #   controle/    a Central de Controle (módulo QML org.serraos.controle), da prova serraos-prova-07 0.4.2
 #   painel/      comum aos painéis do topo: a janela, o material e as cores (org.serraos.painel)
 #   calendario/  o calendário que abre na hora (org.serraos.calendario), só em QML
+#   miniaturas/  as miniaturas das janelas na Dock (org.serraos.miniaturas), da prova serraos-prova-miniaturas 0.3.0
 #   topo/        o módulo QML org.serraos.topo (cor pelo papel de parede, clima, vidro da Dock)
 #   plasmoides/  os miniaplicativos do topo e da Dock (org.serraos.central é o símbolo da 0.5,
 #                mantido para a volta à base)
 # Os indicadores da Dock (estilos serraos-dock-claro e serraos-dock-escuro) vêm no serraos-visual.
 pkgname=serraos-pure-glass
-pkgver=0.7.2
-pkgrel=1
+pkgver=0.7.3
+pkgrel=2
 pkgdesc="SerraOS: Pure Glass (topo livre, Dock, Central de Aplicativos e Central de Controle)"
 arch=(x86_64)
 url="https://github.com/NandoferSilva/serraos"
@@ -22,9 +23,9 @@ license=(GPL-3.0-or-later)
 depends=(qt6-base qt6-declarative kirigami qqc2-desktop-style kservice kio kwindowsystem
          layer-shell-qt plasma-workspace plasma-desktop libplasma 'kdeplasma-addons>=6.8' kconfig
          kcoreaddons kunitconversion qt6-wayland wayland noto-fonts dbus python
-         networkmanager-qt bluez-qt pulseaudio-qt kcmutils)
+         networkmanager-qt bluez-qt pulseaudio-qt kcmutils plasma-pa kpipewire)
 makedepends=(cmake extra-cmake-modules wayland-protocols pkgconf)
-conflicts=(serraos-prova-06 serraos-prova-07)
+conflicts=(serraos-prova-06 serraos-prova-07 serraos-prova-miniaturas)
 replaces=(serraos-prova-06 serraos-prova-07)
 source=()
 sha256sums=()
@@ -49,15 +50,20 @@ build() {
     -DCMAKE_INSTALL_PREFIX=/usr \
     -DKDE_INSTALL_QMLDIR=lib/qt6/qml
   cmake --build build-controle
+  cmake -B build-miniaturas -S "$startdir/miniaturas" \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_INSTALL_PREFIX=/usr \
+    -DKDE_INSTALL_QMLDIR=lib/qt6/qml
+  cmake --build build-miniaturas
 }
 
 check() {
   # Central de Controle: a rede é só leitura; no Bluetooth, nada de parear, remover ou mudar a confiança;
   # e a sessão só sai pelo SessionManagement do Plasma
   if grep -rnE 'removeDevice|>pair\(|cancelPairing|setTrusted|setBlocked\(|activateConnection|deactivateConnection|setWirelessEnabled|"PowerOff"|"Reboot"|"Suspend"|closeSession|loginctl|systemctl' \
-    "$startdir/controle" "$startdir/painel" "$startdir/calendario" "$startdir/plasmoides/org.serraos.controle"; then return 1; fi
+    "$startdir/controle" "$startdir/painel" "$startdir/calendario" "$startdir/miniaturas" "$startdir/plasmoides/org.serraos.controle"; then return 1; fi
   # e nada das ferramentas de ensaio da prova
-  if grep -rniE 'cen[aá]rio|simula|medir|serraos-prova' "$startdir/controle" "$startdir/painel" "$startdir/calendario" "$startdir/plasmoides/org.serraos.controle"; then return 1; fi
+  if grep -rniE 'cen[aá]rio|simula|medir|serraos-prova' "$startdir/controle" "$startdir/painel" "$startdir/calendario" "$startdir/miniaturas" "$startdir/plasmoides/org.serraos.controle"; then return 1; fi
 }
 
 package() {
@@ -65,8 +71,9 @@ package() {
   DESTDIR="$pkgdir" cmake --install build-topo
   DESTDIR="$pkgdir" cmake --install build-painel
   DESTDIR="$pkgdir" cmake --install build-controle
+  DESTDIR="$pkgdir" cmake --install build-miniaturas
   test -f "$pkgdir/usr/lib/qt6/qml/org/serraos/topo/qmldir"
-  for m in controle painel calendario; do test -f "$pkgdir/usr/lib/qt6/qml/org/serraos/$m/qmldir"; done
+  for m in controle painel calendario miniaturas; do test -f "$pkgdir/usr/lib/qt6/qml/org/serraos/$m/qmldir"; done
   install -Dm755 "$startdir/serraos-pure-glass" "$pkgdir/usr/bin/serraos-pure-glass"
   install -d "$pkgdir/usr/share/plasma/plasmoids"
   cp -r "$startdir"/plasmoides/* "$pkgdir/usr/share/plasma/plasmoids/"

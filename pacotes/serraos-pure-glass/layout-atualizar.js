@@ -58,8 +58,8 @@ var ordemTopo = [clima.id, espaco1.id, hora.id, espaco2.id, bandeja.id, mostrar.
 topo.writeConfig("AppletOrder", ordemTopo.join(";"));
 
 // --- Dock
-// r10: clicar num grupo abre o seletor de janelas nativo (as miniaturas), em vez de alternar às
-// cegas; passar o ponteiro não esmaece as outras janelas.
+// r10: clicar num grupo abre o seletor de janelas (as miniaturas), em vez de alternar às cegas.
+// 0.7.3: o ponteiro na imagem de uma miniatura mostra só aquela janela; sem o ícone de som na Dock.
 var dw = dock.widgetIds;
 for (var n = 0; n < dw.length; n++) {
     var tarefasDock = dock.widgetById(dw[n]);
@@ -67,7 +67,8 @@ for (var n = 0; n < dw.length; n++) {
         tarefasDock.currentConfigGroup = ["General"];
         tarefasDock.writeConfig("groupedTaskVisualization", 1);
         tarefasDock.writeConfig("showToolTips", true);
-        tarefasDock.writeConfig("highlightWindows", false);
+        tarefasDock.writeConfig("highlightWindows", true);
+        tarefasDock.writeConfig("indicateAudioStreams", false);
     }
 }
 var lancador = dock.addWidget("org.serraos.lancador");
