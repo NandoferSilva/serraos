@@ -120,6 +120,10 @@ Aprendizados que ficam dos apps arquivados: tipos do serraos-app (apt, jetbrains
 - 26/12/2026: **Calendário, rodada 2**: integrado ao Pure Glass e ensaiado só na VM (0.7.2, branch `calendario-02`, **não publicado**). Janela, material e cores comuns à Central (`painel/`). Aguarda revisão e a autorização do Fernando para publicar. Relatório em calendario-02-resultado.md.
 - 26/12/2026: **0.7.2 publicada** com a autorização do Fernando (rodada 3): calendário no clique da hora. Falta a conferência no PC (vidro, nitidez, retomada). Ajudante: `tests/cal-03/pc.sh`; na VM também passou o aviso de saída simulado sem espaço ao lado do calendário.
 - 26/12/2026: **0.7.2 conferida no PC**: calendário aprovado nos testes do Fernando, vidro real confirmado, retomada certa, preferências iguais. Em aberto: o realce da hora quase não aparece em fundo escuro (decisão da direção). Relatório em calendario-03-resultado.md.
+- 26/12/2026: **0.7.2 consolidada** pela direção de design, com a aprovação do Fernando no PC. Sem nova publicação para encerrar a etapa.
+- [ ] **Próxima atualização do topo · realce da hora branca ao apontar**: trocar o azul-escuro a 21% por **branco a 12%** quando a tinta efetiva da hora for branca (`tinta === "branco"` em `org.serraos.topo.relogio`), seja qual for o tema. Hora grafite continua em branco a 25%. Conferir: antes e depois no mesmo fundo escuro, grafite igual e, se der, um fundo intermediário com hora branca. Ainda não aplicado.
+- [ ] **Calendário, sem teste ainda**: tema claro no PC (na troca automática), dois monitores, leitor de tela e atalho global.
+- [ ] **Próximo componente**: acabamento das miniaturas de janelas da Dock, com roteiro próprio da direção de design.
 - Apps próprios como coração do projeto: o **escritório** (editor de textos primeiro, compatível com o Office)
 - Backlog: cliente de APIs próprio (uso simples: GET/POST, JSON/SOAP), Central de Aparência v2
 - Futuro: levar o SerraOS ao PC principal (RTX 5080 → driver NVIDIA, kernel próprio para aquele hardware, dual boot com o Windows), quando estiver completo no PC secundário
