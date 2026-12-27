@@ -79,6 +79,7 @@ Item {
         if (k < 0 || k >= l.length) { escolhida = -1; parte = ""; return false }
         irPara(l[k][0])
         parte = l[k][1]
+        console.info("serraos-miniaturas: foco:", escolhida, parte)
         return true
     }
     onQuantasChanged: { parte = ""; if (escolhida >= quantas) escolhida = quantas - 1 }

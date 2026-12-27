@@ -80,9 +80,9 @@ if sorted(q) == ["A", "B"]:
     ia, ib = q.index("A"), q.index("B")
     ap(pt(c, ia, "toca")); a, b = anda("A"), anda("B"); F("5-A-pausada"); confere("com B em foco, pausar A: só A para", a[0] is False and b[0] is True and "Poente" in quem(), f"{a} {b} {quem()}")
     ap(pt(c, ia, "toca")); ap(pt(c, ib, "toca")); a, b = anda("A"), anda("B"); confere("retomar A e pausar B: o inverso", a[0] is True and b[0] is False, f"{a} {b}"); ap(pt(c, ib, "toca")); a, b = anda("A"), anda("B"); confere("as duas de volta", a[0] is True and b[0] is True, f"{a} {b}")
-    ap(pt(c, ia, "vol", 40)); x, y = fl("Oceano"), fl("Poente"); confere("volume de A em 40%: B fica em 100%", x and y and abs(int(x["vol"][:-1]) - 40) <= 2 and y["vol"] == "100%", f"{x} {y}")
+    y0 = fl("Poente"); ap(pt(c, ia, "vol", 30)); x, y = fl("Oceano"), fl("Poente"); confere("volume de A em 30%: B fica como estava", abs(int(x["vol"][:-1]) - 30) <= 2 and y["vol"] == y0["vol"] != "30%", f"{x} {y}")
     d = arrasta(pt(c, ib, "vol", 100), pt(c, ib, "vol", 70), (round(c[0] - 200), round(c[1] - 60))); y = fl("Poente"); log("arraste para fora:", y, "aberto durante:", d); longe(); pairar(W); c = card()
-    d = arrasta(pt(c, ib, "vol", int(fl("Poente")["vol"][:-1])), pt(c, ib, "vol", 70)); x, y = fl("Oceano"), fl("Poente"); confere("arrastar o volume de B até 70%, com o seletor aberto; A fica em 40%", d and dica() and abs(int(y["vol"][:-1]) - 70) <= 3 and abs(int(x["vol"][:-1]) - 40) <= 2, f"{x} {y}")
+    d = arrasta(pt(c, ib, "vol", int(fl("Poente")["vol"][:-1])), pt(c, ib, "vol", 70)); x, y = fl("Oceano"), fl("Poente"); confere("arrastar o volume de B até 70%, com o seletor aberto; A fica em 30%", d and dica() and abs(int(y["vol"][:-1]) - 70) <= 3 and abs(int(x["vol"][:-1]) - 30) <= 2, f"{x} {y}")
     ap(pt(c, ib, "mudo")); x, y = fl("Oceano"), fl("Poente"); F("5-volumes-e-mudo"); a = y and y["mudo"] and not x["mudo"]; ap(pt(c, ib, "mudo")); y2 = fl("Poente"); confere("mudo só em B; ao tirar, o volume volta", a and not y2["mudo"] and y2["vol"] == y["vol"], f"{x} {y} {y2}")
     e = tudo(); log("saída do sistema:", vm("pactl get-sink-volume @DEFAULT_SINK@ | head -1", mostra=False)[1])
     log("-------- imagem ao vivo com o contador")
@@ -114,8 +114,14 @@ if sorted(q) == ["A", "B"]:
             teclas("tab"); time.sleep(0.3); foto("tab-agora")
             if igual("tab-base", "tab-agora", (int(p[0]) - 30, 1366, int(p[0]) + 30, 1400), 30)[0] > 30: return i + 1
         return 0
-    d = tudo("teclado"); n = dock_ate(W); teclas("ret"); time.sleep(1.2); c = card(); q = qual(c); ss = {x["titulo"]: x for x in d["sessoes"]}; v = ss.get({"A": "Oceano", "B": "Poente"}.get(q[0]), {}); teclas(*(["tab"] * (3 if v.get("CanGoPrevious") else 2))); time.sleep(0.4); F("9-teclado-pausar"); teclas("ret"); time.sleep(1); pr = q[0] if q else "?"; a, b = anda("A"), anda("B"); par = {"A": a, "B": b}; confere("Tab chega ao botão da primeira janela e Enter pausa só ela", n and pr in par and par[pr][0] is False and par["B" if pr == "A" else "A"][0] is True and dica() is not None, f"{n} {q} {par}")
-    teclas("ret"); time.sleep(0.8); t = {"A": "Oceano", "B": "Poente"}; v0 = [int(fl(k)["vol"][:-1]) for k in (t.get(pr, "?"), t["B" if pr == "A" else "A"])]; teclas(*(["tab"] * (3 if v.get("CanGoNext") else 2))); time.sleep(0.3); teclas("left", "left"); time.sleep(1.2); F("9-teclado-volume"); t = {"A": "Oceano", "B": "Poente"}; x = fl(t.get(pr, "?")); y = fl(t["B" if pr == "A" else "A"]); confere("setas no volume mudam só o dela", x.get("vol") == f"{v0[0] - 10}%" and y.get("vol") == f"{v0[1]}%", f"antes {v0} · {x} {y}")
+    def ate(alvo):
+        """Tab até o controle pedido, conferindo onde o foco está de verdade"""
+        for _ in range(8):
+            teclas("tab"); time.sleep(0.3); f = [x for x in min_log() if "foco:" in x]
+            if f and f[-1].endswith("foco: " + alvo): return True
+        log("não cheguei a", alvo, f[-3:]); return False
+    d = tudo("teclado"); n = dock_ate(W); teclas("ret"); time.sleep(1.2); c = card(); q = qual(c); ss = {x["titulo"]: x for x in d["sessoes"]}; v = ss.get({"A": "Oceano", "B": "Poente"}.get(q[0]), {}); ate("0 toca"); time.sleep(0.4); F("9-teclado-pausar"); teclas("ret"); time.sleep(1); pr = q[0] if q else "?"; a, b = anda("A"), anda("B"); par = {"A": a, "B": b}; confere("Tab chega ao botão da primeira janela e Enter pausa só ela", n and pr in par and par[pr][0] is False and par["B" if pr == "A" else "A"][0] is True and dica() is not None, f"{n} {q} {par}")
+    teclas("ret"); time.sleep(0.8); t = {"A": "Oceano", "B": "Poente"}; v0 = [int(fl(k)["vol"][:-1]) for k in (t.get(pr, "?"), t["B" if pr == "A" else "A"])]; ate("0 vol"); time.sleep(0.3); teclas("left", "left"); time.sleep(1.2); F("9-teclado-volume"); t = {"A": "Oceano", "B": "Poente"}; x = fl(t.get(pr, "?")); y = fl(t["B" if pr == "A" else "A"]); confere("setas no volume mudam só o dela", x.get("vol") == f"{v0[0] - 10}%" and y.get("vol") == f"{v0[1]}%", f"antes {v0} · {x} {y}")
     teclas("esc"); time.sleep(0.8); a = dica(); teclas("esc"); time.sleep(0.8); confere("Esc fecha; o segundo devolve o teclado ao aplicativo", a is None and "Poente" in quem(), quem())
     log("-------- escala 125% e tela cheia")
     f1 = "o=$(kscreen-doctor -o | sed 's/\\x1b\\[[0-9;]*m//g' | awk '/Output:/{print $3; exit}'); kscreen-doctor output.$o.scale."
