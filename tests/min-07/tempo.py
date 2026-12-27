@@ -8,7 +8,7 @@ def armar():
     script_kwin('''let dentro = false; let r = [0, 0, 0, 0];
 workspace.cursorPosChanged.connect(() => { const p = workspace.cursorPos; const d = p.y > 1366 && p.x > 900 && p.x < 1700; if (d && !dentro) print("TEMPO entrou " + Date.now()); dentro = d; });
 workspace.windowAdded.connect((w) => { if (w.tooltip) print("TEMPO abriu " + Date.now()); });''')
-def tempos(): return [(x.split()[-2], int(x.split()[-1])) for x in vm("journalctl --user -b --no-pager -o cat | grep -o 'TEMPO [a-z]* [0-9]*'", mostra=False)[1].splitlines()]
+def tempos(): return [(x.split()[-2], int(x.split()[-1])) for x in vm("journalctl --user -b --no-pager -o cat | grep -oE 'TEMPO [a-z]+ [0-9]+'", mostra=False)[1].splitlines()]
 def uma(p, espera=2.0):
     n = len(tempos()); longe(); time.sleep(0.6); mover(*p); time.sleep(espera); t = tempos()[n:]; e = [v for k, v in t if k == "entrou"]; a = [v for k, v in t if k == "abriu"]; longe(); time.sleep(0.4)
     return a[0] - e[0] if a and e else None
