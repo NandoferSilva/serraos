@@ -104,10 +104,23 @@ Item {
     }
 
     // ---------------------------------------------------------------- teclado: a Dock em foco, com o seletor aberto por clique ou Enter
+    // O clique num grupo traz a última janela usada (é do próprio Plasma: groupedTaskVisualization = 0). Pelo teclado, Enter
+    // e Espaço continuam abrindo o seletor, para escolher com Tab: o mesmo que o Plasma faz na opção das miniaturas
+    function abrirPeloTeclado() {
+        const t = tarefas.find(x => x && x.activeFocus)
+        const g = gerenteDaDock
+        if (!valendo || !t || !t.model.IsGroupParent || !g || g.toolTipOpenedByClick || !t.updateMainItemBindings
+            || !g.plasmoid || g.plasmoid.configuration.groupedTaskVisualization !== 0) return false
+        g.toolTipOpenedByClick = t
+        t.updateMainItemBindings()
+        t.showToolTip()
+        return true
+    }
     function tecla(k) {
         const c = conteudo
         const t = delegado ? delegado.parentTask : null
-        if (!c || !c.mover || !t || !t.toolTipOpen || !t.tasksRoot || t.tasksRoot.toolTipOpenedByClick !== t) return false
+        if (!c || !c.mover || !t || !t.toolTipOpen || !t.tasksRoot || t.tasksRoot.toolTipOpenedByClick !== t)
+            return [Qt.Key_Return, Qt.Key_Enter, Qt.Key_Space].indexOf(k) >= 0 && abrirPeloTeclado()
         c.conter()                          // do mouse para o teclado: a espiada para
         if (k === Qt.Key_Tab) return c.percorrer(1)
         if (k === Qt.Key_Backtab) return c.percorrer(-1)
