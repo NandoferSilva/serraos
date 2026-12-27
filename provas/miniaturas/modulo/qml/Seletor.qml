@@ -76,7 +76,13 @@ Item {
         for (let i = 0; i < quantas; ++i) { l.push([i, ""]); const m = miniatura(i); for (const p of m ? m.partes : []) l.push([i, p]) }
         const agora = l.findIndex(x => x[0] === escolhida && x[1] === parte)
         const k = agora < 0 ? (n > 0 ? 0 : l.length - 1) : agora + n
-        if (k < 0 || k >= l.length) { escolhida = -1; parte = ""; return false }
+        if (k < 0 || k >= l.length) {        // o foco segue pela Dock: o seletor não fica aberto para trás
+            const t = tarefa
+            escolhida = -1
+            parte = ""
+            t.hideImmediately()
+            return false
+        }
         irPara(l[k][0])
         parte = l[k][1]
         console.info("serraos-miniaturas: foco:", escolhida, parte)

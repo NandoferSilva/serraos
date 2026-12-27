@@ -40,7 +40,9 @@ def aberturas(rot, n, nativo):
     vm("cat > ~/ouvir.py <<'P'\n" + OUVIR + "\nP", mostra=False); R = []; tira = []
     for k in range(n):
         vm(f"rm -f ~/dm.txt; (timeout 30 dbus-monitor --session \"path='/org/mpris/MediaPlayer2'\" \"type='method_return'\" > ~/dm.txt 2>&1 &) ; sleep 0.5", mostra=False)
-        fx(pag(*A), 14); pairar((1204, 1400), 2); s1 = (sessao(tudo(), "firefox") or [{}])[0]; g = dica(); foto(f"ab-{k}", 0.2); im = abrir_img(f"ab-{k}")
+        fx(pag(*A), 14)
+        if not lista_j(): log(rot, k, "o Firefox não abriu:", vm("pgrep -a firefox | head -3; ls -la ~/ff | grep -i lock; df -h /tmp /home | tail -2; journalctl --user -b --no-pager -o cat | tail -n 6", mostra=False)[1]); fx_fim(); vm("rm -f ~/ff/lock ~/ff/.parentlock", mostra=False); fx(pag(*A), 16)
+        pairar((1204, 1400), 2); s1 = (sessao(tudo(), "firefox") or [{}])[0]; g = dica(); foto(f"ab-{k}", 0.2); im = abrir_img(f"ab-{k}")
         if not g: log(rot, k, "sem seletor"); fx_fim(); continue
         if nativo: P = [(round(g[0] + x), round(g[1] + 200)) for x in (209, 277)]
         else: c = card(1); P = [pt(c, 0, "ant"), pt(c, 0, "prox")]
