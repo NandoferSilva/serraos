@@ -43,7 +43,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        modo: [pc, prova]
+        modo: [olhar]
     runs-on: ubuntu-latest
     timeout-minutes: 150
     env:
@@ -142,7 +142,7 @@ jobs:
             -global ICH9-LPC.disable_s3=0 -vga none -device virtio-vga,xres=2560,yres=1440 -device qemu-xhci -device usb-tablet \
             -monitor unix:"$PWD/monitor.sock",server,nowait -qmp unix:"$PWD/qmp.sock",server,nowait > qemu.log 2>&1 &
           vm=$!
-          ABERTURAS=2 timeout 85m python3 "tests/min-0${{ matrix.modo == 'pc' && 4 || 3 }}/${{ matrix.modo }}.py" "$senha" "${pacotes[@]}" || true
+          ABERTURAS=2 timeout 85m python3 "tests/min-0${{ matrix.modo == 'prova' && 3 || 4 }}/${{ matrix.modo }}.py" "$senha" "${pacotes[@]}" || true
           sleep 15
           echo quit | timeout 5 nc -U monitor.sock || true
           wait $vm || true
@@ -154,7 +154,7 @@ jobs:
           for f in serial-r07-7.log qemu.log; do [ -s "$f" ] && cp "$f" "previa/r07-7-$f"; done
           # a página "previas" está no limite de 1000 arquivos: um zip só, no lugar do ensaio anterior das miniaturas
           # só o ensaio do PC manda o zip; o resultado da bateria completa fica no registro do próprio trabalho
-          [ "${{ matrix.modo }}" = pc ] || exit 0
+          [ "${{ matrix.modo }}" != prova ] || exit 0
           cp r7/entrega/SerraOS-miniaturas.zip previa/
           python3 -c "import shutil; shutil.make_archive('min-04', 'zip', 'previa')"
           id=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/previas" -q .id)
