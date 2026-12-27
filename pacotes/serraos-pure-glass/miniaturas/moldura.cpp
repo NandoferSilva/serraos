@@ -4,6 +4,7 @@
 
 #include <QKeyEvent>
 #include <QLoggingCategory>
+#include <QMouseEvent>
 #include <QPainterPath>
 #include <QRegion>
 #include <QScreen>
@@ -214,6 +215,9 @@ bool Moldura::eventFilter(QObject *o, QEvent *e)
         if ((k->modifiers() & ~livres) == Qt::NoModifier && m_aoTeclar.call({k->key()}).toBool()) {
             return true;
         }
+    }
+    if (e->type() == QEvent::MouseButtonRelease && o == m_janelaDaDock && static_cast<QMouseEvent *>(e)->button() == Qt::LeftButton) {
+        Q_EMIT cliqueNaDock();
     }
     return QObject::eventFilter(o, e);
 }

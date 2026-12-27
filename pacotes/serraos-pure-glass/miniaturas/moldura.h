@@ -59,6 +59,7 @@ Q_SIGNALS:
     void vestidaMudou();
     void incompativelMudou();
     void cartaoMudou();
+    void cliqueNaDock();        // o botão esquerdo foi solto na janela da Dock (o Plasma ainda vai tratar o clique)
 
 private Q_SLOTS:
     void conferir();

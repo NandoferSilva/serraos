@@ -28,6 +28,10 @@ def mouse():
     for n in ("Tres", "Um"):
         usar_j(n, "onsole"); longe(); clica(J); confere(f"outra última usada ({n}): vem ela, não a da esquerda", quem() == n, quem())
     usar_j("Um", "Dois", "onsole"); longe(); mover(*J); time.sleep(1.5); a = dica(); clica(J); b = quem(); c = frente(); confere("com as miniaturas já à vista: o clique ativa, e elas fecham", a and b == c == "Dois" and dica() is None and marca() == "0", f"{a} {b} {c} {dica()}")
+    S = []
+    for n in ("Tres", "Um", "Dois", "Tres"):
+        usar_j(n, "onsole"); longe(); mover(*J); time.sleep(1.5); a = dica(); clica(J, 0.5); b = dica(); time.sleep(1.5); S.append((a is not None, b is None, dica() is None, quem() == n))
+    confere("quatro vezes seguidas: abertas, o clique as fecha e elas não voltam com o mouse parado", all(all(x) for x in S), S)
     time.sleep(1.2); d = dica(); longe(); mover(*J); time.sleep(1.5); e = dica(); confere("com o mouse parado depois do clique elas não voltam; saindo e voltando, sim", d is None and e is not None, f"{d} {e}"); longe()
     usar_j("Um", "Tres"); minimizar_j("Tres"); usar_j("onsole"); longe(); clica(J, 1.5); a = quem(); log("a última usada estava minimizada: veio", a, pilha()); confere("última usada minimizada: vem uma janela do aplicativo, restaurada", a in CORES and f"{a} (min)" not in " ".join(pilha()), f"{a} {pilha()}"); arrumar()
     p0 = pilha(); c = abre(); anda_ate(mini(c, 0, 3)); a = frente(); longe(); confere("a espiada e a volta continuam iguais", a in CORES and frente() == "outra" and pilha() == p0, f"{a} {pilha()}")
@@ -41,7 +45,7 @@ def teclas_():
 def uma_so():
     """aplicativo com uma janela, e o Firefox com duas"""
     K = icone("onsole"); usar_j("Um", "onsole"); longe(); clica(K); a = [x for x in pilha() if "onsole" in x]; clica(K); confere("uma janela só: o clique continua minimizando e trazendo de volta", "(min)" in a[0] and "onsole" in quem(), f"{a} {quem()}")
-    fx(pag(*A), 18); fx(pag("P", "Roteiros da serra")); usar_j("Roteiros", "Oceano", "onsole"); longe(); clica(W); a = quem(); x = anda("A"); clica(W); b = quem(); y = anda("A"); confere("Firefox com duas janelas: a última usada, depois a outra, sem mexer no vídeo", "Oceano" in a and "Roteiros" in b and x[0] and y[0], f"{a} {b} {x} {y}"); fx_fim()
+    fx(pag(*A), 18); fx(pag("P", "Roteiros da serra")); usar_j("Roteiros", "Oceano", "onsole"); longe(); X = icone("Oceano"); clica(X); a = quem(); x = anda("A"); clica(X); b = quem(); y = anda("A"); confere("Firefox com duas janelas: a última usada, depois a outra, sem mexer no vídeo", "Oceano" in a and "Roteiros" in b and x[0] and y[0], f"{a} {b} {x} {y}"); fx_fim()
 for f in (mouse, teclas_, uma_so): bloco(f)
 erros("clique")
 

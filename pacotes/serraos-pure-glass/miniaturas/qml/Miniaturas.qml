@@ -80,7 +80,18 @@ Item {
         raio: 20 * raiz.escala
         vidro: raiz.comVidro
         lado: raiz.conteudo && raiz.conteudo.lado !== undefined ? raiz.conteudo.lado : sobraLado
+        onCliqueNaDock: depoisDoClique.restart()
         cartao: raiz.conteudo && raiz.conteudo.cartao ? raiz.conteudo.cartao : Qt.rect(0, 0, 0, 0)
+    }
+    // Clicar no aplicativo fecha as miniaturas que o ponteiro abriu. O Plasma já pede isso, mas nem sempre acontece (na
+    // 0.7.2 também não). As que se abriram por clique ou por Enter ficam: essas são para escolher
+    Timer {
+        id: depoisDoClique
+        interval: 40
+        onTriggered: {
+            const t = raiz.valendo ? raiz.delegado.parentTask : null
+            if (t && t.toolTipOpen && t.containsMouse && t.tasksRoot && !t.tasksRoot.toolTipOpenedByClick) t.hideImmediately()
+        }
     }
     Cores { id: paleta; escuro: raiz.escuro }
     LoggingCategory { id: categoria; name: "serraos.miniaturas"; defaultLogLevel: LoggingCategory.Warning }
