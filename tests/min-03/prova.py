@@ -64,7 +64,7 @@ longe(); foto("0-dock", 0.4); recortar("0-dock", (980, 1350, 1580, 1440)); t0 = 
 
 log("######## 1. a base 0.7.2")
 abrir_grupo(); D = icone("Fotos-da-serra"); pairar(D); F("1-nativo-dolphin"); longe(); gasto("base, em repouso:", 15); vm("pkill dolphin", mostra=False)
-RB = aberturas("base", 10, True)
+RB = aberturas("base", int(os.environ.get("ABERTURAS", 10)), True)
 
 log("######## 2. a prova")
 vm("cd /tmp; f=$(curl -fsS http://10.0.2.2:8099/r7/lista | grep miniaturas | head -1); curl -fsSO http://10.0.2.2:8099/r7/$f; sudo pacman -U --noconfirm ./$f 2>&1 | tail -n 4; pacman -Q | grep serraos-prova", 300)
@@ -164,7 +164,7 @@ def b9():
         falta(n); abrir_grupo(); D = icone("Fotos-da-serra"); pairar(D, 2.2); F(f"11-falta-{n}"); d = dica(); longe(); q0, x = igual("1-nativo-dolphin", f"11-falta-{n}", (0, 0, 920, 300), 40); clicar(*D); time.sleep(0.9); a1 = dica(); k = consulta('let n = 0; for (const w of workspace.windowList()) if (w.tooltip) n++; SAI(n);'); clicar(*D); time.sleep(0.9); confere(f"sem '{n}': o seletor nativo completo assume sozinho", q0 < 3000 and a1 is not None and dica() is None and k and k[-1] == "1", f"{x} {d} {k}"); longe(); vm("pkill dolphin", mostra=False); time.sleep(2)
     falta("midia"); fx(pag(*A), 18); pairar(W, 2); c = card(1); k = comandos("cmd", c, 1); F("11-falta-midia"); confere("sem os módulos de mídia: B continua, sem comandos", c and abs(c[3] - 174) < 1 and k == [[]], f"{c} {k}"); longe(); falta("")
 for f in (b1, b2, b3, b4, b5, b6, b7, b8, b9): bloco(f)
-RP = aberturas("prova", 10, False)
+RP = aberturas("prova", int(os.environ.get("ABERTURAS", 10)), False)
 vm("journalctl --user -b --no-pager -o cat | grep -E 'org/serraos/miniaturas|(TypeError|ReferenceError)' | sort | uniq -c | sort -rn | head -20"); erros("prova")
 
 log("######## 3. volta")
