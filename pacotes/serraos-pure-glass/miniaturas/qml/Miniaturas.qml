@@ -45,7 +45,7 @@ Item {
             }
         }
         delegado = d
-        console.info(diario, "serraos-miniaturas: seletor encontrado")
+        console.info(categoria, "serraos-miniaturas: seletor encontrado")
     }
     Loader {
         id: mediador      // e não "midia": dentro de Seletor, esse nome é o da propriedade dele
@@ -56,7 +56,7 @@ Item {
     }
     readonly property var gerenteDaDock: { for (const t of tarefas) if (t && t.tasksRoot) return t.tasksRoot; return null }
     readonly property string situacao: mediador.item && mediador.item.pronto && delegado ? mediador.item.situacao(delegado) : "nenhuma"
-    onSituacaoChanged: console.info(diario, "serraos-miniaturas: mídia:", situacao)
+    onSituacaoChanged: console.info(categoria, "serraos-miniaturas: mídia:", situacao)
 
     Binding {
         target: raiz.delegado
@@ -83,8 +83,8 @@ Item {
         cartao: raiz.conteudo && raiz.conteudo.cartao ? raiz.conteudo.cartao : Qt.rect(0, 0, 0, 0)
     }
     Cores { id: paleta; escuro: raiz.escuro }
-    LoggingCategory { id: diario; name: "serraos.miniaturas"; defaultLogLevel: LoggingCategory.Warning }
-    Realce { id: realce }                   // nasce com a Dock: desfaz a espiada que uma queda do Plasma tenha deixado
+    LoggingCategory { id: categoria; name: "serraos.miniaturas"; defaultLogLevel: LoggingCategory.Warning }
+    Realce { id: olhar }                    // nasce com a Dock: desfaz a espiada que uma queda do Plasma tenha deixado
 
     Component {
         id: seletor
@@ -92,8 +92,8 @@ Item {
             delegado: raiz.delegado
             midia: raiz.situacao === "janela" ? mediador.item : null
             cores: paleta
-            realce: realce
-            diario: diario
+            realce: olhar                   // ids com outro nome: aqui dentro, "realce" seria a propriedade do Seletor
+            diario: categoria
             comVidro: raiz.comVidro
             transparencia: raiz.transparencia
             escala: raiz.escala
