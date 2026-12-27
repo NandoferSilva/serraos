@@ -42,12 +42,13 @@ def gasto(rot, s=20):
 def min_log(): return vm("journalctl --user -b --no-pager -o cat | grep 'serraos-miniaturas:'", mostra=False)[1].splitlines()
 E = [1.0, 2]          # escala do texto e quantas janelas no grupo
 def cartao():
-    """geometria do cartão da prova, a partir da janela"""
-    d = dica(); if not d: return None
-    # 441 × 174 com duas; a janela pode vir maior (a folga do estilo do Plasma na primeira abertura), sempre em cima e dos lados
-    n = E[1]; w = min(2536, 12 * E[0] + n * 213 * E[0] + (n - 1) * 3 * E[0]); return (d[0] + (d[2] - w) / 2, d[1] + d[3] - 52 - 174 * E[0], w, 174 * E[0])
-def mini(c, i, n=2, e=1.0): return round(c[0] + e * (6 + 213 * (i + 0.5) + 3 * i)), round(c[1] + e * (6 + 38 + 57))
-def xis(c, i, e=1.0): return round(c[0] + e * (6 + 213 * (i + 1) + 3 * i - 17)), round(c[1] + e * (6 + 18))
+    """geometria do cartão da prova, a partir da janela (que pode ter uma folga igual em volta)"""
+    d = dica()
+    if not d: return None
+    n, e = E[1], E[0]; cheia = 12 * e + n * 213 * e + (n - 1) * 3 * e; w = min(2536, cheia); h = 174 * e + (8 * e if cheia > 2536 else 0)
+    return d[0] + (d[2] - w) / 2, d[1] + (d[3] - h - 72) / 2 + 20, w, h
+def mini(c, i, n=2, e=1.0): return (round(c[0] + e * (6 + 213 * (i + 0.5) + 3 * i)), round(c[1] + e * (6 + 38 + 57))) if c else (1280, 700)
+def xis(c, i, e=1.0): return (round(c[0] + e * (6 + 213 * (i + 1) + 3 * i - 17)), round(c[1] + e * (6 + 18))) if c else (1280, 700)
 def pairar(p, t=1.6): longe(); mover(*p); time.sleep(t)
 def dica_relogio(nome): pairar((1280, 20), 2); F(nome, (1060, 0, 1500, 120)); longe(); time.sleep(0.6)
 
@@ -115,7 +116,7 @@ if c:
     ativar_j("Primeira"); pairar(J); digitar("ab"); time.sleep(0.5); confere("aberto pelo mouse, o teclado segue no aplicativo", any(x.endswith("Primeira ab") for x in diz("texto")), diz("texto")); longe(); fechar_j()
 
     log("-------- muitas janelas, títulos parecidos, escalas")
-    E[1] = 14; T = [f"Relatório de entregas do escritório — revisão {i} de 14" for i in range(1, 15)]; abrir_j(*T); time.sleep(3); ativar_j("revisão 1 de"); J = icone("revisão 1 de"); pairar(J); c = cartao(); foto("6-muitas", 0.5); recortar("6-muitas", (0, 1080, 2560, 1440)); log("cartão", c)
+    E[1] = 14; T = [f"Relatório de entregas do escritório — revisão {i} de 14" for i in range(1, 15)]; abrir_j(*T); time.sleep(3); ativar_j("revisão 1 de"); J = icone("revisão 1 de"); pairar(J); c = cartao(); foto("6-muitas", 0.5); recortar("6-muitas", (0, 1080, 2560, 1440)); log("cartão", c); c = c or (12, 1180, 2536, 182)
     mover(1280, round(c[1] + 90)); time.sleep(0.4)
     for _ in range(40): qmp({"execute": "input-send-event", "arguments": {"events": [{"type": "btn", "data": {"down": True, "button": "wheel-down"}}]}}, {"execute": "input-send-event", "arguments": {"events": [{"type": "btn", "data": {"down": False, "button": "wheel-down"}}]}})
     time.sleep(0.6); foto("6-fim", 0.3); recortar("6-fim", (0, 1080, 2560, 1440)); clicar(round(c[0] + c[2] - 110), round(c[1] + 90)); time.sleep(1.2); confere("a roda leva à última, e ela ativa", "revisão 14 " in quem(), quem()); gasto("14 janelas, fechado:", 10); longe(); fechar_j(); E[1] = 2

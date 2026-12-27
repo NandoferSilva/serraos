@@ -112,6 +112,7 @@ void Moldura::vestir(QQuickWindow *janela)
     connect(janela, SIGNAL(bordersChanged()), this, SLOT(semBordas()));
     connect(fundo, SIGNAL(maskChanged()), this, SLOT(aplicar()));
     connect(janela, &QWindow::visibleChanged, this, &Moldura::aplicar);
+    connect(janela, &QWindow::heightChanged, this, &Moldura::aplicar, Qt::QueuedConnection);
     // a janela desce sobre a Dock o que a sombra precisa; o cartão fica 10 px acima dela
     const int desce = m_sobraBaixo - 2;
     janela->setProperty("margin", -desce);
@@ -160,12 +161,23 @@ void Moldura::aplicar()
     if (!m_janela || m_cartao.isEmpty()) {
         return;
     }
+    // a janela pode guardar uma folga do estilo em volta do conteúdo: o desfoque e o mouse contam a partir dela
+    QRectF cartao = m_cartao;
+    if (m_alvo) {
+        const QPointF canto = m_alvo->mapToScene(QPointF(0, 0));
+        cartao.translate(canto);
+        const int folga = qBound(0, qRound(m_janela->height() - canto.y() - m_alvo->height()), 16);
+        const int margem = -(m_sobraBaixo - 2 + folga);
+        if (m_janela->property("margin").toInt() != margem) {
+            m_janela->setProperty("margin", margem);
+        }
+    }
     QPainterPath caminho;
-    caminho.addRoundedRect(m_cartao, m_raio, m_raio);
+    caminho.addRoundedRect(cartao, m_raio, m_raio);
     KWindowEffects::enableBackgroundContrast(m_janela, false);
     KWindowEffects::enableBlurBehind(m_janela, m_vidro, m_vidro ? QRegion(caminho.toFillPolygon().toPolygon()) : QRegion());
     // recebe o mouse no cartão e no vão até a Dock; o resto da sombra deixa passar
-    m_janela->setMask(QRegion(m_cartao.toAlignedRect().adjusted(0, 0, 0, 2)));
+    m_janela->setMask(QRegion(cartao.toAlignedRect().adjusted(0, 0, 0, 2)));
     m_janela->update();
 }
 
