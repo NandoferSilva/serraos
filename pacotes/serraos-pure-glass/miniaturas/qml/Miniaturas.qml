@@ -84,6 +84,7 @@ Item {
     }
     Cores { id: paleta; escuro: raiz.escuro }
     LoggingCategory { id: categoria; name: "serraos.miniaturas"; defaultLogLevel: LoggingCategory.Warning }
+    Espera { tarefas: raiz.tarefas; ms: 350 }   // o mouse parado no ícone; com a abertura e a animação, uns 0,6 a 0,7 s
     Realce { id: olhar }                    // nasce com a Dock: desfaz a espiada que uma queda do Plasma tenha deixado
 
     Component {

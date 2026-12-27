@@ -12,10 +12,10 @@ include(KDECMakeSettings)
 include(ECMQmlModule)
 
 find_package(Qt6 REQUIRED COMPONENTS Core DBus Gui Quick Qml)
-find_package(KF6 REQUIRED COMPONENTS WindowSystem)
+find_package(KF6 REQUIRED COMPONENTS Config WindowSystem)
 
 ecm_add_qml_module(serraosminiaturas URI "org.serraos.miniaturas" VERSION 1.0 GENERATE_PLUGIN_SOURCE DEPENDENCIES QtQuick)
-target_sources(serraosminiaturas PRIVATE moldura.cpp moldura.h realce.cpp realce.h)
+target_sources(serraosminiaturas PRIVATE moldura.cpp moldura.h realce.cpp realce.h espera.cpp espera.h)
 ecm_target_qml_sources(serraosminiaturas SOURCES
     qml/Miniaturas.qml
     qml/Seletor.qml
@@ -23,5 +23,5 @@ ecm_target_qml_sources(serraosminiaturas SOURCES
     qml/Imagem.qml
     qml/Midia.qml
     qml/Comandos.qml)
-target_link_libraries(serraosminiaturas PRIVATE Qt6::DBus Qt6::Quick Qt6::Qml KF6::WindowSystem)
+target_link_libraries(serraosminiaturas PRIVATE Qt6::DBus Qt6::Quick Qt6::Qml KF6::ConfigCore KF6::WindowSystem)
 ecm_finalize_qml_module(serraosminiaturas DESTINATION ${KDE_INSTALL_QMLDIR})
