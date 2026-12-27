@@ -5,9 +5,9 @@ import os, sys
 AQUI4 = os.path.dirname(os.path.abspath(__file__)); FONTE = open(os.path.join(AQUI4, "..", "min-03", "prova.py")).read()
 exec(compile(FONTE[:FONTE.index("\npreparar(com_prova=False)")], os.path.join(AQUI4, "..", "min-03", "prova.py"), "exec"))
 CORES = {"Um": (179, 38, 30), "Dois": (30, 88, 179), "Tres": (30, 158, 74)}; G4 = "x: 800, y: 300, width: 900, height: 600"
-def opcao(v):
-    vm("cat > ~/o.js <<'J'\nfor (const p of panels()) for (const w of p.widgets()) if (w.type === 'org.kde.plasma.icontasks') { w.currentConfigGroup = ['General']; w.writeConfig('highlightWindows', " + str(v).lower() + "); print(w.readConfig('highlightWindows')); }\nJ", mostra=False)
-    log("opção:", ui('busctl --user call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell evaluateScript s "$(cat ~/o.js)"', mostra=False)[1]); time.sleep(1)
+def opcao(v, qual="highlightWindows"):
+    vm("cat > ~/o.js <<'J'\nfor (const p of panels()) for (const w of p.widgets()) if (w.type === 'org.kde.plasma.icontasks') { w.currentConfigGroup = ['General']; w.writeConfig('" + qual + "', " + str(v).lower() + "); print(w.readConfig('" + qual + "')); }\nJ", mostra=False)
+    log("opção:", qual, ui('busctl --user call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell evaluateScript s "$(cat ~/o.js)"', mostra=False)[1]); time.sleep(1)
 def frente(nome="agora", espera=0.6):
     """que janela se vê no meio da tela: pela cor"""
     time.sleep(espera); foto(nome, 0.1); p = abrir_img(nome).getpixel((850, 780))
@@ -28,10 +28,10 @@ som(); papel(MANTIQUEIRA); fixar(); ui("serraos-pure-glass central ativar", 60);
 vm("cd /tmp; f=$(curl -fsS http://10.0.2.2:8099/r7/lista | grep miniaturas | head -1); curl -fsSO http://10.0.2.2:8099/r7/$f; sudo pacman -U --noconfirm ./$f 2>&1 | tail -n 4", 300)
 r = ui("serraos-prova-miniaturas ativar", 60)[1]; confere("ativar", "Prova ativa" in r, r); time.sleep(18); fixar(); vm("pkill dolphin; pkill konsole", mostra=False)
 log("efeito do KWin:", ui("busctl --user call org.kde.KWin /Effects org.kde.kwin.Effects isEffectLoaded s highlightwindow")[1])
-abrir_j("Um", "Dois", "Tres"); abrir("konsole"); time.sleep(6); arrumar(); J = icone("Tres"); J = (J[0] - 20, J[1])
+abrir_j("Um", "Dois", "Tres"); abrir("konsole"); time.sleep(6); arrumar(); PL(); arrumar(); J = icone("Tres")
 longe(); foto("inicio", 0.5); ORIG.append(abrir_img("inicio").getpixel((850, 780))); log("no meio, no começo:", ORIG); p0, q0 = pilha(), quem(); log("pilha:", p0, "ativa:", q0)
 
-log("######## desligada (como hoje)"); opcao(False); c = abre(); log("cartão", c); mover(*mini(c, 0, 3)); confere("desligada: passar na miniatura não mexe nas janelas", frente() == "outra", frente())
+log("######## desligada (como hoje)"); opcao(False); c = abre(); confere("o seletor abre", c is not None, c); mover(*mini(c, 0, 3)); confere("desligada: passar na miniatura não mexe nas janelas", frente() == "outra", frente())
 log("######## ligada"); longe(); opcao(True); c = abre(); a = frente(); confere("só o ícone da Dock: nada muda", a == "outra", a)
 V = []
 for i in (0, 1, 2): mover(*mini(c, i, 3)); V.append(frente(f"olhar-{i}")); log(i, V[-1], "seletor", dica() is not None)
@@ -67,15 +67,22 @@ arrumar(); longe(); foto("inicio-2", 0.3); c = abre(); mover(*mini(c, 0, 3)); a 
 c = abre(2); mover(*mini(c, 0, 2)); time.sleep(0.4); clicar(*xis(c, 0)); time.sleep(1.2); c = card(1); clicar(*xis(c, 0)) if c else None; time.sleep(1.5); ok, d = volta("fechar todas", "inicio-2"); confere("fechar todas em seguida: as outras janelas voltam", ok, f"{d} {lista_j()}")
 
 log("######## tela cheia, vídeo de uma janela e queda do Plasma")
-abrir_j("Um", "Dois"); arrumar(); J = icone("Dois"); J = (J[0] - 20, J[1]); longe(); foto("inicio-3", 0.3)
+abrir_j("Um", "Dois"); arrumar(); PL(); arrumar(); J = icone("Dois"); longe(); foto("inicio-3", 0.3)
 c = abre(2); mover(*mini(c, 0, 2)); time.sleep(0.6); a = frente(); ui(PLASMA, mostra=False); time.sleep(3); log("Plasma reiniciado enquanto se olhava", a, "· vê-se:", frente("queda")); time.sleep(16); fixar(); ok, d = volta("queda do Plasma", "inicio-3"); confere("Plasma reiniciado no meio: as janelas voltam sozinhas", ok, d)
-J = icone("Dois"); J = (J[0] - 20, J[1]); c = abre(2); mover(*mini(c, 0, 2)); time.sleep(0.5); ok, d = volta("depois da queda", "inicio-3"); confere("passar e sair de novo: normal", ok, d); fechar_j()
+J = icone("Dois"); c = abre(2); mover(*mini(c, 0, 2)); time.sleep(0.5); ok, d = volta("depois da queda", "inicio-3"); confere("passar e sair de novo: normal", ok, d); fechar_j()
 fx(pag(*A), 16); script_kwin('for (const w of workspace.windowList()) if (w.resourceClass.indexOf("firefox") >= 0) w.frameGeometry = {x: 800, y: 300, width: 900, height: 600}; else if (w.resourceClass.indexOf("konsole") >= 0) { workspace.activeWindow = w; w.frameGeometry = {x: 700, y: 200, width: 1100, height: 800}; }'); time.sleep(1.5); W = (1204, 1400); pairar(W, 2); c = card(1); foto("video-0", 0.2)
 mover(*pt(c, 0, "img")); time.sleep(0.8); foto("video-1", 0.2); ap(pt(c, 0, "toca")); foto("video-2", 0.2); confere("vídeo: pausar enquanto se olha, sem trazer a janela", pagina("A") and pagina("A")["parado"] and "Oceano" not in quem(), f"{pagina('A')} {quem()}")
 arrasta(pt(c, 0, "vol", 100), pt(c, 0, "vol", 40), (1280, 700)); time.sleep(0.8); longe(); foto("video-3", 0.3); q, x = igual("video-0", "video-3", (600, 150, 1900, 1050), 14); confere("arrastar o volume e sair do cartão: volta", q < 4000, x)
+log("######## o ícone de som sobre o aplicativo")
+dbus("Play"); time.sleep(3); longe(); foto("som-com", 0.3); recortar("som-com", (980, 1350, 1580, 1440))
+opcao(False, "indicateAudioStreams"); time.sleep(1.5); longe(); foto("som-sem", 0.3); recortar("som-sem", (980, 1350, 1580, 1440)); log("na Dock, com e sem:", ImageChops.difference(Image.open("previa/r07-7-som-com.png").convert("RGB"), Image.open("previa/r07-7-som-sem.png").convert("RGB")).convert("L").getbbox())
+pairar(W, 2); c = card(1); F("som-sem-cartao"); confere("sem o ícone: pausa e volume continuam na miniatura", c is not None and dica()[3] > 230, f"{dica()} {sit()}"); clicar(*pt(c, 0, "mudo")); time.sleep(1.5); F("som-mudo"); confere("sem o ícone: silenciar pela miniatura funciona", bool([x for x in tudo()["fluxos"] if x["mudo"]]), tudo()["fluxos"]); clicar(*pt(c, 0, "mudo")); time.sleep(1)
+longe(); mover(*W); time.sleep(0.3)
+for x in (True, False): qmp({"execute": "input-send-event", "arguments": {"events": [{"type": "btn", "data": {"down": x, "button": "right"}}]}}); time.sleep(0.05)
+time.sleep(1.5); foto("som-menu", 0.2); recortar("som-menu", (900, 700, 1700, 1440)); teclas("esc"); time.sleep(0.5); teclas("esc"); opcao(True, "indicateAudioStreams")
 longe(); script_kwin('for (const w of workspace.windowList()) if (w.resourceClass.indexOf("firefox") >= 0) { workspace.activeWindow = w; w.fullScreen = true; }'); time.sleep(3); mover(*W); time.sleep(2); confere("tela cheia: nada aparece", dica() is None, dica()); fx_fim()
 opcao(False); ui("serraos-prova-miniaturas desativar", 60); time.sleep(18)
 import glob
 for f in glob.glob("previa/r07-7-*.png"):
-    if any(k in f for k in ("agora", "volta", "qual")): os.remove(f)
+    if any(k in f for k in ("agora", "volta", "qual", "tab-agora")): os.remove(f)
 fim()
