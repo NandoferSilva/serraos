@@ -1,7 +1,5 @@
 #include "moldura.h"
 
-#include <KConfig>
-#include <KConfigGroup>
 #include <KWindowEffects>
 
 #include <QKeyEvent>
@@ -22,16 +20,6 @@ Moldura::Moldura(QObject *parent)
 Moldura::~Moldura()
 {
     despir();
-}
-
-QString Moldura::modo()
-{
-    return KConfig(u"serraos-prova-miniaturasrc"_s).group(u"Prova"_s).readEntry("Modo", u"completo"_s);
-}
-
-QString Moldura::faltando()
-{
-    return KConfig(u"serraos-prova-miniaturasrc"_s).group(u"Prova"_s).readEntry("Faltando", QString());
 }
 
 void Moldura::definirAlvo(QQuickItem *item)
@@ -96,7 +84,7 @@ void Moldura::vestir(QQuickWindow *janela)
     if (janela->inherits("PlasmaQuick::PopupPlasmaWindow")) {
         const auto filhos = janela->contentItem()->childItems();
         for (QQuickItem *f : filhos) {
-            if (f->inherits("PlasmaQuick::DialogBackground") && faltando() != u"janela"_s) {
+            if (f->inherits("PlasmaQuick::DialogBackground")) {
                 fundo = f;
             }
         }

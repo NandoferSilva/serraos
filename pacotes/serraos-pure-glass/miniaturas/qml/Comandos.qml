@@ -1,4 +1,4 @@
-// SerraOS — prova das miniaturas, rodada 2: os controles embaixo de uma janela (Estudo 03). A sessão e os fluxos já
+// SerraOS — miniaturas da Dock: os controles embaixo de uma janela (Estudo 03). A sessão e os fluxos já
 // chegam com o dono certo (Midia.qml). O pedido vai ao objeto da sessão, preso ao nome dela no sistema: se ela
 // some, o objeto some junto, e o pedido não tem como ir parar em outra janela.
 import QtQuick

@@ -1,4 +1,4 @@
-// SerraOS — prova das miniaturas, rodada 2: de quem é cada som e cada reprodução. Não procura nada de tempos em
+// SerraOS — miniaturas da Dock: de quem é cada som e cada reprodução. Não procura nada de tempos em
 // tempos: só reage aos avisos dos modelos do Plasma (tocadores, janelas e fluxos de som).
 //
 // A REGRA. O sistema não diz a que JANELA pertence uma sessão de reprodução ou um som; diz a que PROCESSO. O destino só
@@ -7,7 +7,7 @@
 // continua no topo e no próprio navegador). Sessão e som são conferidos cada um por si. Título, nome do aplicativo,
 // capa, foco e ordem nunca entram na conta.
 //
-// Arquivo à parte porque usa módulos internos do Plasma (mpris e som): se faltarem, a prova segue sem ele.
+// Arquivo à parte porque usa módulos internos do Plasma (mpris e som): se faltarem, as miniaturas seguem sem ele.
 import QtQuick
 import QtQml.Models
 import org.kde.plasma.private.mpris as Mpris

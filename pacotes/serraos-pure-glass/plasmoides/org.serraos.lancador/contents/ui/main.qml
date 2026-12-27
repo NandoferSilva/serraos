@@ -15,6 +15,7 @@ import org.kde.plasma.core as PlasmaCore
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.workspace.dbus as DBus
 import org.serraos.topo
+import org.serraos.miniaturas
 
 PlasmoidItem {
     id: raiz
@@ -270,6 +271,15 @@ PlasmoidItem {
     Instantiator {
         model: raiz.tarefas
         delegate: MarcaGrupo {}
+    }
+    // ---- 0.7.3: as miniaturas das janelas, com o desenho do SerraOS
+    Miniaturas {
+        tarefas: raiz.tarefas
+        conteiner: raiz.listaTarefas ? raiz.conteiner : null
+        escuro: raiz.escuro
+        comVidro: Vidro.desfoque && raiz.tabela[raiz.escuro ? "escuro" : "claro"][Vidro.nivel] > 0
+        transparencia: raiz.transparencia
+        escala: raiz.escala
     }
     // Esc com o seletor aberto por clique ou Enter: fecha o seletor pelo método público da
     // própria tarefa e mantém o foco nela. Sem seletor aberto, o Esc segue para o Plasma.

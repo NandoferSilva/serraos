@@ -1,4 +1,4 @@
-// SerraOS — prova das miniaturas: uma janela no seletor (ícone, título, fechar e imagem). Medidas do estudo r12.
+// SerraOS — miniaturas da Dock: uma janela no seletor (ícone, título, fechar e imagem). Medidas do estudo r12.
 import QtQuick
 import QtQuick.Shapes
 import org.kde.kirigami as Kirigami
@@ -26,7 +26,8 @@ Item {
     signal ativada()
     signal fechada()
     signal menuPedido()
-    signal apontada(bool sim)
+    signal apontada(bool sim)                // o ponteiro entrou ou saiu da imagem: só ela mostra a janela na tela
+    signal moveu(point onde)                 // o ponteiro andou sobre a imagem
 
     // como o Plasma: sem o " — Aplicativo" do fim, que o ícone já diz
     readonly property string titulo: {
@@ -34,7 +35,6 @@ Item {
         return m && (m[2] === aplicativo || m[2].endsWith(" " + aplicativo)) ? m[1] + (m[3] || "") : completo || aplicativo
     }
     readonly property bool sobre: ponteiro.hovered
-    onSobreChanged: item.apontada(sobre)
 
     implicitWidth: 213 * escala
     implicitHeight: altura
@@ -126,6 +126,11 @@ Item {
         height: 115 * item.escala
         radius: 7 * item.escala
         color: item.cores.escuro ? Qt.rgba(14 / 255, 23 / 255, 31 / 255, 0.47) : Qt.rgba(23 / 255, 41 / 255, 60 / 255, 0.10)
+        HoverHandler {
+            id: naImagem
+            onHoveredChanged: item.apontada(hovered)
+            onPointChanged: if (hovered) item.moveu(point.scenePosition)
+        }
         // sem imagem (o KWin não a entregou, ou ela é protegida): o ícone, e tudo o mais continua funcionando
         Kirigami.Icon {
             anchors.centerIn: parent

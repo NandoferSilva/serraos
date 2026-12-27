@@ -1,4 +1,4 @@
-// SerraOS — prova das miniaturas da Dock: veste a janela de dica do Plasma (a mesma onde ele mostra as miniaturas)
+// SerraOS — miniaturas da Dock: veste a janela de dica do Plasma (a mesma onde ele mostra as miniaturas)
 // com a moldura do SerraOS, só enquanto o seletor da Dock está nela. A janela é uma só para todas as dicas do
 // Plasma: quando outra dica a usa, tudo volta ao que era, antes do primeiro quadro dela.
 //
@@ -49,10 +49,6 @@ public:
     bool vidro() const { return m_vidro; }
     void definirVidro(bool sim);
 
-    // completo | nativo, só da prova: ~/.config/serraos-prova-miniaturasrc [Prova] Modo
-    Q_INVOKABLE static QString modo();
-    // só do ensaio: finge que uma peça interna não existe ("Faltando": o nome dela, "midia" ou "janela")
-    Q_INVOKABLE static QString faltando();
     // teclas na janela da Dock, só com ela em foco (nenhum atalho global): a função recebe a tecla e devolve se usou
     Q_INVOKABLE void aoTeclar(QQuickItem *item, const QJSValue &funcao);
     bool eventFilter(QObject *o, QEvent *e) override;

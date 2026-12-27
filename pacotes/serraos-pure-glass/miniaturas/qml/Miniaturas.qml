@@ -1,4 +1,4 @@
-// SerraOS — prova das miniaturas da Dock. O gerenciador de tarefas é o do Plasma, sem cópia e sem alteração de
+// SerraOS — miniaturas da Dock. O gerenciador de tarefas é o do Plasma, sem cópia e sem alteração de
 // arquivo: ele continua decidindo quando abrir e fechar, e é dono do modelo, das imagens e das ações.
 //
 // O PONTO DE INTEGRAÇÃO: o Plasma mostra as miniaturas num Loader (ToolTipDelegate.qml, um só para todas as
@@ -23,8 +23,7 @@ Item {
     property bool comVidro: false
     property real transparencia: 0
     property real escala: 1
-    readonly property string modo: moldura.modo()
-    readonly property bool valendo: delegado !== null && modo !== "nativo" && !moldura.incompativel
+    readonly property bool valendo: delegado !== null && !moldura.incompativel
 
     // ---------------------------------------------------------------- o Loader nativo
     property Item delegado: null
@@ -40,24 +39,24 @@ Item {
         if (delegado || !d) return
         for (const p of ["sourceComponent", "asynchronous", "parentTask", "rootIndex", "windows", "isGroup", "display",
                          "appName", "icon", "isMinimized", "isReadyForPainting", "blockingUpdates"]) {
-            if (!(p in d) || p === moldura.faltando()) {
+            if (!(p in d)) {
                 console.warn("serraos-miniaturas: o seletor deste Plasma não tem", p, "- fica o nativo")
                 return
             }
         }
         delegado = d
-        console.info("serraos-miniaturas: seletor encontrado · modo", modo)
+        console.info(diario, "serraos-miniaturas: seletor encontrado")
     }
     Loader {
         id: mediador      // e não "midia": dentro de Seletor, esse nome é o da propriedade dele
         active: raiz.delegado !== null
-        source: moldura.faltando() === "midia" ? "NaoExiste.qml" : "Midia.qml"
+        source: "Midia.qml"
         onStatusChanged: if (status === Loader.Error) console.warn("serraos-miniaturas: sem os módulos de mídia deste Plasma: as miniaturas ficam sem comandos")
         Binding { target: mediador.item; property: "gerente"; value: raiz.delegado && raiz.delegado.parentTask ? raiz.delegado.parentTask.tasksRoot : raiz.gerenteDaDock; when: mediador.item !== null }
     }
     readonly property var gerenteDaDock: { for (const t of tarefas) if (t && t.tasksRoot) return t.tasksRoot; return null }
     readonly property string situacao: mediador.item && mediador.item.pronto && delegado ? mediador.item.situacao(delegado) : "nenhuma"
-    onSituacaoChanged: console.info("serraos-miniaturas: mídia:", situacao)
+    onSituacaoChanged: console.info(diario, "serraos-miniaturas: mídia:", situacao)
 
     Binding {
         target: raiz.delegado
@@ -84,6 +83,8 @@ Item {
         cartao: raiz.conteudo && raiz.conteudo.cartao ? raiz.conteudo.cartao : Qt.rect(0, 0, 0, 0)
     }
     Cores { id: paleta; escuro: raiz.escuro }
+    LoggingCategory { id: diario; name: "serraos.miniaturas"; defaultLogLevel: LoggingCategory.Warning }
+    Realce { id: realce }                   // nasce com a Dock: desfaz a espiada que uma queda do Plasma tenha deixado
 
     Component {
         id: seletor
@@ -91,6 +92,8 @@ Item {
             delegado: raiz.delegado
             midia: raiz.situacao === "janela" ? mediador.item : null
             cores: paleta
+            realce: realce
+            diario: diario
             comVidro: raiz.comVidro
             transparencia: raiz.transparencia
             escala: raiz.escala
@@ -104,6 +107,7 @@ Item {
         const c = conteudo
         const t = delegado ? delegado.parentTask : null
         if (!c || !c.mover || !t || !t.toolTipOpen || !t.tasksRoot || t.tasksRoot.toolTipOpenedByClick !== t) return false
+        c.conter()                          // do mouse para o teclado: a espiada para
         if (k === Qt.Key_Tab) return c.percorrer(1)
         if (k === Qt.Key_Backtab) return c.percorrer(-1)
         if (c.parte === "vol" && [Qt.Key_Left, Qt.Key_Down].indexOf(k) >= 0) return c.miniatura(c.escolhida).ajustar(-5)

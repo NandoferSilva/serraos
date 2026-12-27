@@ -1,4 +1,4 @@
-// SerraOS — prova das miniaturas: o seletor inteiro (modo "completo"). O modelo é o do próprio gerenciador de
+// SerraOS — miniaturas da Dock: o seletor. O modelo é o do próprio gerenciador de
 // tarefas; ativar, fechar e o menu são pedidos feitos a ele, pela posição no modelo.
 import QtQuick
 import QtQuick.Window
@@ -11,6 +11,8 @@ Item {
     property Item delegado                   // o Loader nativo: grupo, janelas, título, estado
     property Cores cores
     property var midia: null                 // só quando alguma janela do grupo tem comandos certos
+    property var realce                      // a espiada (Realce)
+    property var diario
     property bool comVidro: false
     property real transparencia: 0
     property real escala: 1
@@ -42,19 +44,43 @@ Item {
     implicitWidth: Math.ceil(Math.min(larguraMaxima, larguraTotal + 2 * margem)) + 2 * lado
     implicitHeight: Math.ceil(alturaDaMiniatura + 2 * margem + (sobra ? 8 * escala : 0)) + sobraCima + sobraBaixo
 
+    // ---- a espiada: com o ponteiro na imagem, só aquela janela fica à vista. É a preferência do próprio gerenciador de
+    // tarefas ("Destacar janelas"). Botões, volume, × e o ícone da Dock não a começam. Depois de uma tecla, do menu, de
+    // ativar ou de fechar, ela só volta quando o ponteiro andar de novo: a imagem que veio parar embaixo dele não conta
+    readonly property bool espia: !!gerente && !!gerente.plasmoid && gerente.plasmoid.configuration.highlightWindows === true
+    readonly property bool naTela: Window.window !== null && Window.window.visible
+    property string apontada: ""
+    property bool contida: false
+    property var partida: null               // onde o ponteiro estava quando a espiada foi contida
+    function apontar(j, sim) {
+        if (sim) apontada = j
+        else if (apontada === j) apontada = ""
+    }
+    function andou(p) {
+        if (!contida) return
+        if (!partida) partida = Qt.point(p.x, p.y)
+        else if (Math.abs(p.x - partida.x) + Math.abs(p.y - partida.y) >= 6) contida = false
+    }
+    function conter() { partida = null; contida = true }
+    onNaTelaChanged: if (naTela) conter()    // aberto pelo teclado com o mouse parado ali: também espera ele andar
+    onWidthChanged: partida = null           // a janela do seletor mudou de lugar sob o ponteiro: isso não é andar
+    readonly property string aVer: espia && naTela && !contida ? apontada : ""
+    onAVerChanged: if (realce) realce.mostrar(aVer)
+    Component.onDestruction: if (realce) realce.largar()
+
     // ---- ações, todas do gerenciador de tarefas do Plasma
     function indice(i) { return grupo ? modelo.makeModelIndex(delegado.rootIndex.row, i) : delegado.rootIndex }
     function ativar(i) {
         const t = tarefa
         modelo.requestActivate(indice(i))
-        gerente.cancelHighlightWindows()
+        conter()
         t.hideImmediately()
     }
     function fechar(i) {
-        gerente.cancelHighlightWindows()
+        conter()
         modelo.requestClose(indice(i))
     }
-    function menu(i) { gerente.createContextMenu(tarefa, indice(i)).show() }
+    function menu(i) { conter(); gerente.createContextMenu(tarefa, indice(i)).show() }
 
     function irPara(i) {
         escolhida = Math.max(0, Math.min(quantas - 1, i))
@@ -85,7 +111,7 @@ Item {
         }
         irPara(l[k][0])
         parte = l[k][1]
-        console.info("serraos-miniaturas: foco:", escolhida, parte)
+        console.info(diario, "serraos-miniaturas: foco:", escolhida, parte)
         return true
     }
     // o vínculo se perdeu (abriu outra janela, a sessão acabou): o foco volta à janela, nunca a um botão que sumiu
@@ -93,7 +119,7 @@ Item {
     function conferirFoco() {
         if (parte === "") return
         const m = miniatura(escolhida)
-        if (!m || m.partes.indexOf(parte) < 0) { parte = ""; console.info("serraos-miniaturas: foco:", escolhida, parte) }
+        if (!m || m.partes.indexOf(parte) < 0) { parte = ""; console.info(diario, "serraos-miniaturas: foco:", escolhida, parte) }
     }
     onQuantasChanged: { parte = ""; if (escolhida >= quantas) escolhida = quantas - 1 }
 
@@ -134,7 +160,10 @@ Item {
                 onAtivada: raiz.ativar(index)
                 onFechada: raiz.fechar(index)
                 onMenuPedido: raiz.menu(index)
-                onApontada: (sim) => raiz.gerente.windowsHovered([janela], sim)
+                onApontada: (sim) => raiz.apontar(janela, sim)
+                onMoveu: (p) => raiz.andou(p)
+                onJanelaChanged: raiz.apontada = ""
+                Component.onDestruction: raiz.apontar(janela, false)
             }
         }
         ListView {
@@ -190,7 +219,10 @@ Item {
                 onAtivada: raiz.ativar(0)
                 onFechada: raiz.fechar(0)
                 onMenuPedido: raiz.menu(0)
-                onApontada: (sim) => raiz.gerente.windowsHovered([janela], sim)
+                onApontada: (sim) => raiz.apontar(janela, sim)
+                onMoveu: (p) => raiz.andou(p)
+                onJanelaChanged: raiz.apontada = ""
+                Component.onDestruction: raiz.apontar(janela, false)
             }
         }
     }

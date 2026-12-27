@@ -1,4 +1,4 @@
-// SerraOS — prova das miniaturas: a imagem da janela, pelo mesmo caminho do Plasma (o KWin entrega a janela num
+// SerraOS — miniaturas da Dock: a imagem da janela, pelo mesmo caminho do Plasma (o KWin entrega a janela num
 // fluxo do PipeWire). Só existe com o seletor aberto. Arquivo à parte porque o módulo do PipeWire é opcional.
 // O Plasma desenha o fluxo já reduzido, e o texto fica serrilhado. Aqui ele é desenhado no tamanho dele e reduzido
 // pela placa de vídeo com filtro (mipmap).
