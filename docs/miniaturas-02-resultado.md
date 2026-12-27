@@ -6,7 +6,7 @@
 
 **Aprovar os controles por janela do Estudo 03, com uma regra: eles só aparecem quando o aplicativo dá certeza de qual janela está tocando.** Funcionaram na Dock real, com o visual aprovado: 441 × 249 px com mídia e 441 × 174 px sem.
 
-**O que Fernando vai perceber:** com **uma** janela do Firefox, os controles ficam embaixo dela. Com **duas janelas do mesmo Firefox**, não: o navegador expõe uma sessão só, a mais recente, e o Plasma não informa de que janela ela é. Nesse grupo fica o conteúdo do Plasma dentro da nossa moldura, como o roteiro autoriza.
+**O que Fernando vai perceber:** com **uma** janela do Firefox, os controles ficam embaixo dela. Com **duas janelas do mesmo Firefox**, não: o navegador expõe uma sessão só, a mais recente, e o Plasma não informa de que janela ela é. Na prova, esse grupo ficou com o conteúdo do Plasma dentro da nossa moldura, como o roteiro autoriza. **Fernando já escolheu outra saída: o visual B, sem controles** (ver o fim do relatório).
 
 **Limite importante desse caso:** com duas janelas do Firefox, o próprio Plasma muitas vezes não mostra controle nenhum. Isso já é assim hoje, na 0.7.2 (detalhes em "O que o Plasma faz sozinho").
 
@@ -73,17 +73,19 @@ São limitações herdadas. A moldura não as corrige nem piora.
 
 Além das da rodada 1, B passa a usar módulos **privados** do Plasma: o de tocadores (`org.kde.plasma.private.mpris`) e o componente de som do próprio gerenciador de tarefas. Ficam num arquivo separado. Se faltarem, só os controles por janela deixam de existir.
 
-A correção do ícone recém-aberto na Dock continua dentro da prova B e é independente desta mudança.
+A correção do ícone recém-aberto na Dock ainda está na prova B, separada desta mudança. O defeito não aconteceu no PC de Fernando.
 
 ## Volta
 
 Prova removida. Seletor nativo, configuração, fixados, ordem, topo e Dock iguais aos do começo. A VM foi descartada na 0.7.2.
 
-## Decisão para a direção e menor próximo passo
+## Respostas de Fernando (27/12) e menor próximo passo
 
-**Uma decisão:** com duas janelas do mesmo Firefox, manter o conteúdo do Plasma na moldura, como está, ou usar o visual B sem controles. O segundo fica uniforme e mostra as duas janelas ao vivo, mas perde a pausa nos casos em que o Plasma a oferece. Mantive o primeiro porque é a regra do roteiro.
+**1. Duas janelas do mesmo Firefox: visual B, sem controles.** Fernando prefere o nosso visual uniforme ao conteúdo do Plasma na moldura. O que se perde é a pausa nos casos em que o Plasma a mostraria ali; ela continua no indicador de mídia do topo. **Esta mudança ainda não foi feita nem ensaiada:** os prints 11 e 12 mostram o comportamento anterior à decisão. Peço o parecer da direção, porque o roteiro da rodada 2 preferia o conteúdo nativo quando houvesse perda de comandos.
 
-**Próximo passo, se aprovado:** um teste curto e reversível no PC, com o Firefox de Fernando em uma e em duas janelas, para ver o desfoque real e o comportamento com sites de verdade.
+**2. Ícone recém-aberto na Dock: não acontece no PC.** Fernando testou todos os cantos do ícone: o realce e a miniatura apareceram normalmente. O defeito fica registrado como visto só na VM. Retiro a proposta de levar a correção à próxima atualização e sugiro tirá-la também da prova.
+
+**Próximo passo, se aprovado:** ajustar a prova conforme a resposta 1, ensaiar esse caso na VM e só então fazer um teste curto e reversível no PC, com o Firefox em uma e em duas janelas, para ver o desfoque real e sites de verdade.
 
 **Parado aqui para revisão.**
 

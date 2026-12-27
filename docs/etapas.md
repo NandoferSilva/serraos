@@ -124,8 +124,8 @@ Aprendizados que ficam dos apps arquivados: tipos do serraos-app (apt, jetbrains
 - [ ] **Próxima atualização do topo · realce da hora branca ao apontar**: trocar o azul-escuro a 21% por **branco a 12%** quando a tinta efetiva da hora for branca (`tinta === "branco"` em `org.serraos.topo.relogio`), seja qual for o tema. Hora grafite continua em branco a 25%. Conferir: antes e depois no mesmo fundo escuro, grafite igual e, se der, um fundo intermediário com hora branca. Ainda não aplicado.
 - [ ] **Calendário, sem teste ainda**: tema claro no PC (na troca automática), dois monitores, leitor de tela e atalho global.
 - [ ] **Próximo componente**: acabamento das miniaturas de janelas da Dock, com roteiro próprio da direção de design.
-- Miniaturas da Dock, rodada 1 (só VM, nada publicado): caminho B viável, aguarda revisão; ver `miniaturas-01-resultado.md`. Na fila da próxima atualização: ícone novo na Dock sem resposta ao ponteiro (já na 0.7.2; correção demonstrada na prova)
-- Miniaturas da Dock, rodada 2 (só VM, nada publicado): controles por janela só com vínculo certo; duas janelas do mesmo Firefox ficam com o conteúdo do Plasma na moldura; aguarda revisão; ver `miniaturas-02-resultado.md`
+- Miniaturas da Dock, rodada 1 (só VM, nada publicado): caminho B viável, aguarda revisão; ver `miniaturas-01-resultado.md`. O ícone novo na Dock sem resposta ao ponteiro foi visto só na VM; Fernando testou no PC em 27/12 e não acontece, então saiu da fila
+- Miniaturas da Dock, rodada 2 (só VM, nada publicado): controles por janela só com vínculo certo; duas janelas do mesmo Firefox: Fernando escolheu o visual B sem controles (ainda não aplicado na prova); aguarda a direção; ver `miniaturas-02-resultado.md`
 - Apps próprios como coração do projeto: o **escritório** (editor de textos primeiro, compatível com o Office)
 - Backlog: cliente de APIs próprio (uso simples: GET/POST, JSON/SOAP), Central de Aparência v2
 - Futuro: levar o SerraOS ao PC principal (RTX 5080 → driver NVIDIA, kernel próprio para aquele hardware, dual boot com o Windows), quando estiver completo no PC secundário
