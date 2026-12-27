@@ -15,6 +15,14 @@ Item {
     property bool pronta: true               // a janela já foi desenhada ao menos uma vez
     property bool minimizada: false
     property bool escolhida: false           // pelo teclado
+    property var midia: null
+    property string parteEscolhida: ""
+    property real altura: 162 * escala
+    // o processo desta janela, só se tudo o que ele toca é dela
+    readonly property var vinculo: midia ? midia.doProcesso(midia.pidDe(janela)) : null
+    readonly property var partes: comandos.item ? comandos.item.partes : []
+    function acionar(p) { return comandos.item ? comandos.item.acionar(p) : false }
+    function ajustar(d) { return comandos.item ? comandos.item.ajustar(d) : false }
     signal ativada()
     signal fechada()
     signal menuPedido()
@@ -25,14 +33,16 @@ Item {
         const m = completo.match(/^(.*\S)\s+[—–-]\s+([^—–]+?)(\s*<\d+>)?$/)
         return m && m[2] === aplicativo ? m[1] + (m[3] || "") : completo || aplicativo
     }
-    readonly property bool sobre: area.containsMouse || fechar.containsMouse
+    readonly property bool sobre: ponteiro.hovered
+    onSobreChanged: item.apontada(sobre)
 
     implicitWidth: 213 * escala
-    implicitHeight: (10 + 17 + 11 + 115 + 9) * escala
+    implicitHeight: altura
     Accessible.role: Accessible.Button
     Accessible.name: completo + (minimizada ? ", minimizada" : "")
     Accessible.onPressAction: item.ativada()
 
+    HoverHandler { id: ponteiro }
     Rectangle {
         anchors.fill: parent
         radius: 13 * item.escala
@@ -42,7 +52,8 @@ Item {
     }
     MouseArea {
         id: area
-        anchors.fill: parent
+        width: parent.width
+        height: (10 + 17 + 11 + 115 + 9) * item.escala      // a janela; embaixo ficam os controles, que não a ativam
         hoverEnabled: true
         acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
         onClicked: (e) => {
@@ -50,7 +61,6 @@ Item {
             else if (e.button === Qt.MiddleButton) item.fechada()
             else item.menuPedido()
         }
-        onContainsMouseChanged: item.apontada(containsMouse)
     }
     Kirigami.Icon {
         id: simbolo
@@ -133,5 +143,19 @@ Item {
             source: "Imagem.qml"
             Binding { target: imagem.item; property: "janela"; value: item.janela; when: imagem.item !== null }
         }
+    }
+    Loader {
+        id: comandos
+        active: item.vinculo !== null && item.vinculo.toca && item.vinculo.certo
+        y: area.height
+        width: item.width
+        source: "Comandos.qml"
+        Binding { target: comandos.item; property: "cores"; value: item.cores; when: comandos.item !== null }
+        Binding { target: comandos.item; property: "escala"; value: item.escala; when: comandos.item !== null }
+        Binding { target: comandos.item; property: "nome"; value: item.completo; when: comandos.item !== null }
+        Binding { target: comandos.item; property: "sessao"; value: item.vinculo ? item.vinculo.sessao : null; when: comandos.item !== null }
+        Binding { target: comandos.item; property: "fluxos"; value: item.vinculo ? item.vinculo.fluxos : []; when: comandos.item !== null }
+        Binding { target: comandos.item; property: "cheio"; value: item.midia ? item.midia.volumeCheio : 65536; when: comandos.item !== null }
+        Binding { target: comandos.item; property: "escolhida"; value: item.parteEscolhida; when: comandos.item !== null }
     }
 }

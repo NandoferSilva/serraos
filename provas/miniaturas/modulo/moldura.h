@@ -51,6 +51,8 @@ public:
 
     // completo | moldura | nativo, só da prova: ~/.config/serraos-prova-miniaturasrc [Prova] Modo
     Q_INVOKABLE static QString modo();
+    // só do ensaio: finge que uma peça interna não existe ("Faltando": o nome dela, "midia" ou "janela")
+    Q_INVOKABLE static QString faltando();
     // teclas na janela da Dock, só com ela em foco (nenhum atalho global): a função recebe a tecla e devolve se usou
     Q_INVOKABLE void aoTeclar(QQuickItem *item, const QJSValue &funcao);
     bool eventFilter(QObject *o, QEvent *e) override;

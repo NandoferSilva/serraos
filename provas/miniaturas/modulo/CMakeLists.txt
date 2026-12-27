@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(serraos-miniaturas VERSION 0.1.0 LANGUAGES CXX)
+project(serraos-miniaturas VERSION 0.2.0 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
@@ -21,6 +21,8 @@ ecm_target_qml_sources(serraosminiaturas SOURCES
     qml/Seletor.qml
     qml/Miniatura.qml
     qml/Imagem.qml
-    qml/Embrulho.qml)
+    qml/Embrulho.qml
+    qml/Midia.qml
+    qml/Comandos.qml)
 target_link_libraries(serraosminiaturas PRIVATE Qt6::Quick Qt6::Qml KF6::ConfigCore KF6::WindowSystem)
 ecm_finalize_qml_module(serraosminiaturas DESTINATION ${KDE_INSTALL_QMLDIR})

@@ -5,6 +5,9 @@
 // tarefas com janela). Aqui se troca o "sourceComponent" desse Loader pelo nosso desenho, com um Binding que
 // devolve o original quando sai. São nomes internos do applet, conferidos antes de usar: se algum faltar numa
 // versão nova do Plasma, nada é trocado e o seletor nativo continua.
+//
+// Rodada 2: quando dá para ter certeza de que janela toca o quê (Midia.qml), os controles vão embaixo de cada uma;
+// quando não dá, o conteúdo do Plasma, com os controles dele, dentro da moldura.
 import QtQuick
 import QtQuick.Window
 import org.serraos.painel
@@ -38,7 +41,7 @@ Item {
         if (delegado || !d) return
         for (const p of ["sourceComponent", "asynchronous", "parentTask", "rootIndex", "windows", "isGroup", "display",
                          "appName", "icon", "isMinimized", "isReadyForPainting", "playerData", "blockingUpdates"]) {
-            if (!(p in d)) {
+            if (!(p in d) || p === moldura.faltando()) {
                 console.warn("serraos-miniaturas: o seletor deste Plasma não tem", p, "- fica o nativo")
                 return
             }
@@ -54,12 +57,22 @@ Item {
         delegado = d
         console.info("serraos-miniaturas: seletor encontrado · modo", modo, "· desenhos nativos", unicaNativa !== null, grupoNativo !== null && grupoNativo !== unicaNativa)
     }
-    // com tocador ou som, o Plasma põe controles dentro do seletor: nesta prova eles seguem sendo os dele
-    readonly property bool comControles: {
-        const t = delegado ? delegado.parentTask : null
-        return !!t && t.tooltipControlsEnabled === true && (!!delegado.playerData || t.hasAudioStream === true)
+    Loader {
+        id: midia
+        active: raiz.delegado !== null
+        source: moldura.faltando() === "midia" ? "NaoExiste.qml" : "Midia.qml"
+        onStatusChanged: if (status === Loader.Error) console.warn("serraos-miniaturas: sem os módulos de mídia deste Plasma: com som, ficam os controles dele")
+        Binding { target: midia.item; property: "gerente"; value: raiz.delegado && raiz.delegado.parentTask ? raiz.delegado.parentTask.tasksRoot : raiz.gerenteDaDock; when: midia.item !== null }
     }
-    readonly property bool conteudoNativo: modo === "moldura" || comControles
+    readonly property var gerenteDaDock: { for (const t of tarefas) if (t && t.tasksRoot) return t.tasksRoot; return null }
+    readonly property string situacao: {
+        const t = delegado ? delegado.parentTask : null
+        if (!t) return "nenhuma"
+        if (midia.item && midia.item.pronto) return midia.item.situacao(delegado)
+        return t.tooltipControlsEnabled === true && (!!delegado.playerData || t.hasAudioStream === true) ? "plasma" : "nenhuma"
+    }
+    onSituacaoChanged: console.info("serraos-miniaturas: mídia:", situacao)
+    readonly property bool conteudoNativo: modo === "moldura" || situacao === "plasma"
     readonly property bool temNativos: unicaNativa !== null && grupoNativo !== null
     readonly property bool trocando: valendo && (!conteudoNativo || temNativos)
 
@@ -93,6 +106,7 @@ Item {
         id: seletor
         Seletor {
             delegado: raiz.delegado
+            midia: raiz.situacao === "janela" ? midia.item : null
             cores: paleta
             comVidro: raiz.comVidro
             transparencia: raiz.transparencia
@@ -119,6 +133,10 @@ Item {
         const c = conteudo
         const t = delegado ? delegado.parentTask : null
         if (!c || !c.mover || !t || !t.toolTipOpen || !t.tasksRoot || t.tasksRoot.toolTipOpenedByClick !== t) return false
+        if (k === Qt.Key_Tab && c.midia) return c.percorrer(1)
+        if (k === Qt.Key_Backtab && c.midia) return c.percorrer(-1)
+        if (c.parte === "vol" && [Qt.Key_Left, Qt.Key_Down].indexOf(k) >= 0) return c.miniatura(c.escolhida).ajustar(-5)
+        if (c.parte === "vol" && [Qt.Key_Right, Qt.Key_Up].indexOf(k) >= 0) return c.miniatura(c.escolhida).ajustar(5)
         if (k === Qt.Key_Left || k === Qt.Key_Up) return c.mover(-1)
         if (k === Qt.Key_Right || k === Qt.Key_Down) return c.mover(1)
         if (k === Qt.Key_Home) return c.irPara(0)

@@ -1,13 +1,13 @@
 # SerraOS — prova das miniaturas da Dock, rodada 1. NÃO é publicada: fica fora de "pacotes/" e só é montada no
 # ensaio da VM. Usa, sem alterar, os módulos do serraos-pure-glass 0.7.2 e o gerenciador de tarefas do Plasma.
 pkgname=serraos-prova-miniaturas
-pkgver=0.1.0
+pkgver=0.2.0
 pkgrel=1
 pkgdesc="SerraOS: prova das miniaturas da Dock (reversível)"
 arch=(x86_64)
 url="https://github.com/NandoferSilva/serraos"
 license=(GPL-3.0-or-later)
-depends=(qt6-base qt6-declarative kconfig kwindowsystem kirigami libplasma plasma-workspace plasma-desktop kpipewire)
+depends=(plasma-pa qt6-base qt6-declarative kconfig kwindowsystem kirigami libplasma plasma-workspace plasma-desktop kpipewire)
 makedepends=(cmake extra-cmake-modules)
 source=()
 sha256sums=()

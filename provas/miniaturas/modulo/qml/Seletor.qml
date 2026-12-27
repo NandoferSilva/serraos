@@ -10,6 +10,7 @@ Item {
     id: raiz
     property Item delegado                   // o Loader nativo: grupo, janelas, título, estado
     property Cores cores
+    property var midia: null                 // só quando cada janela tem dono certo para o que toca
     property bool comVidro: false
     property real transparencia: 0
     property real escala: 1
@@ -23,10 +24,14 @@ Item {
     readonly property bool grupo: delegado ? delegado.isGroup : false
     readonly property int quantas: grupo ? filhos.count : 1
     property int escolhida: -1
+    property string parte: ""                // o controle escolhido pelo teclado, dentro da janela escolhida
 
     readonly property real margem: 6 * escala
     readonly property real larguraDaMiniatura: 213 * escala
-    readonly property real alturaDaMiniatura: 162 * escala
+    // a linha de controles tem a altura da janela que mais pede; as imagens ficam alinhadas pelo alto
+    readonly property var vinculos: midia ? Array.from(delegado.windows).map(j => midia.doProcesso(midia.pidDe(j))) : []
+    readonly property real alturaDosComandos: vinculos.reduce((m, v) => Math.max(m, v.sessao ? 75 : v.fluxos.length ? 33 : 0), 0) * escala
+    readonly property real alturaDaMiniatura: 162 * escala + alturaDosComandos
     readonly property real larguraTotal: quantas * larguraDaMiniatura + (quantas - 1) * 3 * escala
     readonly property real larguraMaxima: Screen.width - 24
     // a janela inteira, com a folga do estilo (4 px de cada lado), tem de caber na tela, ou o KWin a empurra de lado
@@ -53,16 +58,30 @@ Item {
 
     function irPara(i) {
         escolhida = Math.max(0, Math.min(quantas - 1, i))
+        parte = ""
         lista.positionViewAtIndex(escolhida, ListView.Contain)
         return true
     }
     function mover(n) { return irPara(escolhida < 0 ? (n > 0 ? 0 : quantas - 1) : escolhida + n) }
     function ativarEscolhida() {
         if (escolhida < 0 || escolhida >= quantas) return false
+        if (parte !== "") return miniatura(escolhida).acionar(parte)
         ativar(escolhida)
         return true
     }
-    onQuantasChanged: if (escolhida >= quantas) escolhida = quantas - 1
+    function miniatura(i) { return grupo ? lista.itemAtIndex(i) : unica.item }
+    // Tab com mídia: janela, controles dela, próxima janela. Passando do fim, o Tab segue para a Dock
+    function percorrer(n) {
+        const l = []
+        for (let i = 0; i < quantas; ++i) { l.push([i, ""]); const m = miniatura(i); for (const p of m ? m.partes : []) l.push([i, p]) }
+        const agora = l.findIndex(x => x[0] === escolhida && x[1] === parte)
+        const k = agora < 0 ? (n > 0 ? 0 : l.length - 1) : agora + n
+        if (k < 0 || k >= l.length) { escolhida = -1; parte = ""; return false }
+        irPara(l[k][0])
+        parte = l[k][1]
+        return true
+    }
+    onQuantasChanged: { parte = ""; if (escolhida >= quantas) escolhida = quantas - 1 }
 
     Item {
         id: cartaoItem
@@ -94,7 +113,10 @@ Item {
                 janela: model.WinIdList && model.WinIdList.length > 0 ? String(model.WinIdList[0]) : ""
                 pronta: model.IsMapped !== false
                 minimizada: model.IsMinimized === true
-                escolhida: raiz.escolhida === index
+                escolhida: raiz.escolhida === index && raiz.parte === ""
+                parteEscolhida: raiz.escolhida === index ? raiz.parte : ""
+                midia: raiz.midia
+                altura: raiz.alturaDaMiniatura
                 onAtivada: raiz.ativar(index)
                 onFechada: raiz.fechar(index)
                 onMenuPedido: raiz.menu(index)
@@ -134,6 +156,7 @@ Item {
             }
         }
         Loader {
+            id: unica
             active: !raiz.grupo && raiz.delegado !== null
             x: raiz.margem
             y: raiz.margem
@@ -146,6 +169,10 @@ Item {
                 janela: raiz.delegado.windows.length > 0 ? String(raiz.delegado.windows[0]) : ""
                 pronta: raiz.delegado.isReadyForPainting
                 minimizada: raiz.delegado.isMinimized
+                escolhida: raiz.escolhida === 0 && raiz.parte === ""
+                parteEscolhida: raiz.escolhida === 0 ? raiz.parte : ""
+                midia: raiz.midia
+                altura: raiz.alturaDaMiniatura
                 onAtivada: raiz.ativar(0)
                 onFechada: raiz.fechar(0)
                 onMenuPedido: raiz.menu(0)

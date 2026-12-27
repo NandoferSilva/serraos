@@ -29,6 +29,11 @@ QString Moldura::modo()
     return KConfig(u"serraos-prova-miniaturasrc"_s).group(u"Prova"_s).readEntry("Modo", u"completo"_s);
 }
 
+QString Moldura::faltando()
+{
+    return KConfig(u"serraos-prova-miniaturasrc"_s).group(u"Prova"_s).readEntry("Faltando", QString());
+}
+
 void Moldura::definirAlvo(QQuickItem *item)
 {
     if (item == m_alvo) {
@@ -91,7 +96,7 @@ void Moldura::vestir(QQuickWindow *janela)
     if (janela->inherits("PlasmaQuick::PopupPlasmaWindow")) {
         const auto filhos = janela->contentItem()->childItems();
         for (QQuickItem *f : filhos) {
-            if (f->inherits("PlasmaQuick::DialogBackground")) {
+            if (f->inherits("PlasmaQuick::DialogBackground") && faltando() != u"janela"_s) {
                 fundo = f;
             }
         }
@@ -237,7 +242,8 @@ bool Moldura::eventFilter(QObject *o, QEvent *e)
 {
     if (e->type() == QEvent::KeyPress && o == m_janelaDaDock && m_aoTeclar.isCallable()) {
         auto *k = static_cast<QKeyEvent *>(e);
-        if ((k->modifiers() & ~Qt::KeypadModifier) == Qt::NoModifier && m_aoTeclar.call({k->key()}).toBool()) {
+        const auto livres = k->key() == Qt::Key_Backtab ? Qt::KeypadModifier | Qt::ShiftModifier : Qt::KeyboardModifiers(Qt::KeypadModifier);
+        if ((k->modifiers() & ~livres) == Qt::NoModifier && m_aoTeclar.call({k->key()}).toBool()) {
             return true;
         }
     }

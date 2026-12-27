@@ -46,17 +46,19 @@ for n in nomes:
             try: d[p] = json.loads(v)["data"]
             except Exception: d[p] = None
     v = c("busctl", "--user", "--json=short", "get-property", n, "/org/mpris/MediaPlayer2", "org.mpris.MediaPlayer2.Player", "Metadata")
-    try: m = json.loads(v)["data"]; d["titulo"] = m.get("xesam:title", {}).get("data"); d["arte"] = bool(m.get("mpris:artUrl", {}).get("data")); d["kdepid"] = m.get("kde:pid", {}).get("data")
+    try: m = json.loads(v)["data"]; d["titulo"] = m.get("xesam:title", {}).get("data"); d["url"] = m.get("xesam:url", {}).get("data"); d["arte"] = bool(m.get("mpris:artUrl", {}).get("data")); d["kdepid"] = m.get("kde:pid", {}).get("data")
     except Exception: pass
     S.append(d)
 F = []
 try: L = json.loads(c("pactl", "-f", "json", "list", "sink-inputs"))
 except Exception: L = []
+try: C = {str(x["index"]): x.get("properties", {}) for x in json.loads(c("pactl", "-f", "json", "list", "clients"))}
+except Exception: C = {}
 for f in L:
     p = f.get("properties", {}); v = list(f.get("volume", {}).values())
-    pid = p.get("application.process.id"); pai = None
+    cl = C.get(str(f.get("client")), {}); pid = p.get("application.process.id") or cl.get("application.process.id"); pai = None
     try: pai = int(open(f"/proc/{pid}/stat").read().rsplit(")", 1)[1].split()[1])
     except Exception: pass
-    F.append({"n": f["index"], "app": p.get("application.name"), "pid": int(pid) if pid else None, "pai": pai, "midia": p.get("media.name"), "corked": f.get("corked"), "mudo": f.get("mute"), "vol": v[0]["value_percent"] if v else None})
+    F.append({"n": f["index"], "app": p.get("application.name"), "pid": int(pid) if pid else None, "pai": pai, "midia": p.get("media.name"), "cliente": {k: cl.get(k) for k in ("application.process.id", "pipewire.sec.pid", "application.name")}, "corked": f.get("corked"), "mudo": f.get("mute"), "vol": v[0]["value_percent"] if v else None})
 print(json.dumps({"sessoes": S, "fluxos": F}, ensure_ascii=False))
 '''
