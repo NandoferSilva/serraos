@@ -57,11 +57,11 @@ A busca é por nomes de propriedades e de classes, não por posição na árvore
 
 ## Ensaio
 
-Ensaio final: 36 de 37 verificações passaram.
+Ensaio final: 38 de 39 verificações passaram. Duas delas são conferência por imagem: a Dock em repouso e a dica da hora.
 
 - **A que falhou** é a da imagem ao vivo com o seletor aberto. A janela de teste alterna de cor a cada segundo, e as cinco fotos dessa vez caíram na mesma cor. Nos dois ensaios anteriores, com o mesmo código de imagem, a mudança foi registrada. Trato como limite do teste, não como defeito confirmado.
 - **Ponteiro:** passagem rápida não abre; o trajeto até a segunda miniatura não fecha; apontar não tira o foco do aplicativo; um clique abre, outro fecha; com uma janela, o clique vai direto a ela.
-- **Espaço e escala:** 10 janelas encostam a 12 px da borda; 14 janelas rolam pela roda até a última; 125% e texto a 150% abriram inteiros.
+- **Espaço e escala:** 10 janelas encostam a 12 px da borda; 14 janelas rolam pela roda até a última; a 125% abre centralizado; com texto a 150%, abre e cresce junto.
 - **Tela cheia:** nada aparece por cima, e o clique é do aplicativo.
 
 | Em 20 s, duas janelas | Base | B |
