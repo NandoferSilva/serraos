@@ -40,7 +40,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        modo: [prova]
+        modo: [prova, diag]
     runs-on: ubuntu-latest
     timeout-minutes: 150
     env:

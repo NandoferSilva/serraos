@@ -5,7 +5,7 @@ import os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "r07-7"))
 from base import *
 
-BAIXO = (820, 1080, 1740, 1440)
+BAIXO = (820, 1080, 1960, 1440)
 def F(nome, cx=BAIXO, e=0.4): foto(nome, e); recortar(nome, cx)
 def longe(): mover(1280, 700); time.sleep(0.8)
 def kwin(corpo, marca):
@@ -50,11 +50,16 @@ def cartao():
 def mini(c, i, n=2, e=1.0): return (round(c[0] + e * (6 + 213 * (i + 0.5) + 3 * i)), round(c[1] + e * (6 + 38 + 57))) if c else (1280, 700)
 def xis(c, i, e=1.0): return (round(c[0] + e * (6 + 213 * (i + 1) + 3 * i - 17)), round(c[1] + e * (6 + 18))) if c else (1280, 700)
 def pairar(p, t=1.6): longe(); mover(*p); time.sleep(t)
+def aponta(p):
+    """nesta VM o ponteiro às vezes não chega a um ícone recém-chegado à Dock (ver diag.py): reabre o Plasma e segue"""
+    pairar(p)
+    if dica() is None: log("não abriu em", p, "· Plasma reaberto"); longe(); ui(PLASMA, mostra=False); time.sleep(18); fixar(); pairar(p)
 def dica_relogio(nome): pairar((1280, 20), 2); F(nome, (1060, 0, 1500, 120)); longe(); time.sleep(0.6)
 
 preparar(com_prova=False)
 vm("printf '[Rules]\\nserraos.controle.debug=true\\nserraos.miniaturas.debug=true\\n' > ~/.config/QtProject/qtlogging.ini; curl -fsSO http://10.0.2.2:8099/janelas.qml; curl -fsSO http://10.0.2.2:8099/tema_a.py; pacman -Q plasma-desktop plasma-workspace libplasma kwin kpipewire qt6-base serraos-pure-glass; which pw-dump dolphin")
-som(); papel(MANTIQUEIRA); fixar(); ui("serraos-pure-glass central ativar", 60); time.sleep(18); novo_login(); guardar("antes"); longe(); foto("0-dock", 0.4); recortar("0-dock", (980, 1350, 1580, 1440)); t0 = no_topo()
+som(); papel(MANTIQUEIRA); fixar(); ui("serraos-pure-glass central ativar", 60); time.sleep(18); video(); abrir("haruna /home/teste/teste.mp4"); time.sleep(12); fechar_video(); novo_login(); guardar("antes")   # o tocador antes: na primeira vez a bandeja do Plasma guarda o controle de mídia
+longe(); foto("0-dock", 0.4); recortar("0-dock", (980, 1350, 1580, 1440)); t0 = no_topo()
 vm(f"grep -A40 icontasks {APP} | head -40"); vm("ls -ld ~/.local/share/plasma 2>&1")
 
 log("######## 1. base: o seletor do Plasma")
@@ -92,17 +97,22 @@ if c:
     pairar(D); c = cartao(); mover(*mini(c, 1)); time.sleep(0.5); clicar(*mini(c, 1)); time.sleep(1.2); confere("escolher a minimizada traz a janela certa", "Projetos" in quem() and not any("Projetos (min)" in x or ("Projetos" in x and "(min)" in x) for x in lista_j()) and dica() is None, f"{quem()} {lista_j()}")
 
     log("-------- janelas de teste: identidade, ao vivo, fechar")
-    vm("pkill dolphin", mostra=False); time.sleep(3); abrir_j("Vermelha", "Azul"); ativar_j("Vermelha"); J = icone("Vermelha"); pairar(J); c = cartao(); log("aberto?", dica(), "ponteiro", J, min_log()[-3:]); F("4-duas"); foto("4-antes", 0.2)
+    vm("pkill dolphin", mostra=False); time.sleep(3); abrir_j("Vermelha", "Azul"); ativar_j("Vermelha"); J = icone("Vermelha"); aponta(J); c = cartao(); log("aberto?", dica(), "ponteiro", J, min_log()[-3:]); F("4-duas"); foto("4-antes", 0.2)
     def cor(n, i): p = mini(c, i); return abrir_img(n).getpixel((p[0] - 40, p[1] + 35))
     confere("cada imagem é da janela do título", cor("4-antes", 0)[0] > 120 > cor("4-antes", 0)[2] and cor("4-antes", 1)[2] > 120 > cor("4-antes", 1)[0], f"{cor('4-antes', 0)} {cor('4-antes', 1)}")
     longe(); clicar(500, 300); time.sleep(0.8); pairar(J); c = cartao(); foto("4-mudou", 0.2); confere("a imagem acompanha a janela", min(cor("4-mudou", 0)) > 200, f"{cor('4-mudou', 0)} · {diz('clique')}")
     # ao vivo: a janela muda com o seletor aberto (atalho do KWin não: um segundo clique vem do próprio teste por script)
     longe(); vm("cat > ~/vivo.sh <<'S'\nsleep 6\nS", mostra=False); minimizar_j("Azul"); time.sleep(1); pairar(J); c = cartao(); F("4-minimizada"); foto("4-min", 0.2); confere("minimizada: mostra o último quadro", cor("4-min", 1)[2] > 120 > cor("4-min", 1)[0], cor("4-min", 1)); log(lista_j()); confere("e não a restaura para isso", any("Azul (min)" in x for x in lista_j()), lista_j())
     clicar(*xis(c, 0)); time.sleep(1.5); F("4-depois-do-x"); confere("o × fecha só aquela janela", [x.split(" (")[0] for x in lista_j()] == ["Azul"] and any("Vermelha" in x for x in diz("fechada")), f"{lista_j()} {diz('fechada')}"); longe(); time.sleep(1)
-    J = icone("Azul"); clicar(*J); time.sleep(1); E[1] = 1; confere("com uma janela só, o clique vai direto a ela", quem() == "Azul" and dica() is None, f"{quem()} {dica()}"); longe(); pairar(J); F("4-uma-janela"); longe(); fechar_j(); E[1] = 2
+    J = icone("Azul"); longe(); clicar(*J); time.sleep(1); E[1] = 1; confere("com uma janela só, o clique vai direto a ela", quem() == "Azul" and dica() is None, f"{quem()} {dica()}"); longe(); pairar(J); F("4-uma-janela"); longe(); fechar_j(); E[1] = 2
+    abrir_j("Viva", "Parada"); J = icone("Viva"); aponta(J); c = cartao(); L2 = []
+    for i in range(5): foto("4-viva", 0.2); L2.append((min(cor("4-viva", 0)) > 200, min(cor("4-viva", 1)) > 200)); time.sleep(0.7)
+    confere("com o seletor aberto, só a imagem que muda acompanha", len({a for a, _ in L2}) == 2 and not any(b for _, b in L2), L2); F("4-viva-aberta"); longe()
+    script_kwin('for (const w of workspace.windowList()) if (w.caption == "Parada") { w.excludeFromCapture = true; print("PROTEGIDA " + w.excludeFromCapture); }'); aponta(J); c = cartao(); F("4-sem-imagem"); foto("4-sem", 0.2); log("protegida:", cor("4-sem", 1), "fluxos", fluxos())
+    clicar(*mini(c, 1)); time.sleep(1); confere("sem imagem, a escolha continua certa", quem() == "Parada", quem()); aponta(J); c = cartao(); clicar(*xis(c, 1)); time.sleep(1.2); confere("e o × também", [x.split(" (")[0] for x in lista_j()] == ["Viva"], lista_j()); longe(); fechar_j()
 
     log("-------- teclado")
-    abrir_j("Primeira", "Segunda", "Terceira"); ativar_j("Primeira"); J = icone("Primeira"); longe()
+    abrir_j("Primeira", "Segunda", "Terceira"); ativar_j("Primeira"); J = icone("Primeira"); aponta(J); longe()
     def dock_ate(p):
         for _ in range(2): teclas("meta_l+alt+p"); time.sleep(0.8)
         foto("tab-base")
@@ -116,7 +126,7 @@ if c:
     ativar_j("Primeira"); pairar(J); digitar("ab"); time.sleep(0.5); confere("aberto pelo mouse, o teclado segue no aplicativo", any(x.endswith("Primeira ab") for x in diz("texto")), diz("texto")); longe(); fechar_j()
 
     log("-------- muitas janelas, títulos parecidos, escalas")
-    E[1] = 14; T = [f"Relatório de entregas do escritório — revisão {i} de 14" for i in range(1, 15)]; abrir_j(*T); time.sleep(3); ativar_j("revisão 1 de"); J = icone("revisão 1 de"); pairar(J); c = cartao(); foto("6-muitas", 0.5); recortar("6-muitas", (0, 1080, 2560, 1440)); log("cartão", c); c = c or (12, 1180, 2536, 182)
+    E[1] = 14; T = [f"Relatório de entregas do escritório — revisão {i} de 14" for i in range(1, 15)]; abrir_j(*T); time.sleep(3); ativar_j("revisão 1 de"); J = icone("revisão 1 de"); aponta(J); c = cartao(); foto("6-muitas", 0.5); recortar("6-muitas", (0, 1080, 2560, 1440)); log("cartão", c); c = c or (12, 1180, 2536, 182)
     mover(1280, round(c[1] + 90)); time.sleep(0.4)
     for _ in range(40): qmp({"execute": "input-send-event", "arguments": {"events": [{"type": "btn", "data": {"down": True, "button": "wheel-down"}}]}}, {"execute": "input-send-event", "arguments": {"events": [{"type": "btn", "data": {"down": False, "button": "wheel-down"}}]}})
     time.sleep(0.6); foto("6-fim", 0.3); recortar("6-fim", (0, 1080, 2560, 1440)); clicar(round(c[0] + c[2] - 110), round(c[1] + 90)); time.sleep(1.2); confere("a roda leva à última, e ela ativa", "revisão 14 " in quem(), quem()); gasto("14 janelas, fechado:", 10); longe(); fechar_j(); E[1] = 2
