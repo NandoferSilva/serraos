@@ -1,10 +1,11 @@
 // SerraOS — prova das miniaturas, rodada 2: de quem é cada som e cada reprodução. Não procura nada de tempos em
 // tempos: só reage aos avisos dos modelos do Plasma (tocadores, janelas e fluxos de som).
 //
-// A REGRA. O sistema não diz a que JANELA pertence uma sessão de reprodução; diz a que PROCESSO. Então o vínculo só é
-// dado como certo quando o processo tem uma única janela e uma única sessão: aí não há outra janela a que ela possa
-// pertencer. O Firefox com duas janelas é um processo só, com uma sessão só: não há como saber, e o grupo fica com os
-// controles do Plasma. Título, nome do aplicativo, foco e ordem nunca entram na conta.
+// A REGRA. O sistema não diz a que JANELA pertence uma sessão de reprodução ou um som; diz a que PROCESSO. O destino só
+// é conhecido quando o processo tem uma única janela, contando as de outras áreas de trabalho. O Firefox com duas
+// janelas é um processo só: não há como saber qual delas toca, e as miniaturas dele ficam sem comandos (a reprodução
+// continua no topo e no próprio navegador). Sessão e som são conferidos cada um por si. Título, nome do aplicativo,
+// capa, foco e ordem nunca entram na conta.
 //
 // Arquivo à parte porque usa módulos internos do Plasma (mpris e som): se faltarem, a prova segue sem ele.
 import QtQuick
@@ -61,29 +62,26 @@ Item {
     function sessoesDe(pid) {
         return todos(tocadores).filter(o => o.sessao && o.controlavel && (o.sessao.instancePid === pid || o.proxy === pid)).map(o => o.sessao)
     }
-    // o que se sabe de um processo. "certo": tudo o que ele toca é da única janela dele
+    // o que uma janela deste processo pode comandar com certeza
     function doProcesso(pid) {
         versao
-        if (!(pid > 0)) return { certo: false, sessao: null, fluxos: [], toca: false }
+        const v = { sessao: null, fluxos: [], ambiguo: false }
+        if (!(pid > 0)) return v
         const s = sessoesDe(pid), f = som.item ? som.item.streamsForPid(pid) : []
-        const certo = quantasJanelas(pid) === 1 && s.length <= 1
-        return { certo: certo, sessao: certo && s.length ? s[0] : null, fluxos: certo ? f : [], toca: s.length > 0 || f.length > 0 }
+        const unica = quantasJanelas(pid) === 1
+        if (unica && s.length === 1) v.sessao = s[0]
+        if (unica) v.fluxos = f
+        v.ambiguo = !unica && (s.length > 0 || f.length > 0) || s.length > 1
+        return v
     }
-    function temDono(pid) {                          // o processo (ou o pai dele, como em navegadores) tem janela conhecida?
-        return quantasJanelas(pid) > 0 || (backend && quantasJanelas(backend.parentPid(pid)) > 0)
-    }
-    // "nenhuma" · "janela" (controles por janela) · "plasma" (o grupo fica com os controles do Plasma)
+    // "nenhuma" · "janela" (alguma janela do grupo tem comandos certos) · "compacto" (há mídia, sem destino conhecido)
     function situacao(delegado) {
         versao
         const t = delegado ? delegado.parentTask : null
         if (!t || t.tooltipControlsEnabled !== true) return "nenhuma"
         const v = Array.from(delegado.windows).map(j => doProcesso(pidDe(j)))
-        if (v.some(x => x.toca && !x.certo)) return "plasma"
-        // o que o Plasma mostraria aqui e não tem janela conhecida: não se sabe de quem é
-        const p = delegado.playerData
-        if (p && p.canControl && !temDono(p.instancePid) && !(p.kdePid > 0 && temDono(p.kdePid))) return "plasma"
-        if (t.hasAudioStream === true && t.audioStreams.some(f => !temDono(f.pid))) return "plasma"
-        return v.some(x => x.toca) ? "janela" : "nenhuma"
+        if (v.some(x => x.sessao || x.fluxos.length > 0)) return "janela"
+        return v.some(x => x.ambiguo) ? "compacto" : "nenhuma"
     }
     readonly property int volumeCheio: som.item ? som.item.normalVolume : 65536
 }

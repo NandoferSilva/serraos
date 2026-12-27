@@ -18,7 +18,7 @@ Item {
     property var midia: null
     property string parteEscolhida: ""
     property real altura: 162 * escala
-    // o processo desta janela, só se tudo o que ele toca é dela
+    // o que esta janela pode comandar com certeza (nada, se houver dúvida)
     readonly property var vinculo: midia ? midia.doProcesso(midia.pidDe(janela)) : null
     readonly property var partes: comandos.item ? comandos.item.partes : []
     function acionar(p) { return comandos.item ? comandos.item.acionar(p) : false }
@@ -146,7 +146,7 @@ Item {
     }
     Loader {
         id: comandos
-        active: item.vinculo !== null && item.vinculo.toca && item.vinculo.certo
+        active: item.vinculo !== null && (item.vinculo.sessao !== null || item.vinculo.fluxos.length > 0)
         y: area.height
         width: item.width
         source: "Comandos.qml"

@@ -2,7 +2,6 @@
 # SerraOS — prova das miniaturas da Dock (reversível, feita sobre o Pure Glass 0.7.2)
 #
 #   serraos-prova-miniaturas ativar      o seletor de janelas da Dock ganha o desenho do SerraOS
-#   serraos-prova-miniaturas moldura     só a moldura; o conteúdo é o do Plasma
 #   serraos-prova-miniaturas desativar   volta ao seletor do Plasma
 #   serraos-prova-miniaturas estado
 #
@@ -16,7 +15,7 @@ marca="$destino/.prova-miniaturas"
 rc="$HOME/.config/serraos-prova-miniaturasrc"
 [ "$(id -u)" -eq 0 ] && { echo "Rode sem sudo, como o seu usuário."; exit 1; }
 case "${1:-}" in
-    ativar|moldura)
+    ativar)
         [ -e "$destino" ] && [ ! -f "$marca" ] && { echo "Já existe um lançador na sua pasta que não é desta prova. Nada foi alterado."; exit 1; }
         case "$(pacman -Q serraos-pure-glass 2>/dev/null)" in
             "serraos-pure-glass 0.7.2-"*) ;;
@@ -27,7 +26,7 @@ case "${1:-}" in
         fi
         mkdir -p "$destino"
         cp -r "$origem"/. "$destino"/ && touch "$marca" || { rm -rf "${destino:?}"; echo "Não consegui copiar a prova."; exit 1; }
-        kwriteconfig6 --file "$rc" --group Prova --key Modo "$([ "$1" = moldura ] && echo moldura || echo completo)"
+        kwriteconfig6 --file "$rc" --group Prova --key Modo completo
         systemctl --user restart plasma-plasmashell.service
         echo "Prova ativa ($1): pare o mouse num aplicativo com janelas." ;;
     desativar)
@@ -38,5 +37,5 @@ case "${1:-}" in
     estado)
         [ -f "$marca" ] && echo "Prova das miniaturas: ativa ($(kreadconfig6 --file "$rc" --group Prova --key Modo))" || echo "Prova das miniaturas: desligada"
         pacman -Q serraos-prova-miniaturas serraos-pure-glass plasma-desktop libplasma kwin 2>/dev/null ;;
-    *) sed -n '4,7p' "$0"; exit 1 ;;
+    *) sed -n '4,6p' "$0"; exit 1 ;;
 esac

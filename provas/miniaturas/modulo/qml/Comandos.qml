@@ -58,6 +58,13 @@ Item {
             f.model.Muted = v === 0
         }
     }
+    // um gesto vale para quem estava ali quando ele começou. Se a sessão ou o som mudou no meio, o gesto morre: nunca
+    // passa para outra janela nem para outra mídia
+    function dono(p) { return p === "mudo" || p === "vol" ? fluxos.slice() : sessao }
+    function aindaVale(p, d) {
+        if (p === "mudo" || p === "vol") return !!d && d.length > 0 && d.every(f => fluxos.indexOf(f) >= 0)
+        return !!d && d === sessao
+    }
     function ajustar(d) { por(Math.min(100, mostrado) + d); return true }
 
     component Desenho: Shape {
@@ -97,7 +104,9 @@ Item {
         readonly property bool vale: raiz.partes.indexOf(parte) >= 0
         visible: vale                                // sem botões inativos; o lugar dos outros não muda
         hoverEnabled: true
-        onClicked: raiz.acionar(parte)
+        property var doGesto: null
+        onPressed: doGesto = raiz.dono(parte)
+        onClicked: { if (raiz.aindaVale(parte, doGesto)) raiz.acionar(parte); doGesto = null }
         Accessible.role: Accessible.Button
         Accessible.name: rotulo + " · " + raiz.nome
         Accessible.onPressAction: raiz.acionar(parte)
@@ -235,12 +244,20 @@ Item {
                 preventStealing: true
                 property real folga: 0
                 function valor(x) { return 100 * (x - folga - cursor.width / 2) / (pista.width - cursor.width) }
+                property var doGesto: null
                 onPressed: (m) => {
+                    doGesto = raiz.dono("vol")
                     const d = m.x - (cursor.x + cursor.width / 2)
                     folga = Math.abs(d) <= cursor.width / 2 + 2 ? d : 0
                     if (folga === 0 && d !== 0) raiz.por(valor(m.x))
                 }
-                onPositionChanged: (m) => raiz.por(valor(m.x))
+                onPositionChanged: (m) => {
+                    if (!doGesto) return
+                    if (raiz.aindaVale("vol", doGesto)) raiz.por(valor(m.x))
+                    else { doGesto = null; raiz.ensaio = -1 }
+                }
+                onReleased: doGesto = null
+                onCanceled: doGesto = null
             }
         }
     }

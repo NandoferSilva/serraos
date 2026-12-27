@@ -10,7 +10,7 @@ Item {
     id: raiz
     property Item delegado                   // o Loader nativo: grupo, janelas, título, estado
     property Cores cores
-    property var midia: null                 // só quando cada janela tem dono certo para o que toca
+    property var midia: null                 // só quando alguma janela do grupo tem comandos certos
     property bool comVidro: false
     property real transparencia: 0
     property real escala: 1
@@ -70,7 +70,7 @@ Item {
         return true
     }
     function miniatura(i) { return grupo ? lista.itemAtIndex(i) : unica.item }
-    // Tab com mídia: janela, controles dela, próxima janela. Passando do fim, o Tab segue para a Dock
+    // Tab: janela, controles dela se houver, próxima janela. Passando do fim, o Tab segue para a Dock
     function percorrer(n) {
         const l = []
         for (let i = 0; i < quantas; ++i) { l.push([i, ""]); const m = miniatura(i); for (const p of m ? m.partes : []) l.push([i, p]) }
@@ -81,6 +81,13 @@ Item {
         parte = l[k][1]
         console.info("serraos-miniaturas: foco:", escolhida, parte)
         return true
+    }
+    // o vínculo se perdeu (abriu outra janela, a sessão acabou): o foco volta à janela, nunca a um botão que sumiu
+    onVinculosChanged: Qt.callLater(raiz.conferirFoco)
+    function conferirFoco() {
+        if (parte === "") return
+        const m = miniatura(escolhida)
+        if (!m || m.partes.indexOf(parte) < 0) { parte = ""; console.info("serraos-miniaturas: foco:", escolhida, parte) }
     }
     onQuantasChanged: { parte = ""; if (escolhida >= quantas) escolhida = quantas - 1 }
 

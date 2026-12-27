@@ -1,7 +1,7 @@
 # SerraOS — prova das miniaturas da Dock, rodada 1. NÃO é publicada: fica fora de "pacotes/" e só é montada no
 # ensaio da VM. Usa, sem alterar, os módulos do serraos-pure-glass 0.7.2 e o gerenciador de tarefas do Plasma.
 pkgname=serraos-prova-miniaturas
-pkgver=0.2.0
+pkgver=0.3.0
 pkgrel=1
 pkgdesc="SerraOS: prova das miniaturas da Dock (reversível)"
 arch=(x86_64)

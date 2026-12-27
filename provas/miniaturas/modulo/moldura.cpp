@@ -210,31 +210,11 @@ void Moldura::aoTeclar(QQuickItem *item, const QJSValue &funcao)
 {
     if (m_janelaDaDock) {
         m_janelaDaDock->removeEventFilter(this);
-        disconnect(m_janelaDaDock, nullptr, this, nullptr);
     }
     m_janelaDaDock = item && funcao.isCallable() ? item->window() : nullptr;
     m_aoTeclar = funcao;
     if (m_janelaDaDock) {
         m_janelaDaDock->installEventFilter(this);
-        // Sem o fundo nativo, o Plasma calcula a área que recebe o ponteiro antes de a janela da Dock crescer e não
-        // refaz depois: o ícone que acaba de entrar ficava em parte sem resposta. Já era assim na 0.7.2.
-        connect(m_janelaDaDock, &QWindow::widthChanged, this, &Moldura::areaDaDock, Qt::QueuedConnection);
-        areaDaDock();
-    }
-}
-
-void Moldura::areaDaDock()
-{
-    if (!m_janelaDaDock) {
-        return;
-    }
-    QRect r = m_janelaDaDock->mask().boundingRect();
-    if (!r.isEmpty() && (r.left() != 0 || r.width() != m_janelaDaDock->width())) {
-        qCDebug(MINIATURAS) << "serraos-miniaturas: área da Dock" << r << "->" << m_janelaDaDock->width();
-        r.setLeft(0);
-        r.setWidth(m_janelaDaDock->width());
-        m_janelaDaDock->setMask(r);
-        m_janelaDaDock->requestUpdate();
     }
 }
 

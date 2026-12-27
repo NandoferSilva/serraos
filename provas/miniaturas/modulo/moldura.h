@@ -49,7 +49,7 @@ public:
     bool vidro() const { return m_vidro; }
     void definirVidro(bool sim);
 
-    // completo | moldura | nativo, só da prova: ~/.config/serraos-prova-miniaturasrc [Prova] Modo
+    // completo | nativo, só da prova: ~/.config/serraos-prova-miniaturasrc [Prova] Modo
     Q_INVOKABLE static QString modo();
     // só do ensaio: finge que uma peça interna não existe ("Faltando": o nome dela, "midia" ou "janela")
     Q_INVOKABLE static QString faltando();
@@ -68,7 +68,6 @@ private Q_SLOTS:
     void conferir();
     void semBordas();
     void limites();
-    void areaDaDock();
     void aplicar();
 
 private:
