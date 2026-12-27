@@ -28,7 +28,7 @@ Item {
     readonly property bool sobre: area.containsMouse || fechar.containsMouse
 
     implicitWidth: 213 * escala
-    implicitHeight: (8 + 17 + 9 + 115 + 7) * escala
+    implicitHeight: (10 + 17 + 11 + 115 + 9) * escala
     Accessible.role: Accessible.Button
     Accessible.name: completo + (minimizada ? ", minimizada" : "")
     Accessible.onPressAction: item.ativada()
@@ -55,7 +55,7 @@ Item {
     Kirigami.Icon {
         id: simbolo
         x: 9 * item.escala
-        y: 8 * item.escala
+        y: 10 * item.escala
         width: 17 * item.escala
         height: width
         roundToIconSize: false
@@ -111,7 +111,7 @@ Item {
     Rectangle {
         id: quadro
         x: 9 * item.escala
-        y: 34 * item.escala
+        y: 38 * item.escala
         width: item.width - 18 * item.escala
         height: 115 * item.escala
         radius: 7 * item.escala

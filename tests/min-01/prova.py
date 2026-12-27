@@ -14,15 +14,19 @@ SEQ = [0]
 def consulta(corpo):
     """roda no KWin e devolve só as linhas desta consulta"""
     SEQ[0] += 1; m = f"C{SEQ[0]}X"
-    script_kwin(corpo.replace("SAI(", f'print("{m} " + ')); r = vm(f"journalctl --user -b --no-pager -o cat | grep -o '{m} .*'", mostra=False)[1]
-    return [x[len(m) + 1:] for x in r.splitlines() if x.startswith(m + " ") and '" +' not in x]
+    script_kwin(f"const SAI = (t) => print('{m} ' + t);\n" + corpo); r = vm(f"journalctl --user -b --no-pager -o cat | grep -o '{m} .*'", mostra=False)[1]
+    return [x[len(m) + 1:] for x in r.splitlines() if x.startswith(m + " ") and "' + t" not in x]
 def dica():
     """a janela do seletor (geometria) ou None"""
     r = consulta('for (const w of workspace.windowList()) if (w.tooltip) SAI([w.frameGeometry.x, w.frameGeometry.y, w.frameGeometry.width, w.frameGeometry.height].join(","));')
     return [float(v) for v in r[-1].split(",")] if r else None
 def icone(parte):
-    r = consulta('for (const w of workspace.windowList()) if (w.normalWindow && (w.caption + w.resourceClass).indexOf("' + parte + '") >= 0) SAI([w.iconGeometry.x, w.iconGeometry.y, w.iconGeometry.width, w.iconGeometry.height].join(","));')
-    x, y, w, h = [float(v) for v in r[-1].split(",")]; return round(x + w / 2), round(y + h / 2)
+    antes = None
+    for _ in range(8):       # a Dock publica o lugar do ícone um pouco depois de se arrumar
+        r = consulta('for (const w of workspace.windowList()) if (w.normalWindow && (w.caption + w.resourceClass).indexOf("' + parte + '") >= 0) SAI([w.iconGeometry.x, w.iconGeometry.y, w.iconGeometry.width, w.iconGeometry.height].join(","));')
+        if r and r == antes and r[-1].split(",")[2] != "0": break
+        antes = r; time.sleep(1.5)
+    x, y, w, h = [float(v) for v in r[-1].split(",")]; log("ícone de", parte, r[-1]); return round(x + w / 2), round(y + h / 2)
 def quem(): r = consulta('SAI(workspace.activeWindow ? workspace.activeWindow.caption : "nenhuma");'); return r[-1] if r else "?"
 def lista_j(): return consulta('for (const w of workspace.windowList()) if (w.normalWindow && w.resourceClass.indexOf("plasmashell") < 0) SAI(w.caption + (w.minimized ? " (min)" : ""));')
 def ativar_j(t): script_kwin(f'for (const w of workspace.windowList()) if (w.caption.indexOf("{t}") >= 0) workspace.activeWindow = w;')
@@ -36,11 +40,14 @@ def fluxos(): return vm("pw-dump 2>/dev/null | grep -c '\"media.name\": \"kwin-s
 def gasto(rot, s=20):
     log(rot, vm(f"P=$(pgrep -xo plasmashell); K=$(pgrep -xo kwin_wayland); t() {{ awk '{{print $14+$15}}' /proc/$1/stat; }}; a=$(t $P); b=$(t $K); sleep {s}; echo \"plasmashell $(( ($(t $P)-a)*10 )) ms · kwin $(( ($(t $K)-b)*10 )) ms em {s} s · $(awk '/^Pss:/{{print int($2/1024)}}' /proc/$P/smaps_rollup) MB\"", 60, False)[1], "· fluxos:", fluxos())
 def min_log(): return vm("journalctl --user -b --no-pager -o cat | grep 'serraos-miniaturas:'", mostra=False)[1].splitlines()
+E = [1.0, 2]          # escala do texto e quantas janelas no grupo
 def cartao():
     """geometria do cartão da prova, a partir da janela"""
-    d = dica(); return None if not d else (d[0] + 40, d[1] + 20, d[2] - 80, d[3] - 72)
-def mini(c, i, n=2, e=1.0): return round(c[0] + e * (6 + 213 * (i + 0.5) + 3 * i)), round(c[1] + e * (6 + 34 + 57))
-def xis(c, i, e=1.0): return round(c[0] + e * (6 + 213 * (i + 1) + 3 * i - 17)), round(c[1] + e * (6 + 16))
+    d = dica(); if not d: return None
+    # 441 × 174 com duas; a janela pode vir maior (a folga do estilo do Plasma na primeira abertura), sempre em cima e dos lados
+    n = E[1]; w = min(2536, 12 * E[0] + n * 213 * E[0] + (n - 1) * 3 * E[0]); return (d[0] + (d[2] - w) / 2, d[1] + d[3] - 52 - 174 * E[0], w, 174 * E[0])
+def mini(c, i, n=2, e=1.0): return round(c[0] + e * (6 + 213 * (i + 0.5) + 3 * i)), round(c[1] + e * (6 + 38 + 57))
+def xis(c, i, e=1.0): return round(c[0] + e * (6 + 213 * (i + 1) + 3 * i - 17)), round(c[1] + e * (6 + 18))
 def pairar(p, t=1.6): longe(); mover(*p); time.sleep(t)
 def dica_relogio(nome): pairar((1280, 20), 2); F(nome, (1060, 0, 1500, 120)); longe(); time.sleep(0.6)
 
@@ -84,14 +91,14 @@ if c:
     pairar(D); c = cartao(); mover(*mini(c, 1)); time.sleep(0.5); clicar(*mini(c, 1)); time.sleep(1.2); confere("escolher a minimizada traz a janela certa", "Projetos" in quem() and not any("Projetos (min)" in x or ("Projetos" in x and "(min)" in x) for x in lista_j()) and dica() is None, f"{quem()} {lista_j()}")
 
     log("-------- janelas de teste: identidade, ao vivo, fechar")
-    vm("pkill dolphin", mostra=False); time.sleep(3); abrir_j("Vermelha", "Azul"); ativar_j("Vermelha"); J = icone("Vermelha"); pairar(J); c = cartao(); F("4-duas"); foto("4-antes", 0.2)
+    vm("pkill dolphin", mostra=False); time.sleep(3); abrir_j("Vermelha", "Azul"); ativar_j("Vermelha"); J = icone("Vermelha"); pairar(J); c = cartao(); log("aberto?", dica(), "ponteiro", J, min_log()[-3:]); F("4-duas"); foto("4-antes", 0.2)
     def cor(n, i): p = mini(c, i); return abrir_img(n).getpixel((p[0] - 40, p[1] + 35))
     confere("cada imagem é da janela do título", cor("4-antes", 0)[0] > 120 > cor("4-antes", 0)[2] and cor("4-antes", 1)[2] > 120 > cor("4-antes", 1)[0], f"{cor('4-antes', 0)} {cor('4-antes', 1)}")
     longe(); clicar(500, 300); time.sleep(0.8); pairar(J); c = cartao(); foto("4-mudou", 0.2); confere("a imagem acompanha a janela", min(cor("4-mudou", 0)) > 200, f"{cor('4-mudou', 0)} · {diz('clique')}")
     # ao vivo: a janela muda com o seletor aberto (atalho do KWin não: um segundo clique vem do próprio teste por script)
     longe(); vm("cat > ~/vivo.sh <<'S'\nsleep 6\nS", mostra=False); minimizar_j("Azul"); time.sleep(1); pairar(J); c = cartao(); F("4-minimizada"); foto("4-min", 0.2); confere("minimizada: mostra o último quadro", cor("4-min", 1)[2] > 120 > cor("4-min", 1)[0], cor("4-min", 1)); log(lista_j()); confere("e não a restaura para isso", any("Azul (min)" in x for x in lista_j()), lista_j())
     clicar(*xis(c, 0)); time.sleep(1.5); F("4-depois-do-x"); confere("o × fecha só aquela janela", [x.split(" (")[0] for x in lista_j()] == ["Azul"] and any("Vermelha" in x for x in diz("fechada")), f"{lista_j()} {diz('fechada')}"); longe(); time.sleep(1)
-    J = icone("Azul"); clicar(*J); time.sleep(1); confere("com uma janela só, o clique vai direto a ela", quem() == "Azul" and dica() is None, f"{quem()} {dica()}"); longe(); pairar(J); F("4-uma-janela"); longe(); fechar_j()
+    J = icone("Azul"); clicar(*J); time.sleep(1); E[1] = 1; confere("com uma janela só, o clique vai direto a ela", quem() == "Azul" and dica() is None, f"{quem()} {dica()}"); longe(); pairar(J); F("4-uma-janela"); longe(); fechar_j(); E[1] = 2
 
     log("-------- teclado")
     abrir_j("Primeira", "Segunda", "Terceira"); ativar_j("Primeira"); J = icone("Primeira"); longe()
@@ -108,10 +115,10 @@ if c:
     ativar_j("Primeira"); pairar(J); digitar("ab"); time.sleep(0.5); confere("aberto pelo mouse, o teclado segue no aplicativo", any(x.endswith("Primeira ab") for x in diz("texto")), diz("texto")); longe(); fechar_j()
 
     log("-------- muitas janelas, títulos parecidos, escalas")
-    T = [f"Relatório de entregas do escritório — revisão {i} de 14" for i in range(1, 15)]; abrir_j(*T); time.sleep(3); ativar_j("revisão 1 de"); J = icone("revisão 1 de"); pairar(J); c = cartao(); foto("6-muitas", 0.5); recortar("6-muitas", (0, 1080, 2560, 1440)); log("cartão", c)
+    E[1] = 14; T = [f"Relatório de entregas do escritório — revisão {i} de 14" for i in range(1, 15)]; abrir_j(*T); time.sleep(3); ativar_j("revisão 1 de"); J = icone("revisão 1 de"); pairar(J); c = cartao(); foto("6-muitas", 0.5); recortar("6-muitas", (0, 1080, 2560, 1440)); log("cartão", c)
     mover(1280, round(c[1] + 90)); time.sleep(0.4)
     for _ in range(40): qmp({"execute": "input-send-event", "arguments": {"events": [{"type": "btn", "data": {"down": True, "button": "wheel-down"}}]}}, {"execute": "input-send-event", "arguments": {"events": [{"type": "btn", "data": {"down": False, "button": "wheel-down"}}]}})
-    time.sleep(0.6); foto("6-fim", 0.3); recortar("6-fim", (0, 1080, 2560, 1440)); clicar(round(c[0] + c[2] - 110), round(c[1] + 90)); time.sleep(1.2); confere("a roda leva à última, e ela ativa", "revisão 14 " in quem(), quem()); gasto("14 janelas, fechado:", 10); longe(); fechar_j()
+    time.sleep(0.6); foto("6-fim", 0.3); recortar("6-fim", (0, 1080, 2560, 1440)); clicar(round(c[0] + c[2] - 110), round(c[1] + 90)); time.sleep(1.2); confere("a roda leva à última, e ela ativa", "revisão 14 " in quem(), quem()); gasto("14 janelas, fechado:", 10); longe(); fechar_j(); E[1] = 2
     abrir_j("Uma", "Outra"); J = icone("Uma"); f1 = "o=$(kscreen-doctor -o | sed 's/\\x1b\\[[0-9;]*m//g' | awk '/Output:/{print $3; exit}'); kscreen-doctor output.$o.scale."
     ui(f1 + "1.25"); time.sleep(8); J = icone("Uma"); mover(1280, 700); time.sleep(0.5); mover(round(J[0] * 1.25), round(J[1] * 1.25)); time.sleep(1.6); foto("6-escala-125", 0.4); recortar("6-escala-125", (820, 1040, 1740, 1440)); c = cartao(); confere("a 125%: aberto e centralizado", c and abs(c[0] + c[2] / 2 - J[0]) <= 1, f"{c} {J}"); longe(); ui(f1 + "1"); time.sleep(8)
     f0 = "kwriteconfig6 --file kdeglobals --group General --key font --notify "; ui(f0 + '"Inter,15,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"; ' + PLASMA, mostra=False); time.sleep(18); fixar(); J = icone("Uma"); pairar(J); F("6-texto-150", (740, 960, 1820, 1440)); longe(); ui("sed -i '/^font/d' ~/.config/kdeglobals; " + PLASMA, mostra=False); time.sleep(18); fixar()

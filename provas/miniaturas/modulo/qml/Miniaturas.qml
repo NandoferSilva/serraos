@@ -20,7 +20,7 @@ Item {
     property real transparencia: 0
     property real escala: 1
     readonly property string modo: moldura.modo()
-    readonly property bool valendo: delegado !== null && modo !== "nativo"
+    readonly property bool valendo: delegado !== null && modo !== "nativo" && !moldura.incompativel
 
     // ---------------------------------------------------------------- o Loader nativo
     property Item delegado: null

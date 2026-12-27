@@ -26,7 +26,7 @@ Item {
 
     readonly property real margem: 6 * escala
     readonly property real larguraDaMiniatura: 213 * escala
-    readonly property real alturaDaMiniatura: 156 * escala
+    readonly property real alturaDaMiniatura: 162 * escala
     readonly property real larguraTotal: quantas * larguraDaMiniatura + (quantas - 1) * 3 * escala
     readonly property real larguraMaxima: Screen.width - 24
     readonly property bool sobra: larguraTotal + 2 * margem > larguraMaxima
@@ -112,9 +112,8 @@ Item {
             interactive: raiz.sobra
             boundsBehavior: Flickable.StopAtBounds
             model: filhos
-            Component.onCompleted: if (raiz.sobra) {
-                // a janela ativa à vista, como no nativo
-                for (let i = 0; i < count; ++i) if (raiz.modelo.data(raiz.indice(i), 0) !== undefined && filhos.items.get(i).model.IsActive) positionViewAtIndex(i, ListView.Center)
+            Component.onCompleted: if (raiz.sobra && raiz.tarefa.model.IsActive) {
+                positionViewAtIndex(raiz.modelo.activeTask.row, ListView.Center)      // a janela ativa à vista, como no nativo
             }
             PlasmaComponents.ScrollBar.horizontal: PlasmaComponents.ScrollBar {
                 parent: cartaoItem

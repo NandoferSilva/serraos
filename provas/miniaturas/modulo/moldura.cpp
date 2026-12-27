@@ -98,8 +98,10 @@ void Moldura::vestir(QQuickWindow *janela)
     }
     if (!fundo || !janela->property("borders").isValid() || !janela->property("margin").isValid()
         || fundo->metaObject()->indexOfSignal("maskChanged()") < 0) {
-        if (!m_avisou) {
-            m_avisou = true;
+        // em repouso o Loader mora no painel: só interessa quando sai dele
+        if (!m_incompativel && !janela->inherits("PanelView")) {
+            m_incompativel = true;
+            QMetaObject::invokeMethod(this, &Moldura::incompativelMudou, Qt::QueuedConnection);
             qCWarning(MINIATURAS) << "serraos-miniaturas: a janela de dicas deste Plasma é diferente; o seletor fica nativo" << janela;
         }
         return;

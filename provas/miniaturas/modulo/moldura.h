@@ -23,6 +23,8 @@ class Moldura : public QObject
     Q_PROPERTY(QQuickItem *alvo READ alvo WRITE definirAlvo NOTIFY alvoMudou) // o item que o Plasma põe na janela
     Q_PROPERTY(bool ativa READ ativa WRITE definirAtiva NOTIFY ativaMudou)
     Q_PROPERTY(bool vestida READ vestida NOTIFY vestidaMudou)
+    // a janela em que o Plasma mostrou o seletor não é a que se conhece: melhor deixar tudo nativo
+    Q_PROPERTY(bool incompativel READ incompativel NOTIFY incompativelMudou)
     Q_PROPERTY(QRectF cartao READ cartao WRITE definirCartao NOTIFY cartaoMudou) // na janela
     Q_PROPERTY(qreal raio MEMBER m_raio NOTIFY cartaoMudou)
     Q_PROPERTY(bool vidro READ vidro WRITE definirVidro NOTIFY cartaoMudou)
@@ -38,6 +40,7 @@ public:
     bool ativa() const { return m_ativa; }
     void definirAtiva(bool sim);
     bool vestida() const { return m_janela; }
+    bool incompativel() const { return m_incompativel; }
     QRectF cartao() const { return m_cartao; }
     void definirCartao(const QRectF &r);
     bool vidro() const { return m_vidro; }
@@ -53,6 +56,7 @@ Q_SIGNALS:
     void alvoMudou();
     void ativaMudou();
     void vestidaMudou();
+    void incompativelMudou();
     void cartaoMudou();
 
 private Q_SLOTS:
@@ -72,6 +76,6 @@ private:
     QVariant m_limitesDeAntes;
     QRectF m_cartao;
     qreal m_raio = 20;
-    bool m_ativa = false, m_vidro = false, m_avisou = false;
+    bool m_ativa = false, m_vidro = false, m_incompativel = false;
     int m_sobraBaixo = 52, m_sobraLado = 40;
 };
