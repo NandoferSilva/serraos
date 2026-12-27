@@ -1,0 +1,77 @@
+// SerraOS — prova das miniaturas da Dock: veste a janela de dica do Plasma (a mesma onde ele mostra as miniaturas)
+// com a moldura do SerraOS, só enquanto o seletor da Dock está nela. A janela é uma só para todas as dicas do
+// Plasma: quando outra dica a usa, tudo volta ao que era, antes do primeiro quadro dela.
+//
+// DEPENDE DE DETALHES INTERNOS DO PLASMA 6.8 (libplasma), conferidos ao vestir; se algum faltar, não veste e o
+// seletor fica nativo:
+//   - a janela é uma PlasmaQuick::PopupPlasmaWindow; "borders" e "margin" são propriedades públicas dela
+//   - o fundo dela é um filho da classe PlasmaQuick::DialogBackground, com o sinal maskChanged()
+//   - "restrictedPopupGeometry" (propriedade dinâmica) diz onde ela pode ficar
+#pragma once
+
+#include <QJSValue>
+#include <QPointer>
+#include <QQmlEngine>
+#include <QQuickItem>
+#include <QQuickWindow>
+#include <QRectF>
+
+class Moldura : public QObject
+{
+    Q_OBJECT
+    QML_ELEMENT
+    Q_PROPERTY(QQuickItem *alvo READ alvo WRITE definirAlvo NOTIFY alvoMudou) // o item que o Plasma põe na janela
+    Q_PROPERTY(bool ativa READ ativa WRITE definirAtiva NOTIFY ativaMudou)
+    Q_PROPERTY(bool vestida READ vestida NOTIFY vestidaMudou)
+    Q_PROPERTY(QRectF cartao READ cartao WRITE definirCartao NOTIFY cartaoMudou) // na janela
+    Q_PROPERTY(qreal raio MEMBER m_raio NOTIFY cartaoMudou)
+    Q_PROPERTY(bool vidro READ vidro WRITE definirVidro NOTIFY cartaoMudou)
+    Q_PROPERTY(int sobraBaixo MEMBER m_sobraBaixo CONSTANT) // da sombra, abaixo do cartão
+    Q_PROPERTY(int sobraLado MEMBER m_sobraLado CONSTANT)
+
+public:
+    explicit Moldura(QObject *parent = nullptr);
+    ~Moldura() override;
+
+    QQuickItem *alvo() const { return m_alvo; }
+    void definirAlvo(QQuickItem *item);
+    bool ativa() const { return m_ativa; }
+    void definirAtiva(bool sim);
+    bool vestida() const { return m_janela; }
+    QRectF cartao() const { return m_cartao; }
+    void definirCartao(const QRectF &r);
+    bool vidro() const { return m_vidro; }
+    void definirVidro(bool sim);
+
+    // completo | moldura | nativo, só da prova: ~/.config/serraos-prova-miniaturasrc [Prova] Modo
+    Q_INVOKABLE static QString modo();
+    // teclas na janela da Dock, só com ela em foco (nenhum atalho global): a função recebe a tecla e devolve se usou
+    Q_INVOKABLE void aoTeclar(QQuickItem *item, const QJSValue &funcao);
+    bool eventFilter(QObject *o, QEvent *e) override;
+
+Q_SIGNALS:
+    void alvoMudou();
+    void ativaMudou();
+    void vestidaMudou();
+    void cartaoMudou();
+
+private Q_SLOTS:
+    void conferir();
+    void semBordas();
+    void aplicar();
+
+private:
+    void vestir(QQuickWindow *janela);
+    void despir();
+
+    QPointer<QQuickItem> m_alvo;
+    QPointer<QQuickWindow> m_janela;
+    QPointer<QQuickItem> m_fundo;
+    QPointer<QWindow> m_janelaDaDock;
+    QJSValue m_aoTeclar;
+    QVariant m_limitesDeAntes;
+    QRectF m_cartao;
+    qreal m_raio = 20;
+    bool m_ativa = false, m_vidro = false, m_avisou = false;
+    int m_sobraBaixo = 52, m_sobraLado = 40;
+};

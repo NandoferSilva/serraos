@@ -1,0 +1,15 @@
+{
+    "KPlugin": {
+        "Id": "org.serraos.lancador",
+        "Name": "Central de Aplicativos (Dock)",
+        "Description": "Primeiro elemento da Dock: abre a Central de Aplicativos (também pela tecla Super)",
+        "Icon": "serraos-aplicativos",
+        "Authors": [{ "Name": "SerraOS" }],
+        "License": "GPL-3.0-or-later",
+        "Category": "Application Launchers",
+        "Version": "0.6.0"
+    },
+    "KPackageStructure": "Plasma/Applet",
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Plasma-Provides": ["org.kde.plasma.launchermenu"]
+}
