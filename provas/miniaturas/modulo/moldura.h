@@ -30,6 +30,7 @@ class Moldura : public QObject
     Q_PROPERTY(bool vidro READ vidro WRITE definirVidro NOTIFY cartaoMudou)
     Q_PROPERTY(int sobraBaixo MEMBER m_sobraBaixo CONSTANT) // da sombra, abaixo do cartão
     Q_PROPERTY(int sobraLado MEMBER m_sobraLado CONSTANT)
+    Q_PROPERTY(int lado READ lado WRITE definirLado NOTIFY cartaoMudou) // a sobra de verdade, menor num grupo largo
 
 public:
     explicit Moldura(QObject *parent = nullptr);
@@ -43,6 +44,8 @@ public:
     bool incompativel() const { return m_incompativel; }
     QRectF cartao() const { return m_cartao; }
     void definirCartao(const QRectF &r);
+    int lado() const { return m_lado; }
+    void definirLado(int px);
     bool vidro() const { return m_vidro; }
     void definirVidro(bool sim);
 
@@ -62,6 +65,7 @@ Q_SIGNALS:
 private Q_SLOTS:
     void conferir();
     void semBordas();
+    void limites();
     void areaDaDock();
     void aplicar();
 
@@ -78,5 +82,5 @@ private:
     QRectF m_cartao;
     qreal m_raio = 20;
     bool m_ativa = false, m_vidro = false, m_incompativel = false;
-    int m_sobraBaixo = 52, m_sobraLado = 40;
+    int m_sobraBaixo = 52, m_sobraLado = 40, m_lado = 40;
 };

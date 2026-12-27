@@ -84,6 +84,7 @@ Item {
         ativa: raiz.trocando
         raio: 20 * raiz.escala
         vidro: raiz.comVidro
+        lado: raiz.conteudo && raiz.conteudo.lado !== undefined ? raiz.conteudo.lado : sobraLado
         cartao: raiz.conteudo && raiz.conteudo.cartao ? raiz.conteudo.cartao : Qt.rect(0, 0, 0, 0)
     }
     Cores { id: paleta; escuro: raiz.escuro }

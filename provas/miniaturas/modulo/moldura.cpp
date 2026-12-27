@@ -117,15 +117,35 @@ void Moldura::vestir(QQuickWindow *janela)
     const int desce = m_sobraBaixo - 2;
     janela->setProperty("margin", -desce);
     m_limitesDeAntes = janela->property("restrictedPopupGeometry");
-    const auto *icone = janela->property("visualParent").value<QQuickItem *>();
-    if (const QScreen *s = icone && icone->window() ? icone->window()->screen() : janela->screen()) {
-        // centralizado no ícone, a pelo menos 12 px das laterais da tela
-        const int lado = desce - m_sobraLado + 12;
-        janela->setProperty("restrictedPopupGeometry", s->geometry().adjusted(lado, 0, -lado, 0));
-    }
+    limites();
     semBordas();
     aplicar();
     qCDebug(MINIATURAS) << "serraos-miniaturas: moldura posta";
+}
+
+void Moldura::limites()
+{
+    if (!m_janela) {
+        return;
+    }
+    const auto *icone = m_janela->property("visualParent").value<QQuickItem *>();
+    if (const QScreen *s = icone && icone->window() ? icone->window()->screen() : m_janela->screen()) {
+        // centralizado no ícone, a pelo menos 12 px das laterais da tela
+        const int lado = m_sobraBaixo - 2 - m_lado + 12;
+        const QRect r = s->geometry().adjusted(lado, 0, -lado, 0);
+        if (m_janela->property("restrictedPopupGeometry").toRect() != r) {
+            m_janela->setProperty("restrictedPopupGeometry", r);
+        }
+    }
+}
+
+void Moldura::definirLado(int px)
+{
+    if (px != m_lado) {
+        m_lado = px;
+        limites();
+        Q_EMIT cartaoMudou();
+    }
 }
 
 void Moldura::despir()
