@@ -4,9 +4,6 @@
 name: Ensaio das miniaturas 07
 
 on:
-  push:
-    branches: [miniaturas-07]
-    paths: [".github/workflows/min-07.yml", "tests/min-0[12357]/**", "pacotes/serraos-pure-glass/**"]
   workflow_dispatch:
 
 permissions:
