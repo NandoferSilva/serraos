@@ -80,7 +80,18 @@ Item {
         raio: 20 * raiz.escala
         vidro: raiz.comVidro
         lado: raiz.conteudo && raiz.conteudo.lado !== undefined ? raiz.conteudo.lado : sobraLado
+        onCliqueNaDock: depoisDoClique.restart()
         cartao: raiz.conteudo && raiz.conteudo.cartao ? raiz.conteudo.cartao : Qt.rect(0, 0, 0, 0)
+    }
+    // Clicar no aplicativo fecha as miniaturas que o ponteiro abriu. O Plasma já pede isso, mas nem sempre acontece (na
+    // 0.7.2 também não). As que se abriram por clique ou por Enter ficam: essas são para escolher
+    Timer {
+        id: depoisDoClique
+        interval: 40
+        onTriggered: {
+            const t = raiz.valendo ? raiz.delegado.parentTask : null
+            if (t && t.toolTipOpen && t.containsMouse && t.tasksRoot && !t.tasksRoot.toolTipOpenedByClick) t.hideImmediately()
+        }
     }
     Cores { id: paleta; escuro: raiz.escuro }
     LoggingCategory { id: categoria; name: "serraos.miniaturas"; defaultLogLevel: LoggingCategory.Warning }
@@ -104,10 +115,23 @@ Item {
     }
 
     // ---------------------------------------------------------------- teclado: a Dock em foco, com o seletor aberto por clique ou Enter
+    // O clique num grupo traz a última janela usada (é do próprio Plasma: groupedTaskVisualization = 0). Pelo teclado, Enter
+    // e Espaço continuam abrindo o seletor, para escolher com Tab: o mesmo que o Plasma faz na opção das miniaturas
+    function abrirPeloTeclado() {
+        const t = tarefas.find(x => x && x.activeFocus)
+        const g = gerenteDaDock
+        if (!valendo || !t || !t.model.IsGroupParent || !g || g.toolTipOpenedByClick || !t.updateMainItemBindings
+            || !g.plasmoid || g.plasmoid.configuration.groupedTaskVisualization !== 0) return false
+        g.toolTipOpenedByClick = t
+        t.updateMainItemBindings()
+        t.showToolTip()
+        return true
+    }
     function tecla(k) {
         const c = conteudo
         const t = delegado ? delegado.parentTask : null
-        if (!c || !c.mover || !t || !t.toolTipOpen || !t.tasksRoot || t.tasksRoot.toolTipOpenedByClick !== t) return false
+        if (!c || !c.mover || !t || !t.toolTipOpen || !t.tasksRoot || t.tasksRoot.toolTipOpenedByClick !== t)
+            return [Qt.Key_Return, Qt.Key_Enter, Qt.Key_Space].indexOf(k) >= 0 && abrirPeloTeclado()
         c.conter()                          // do mouse para o teclado: a espiada para
         if (k === Qt.Key_Tab) return c.percorrer(1)
         if (k === Qt.Key_Backtab) return c.percorrer(-1)

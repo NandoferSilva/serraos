@@ -64,9 +64,10 @@ dock.addWidget("org.serraos.lancador");
 var tarefas = dock.addWidget("org.kde.plasma.icontasks");
 tarefas.currentConfigGroup = ["General"];
 tarefas.writeConfig("launchers", fixados);
-// clicar num grupo abre o seletor de janelas; o ponteiro na imagem de uma miniatura mostra só aquela janela; sem o
+// clicar num grupo traz a última janela usada, e de novo passa à seguinte (0.7.4); parar o ponteiro mostra as
+// miniaturas, e o Enter também; o ponteiro na imagem de uma miniatura mostra só aquela janela; sem o
 // ícone de som sobre o aplicativo (0.7.3)
-tarefas.writeConfig("groupedTaskVisualization", 1);
+tarefas.writeConfig("groupedTaskVisualization", 0);
 tarefas.writeConfig("showToolTips", true);
 tarefas.writeConfig("highlightWindows", true);
 tarefas.writeConfig("indicateAudioStreams", false);

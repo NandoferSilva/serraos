@@ -9,7 +9,7 @@
 #   serraos-pure-glass cor auto|branco|grafite       cor do topo (automática pelo papel de parede)
 #   serraos-pure-glass estado        mostra o que está ativo e quanto a Central de Aplicativos ocupa de memória
 #   serraos-pure-glass central ativar|retirar        Central de Controle: o botão ao lado da bandeja
-#   serraos-pure-glass miniaturas ativar|voltar      Dock: ver a janela ao passar na miniatura, e sem o ícone de som
+#   serraos-pure-glass miniaturas ativar|voltar      Dock: ver a janela na miniatura, clique na última janela usada, sem ícone de som
 #
 # Antes de ativar, guarda os painéis em ~/.local/share/serraos-pure-glass/copia; antes de
 # consolidar, a base inteira em ~/.local/share/serraos-pure-glass/base-0.5.
@@ -30,6 +30,12 @@ plasmarc="$HOME/.config/plasmarc"
 
 dbus() { dbus-send --session --type=method_call "$@"; }
 plasma() { dbus --print-reply --dest=org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "string:$1" 2>&1; }
+
+# O systemd recusa religar um serviço reiniciado muitas vezes seguidas, e a pessoa ficaria sem o topo e a Dock
+ligar_plasma() {
+    systemctl --user reset-failed plasma-plasmashell.service 2>/dev/null
+    systemctl --user start plasma-plasmashell.service || { echo "O Plasma não voltou sozinho. Rode: systemctl --user restart plasma-plasmashell.service"; return 1; }
+}
 
 # ---- estilo da Dock (indicadores): vem do tema global em uso, sem nada no plasmarc do usuário
 tema_em_uso() {
@@ -132,7 +138,7 @@ ativar() {
     kwriteconfig6 --file serraos-topo-livrerc --group OneDrive --key NuvemSerra --notify --type bool true
     systemctl --user stop plasma-plasmashell.service
     usar_estilo_do_tema
-    systemctl --user start plasma-plasmashell.service
+    ligar_plasma
     touch "$dados/ativo"; echo 0.6 > "$dados/versao"
     echo "Pure Glass ativo: Super (sozinho) ou o lançador da Dock abrem a Central de Aplicativos."
 }
@@ -150,7 +156,7 @@ desativar() {
     for f in plasma-org.kde.plasma.desktop-appletsrc plasmashellrc; do
         [ -f "$copia/$f" ] && cp -a "$copia/$f" "$HOME/.config/$f"
     done
-    systemctl --user start plasma-plasmashell.service
+    ligar_plasma
     rm -f "$dados/ativo" "$dados/versao" "$antes_dock"
     esquecer_prova7
     echo "Layout anterior restaurado."
@@ -220,7 +226,7 @@ consolidar() {
     kwriteconfig6 --file serraos-topo-livrerc --group OneDrive --key NuvemSerra --notify --type bool true
     [ -d "$prova" ] && mv "$prova" "$base/prova-06"
 
-    systemctl --user start plasma-plasmashell.service
+    ligar_plasma
     dbus --print-reply --dest=org.serraos.Central /Central org.serraos.Central.Aberta >/dev/null 2>&1
     echo 0.6 > "$dados/versao"
     echo "Pure Glass 0.6 consolidado (tema $(tema_em_uso), estilo $(estilo_em_uso))."
@@ -246,7 +252,7 @@ voltar_base() {
     antes=$(cat "$base/estilo" 2>/dev/null)
     case "$antes" in valor:default|valor:breeze-dark) kwriteconfig6 --file "$plasmarc" --group Theme --key name "$t" ;;
         valor:*) kwriteconfig6 --file "$plasmarc" --group Theme --key name "${antes#valor:}" ;; esac
-    systemctl --user start plasma-plasmashell.service
+    ligar_plasma
     dbus --print-reply --dest=org.serraos.Central /Central org.serraos.Central.Aberta >/dev/null 2>&1
     rm -f "$dados/versao"
     echo "Layout da 0.5 devolvido. Falta voltar os pacotes:"
@@ -330,7 +336,7 @@ if (topo) {
         set -- "$1" $ordem
         kwriteconfig6 --file "$appletsrc" --group Containments --group "$3" --group General --key AppletOrder "$4"
     fi
-    systemctl --user start plasma-plasmashell.service
+    ligar_plasma
     if [ "$1" = ativar ]; then
         echo "Central de Controle ativa: o botão fica ao lado da seta da bandeja."
     else
@@ -339,9 +345,10 @@ if (topo) {
     fi
 }
 
-# ---- Dock: as duas preferências do gerenciador de tarefas que acompanham as miniaturas (0.7.3). São do próprio
-# Plasma e valem só para a Dock do SerraOS: highlightWindows (ver a janela ao passar na miniatura) e
-# indicateAudioStreams (o ícone de som sobre o aplicativo). O que havia antes fica anotado, também quando não havia nada.
+# ---- Dock: as preferências do gerenciador de tarefas que acompanham as miniaturas (0.7.3). São do próprio Plasma e
+# valem só para a Dock do SerraOS: highlightWindows (ver a janela ao passar na miniatura), indicateAudioStreams (o
+# ícone de som sobre o aplicativo) e, desde a 0.7.4, groupedTaskVisualization (0: clicar num aplicativo com várias
+# janelas traz a última usada; 1: abre as miniaturas). O que havia antes fica anotado, também quando não havia nada.
 antes_dock="$dados/dock-antes-0.7.3"
 tarefas_da_dock() {     # "contêiner miniaplicativo" do gerenciador de tarefas que divide o painel com o lançador
     awk '/^\[/{g=$0} /^plugin=/{ if (match(g, /^\[Containments\]\[[0-9]+\]\[Applets\]\[[0-9]+\]$/)) { split(g, p, /[][]+/); if ($0=="plugin=org.serraos.lancador") l[p[3]]=1; if ($0=="plugin=org.kde.plasma.icontasks") t[p[3]]=p[5] } }
@@ -355,31 +362,41 @@ por_na_dock() {         # por_na_dock CONTÊINER MINIAPLICATIVO CHAVE ausente|va
     kwriteconfig6 --file "$appletsrc" --group Containments --group "$1" --group Applets --group "$2" --group Configuration --group General --key "$3" "$4"
 }
 miniaturas() {
-    local c m realce som f
+    local c m realce som clique f
     case "${1:-}" in ativar|voltar) ;; *) echo "uso: serraos-pure-glass miniaturas ativar|voltar"; exit 1 ;; esac
     read -r c m < <(tarefas_da_dock)
     [ -n "${m:-}" ] || { echo "A Dock do Pure Glass não está em uso. Nada foi alterado."; exit 1; }
     if [ "$1" = ativar ]; then
-        [ -f "$antes_dock" ] && { echo "As preferências da Dock já foram aplicadas. Para desfazer: serraos-pure-glass miniaturas voltar"; exit 0; }
+        # quem veio da 0.7.3 tem a anotação sem o clique: falta só ele
+        [ -f "$antes_dock" ] && [ "$(wc -l < "$antes_dock")" -ge 5 ] && { echo "As preferências da Dock já foram aplicadas. Para desfazer: serraos-pure-glass miniaturas voltar"; exit 0; }
         for f in /usr/lib/qt6/qml/org/serraos/miniaturas/*.so; do
             if ldd "$f" 2>/dev/null | grep "not found"; then echo "As miniaturas foram compiladas para outra versão do sistema. Nada foi alterado."; exit 1; fi
         done
     fi
     systemctl --user stop plasma-plasmashell.service
     if [ "$1" = ativar ]; then
-        printf '%s\n' "$c" "$m" "$(da_dock "$c" "$m" highlightWindows)" "$(da_dock "$c" "$m" indicateAudioStreams)" > "$antes_dock"
-        por_na_dock "$c" "$m" highlightWindows valor:true
-        por_na_dock "$c" "$m" indicateAudioStreams valor:false
+        clique=$(da_dock "$c" "$m" groupedTaskVisualization)
+        if [ -f "$antes_dock" ]; then
+            # a 0.7.3 escrevia 1; um 0 aqui é de quem experimentou antes de atualizar
+            [ "$clique" = valor:0 ] || [ "$clique" = ausente ] && clique=valor:1
+            echo "$clique" >> "$antes_dock"
+        else
+            printf '%s\n' "$c" "$m" "$(da_dock "$c" "$m" highlightWindows)" "$(da_dock "$c" "$m" indicateAudioStreams)" "$clique" > "$antes_dock"
+            por_na_dock "$c" "$m" highlightWindows valor:true
+            por_na_dock "$c" "$m" indicateAudioStreams valor:false
+        fi
+        por_na_dock "$c" "$m" groupedTaskVisualization valor:0
     else
         # sem anotação (a Dock já nasceu assim): o que a 0.7.2 escrevia
-        realce=valor:false; som=ausente
-        if [ -f "$antes_dock" ]; then { read -r c; read -r m; read -r realce; read -r som; } < "$antes_dock"; fi
+        realce=valor:false; som=ausente; clique=valor:1
+        if [ -f "$antes_dock" ]; then { read -r c; read -r m; read -r realce; read -r som; read -r clique; } < "$antes_dock"; clique=${clique:-valor:1}; fi
         por_na_dock "$c" "$m" highlightWindows "$realce"
         por_na_dock "$c" "$m" indicateAudioStreams "$som"
+        por_na_dock "$c" "$m" groupedTaskVisualization "$clique"
         rm -f "$antes_dock"
     fi
-    systemctl --user start plasma-plasmashell.service
-    if [ "$1" = ativar ]; then echo "Pronto: passe o mouse na imagem de uma miniatura para ver a janela. O ícone de som saiu da Dock."
+    ligar_plasma || exit 1
+    if [ "$1" = ativar ]; then echo "Pronto: o clique traz a última janela usada, e o mouse na imagem de uma miniatura mostra a janela. O ícone de som saiu da Dock."
     else echo "As preferências da Dock voltaram ao que eram. As miniaturas continuam com o desenho do SerraOS."; fi
 }
 
@@ -387,7 +404,7 @@ estado() {
     if [ -f "$dados/ativo" ]; then echo "Pure Glass: ativo (layout $(cat "$dados/versao" 2>/dev/null || echo 0.5)$([ -f "$prova/ativo" ] && echo ", com a prova 0.6 ligada"))"; else echo "Pure Glass: desativado"; fi
     if [ "$(central_no_painel)" -gt 0 ] 2>/dev/null; then echo "Central de Controle: ativa"; else echo "Central de Controle: desligada (serraos-pure-glass central ativar)"; fi
     local c m; read -r c m < <(tarefas_da_dock)
-    [ -n "${m:-}" ] && echo "Dock: ver a janela na miniatura: $([ "$(da_dock "$c" "$m" highlightWindows)" = valor:true ] && echo sim || echo não) · ícone de som: $([ "$(da_dock "$c" "$m" indicateAudioStreams)" = valor:false ] && echo não || echo sim)"
+    [ -n "${m:-}" ] && echo "Dock: ver a janela na miniatura: $([ "$(da_dock "$c" "$m" highlightWindows)" = valor:true ] && echo sim || echo não) · ícone de som: $([ "$(da_dock "$c" "$m" indicateAudioStreams)" = valor:false ] && echo não || echo sim) · clique: $(case "$(da_dock "$c" "$m" groupedTaskVisualization)" in valor:0|ausente) echo última janela usada ;; valor:1) echo miniaturas ;; *) echo outra escolha ;; esac)"
     echo "Tema em uso: $(tema_em_uso) · estilo da Dock: $(estilo_em_uso) · troca automática: $(kreadconfig6 --file kdeglobals --group KDE --key AutomaticLookAndFeel --default false)"
     echo "Cor do topo: $(kreadconfig6 --file serraos-topo-livrerc --group Topo --key Cor --default auto)"
     [ -d "$base" ] && echo "Cópia da base 0.5: $base"
