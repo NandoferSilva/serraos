@@ -119,6 +119,7 @@ Aprendizados que ficam dos apps arquivados: tipos do serraos-app (apt, jetbrains
 - 26/12/2026: **Calendário, rodada 1**: viável. Prova reversível feita e ensaiada só na VM, sobre a 0.7.1 (branch `calendario-01`, pasta `provas/calendario`; nada publicado). Aguarda revisão da direção de design. Relatório em calendario-01-resultado.md.
 - 26/12/2026: **Calendário, rodada 2**: integrado ao Pure Glass e ensaiado só na VM (0.7.2, branch `calendario-02`, **não publicado**). Janela, material e cores comuns à Central (`painel/`). Aguarda revisão e a autorização do Fernando para publicar. Relatório em calendario-02-resultado.md.
 - 26/12/2026: **0.7.2 publicada** com a autorização do Fernando (rodada 3): calendário no clique da hora. Falta a conferência no PC (vidro, nitidez, retomada). Ajudante: `tests/cal-03/pc.sh`; na VM também passou o aviso de saída simulado sem espaço ao lado do calendário.
+- 26/12/2026: **0.7.2 conferida no PC**: calendário aprovado nos testes do Fernando, vidro real confirmado, retomada certa, preferências iguais. Em aberto: o realce da hora quase não aparece em fundo escuro (decisão da direção). Relatório em calendario-03-resultado.md.
 - Apps próprios como coração do projeto: o **escritório** (editor de textos primeiro, compatível com o Office)
 - Backlog: cliente de APIs próprio (uso simples: GET/POST, JSON/SOAP), Central de Aparência v2
 - Futuro: levar o SerraOS ao PC principal (RTX 5080 → driver NVIDIA, kernel próprio para aquele hardware, dual boot com o Windows), quando estiver completo no PC secundário
