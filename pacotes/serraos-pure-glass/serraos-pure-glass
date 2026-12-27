@@ -31,6 +31,12 @@ plasmarc="$HOME/.config/plasmarc"
 dbus() { dbus-send --session --type=method_call "$@"; }
 plasma() { dbus --print-reply --dest=org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "string:$1" 2>&1; }
 
+# O systemd recusa religar um serviço reiniciado muitas vezes seguidas, e a pessoa ficaria sem o topo e a Dock
+ligar_plasma() {
+    systemctl --user reset-failed plasma-plasmashell.service 2>/dev/null
+    systemctl --user start plasma-plasmashell.service || { echo "O Plasma não voltou sozinho. Rode: systemctl --user restart plasma-plasmashell.service"; return 1; }
+}
+
 # ---- estilo da Dock (indicadores): vem do tema global em uso, sem nada no plasmarc do usuário
 tema_em_uso() {
     if [ "$(kreadconfig6 --file kdeglobals --group KDE --key LookAndFeelPackage --default org.serraos.claro)" = org.serraos.escuro ]; then echo escuro; else echo claro; fi
@@ -132,7 +138,7 @@ ativar() {
     kwriteconfig6 --file serraos-topo-livrerc --group OneDrive --key NuvemSerra --notify --type bool true
     systemctl --user stop plasma-plasmashell.service
     usar_estilo_do_tema
-    systemctl --user start plasma-plasmashell.service
+    ligar_plasma
     touch "$dados/ativo"; echo 0.6 > "$dados/versao"
     echo "Pure Glass ativo: Super (sozinho) ou o lançador da Dock abrem a Central de Aplicativos."
 }
@@ -150,7 +156,7 @@ desativar() {
     for f in plasma-org.kde.plasma.desktop-appletsrc plasmashellrc; do
         [ -f "$copia/$f" ] && cp -a "$copia/$f" "$HOME/.config/$f"
     done
-    systemctl --user start plasma-plasmashell.service
+    ligar_plasma
     rm -f "$dados/ativo" "$dados/versao" "$antes_dock"
     esquecer_prova7
     echo "Layout anterior restaurado."
@@ -220,7 +226,7 @@ consolidar() {
     kwriteconfig6 --file serraos-topo-livrerc --group OneDrive --key NuvemSerra --notify --type bool true
     [ -d "$prova" ] && mv "$prova" "$base/prova-06"
 
-    systemctl --user start plasma-plasmashell.service
+    ligar_plasma
     dbus --print-reply --dest=org.serraos.Central /Central org.serraos.Central.Aberta >/dev/null 2>&1
     echo 0.6 > "$dados/versao"
     echo "Pure Glass 0.6 consolidado (tema $(tema_em_uso), estilo $(estilo_em_uso))."
@@ -246,7 +252,7 @@ voltar_base() {
     antes=$(cat "$base/estilo" 2>/dev/null)
     case "$antes" in valor:default|valor:breeze-dark) kwriteconfig6 --file "$plasmarc" --group Theme --key name "$t" ;;
         valor:*) kwriteconfig6 --file "$plasmarc" --group Theme --key name "${antes#valor:}" ;; esac
-    systemctl --user start plasma-plasmashell.service
+    ligar_plasma
     dbus --print-reply --dest=org.serraos.Central /Central org.serraos.Central.Aberta >/dev/null 2>&1
     rm -f "$dados/versao"
     echo "Layout da 0.5 devolvido. Falta voltar os pacotes:"
@@ -330,7 +336,7 @@ if (topo) {
         set -- "$1" $ordem
         kwriteconfig6 --file "$appletsrc" --group Containments --group "$3" --group General --key AppletOrder "$4"
     fi
-    systemctl --user start plasma-plasmashell.service
+    ligar_plasma
     if [ "$1" = ativar ]; then
         echo "Central de Controle ativa: o botão fica ao lado da seta da bandeja."
     else
@@ -389,7 +395,7 @@ miniaturas() {
         por_na_dock "$c" "$m" groupedTaskVisualization "$clique"
         rm -f "$antes_dock"
     fi
-    systemctl --user start plasma-plasmashell.service
+    ligar_plasma || exit 1
     if [ "$1" = ativar ]; then echo "Pronto: o clique traz a última janela usada, e o mouse na imagem de uma miniatura mostra a janela. O ícone de som saiu da Dock."
     else echo "As preferências da Dock voltaram ao que eram. As miniaturas continuam com o desenho do SerraOS."; fi
 }
