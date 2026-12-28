@@ -4,9 +4,11 @@ CORES4 = dict(dourado="#b1912c", azul="#287bc7", claro="#f5efc4", branco="#fffff
 def rgb4(h): return tuple(int(h[i:i + 2], 16) for i in (1, 3, 5))
 def lum4(c): f = lambda v: v / 12.92 if v <= .04045 else ((v + .055) / 1.055) ** 2.4; return sum(k * f(v / 255) for k, v in zip((.2126, .7152, .0722), c))
 def razao(a, b): x, y = sorted((lum4(a) + .05, lum4(b) + .05), reverse=True); return x / y
-def acento(h, espera=3):
-    """a escolha manual de Configurações › Cores, pelo comando do próprio KDE"""
-    ui(f"kwriteconfig6 --file kdeglobals --group General --key accentColorFromWallpaper false; plasma-apply-colorscheme --accent-color '{h}'", mostra=False); time.sleep(espera)
+def acento(h, espera=2.5):
+    """a escolha manual de Configurações › Cores. O plasma-apply-colorscheme avisa os programas antes de gravar (a cor só valeria
+    na troca seguinte); aqui vai o serviço que o próprio Plasma usa, com a opção "do papel de parede" desligada em seguida"""
+    k = "kwriteconfig6 --file kdeglobals --group General --key accentColorFromWallpaper "
+    ui(f"{k} true; busctl --user call org.kde.plasmashell.accentColor /AccentColor org.kde.plasmashell.accentColor setAccentColor u {0xff000000 + int(h[1:], 16)}; sleep 0.4; {k} false", mostra=False); time.sleep(espera)
 def cor_nova():
     r = vm("cd ~ && curl -fsSO http://10.0.2.2:8099/serraos-pure-glass-cor.pkg.tar.zst && sudo pacman -U --noconfirm ~/serraos-pure-glass-cor.pkg.tar.zst 2>&1 | tail -n 2; pacman -Q serraos-pure-glass; grep -q serraos.painel ~/.config/QtProject/qtlogging.ini || echo 'serraos.painel.debug=true' >> ~/.config/QtProject/qtlogging.ini")[1]
     confere("a cor entra por cima da 0.7.5", "0.7.5.1" in r, r[-200:]); reabrir()
@@ -47,8 +49,9 @@ def origem():
     """de onde vem o destaque: o que está gravado, o que o Plasma mostra e o que cada painel recebe"""
     for t in ("claro", "escuro"):
         tema(t); acento(CORES4["dourado"]); g = vm("for k in AccentColor; do kreadconfig6 --file kdeglobals --group General --key $k; done; kreadconfig6 --file kdeglobals --group Colors:Window --key DecorationFocus; kreadconfig6 --file kdeglobals --group Colors:Selection --key BackgroundNormal", mostra=False)[1].split("\n")
-        p = cmd("paleta"); r = recebido(); abre_(VO); foto("tr", 0.3); im = abrir_img("tr"); x, y, w, h = pt4(cmd("icone", VO)); tr = max((im.getpixel((x, yy)) for yy in range(34, 41)), key=lambda c: max(c) - min(c)); fecha_()
+        p = cmd("paleta"); r = recebido(); abre_(VO); foto("tr", 0.3); im = abrir_img("tr"); x, y, w, h = pt4(cmd("icone", VO)); tr = max((im.getpixel((x, yy)) for yy in range(33, 41)), key=lambda c: (c[0] - c[2])); fecha_()
         log(t, "gravado:", g, "· miniaplicativo nativo vê:", p, "· painéis do SerraOS recebem:", r, "· traço do topo na tela:", "#%02x%02x%02x" % tr)
+        confere(f"{t}: a escolha manual foi gravada", g[0] == ",".join(str(v) for v in rgb4(CORES4["dourado"])), g)
         confere(f"{t}: o que os painéis recebem é o destaque escolhido, o mesmo que o Plasma dá aos seus", r[0] == CORES4["dourado"] and "destaque " + r[0] in p, f"{r} {p}")
 def leitura():
     """pares medidos na tela, com preto e branco atrás do vidro; dourado nos quatro níveis e sem desfoque, as outras cores em Médio e Alto"""
@@ -109,6 +112,6 @@ def externo():
 def volta4():
     """a volta normal: desliga a prova, reinstala a 0.7.5 e confere"""
     acento(CORES4["dourado"]); custo("parado, com a cor e a prova"); n = len(vm("journalctl --user -b --no-pager -o cat | grep 'serraos-painel: destaque'", mostra=False)[1].splitlines()); time.sleep(20); m = len(vm("journalctl --user -b --no-pager -o cat | grep 'serraos-painel: destaque'", mostra=False)[1].splitlines()); confere("parado, nada é relido", n == m, (n, m))
-    r = prova_b("voltar"); x = vm("sudo pacman -Rns --noconfirm serraos-prova-bandeja 2>&1 | tail -n 1; sudo pacman -U --noconfirm ~/serraos-pure-glass-0.7.5-1-x86_64.pkg.tar.zst 2>&1 | tail -n 1; pacman -Q serraos-pure-glass; ls /usr/lib/qt6/qml/org/serraos/painel")[1]; reabrir(); guardar("depois"); d = [l for l in compara("base4", "depois").splitlines() if "comando=" not in l and "Transparencia" not in l and "accentColor" not in l and "[Materiais]" not in l]
+    r = prova_b("voltar"); x = vm("sudo pacman -Rns --noconfirm serraos-prova-bandeja 2>&1 | tail -n 1; sudo pacman -U --noconfirm ~/serraos-pure-glass-0.7.5-1-x86_64.pkg.tar.zst 2>&1 | tail -n 1; pacman -Q serraos-pure-glass; ls /usr/lib/qt6/qml/org/serraos/painel")[1]; reabrir(); guardar("depois"); d = [l for l in compara("base4", "depois").splitlines() if "comando=" not in l and "Transparencia" not in l and "accentColor" not in l and "][Configuration][General]" not in l and "[Materiais]" not in l]
     confere("volta à 0.7.5-1, com a configuração do começo", "0.7.5-1" in x and "derivar.js" not in x and d == [], f"{x} {d}"); abre_central(); F("u-volta-central", DIR); P = abrir_img("u-volta-central").getpixel((CX + 30 - 1980, CY + 95)); fecha_central(); confere("a Central volta ao azul da 0.7.5", P[2] > P[0], P); erros("volta")
 EXTRAS4 = [("base4", lambda: guardar("base4")), ("antes4", antes4), ("cor", cor_nova), ("depois4", depois4), ("origem", origem), ("leitura", leitura), ("troca4", troca4), ("estados4", estados4), ("externo", externo), ("volta4", volta4)]
