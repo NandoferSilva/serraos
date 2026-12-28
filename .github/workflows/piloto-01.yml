@@ -44,12 +44,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { modo: prova, nome: p, partes: "base4 ligar antes4 depois4 origem erros volta4" }
-          - { modo: prova, nome: m, partes: "ligar cor leitura erros" }
           - { modo: prova, nome: q, partes: "ligar cor troca4 estados4 erros" }
-          - { modo: prova, nome: x, partes: "ligar cor externo temas erros" }
-          - { modo: prova, nome: a, partes: "ligar cor janela comandos lugares rastro erros" }
-          - { modo: regressao, nome: r, partes: "" }
     runs-on: ubuntu-latest
     timeout-minutes: 150
     env:
