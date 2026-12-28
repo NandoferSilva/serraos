@@ -2,7 +2,7 @@
 Entra em prova.py, depois das partes da rodada 1. Os pontos medidos ficam longe de texto, borda e sombra."""
 SUP = ("krunner", "area", "aviso", "osd", "tempo")
 PONTO = dict(krunner=(1077, 168), area=(1326, 1064), aviso=(2282, 1300), osd=(1273, 946), tempo=(120, 205))
-CORTE = dict(krunner=(900, 0, 1660, 620), area=(960, 560, 1520, 1300), aviso=(2140, 1160, 2560, 1440), osd=(1100, 880, 1460, 1000), tempo=(0, 0, 420, 300))
+CORTE = dict(krunner=(900, 0, 1660, 620), area=(980, 580, 1980, 1320), aviso=(2140, 1160, 2560, 1440), osd=(1100, 880, 1460, 1000), tempo=(0, 0, 620, 440))
 SOLIDO = dict(claro=(0xF0, 0xF4, 0xF7), escuro=(0x26, 0x33, 0x3F))
 ESPERADO = dict(escuro=dict(off=1, low=.844, medium=.792, high=.74), claro=dict(off=1, low=.844, medium=.753, high=.714))
 def avisa(titulo="Novo vídeo", tempo=0, extra="-A ver=Abrir"): vm(f"systemd-run --user --collect -q --unit=aviso-{N[0]}-{int(time.time())} notify-send -t {tempo} -a 'Serra Filmes' -i firefox {extra} '{titulo}' 'Luz da manhã na Mantiqueira'", mostra=False)
@@ -126,4 +126,30 @@ def depois():
     """desligada a prova: o estilo volta ao nome do tema e o KRunner, que não reinicia, volta ao desenho do Plasma"""
     e = estilo(); v = escolha(); confere("o nome do estilo volta ao do tema, e a preferência fica", e[0] == "serraos-dock-escuro" and v == "off", f"{e} {v}")
     copia_area(); [(poe(s), F(f"g-{s}", CORTE[s], 0.05), tira(s)) for s in SUP]; nivel("medium"); x = vm("pacman -Q serraos-prova-bandeja; sudo pacman -Rns --noconfirm serraos-prova-bandeja 2>&1 | tail -n 1; ls ~/.local/share/plasma/desktoptheme 2>&1", mostra=False)[1]; log(x); prova_pacote()
-EXTRAS = [("forcas", forcas), ("retratos", retratos), ("ciclos", ciclos), ("perda", perda), ("temas", temas), ("entrada", entrada), ("aviso0", lambda: aviso_("sem-a-prova")), ("aviso1", lambda: aviso_("com-a-prova")), ("rotulos", rotulos), ("volta", volta), ("depois", depois)]
+SETA = (2426, 20)
+def grade_():
+    """a grade aberta com a bandeja fechada, depois de cada painel: pelo clique na seta do topo, como o usuário faz"""
+    for rot, texto in (("100", False), ("150", True)):
+        if texto: texto_150(True); cena_t("video")
+        H = {}
+        for n, i in (("mídia", MI), ("bluetooth", BT), ("volume", VO), ("nada", None)):
+            if i: abre_(i); fecha_()
+            clicar(*SETA); time.sleep(1.2); m = medida(); H[n] = (m["qual"], m["vis"], *lugar(m)); F(f"h-grade-{rot}-{n}", DIR); fecha_()
+        cmd("grade"); time.sleep(1); H["vindo de outro"] = None; abre_(BT); cmd("grade"); time.sleep(1.2); m = medida(); H["vindo de outro"] = (m["qual"], m["vis"], *lugar(m)); fecha_()
+        confere(f"{rot}%: a grade tem a mesma altura venha de onde vier", len(set(H.values())) == 1 and H["nada"][:4] == ("grade", True, 44, 15), H)
+    texto_150(False)
+def outras():
+    """o que não passa pelo material dos painéis: a dica de um símbolo do topo e o Alt+Tab"""
+    vm("systemd-run --user --collect -q konsole; systemd-run --user --collect -q dolphin", mostra=False); time.sleep(5); x, y = pt4(cmd("icone", VO))[:2]
+    for t in ("escuro", "claro"):
+        tema(t); ui(DESF.format("loadEffect"), mostra=False)
+        for nv in ("off", "medium"):
+            nivel(nv); mover(x, y); time.sleep(1.8); F(f"i-dica-{t}-{nv}", (2100, 0, 2560, 200), 0.05); longe(); time.sleep(0.8)
+            K = lambda d, k: qmp({"execute": "input-send-event", "arguments": {"events": [{"type": "key", "data": {"down": d, "key": {"type": "qcode", "data": k}}}]}})
+            K(True, "alt"); time.sleep(0.1); K(True, "tab"); K(False, "tab"); time.sleep(1.2); F(f"i-alttab-{t}-{nv}", (0, 0, 2560, 1440), 0.05); K(False, "alt"); time.sleep(0.8)
+    vm("pkill konsole; pkill dolphin", mostra=False); nivel("medium"); tema("escuro")
+def cidade(rot):
+    """de onde vem a cidade do Tempo, com e sem a prova"""
+    log(rot, "cidade:", vm("grep -nE '^(lugar|provedor|\\[Containments.*28)' ~/.config/plasma-org.kde.plasma.desktop-appletsrc; cat ~/.config/serraos-topo-livrerc", mostra=False)[1]); poe("tempo"); F(f"j-tempo-{rot}", CORTE["tempo"], 0.05); tira("tempo")
+def cidade0(): cidade("0-antes"); reabrir(); cidade("0-reinicio"); novo_login(); som(); time.sleep(3); cidade("0-sessao")
+EXTRAS = [("arrasta", lambda: tamanho_na_mao()), ("cidade0", cidade0), ("cidade1", lambda: cidade("1-com-a-prova")), ("cidade2", lambda: cidade("2-depois")), ("grade", grade_), ("outras", outras), ("forcas", forcas), ("retratos", retratos), ("ciclos", ciclos), ("perda", perda), ("temas", temas), ("entrada", entrada), ("aviso0", lambda: aviso_("sem-a-prova")), ("aviso1", lambda: aviso_("com-a-prova")), ("rotulos", rotulos), ("volta", volta), ("depois", depois)]

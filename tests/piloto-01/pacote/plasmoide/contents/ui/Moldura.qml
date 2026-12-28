@@ -128,9 +128,11 @@ Item {
     }
     readonly property int limite: Math.max(240, (areaUtil.height > 0 ? areaUtil.y + areaUtil.height : Screen.height) - topo - 11
         - (janela ? janela.topPadding + janela.bottomPadding : 16))
-    readonly property bool fechando: qual === "grade" && estado !== null && !estado.expanded     // ao fechar, a bandeja passa pela grade
+    // ao fechar, a bandeja passa pela grade. É uma conta feita na hora: quando a janela avisa que apareceu, uma propriedade
+    // calculada ainda traria o valor de antes, e a grade aberta com a bandeja fechada ficaria com a altura do painel anterior
+    function fechando() { return qual === "grade" && estado !== null && !estado.expanded }
     function medir(antesDeAparecer) {
-        if (!pronta || fechando) return
+        if (!pronta || fechando()) return
         if (antesDeAparecer) {
             Medidas.assentar(coluna)
             procurar()
@@ -167,7 +169,7 @@ Item {
     }
 
     onQualChanged: {
-        if (!pronta || fechando) return
+        if (!pronta || fechando()) return
         if (lembradas[qual]) aplicar(Math.min(limite, lembradas[qual]))    // já na medida ao trocar
         agendar()
     }

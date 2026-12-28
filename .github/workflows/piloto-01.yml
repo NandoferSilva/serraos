@@ -36,12 +36,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { modo: prova, nome: s, partes: "ligar forcas retratos erros" }
+          - { modo: prova, nome: s, partes: "ligar retratos outras erros" }
           - { modo: prova, nome: t, partes: "ligar ciclos perda temas entrada erros" }
-          - { modo: prova, nome: n, partes: "aviso0 ligar aviso1 rotulos erros" }
+          - { modo: prova, nome: n, partes: "ligar grade rotulos erros" }
           - { modo: prova, nome: a, partes: "ligar opacidade janela comandos lugares rastro erros" }
           - { modo: regressao, nome: r, partes: "" }
-          - { modo: prova, nome: d, partes: "tam ligar volta erros desligar depois ausente" }
+          - { modo: prova, nome: d, partes: "cidade0 arrasta tam ligar volta cidade1 erros desligar cidade2 depois ausente" }
     runs-on: ubuntu-latest
     timeout-minutes: 150
     env:
