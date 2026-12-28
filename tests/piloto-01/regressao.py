@@ -12,7 +12,7 @@ def cal_bandeja(rot):
     for k in range(3): clicar(1280, 20); time.sleep(1.2); x, y, _, _ = pt4(cmd("icone", VO)); clicar(x, y); time.sleep(1.2); R.append((medida()["vis"], cmd("quem", VO)[:4])); fecha_(); teclas("esc"); time.sleep(0.5)
     log(rot, "calendário aberto e clique no volume → bandeja à vista:", R); return [a for a, _ in R]
 base_cal = cal_bandeja("sem a prova:")
-r = prova_pacote(); r = prova_b("ativar"); confere("prova ligada", "Prova ligada" in r and any("moldura ligada" in x for x in registro_b()), r); novo_login(); som(); tocadores(SERRA); cena_t("video"); t0 = no_topo()
+r = prova_pacote(); log(vm("cd ~ && curl -fsSO http://10.0.2.2:8099/serraos-pure-glass-cor.pkg.tar.zst && sudo pacman -U --noconfirm ~/serraos-pure-glass-cor.pkg.tar.zst 2>&1 | tail -n 1; pacman -Q serraos-pure-glass")[1]); r = prova_b("ativar"); confere("prova ligada", "Prova ligada" in r and any("moldura ligada" in x for x in registro_b()), r); novo_login(); som(); tocadores(SERRA); cena_t("video"); t0 = no_topo()
 CAL = lambda: [x for x in vm("journalctl --user -b --no-pager -o cat | grep 'serraos-calendario:'", mostra=False)[1].splitlines() if "aberta" in x or "fechada" in x]
 def topo():
     """calendário, Central e a troca entre eles e a bandeja"""

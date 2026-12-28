@@ -3,8 +3,8 @@ name: Piloto 01
 
 on:
   push:
-    branches: [piloto-01]
-    paths: [".github/workflows/piloto-01.yml", "tests/piloto-01/**"]
+    branches: [piloto-01, destaque-01]
+    paths: [".github/workflows/piloto-01.yml", "tests/piloto-01/**", "pacotes/serraos-pure-glass/**"]
   workflow_dispatch:
 
 permissions:
@@ -28,20 +28,13 @@ jobs:
           mkdir -p /tmp/ferr/qml /saida; cp -r /tmp/i/usr/lib/qt6/qml/* /tmp/ferr/qml/; cp -r $T/ferramentas/sonda /tmp/ferr/sonda; gcc -shared -fPIC -O2 -U_FORTIFY_SOURCE -o /tmp/ferr/rfk.so $T/ferramentas/rfk.c; tar -cf /saida/ferramentas.tar -C /tmp ferr
           python3 $T/capas.py /saida; cp $T/tocadores.py $T/bluez_falso.py $T/rfkfalso.py /saida/
           useradd -m fab; cp -r $T/pacote /tmp/pacote; rm -rf /tmp/pacote/build; chown -R fab /tmp/pacote; cd /tmp/pacote; su fab -c "makepkg -df"; cp *.pkg.tar.zst /saida/serraos-prova-bandeja.pkg.tar.zst; tar -tf /saida/serraos-prova-bandeja.pkg.tar.zst; sha256sum /saida/*.zst
-      # rodada 3: para o PC vai o pacote já ensaiado (a montagem da bateria completa da rodada 2), não um novo
-      - uses: actions/download-artifact@v4
-        with: { name: pacotes-piloto, path: /tmp/ensaiado, run-id: 52301243052, github-token: "${{ github.token }}" }
-      - uses: actions/download-artifact@v4
-        with: { name: pacotes-piloto, path: /tmp/outro, run-id: 52304489875, github-token: "${{ github.token }}" }
-      - name: Entrega para o PC
+      # rodada 4: o Pure Glass com a cor de destaque, só do ensaio (nada vai para o repositório que o PC usa)
+      - name: Montar o Pure Glass com a cor
         run: |
-          T=tests/piloto-01
-          for x in ensaiado outro; do mkdir -p /tmp/c-$x; tar -xf /tmp/$x/serraos-prova-bandeja.pkg.tar.zst -C /tmp/c-$x; (cd /tmp/c-$x && find usr -type f -exec sha256sum {} + | sort -k2) > /tmp/c-$x.txt; done
-          diff /tmp/c-ensaiado.txt /tmp/c-outro.txt && echo "as duas montagens da rodada 2 têm o mesmo conteúdo"
-          mkdir -p /tmp/c-novo; tar -xf /saida/serraos-prova-bandeja.pkg.tar.zst -C /tmp/c-novo; (cd /tmp/c-novo && find usr -type f -exec sha256sum {} + | sort -k2) | diff /tmp/c-ensaiado.txt - || true
-          cp /tmp/ensaiado/serraos-prova-bandeja.pkg.tar.zst /saida/
-          d=/saida/entrega/SerraOS-bandeja; mkdir -p "$d"; v=$(sed -n 's/^pkgver = //p' /tmp/c-ensaiado/.PKGINFO); cp /tmp/ensaiado/serraos-prova-bandeja.pkg.tar.zst "$d/serraos-prova-bandeja-$v-x86_64.pkg.tar.zst"; cp $T/bandeja.sh "$d/"
-          (cd "$d" && sha256sum *.pkg.tar.zst > pacote.sha256 && cat pacote.sha256); (cd /saida/entrega && bsdtar -a -cf /saida/SerraOS-bandeja.zip SerraOS-bandeja); rm -r /saida/entrega; ls -l /saida
+          pacman -S --noconfirm --needed nodejs; node tests/piloto-01/tons.mjs
+          useradd -m construtor; echo 'construtor ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/construtor; cp -r . /tmp/repo; chown -R construtor /tmp/repo; install -d -o construtor /tmp/pg
+          (cd /tmp/repo/pacotes/serraos-pure-glass && sudo -u construtor env PKGDEST=/tmp/pg makepkg --syncdeps --noconfirm --cleanbuild)
+          rm -f /tmp/pg/*-debug-*; cp /tmp/pg/serraos-pure-glass-*.pkg.tar.zst /saida/serraos-pure-glass-cor.pkg.tar.zst; sha256sum /saida/*.zst
       - uses: actions/upload-artifact@v4
         with: { name: pacotes-piloto, path: /saida, retention-days: 7 }
 
@@ -51,7 +44,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { modo: pc, nome: p, partes: "" }
+          - { modo: prova, nome: p, partes: "base4 ligar antes4 depois4 origem erros volta4" }
+          - { modo: prova, nome: m, partes: "ligar cor leitura erros" }
+          - { modo: prova, nome: q, partes: "ligar cor troca4 estados4 erros" }
+          - { modo: prova, nome: x, partes: "ligar cor externo temas erros" }
+          - { modo: prova, nome: a, partes: "ligar cor janela comandos lugares rastro erros" }
+          - { modo: regressao, nome: r, partes: "" }
     runs-on: ubuntu-latest
     timeout-minutes: 150
     env:
@@ -160,7 +158,6 @@ jobs:
         if: always()
         run: |
           shopt -s nullglob
-          cp r7/SerraOS-bandeja.zip previa/ 2>/dev/null || true
           for f in serial-r07-7.log qemu.log; do [ -s "$f" ] && cp "$f" "previa/r07-7-$f"; done
       - uses: actions/upload-artifact@v4
         if: always()

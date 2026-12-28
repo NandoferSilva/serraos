@@ -42,11 +42,14 @@ Column {
         Rectangle {
             width: 35; height: 35; radius: 17.5
             color: raiz.pronta ? raiz.cores.trilho : raiz.cores.alertaFundo
+            // o alerta tem contorno próprio: o destaque do sistema também pode ser âmbar ou vermelho
+            border.width: raiz.pronta ? 0 : 1.5
+            border.color: raiz.cores.alerta
             Glifo7 {
                 anchors.centerIn: parent
                 tamanho: 21
                 nome: raiz.pronta ? "certo" : raiz.fase === "andamento" ? "espera" : "alerta"
-                cor: raiz.pronta ? raiz.cores.destaque : raiz.cores.alerta
+                cor: raiz.pronta ? raiz.cores.destaqueTexto : raiz.cores.alerta
             }
         }
         Text {

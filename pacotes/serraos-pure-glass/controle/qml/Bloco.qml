@@ -17,8 +17,8 @@ Acionavel {
         x: 10
         anchors.verticalCenter: parent.verticalCenter
         width: 34; height: 34; radius: 17
-        color: raiz.ativo ? raiz.cores.discoAtivo : raiz.cores.trilho
-        Glifo7 { anchors.centerIn: parent; nome: raiz.glifo; cor: raiz.ativo ? raiz.cores.simboloAtivo : raiz.cores.simbolo }
+        color: raiz.ativo ? raiz.cores.acao : raiz.cores.trilho
+        Glifo7 { anchors.centerIn: parent; nome: raiz.glifo; cor: raiz.ativo ? raiz.cores.sobreAcao : raiz.cores.simbolo }
     }
     Column {
         id: textos

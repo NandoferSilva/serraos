@@ -55,9 +55,10 @@ ativar)
     fi
     for t in $nossos; do
         d="$estilos/serraos-dock-$t"; b="/usr/share/plasma/desktoptheme/serraos-dock-${t%-*}"
+        case "$t" in *-off) nome=desativado ;; *-low) nome=baixo ;; *-high) nome=alto ;; *) nome=médio ;; esac
         rm -rf "$d"; mkdir -p "$estilos"; cp -r "$fonte/$t" "$d"; touch "$d/.prova-bandeja"
         # metadados próprios: o nome de cada nível, e uma versão para o Plasma não reaproveitar as imagens guardadas
-        sed 's/"Version": "[^"]*"/"Version": "1.0.0-prova"/; s/"Id": "[^"]*"/"Id": "serraos-dock-'"$t"'"/' "$b/metadata.json" > "$d/metadata.json"
+        sed 's/"Version": "[^"]*"/"Version": "1.0.0-prova"/; s/"Id": "[^"]*"/"Id": "serraos-dock-'"$t"'"/; s/"Name": "SerraOS Dock (\([a-z]*\))"/"Name": "SerraOS \1 · vidro '"$nome"'"/' "$b/metadata.json" > "$d/metadata.json"
         cp "$b/plasmarc" "$d/plasmarc"
         [ "$t" = "${t%-*}" ] || ln -s "$b/widgets" "$d/widgets"     # os indicadores da Dock são os do estilo instalado
     done

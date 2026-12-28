@@ -22,7 +22,7 @@ def antes_():
     for n, i in (("midia", MI), ("bluetooth", BT), ("volume", VO)): abre_(i); F(f"0-{n}", ALTA); log(n, medida())
     cmd("grade"); time.sleep(1.2); F("0-grade", ALTA); log("grade", medida()); fecha_(); alcance("0"); tamanho_na_mao()
 def ligar():
-    log(prova_b("estado")); r = prova_pacote(); confere("o pacote da prova entra sem mudar nada", "0.2.1" in r and "desligada" in prova_b("estado"), r[-200:])
+    log(prova_b("estado")); r = prova_pacote(); confere("o pacote da prova entra sem mudar nada", "0.3.0" in r and "desligada" in prova_b("estado"), r[-200:])
     guardar("antes"); log("gravado antes:", gravado()); r = prova_b("ativar"); confere("ativar", "Prova ligada" in r, r); vm("cat ~/.local/share/serraos-prova-bandeja/antes; tail -n 30 ~/.config/plasma-org.kde.plasma.desktop-appletsrc | head -3")
     log("\n".join(registro_b()[-12:])); confere("a moldura se ligou à janela da bandeja", any("moldura ligada" in x for x in registro_b())); tocadores(SERRA); cena_t("video"); log("\n".join(registro_b()[-6:]))
 def material():
@@ -189,6 +189,7 @@ def ausente():
 EXTRAS = []; exec(compile(open(os.path.join(AQ0, "r2.py")).read(), os.path.join(AQ0, "r2.py"), "exec"))
 QUAIS = os.environ.get("PARTES", "").split()
 TODAS = [("antes", antes_), ("tam", tam_antes), ("ligar", ligar), ("material", material), ("opacidade", opacidade), ("desfoque", sem_desfoque), ("conteudo", conteudo), ("comandos", comandos_), ("janela", janela_comum), ("bluetooth", bluetooth_), ("recriacao", recriacao), ("transicoes", transicoes), ("lugares", lugares), ("rastro", rastro_b), ("longa", longa), ("primeira", primeira), ("reais", reais), ("alcance", lambda: alcance("8")), ("grande", grande), ("parado", parado_), ("erros", erros_), ("desligar", desligar_), ("ausente", ausente)] + EXTRAS
+exec(compile(open(os.path.join(AQ0, "r4.py")).read(), os.path.join(AQ0, "r4.py"), "exec")); TODAS += EXTRAS4
 for n in QUAIS or [n for n, _ in TODAS]: parte(n, dict(TODAS)[n])
 import glob
 for f in glob.glob(PRE + "*.png"):

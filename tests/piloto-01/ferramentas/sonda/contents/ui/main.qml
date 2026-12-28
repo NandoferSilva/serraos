@@ -4,6 +4,7 @@ import QtQuick.Layouts
 import QtQuick.Window
 import org.kde.plasma.plasmoid
 import org.serraos.olheiro
+import org.kde.kirigami as Kirigami
 PlasmoidItem {
     id: raiz
     Layout.preferredWidth: 1
@@ -40,6 +41,7 @@ PlasmoidItem {
         case "nomes": { const l = []; busca(e, (x) => { if (x.visible && ("ligado" in x) && x.nome) l.push(x.nome + (x.ligado ? "" : " (apagado)")); return false }, 0); return l.join(" | ") }
         case "nativo": { const i = busca(e, (x) => x.visible && x.text === a && ("down" in x), 0); return i ? centro(i) : "não achei" }
         case "textos": { const l = []; busca(e, (x) => { if (x.visible && x.opacity > 0 && x.width > 0 && typeof x.text === "string" && x.text && ("elide" in x)) l.push(x.text + (x.truncated ? "…" : "")); return false }, 0); return l.join(" | ") }
+        case "paleta": return "destaque " + raiz.Kirigami.Theme.focusColor + " passagem " + raiz.Kirigami.Theme.hoverColor + " seleção " + raiz.Kirigami.Theme.highlightColor + " fundo " + raiz.Kirigami.Theme.backgroundColor
         case "cortados": { const l = []; busca(e, (x) => { if (x.visible && x.opacity > 0 && x.width > 0 && typeof x.text === "string" && x.truncated) { let p = x.parent, a = ""; for (let n = 0; p && n < 12 && !a; ++n, p = p.parent) for (const q of [p, ...p.children]) if (!a && q !== x && q.Accessible.name && !("elide" in q)) a = q.Accessible.name + " · " + q.Accessible.description; l.push(x.text + " @" + centro(x) + " → " + (a || "sem nome acessível")) } return false }, 0); return l.join(" | ") || "nenhum" }
         case "icone": { const i = busca(bandeja, (x) => x.visible && x.itemId === a, 0); return i ? centro(i) : "não achei" }
         case "foco": { const i = w.activeFocusItem; return i ? (i.nome || i.text || i.objectName || String(i)) + " | anel " + (i.focoVisivel ?? i.visualFocus ?? "?") : "nenhum" }

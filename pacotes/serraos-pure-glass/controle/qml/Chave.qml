@@ -28,7 +28,7 @@ Acionavel {
         anchors.verticalCenter: parent.verticalCenter
         nome: raiz.glifo
         tamanho: 20
-        cor: raiz.marcado ? raiz.cores.destaque : raiz.cores.texto
+        cor: raiz.marcado ? raiz.cores.destaqueTexto : raiz.cores.texto
     }
     Column {
         id: textos

@@ -1,7 +1,7 @@
 # SerraOS — Piloto 01: PROVA reversível da bandeja (Mídia e Bluetooth). Montada só no ensaio, para a VM: não faz parte de
 # nenhum pacote publicado, e a instalação sozinha não muda nada (quem liga e desliga é o comando serraos-prova-bandeja).
 pkgname=serraos-prova-bandeja
-pkgver=0.2.1
+pkgver=0.3.0
 pkgrel=1
 pkgdesc="SerraOS: prova da bandeja (só para a VM)"
 arch=(x86_64)

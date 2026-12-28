@@ -18,9 +18,9 @@ Item {
     signal pedirFechar(string motivo)
 
     readonly property Cores cores: Cores { escuro: raiz.escuro }
-    readonly property color corEscolha: escuro ? "#A5D4FF" : "#175E91"
-    readonly property color corSobreEscolha: escuro ? "#112337" : "#FFFFFF"
-    readonly property color corHoje: escuro ? "#ACD6FF" : "#174970"
+    readonly property color corEscolha: cores.acao
+    readonly property color corSobreEscolha: cores.sobreAcao
+    readonly property color corHoje: cores.destaqueTexto
     readonly property color corVizinho: escuro ? "#BCC9D6" : "#48535E"
     readonly property color corSemana: escuro ? "#D6DFE8" : "#48535E"
 

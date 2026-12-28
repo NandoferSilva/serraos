@@ -57,7 +57,7 @@ Acionavel {
             textFormat: Text.PlainText
             width: Math.min(implicitWidth, raiz.width * 0.55)
             elide: Text.ElideRight
-            color: raiz.destaqueNoValor ? raiz.cores.destaque : raiz.cores.apoio
+            color: raiz.destaqueNoValor ? raiz.cores.destaqueTexto : raiz.cores.apoio
             font.pixelSize: 12 * raiz.escala
             font.weight: raiz.destaqueNoValor ? 600 : 400
         }
