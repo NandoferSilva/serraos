@@ -1,0 +1,45 @@
+// SerraOS — Piloto 01 (prova só na VM): liga a moldura do SerraOS à janela da bandeja nativa e o painel de mídia do
+// SerraOS ao miniaplicativo nativo de mídia. Não aparece no topo. Nada do KDE é editado, e nenhum serviço é repetido:
+// o que faltar deixa a parte correspondente como o Plasma a desenha.
+import QtQuick
+import QtQuick.Layouts
+import QtQuick.Window
+import org.kde.plasma.plasmoid
+import org.kde.plasma.core as PlasmaCore
+
+PlasmoidItem {
+    id: raiz
+    Plasmoid.status: PlasmaCore.Types.HiddenStatus
+    Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
+    preferredRepresentation: fullRepresentation
+    fullRepresentation: Item { }
+
+    LoggingCategory { id: diario; name: "serraos.bandeja"; defaultLogLevel: LoggingCategory.Warning }
+
+    property Item bandeja: null
+    Timer {
+        interval: 60
+        repeat: true
+        property int tentativas: 0
+        running: raiz.bandeja === null && tentativas < 300      // só até o topo terminar de montar
+        onTriggered: {
+            ++tentativas
+            let p = raiz.parent
+            while (p && !(p instanceof GridLayout)) p = p.parent
+            for (const f of p ? p.children : [])
+                if (f.applet && f.applet.plasmoid && f.applet.plasmoid.pluginName === "org.kde.plasma.systemtray") raiz.bandeja = f.applet
+            if (tentativas === 300 && !raiz.bandeja) console.warn(diario, "serraos-bandeja: não achei a bandeja; tudo continua nativo")
+        }
+    }
+
+    Moldura {
+        id: moldura
+        bandeja: raiz.bandeja
+        areaUtil: raiz.availableScreenRect
+        registro: diario
+    }
+    Midias {
+        bandeja: raiz.bandeja
+        registro: diario
+    }
+}

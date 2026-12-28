@@ -1,0 +1,69 @@
+#!/bin/bash
+# SerraOS — Piloto 01 (prova): liga e desliga, neste usuário, o material dos painéis, a moldura da bandeja e o painel de mídia.
+#   serraos-prova-bandeja ativar    guarda o que havia (uma vez só) e liga
+#   serraos-prova-bandeja voltar    desliga e devolve o que havia
+#   serraos-prova-bandeja estado    versões, estilo, tamanho gravado da bandeja e se a prova está ligada
+# Não mexe na Dock nem na Central, nem edita arquivo do KDE. O estilo da prova entra como uma cópia do usuário com o mesmo
+# nome dos estilos do SerraOS (serraos-dock-claro e -escuro): a troca de tema continua funcionando sem tocar na escolha.
+set -u
+dados="$HOME/.local/share/serraos-prova-bandeja"
+antes="$dados/antes"
+fonte=/usr/share/serraos/prova-bandeja/estilo
+estilos="$HOME/.local/share/plasma/desktoptheme"
+appletsrc="$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc"
+mini=org.serraos.prova.bandeja
+[ "$(id -u)" -eq 0 ] && { echo "Rode sem sudo, como o seu usuário."; exit 1; }
+plasma() { dbus-send --session --type=method_call --print-reply --dest=org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "string:$1" 2>&1; }
+no_topo() { grep -c "^plugin=$mini$" "$appletsrc"; }
+bandeja() { awk '/^\[/{g=$0} $0=="plugin=org.kde.plasma.private.systemtray"{if (match(g,/^\[Containments\]\[[0-9]+\]$/)) {split(g,p,/[][]+/); print p[3]; exit}}' "$appletsrc"; }
+gravado() {     # gravado CONTÊINER CHAVE: "ausente" ou "valor:N"
+    awk -v g="[Containments][$1]" -v k="$2=" '/^\[/{d=($0==g)} d && index($0,k)==1 {print "valor:" substr($0,length(k)+1); f=1; exit} END{if(!f) print "ausente"}' "$appletsrc"
+}
+limpar_cache() { rm -f "$HOME"/.cache/plasma_theme_serraos-dock-*.kcache "$HOME"/.cache/ksvg-elements; }
+ligar_plasma() { systemctl --user reset-failed plasma-plasmashell.service 2>/dev/null; systemctl --user start plasma-plasmashell.service || { echo "O Plasma não voltou sozinho. Rode: systemctl --user restart plasma-plasmashell.service"; return 1; }; }
+retrato() {
+    local c; c=$(bandeja)
+    pacman -Q serraos-pure-glass serraos-visual plasma-workspace libplasma kwin qt6-base 2>/dev/null
+    echo "tema $(kreadconfig6 --file kdeglobals --group KDE --key LookAndFeelPackage --default '?') · estilo $(kreadconfig6 --file plasmarc --group Theme --key name --default default)"
+    echo "escala $(kscreen-doctor -j 2>/dev/null | python3 -c 'import json,sys; print(" ".join(f"{o[\"name\"]}={o[\"scale\"]}" for o in json.load(sys.stdin)["outputs"] if o["enabled"]))' 2>/dev/null)"
+    echo "transparência $(kreadconfig6 --file serraos-pure-glassrc --group Materiais --key Transparencia --default medium)"
+    echo "bandeja $c largura $(gravado "$c" popupWidth) altura $(gravado "$c" popupHeight)"
+}
+case "${1:-}" in
+estado) retrato; [ "$(no_topo)" -gt 0 ] && echo "prova: ligada" || echo "prova: desligada" ;;
+ativar)
+    [ "$(no_topo)" -gt 0 ] && { echo "A prova já está ligada."; exit 0; }
+    [ -f /usr/lib/qt6/qml/org/serraos/controle/qmldir ] && [ -f /usr/lib/qt6/qml/org/serraos/painel/qmldir ] || { echo "Falta o serraos-pure-glass 0.7.5. Nada foi alterado."; exit 1; }
+    c=$(bandeja); [ -n "$c" ] || { echo "Não achei a bandeja do sistema. Nada foi alterado."; exit 1; }
+    for t in claro escuro; do [ -e "$estilos/serraos-dock-$t" ] && [ ! -e "$estilos/serraos-dock-$t/.prova-bandeja" ] && { echo "Já existe um estilo serraos-dock-$t neste usuário. Nada foi alterado."; exit 1; }; done
+    if [ ! -f "$antes" ]; then      # a cópia do original é feita uma vez só: ativar de novo não a troca
+        mkdir -p "$dados"; retrato > "$antes.parte" && mv "$antes.parte" "$antes"
+    fi
+    for t in claro escuro; do
+        rm -rf "$estilos/serraos-dock-$t"; mkdir -p "$estilos"; cp -r "$fonte/$t" "$estilos/serraos-dock-$t"; touch "$estilos/serraos-dock-$t/.prova-bandeja"
+        # metadados próprios só para o Plasma não reaproveitar as imagens guardadas do estilo instalado
+        sed 's/"Version": "[^"]*"/"Version": "1.0.0-prova"/' "/usr/share/plasma/desktoptheme/serraos-dock-$t/metadata.json" > "$estilos/serraos-dock-$t/metadata.json"
+    done
+    r=$(plasma 'var n = 0; panels().forEach(function (p) { if (!n && p.location === "top" && p.widgets("org.kde.plasma.systemtray").length) { p.addWidget("'$mini'"); n = 1; } }); if (!n) throw new Error("sem topo");') || { echo "O Plasma recusou; nada mais foi trocado."; echo "$r"; for t in claro escuro; do rm -rf "$estilos/serraos-dock-$t"; done; exit 1; }
+    systemctl --user stop plasma-plasmashell.service; limpar_cache; ligar_plasma
+    echo "Prova ligada." ;;
+voltar)
+    [ "$(no_topo)" -gt 0 ] || [ -f "$antes" ] || { echo "A prova não está ligada."; exit 0; }
+    plasma 'panels().forEach(function (p) { p.widgets("'$mini'").forEach(function (w) { w.remove(); }); });' >/dev/null
+    systemctl --user stop plasma-plasmashell.service
+    for t in claro escuro; do [ -e "$estilos/serraos-dock-$t/.prova-bandeja" ] && rm -rf "$estilos/serraos-dock-$t"; done
+    rmdir "$estilos" 2>/dev/null; limpar_cache
+    if [ -f "$antes" ]; then        # o tamanho da bandeja, inclusive quando não havia nenhum
+        read -r _ c _ largura _ altura < <(grep '^bandeja ' "$antes")
+        for par in "popupWidth $largura" "popupHeight $altura"; do
+            set -- $par
+            [ "$(gravado "$c" "$1")" = "$2" ] && continue
+            echo "devolvido: $1 $2 (estava $(gravado "$c" "$1"))"
+            if [ "$2" = ausente ]; then kwriteconfig6 --file "$appletsrc" --group Containments --group "$c" --key "$1" --delete; else kwriteconfig6 --file "$appletsrc" --group Containments --group "$c" --key "$1" "${2#valor:}"; fi
+        done
+        rm -f "$antes"; rmdir "$dados" 2>/dev/null
+    fi
+    ligar_plasma
+    echo "Prova desligada: tudo como antes." ;;
+*) echo "uso: serraos-prova-bandeja ativar|voltar|estado"; exit 1 ;;
+esac

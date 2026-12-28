@@ -1,0 +1,201 @@
+// SerraOS — Piloto 01: a janela única da bandeja nativa. Material no nível escolhido, borda visível a 44 px do alto e
+// 15 px da direita, largura útil de 432 px (ou o mínimo que a fonte pedir) e altura pelo conteúdo.
+//  - O desfoque continua a cargo do Plasma: a máscara do estilo tem o mesmo contorno, então a região acompanha cada
+//    tamanho no mesmo quadro. Aqui só muda quem pinta: o fundo nativo fica transparente e o nosso entra no lugar.
+//  - A altura vai pelos limites do conteúdo (Layout), que é como o Plasma redimensiona a janela.
+//  - Enquanto a moldura está ligada, a janela não tem de quem gravar o tamanho: o que o usuário escolheu fica intacto.
+import QtQuick
+import QtQuick.Layouts
+import QtQuick.Window
+import org.kde.kirigami as Kirigami
+import org.serraos.topo
+import org.serraos.painel
+
+Item {
+    id: moldura
+    visible: false
+
+    property Item bandeja: null
+    property rect areaUtil
+    property var registro
+    readonly property int topo: 44
+    readonly property int direita: 15
+    readonly property int minima: 432
+
+    property var janela: null           // PlasmaQuick::AppletPopup
+    property Item conteudo: null        // mainItem: cabeçalho, grade e painéis
+    property Item coluna: null
+    property var estado: null
+    property Item fundo: null           // o fundo nativo
+    property Item vidro: null
+    readonly property bool pronta: conteudo !== null
+
+    readonly property bool escuro: Kirigami.ColorUtils.brightnessForColor(Kirigami.Theme.backgroundColor) === Kirigami.ColorUtils.Dark
+    readonly property var tabela: ({ claro: { off: 0, low: 24, medium: 38, high: 44 }, escuro: { off: 0, low: 24, medium: 32, high: 40 } })
+    readonly property real transparencia: (tabela[escuro ? "escuro" : "claro"][Vidro.nivel] || 0) / 100
+    Cores { id: tons; escuro: moldura.escuro }
+    Component {
+        id: vidroComp
+        Vidro20 { cores: tons; transparencia: moldura.transparencia; comVidro: Vidro.desfoque && moldura.transparencia > 0 }
+    }
+
+    // ---- ligar: cada dependência interna é conferida antes
+    onBandejaChanged: if (bandeja) ligar()
+    function falta(o) { console.warn(registro, "serraos-bandeja: sem", o, "· a janela continua nativa"); return false }
+    function ligar() {
+        const l = bandeja.hiddenLayout, j = l ? l.Window.window : null
+        if (!j || !("mainItem" in j) || !("appletInterface" in j) || !("visualParent" in j) || !("margin" in j) || !("removeBorderStrategy" in j)) return falta("a janela da bandeja")
+        const c = j.mainItem, s = bandeja.systemTrayState
+        if (!s || !("activeApplet" in s)) return falta("o estado da bandeja")
+        if (!c || !c.plasmoidContainer || !c.plasmoidContainer.parent || c.plasmoidContainer.parent.children.length < 3) return falta("o conteúdo da bandeja")
+        const f = [...j.contentItem.children].find((x) => String(x).indexOf("PlasmaQuick::DialogBackground") === 0)
+        if (!f) return falta("o fundo nativo")
+        const v = vidroComp.createObject(j.contentItem)
+        if (!v) return falta("o material do SerraOS")
+        janela = j; coluna = c.plasmoidContainer.parent; estado = s; fundo = f; vidro = v
+        fundo.opacity = 0
+        j.removeBorderStrategy = 0
+        j.margin = topo - 40            // o topo do Pure Glass tem 40 px
+        j.appletInterface = null
+        ancora.parent = bandeja.Window.window.contentItem
+        j.visualParent = ancora
+        conteudo = c
+        medir()
+        console.debug(registro, "serraos-bandeja: moldura ligada")
+        return true
+    }
+    function desligar() {
+        if (!pronta) return
+        const j = janela, c = conteudo
+        conteudo = null
+        c.Layout.minimumHeight = Qt.binding(() => Kirigami.Units.gridUnit * 24)
+        c.Layout.maximumWidth = Number.POSITIVE_INFINITY
+        c.Layout.maximumHeight = Number.POSITIVE_INFINITY
+        fundo.opacity = 1
+        vidro.destroy()
+        j.margin = 0
+        j.visualParent = bandeja
+        j.appletInterface = bandeja     // relê o tamanho gravado
+    }
+    Component.onDestruction: desligar()
+
+    // ---- lugar: o Plasma centraliza a janela no "visualParent". Um item da largura dela, com a direita a 15 px da
+    // borda do monitor, fixa o canto superior direito para qualquer altura e qualquer número de ícones
+    Item {
+        id: ancora
+        readonly property var painel: moldura.bandeja ? moldura.bandeja.Window.window : null
+        width: moldura.janela ? moldura.janela.width : 1
+        height: 1
+        x: painel ? Screen.virtualX + Screen.width - painel.x - moldura.direita - width : 0
+        onXChanged: if (moldura.pronta && moldura.janela.visible) Qt.callLater(moldura.reposicionar)
+    }
+    function reposicionar() {           // só quando a largura muda com a janela aberta (fonte)
+        if (!pronta) return
+        janela.visualParent = moldura.bandeja
+        janela.visualParent = ancora
+    }
+
+    // ---- altura
+    readonly property Item ativo: pronta ? estado.activeApplet : null
+    readonly property Item painel: ativo ? ativo.fullRepresentationItem : null
+    readonly property string qual: ativo && ativo.plasmoid ? ativo.plasmoid.pluginName : "grade"
+    // painéis nativos com medida conferida: cabeçalho e rodapé próprios mais uma lista que ocupa o resto
+    readonly property var comLista: ["org.kde.plasma.bluetooth", "org.kde.plasma.clipboard", "org.kde.plasma.volume"]
+    property Item lista: null
+    property Item pilha: null
+    property var lembradas: ({})        // a última altura de cada painel, só na memória
+    property int aplicada: 0
+
+    function descer(item, serve, n) {
+        if (!item || n > 14) return null
+        if (serve(item)) return item
+        for (const f of item.children) { const r = f.visible || n < 3 ? descer(f, serve, n + 1) : null; if (r) return r }
+        return null
+    }
+    function procurar() {
+        if (qual === "grade") { lista = conteudo.hiddenLayout; pilha = null; return }
+        if (comLista.indexOf(qual) < 0 || !painel) { lista = null; pilha = null; return }
+        pilha = descer(painel, (x) => ("depth" in x) && ("currentItem" in x) && ("busy" in x), 0)
+        const onde = pilha && pilha.currentItem ? pilha.currentItem : painel
+        lista = descer(onde, (x) => ("contentHeight" in x) && ("flickableDirection" in x), 0)
+    }
+    function alto(x) { return x && x.visible ? x.height : 0 }
+    function natural() {
+        const area = ativo ? conteudo.plasmoidContainer : coluna.children[1]
+        const antes = coluna.children[0].implicitHeight + coluna.spacing + area.Layout.topMargin
+        if (painel && painel.serraosAltura !== undefined) return antes + painel.serraosAltura
+        procurar()
+        if (!lista) return 0
+        let resto = 0
+        if (painel) resto = alto(painel.header) + alto(painel.footer) + (painel.topPadding || 0) + (painel.bottomPadding || 0)
+        const vazio = painel ? descer(painel, (x) => ("helpfulAction" in x) && ("explanation" in x) && x.visible, 0) : null
+        const dentro = lista.contentHeight + (lista.topMargin || 0) + (lista.bottomMargin || 0)
+        return antes + resto + Math.max(dentro, vazio ? vazio.implicitHeight + Kirigami.Units.gridUnit * 3 : 0)
+    }
+    readonly property int limite: Math.max(240, (areaUtil.height > 0 ? areaUtil.y + areaUtil.height : Screen.height) - topo - 11
+        - (janela ? janela.topPadding + janela.bottomPadding : 16))
+    function medir() {
+        if (!pronta) return
+        const segura = Kirigami.Units.gridUnit * 24
+        const n = natural()
+        let h = n > 0 && isFinite(n) ? Math.ceil(n) : segura
+        h = Math.min(limite, Math.max(Kirigami.Units.gridUnit * 8, h))
+        lembradas[qual] = h
+        aplicar(h)
+    }
+    function aplicar(h) {
+        const L = conteudo.Layout, w = Math.max(minima, L.minimumWidth)
+        if (L.maximumWidth !== w) { if (L.minimumWidth < w) L.minimumWidth = w; L.maximumWidth = w }
+        if (h === aplicada && L.minimumHeight === h && L.maximumHeight === h) return
+        if (h > aplicada) { L.maximumHeight = h; L.minimumHeight = h } else { L.minimumHeight = h; L.maximumHeight = h }
+        aplicada = h
+        console.debug(registro, "serraos-bandeja: altura", qual, w + "×" + h, "janela", janela.width + "×" + janela.height, "limite", limite)
+    }
+    function agendar() { Qt.callLater(medir) }
+
+    onQualChanged: {
+        if (!pronta) return
+        if (lembradas[qual]) aplicar(Math.min(limite, lembradas[qual]))    // já na medida ao trocar
+        agendar()
+    }
+    onPainelChanged: agendar()
+    onLimiteChanged: agendar()
+    Connections {
+        target: moldura.pronta ? moldura.janela : null
+        function onVisibleChanged() { if (moldura.janela.visible) moldura.medir() }
+    }
+    Connections {
+        target: moldura.lista
+        ignoreUnknownSignals: true
+        function onContentHeightChanged() { moldura.agendar() }
+        function onVisibleChanged() { moldura.agendar() }
+        function onCountChanged() { moldura.agendar() }
+    }
+    Connections {
+        target: moldura.pilha
+        ignoreUnknownSignals: true
+        function onCurrentItemChanged() { moldura.agendar() }
+    }
+    Connections {
+        target: moldura.painel
+        ignoreUnknownSignals: true
+        function onSerraosAlturaChanged() { moldura.agendar() }
+        function onHeaderChanged() { moldura.agendar() }
+        function onEmptyListChanged() { moldura.agendar() }
+    }
+    Connections {
+        target: moldura.painel && moldura.painel.header ? moldura.painel.header : null
+        ignoreUnknownSignals: true
+        function onHeightChanged() { moldura.agendar() }
+        function onVisibleChanged() { moldura.agendar() }
+    }
+    Connections {
+        target: moldura.coluna ? moldura.coluna.children[0] : null
+        ignoreUnknownSignals: true
+        function onImplicitHeightChanged() { moldura.agendar() }
+    }
+    Connections {
+        target: Kirigami.Units
+        function onGridUnitChanged() { moldura.lembradas = {}; moldura.agendar() }
+    }
+}
