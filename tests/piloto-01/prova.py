@@ -166,6 +166,13 @@ def reais():
     """Haruna e Firefox de verdade, com o vídeo de teste"""
     tocadores(); abrir_haruna("/home/teste/oceano/1-Oceano.webm"); abre_(MI); F("2-real-haruna", DIR); log("Haruna:", cmd("tocador"), medida(), cmd("nomes"), "‖", cmd("textos")); a = tocando(); toca("onde", "Pausar" if "Playing" in a else "Reproduzir"); b = tocando(); confere("Haruna de verdade: o botão alterna o vídeo uma vez", a != b, f"{a} {b}"); x, y, w, h = pt4(cmd("regua")); clicar(x + w // 4, y); time.sleep(1); log(cmd("textos")); fecha_(); haruna_fim()
     fx(pag(*A), 18); abre_(MI); F("2-real-firefox", DIR); log("Firefox:", cmd("tocador"), medida(), cmd("nomes"), "‖", cmd("textos")); n = cmd("nomes"); p0 = pagina("A"); toca("onde", "Pausar" if "Pausar" in n else "Reproduzir"); time.sleep(1); p1 = pagina("A"); confere("Firefox de verdade: o botão pausa e toca a página certa", p0["parado"] != p1["parado"], f"{p0} {p1}"); fecha_(); fx_fim(); tocadores(SERRA)
+def longa():
+    """lista maior que a área útil: a janela para no limite, o cabeçalho fica e a lista rola até o fim"""
+    bluez(40); time.sleep(4); abre_(BT); m = medida(); F("5-bt-40", ALTA); baixo = 1440 - m["y"] - m["h"]; confere("40 aparelhos: a janela para dentro da área útil", lugar(m)[:2] == (44, 15) and 700 < m["h"] < 1390 and baixo >= 60, f"{lugar(m)}, {baixo} px até a borda de baixo")
+    c0 = pt4(cmd("nativo", "Voltar")); mover(m["x"] + 200, m["y"] + 600); time.sleep(0.4)
+    for _ in range(45): qmp({"execute": "input-send-event", "arguments": {"events": [{"type": "btn", "data": {"down": True, "button": "wheel-down"}}, {"type": "btn", "data": {"down": False, "button": "wheel-down"}}]}}); time.sleep(0.04)
+    time.sleep(1); F("5-bt-40-fim", ALTA); m2 = medida(); c1 = pt4(cmd("nativo", "Voltar")); d = igual("5-bt-40", "5-bt-40-fim", (430, 200, 800, 1200), 20)[0]; confere("a roda leva ao fim da lista, com o cabeçalho e a janela no lugar", d > 3000 and c0 == c1 and lugar(m2) == lugar(m), f"{d} pixels mudaram; {c0} {c1} {lugar(m2)}"); log(cmd("textos")[-300:])
+    abre_(MI); m3 = medida(); confere("a janela longa não deixa altura para o próximo painel", m3["h"] < 500, m3); fecha_(); bluez(3)
 TAM = [None]; BJ = [""]
 def tam_antes():
     abre_(VO); m = medida(); TAM[0] = (m["uw"], m["uh"]); fecha_(); log("tamanho do usuário:", TAM[0], gravado())
@@ -179,7 +186,7 @@ def ausente():
     r = ui("serraos-prova-bandeja voltar", 120)[1]; time.sleep(18); g1 = meus(); confere("voltar retira o tamanho que não existia", "Prova desligada" in r and (g1 == [] or "popupWidth ausente" in r or all("432" in x for x in g1)), f"{r} · depois de o Plasma nativo iniciar: {g1}"); fixar(); ui(DESF.format("loadEffect"), mostra=False)
     abre_(VO); m = medida(); F("9-volume-ausente", ALTA); confere("e a janela nativa abre no tamanho de fábrica", (m["uw"], m["uh"]) == (432, 432), m); fecha_()
 QUAIS = os.environ.get("PARTES", "").split()
-TODAS = [("antes", antes_), ("tam", tam_antes), ("ligar", ligar), ("material", material), ("opacidade", opacidade), ("desfoque", sem_desfoque), ("conteudo", conteudo), ("comandos", comandos_), ("janela", janela_comum), ("bluetooth", bluetooth_), ("recriacao", recriacao), ("transicoes", transicoes), ("lugares", lugares), ("rastro", rastro_b), ("primeira", primeira), ("reais", reais), ("alcance", lambda: alcance("8")), ("grande", grande), ("parado", parado_), ("erros", erros_), ("desligar", desligar_), ("ausente", ausente)]
+TODAS = [("antes", antes_), ("tam", tam_antes), ("ligar", ligar), ("material", material), ("opacidade", opacidade), ("desfoque", sem_desfoque), ("conteudo", conteudo), ("comandos", comandos_), ("janela", janela_comum), ("bluetooth", bluetooth_), ("recriacao", recriacao), ("transicoes", transicoes), ("lugares", lugares), ("rastro", rastro_b), ("longa", longa), ("primeira", primeira), ("reais", reais), ("alcance", lambda: alcance("8")), ("grande", grande), ("parado", parado_), ("erros", erros_), ("desligar", desligar_), ("ausente", ausente)]
 for n in QUAIS or [n for n, _ in TODAS]: parte(n, dict(TODAS)[n])
 import glob
 for f in glob.glob(PRE + "*.png"):
