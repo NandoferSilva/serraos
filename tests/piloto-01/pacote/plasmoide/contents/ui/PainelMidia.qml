@@ -184,7 +184,7 @@ Item {
         Column {
             id: tudo
             x: m.lado
-            width: (m.width > 0 ? m.width : m.implicitWidth) - 2 * m.lado     // antes de entrar na bandeja, a largura dela
+            width: Math.max(m.width, m.implicitWidth) - 2 * m.lado     // a largura útil nunca é menor que 432, mesmo antes de o Plasma arrumar o painel
 
             // ---- imagem larga: região panorâmica
             Secao {
@@ -223,7 +223,7 @@ Item {
                     height: width
                     radius: 14
                     color: tons.sobre
-                    Kirigami.Icon { id: icone; anchors.centerIn: parent; width: 30 * m.escala; height: width; source: m.jog ? m.jog.iconName : ""; visible: valid }
+                    Kirigami.Icon { id: icone; anchors.centerIn: parent; width: 30 * m.escala; height: width; source: m.icone(m.jog); fallback: "emblem-music-symbolic"; visible: valid }
                     Desenho { anchors.centerIn: parent; visible: !icone.valid; nome: "musica"; cor: tons.destaque; tamanho: 26 * m.escala }
                 }
                 Textos {
@@ -350,7 +350,7 @@ Item {
                 RowLayout {
                     anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12
                     spacing: 8
-                    Kirigami.Icon { Layout.preferredWidth: 21 * m.escala; Layout.preferredHeight: 21 * m.escala; source: m.jog ? m.jog.iconName : "" }
+                    Kirigami.Icon { Layout.preferredWidth: 21 * m.escala; Layout.preferredHeight: 21 * m.escala; source: m.icone(m.jog); fallback: "emblem-music-symbolic" }
                     Text { Layout.fillWidth: true; text: m.fonte; textFormat: Text.PlainText; elide: Text.ElideRight; color: tons.texto; font.pixelSize: 13 * m.escala; font.weight: 550 }
                     Desenho { nome: "descer"; cor: tons.texto; tamanho: 16 * m.escala; rotation: m.escolhendo ? 180 : 0 }
                 }
@@ -371,6 +371,7 @@ Item {
                         required property int index
                         required property string identity
                         required property string iconName
+                        required property string desktopEntry
                         required property string track
                         required property bool isMultiplexer
                         readonly property bool escolhida: m.modelo !== null && m.modelo.currentIndex === index
@@ -386,7 +387,7 @@ Item {
                         RowLayout {
                             anchors.fill: parent; anchors.leftMargin: 9; anchors.rightMargin: 12
                             spacing: 9
-                            Kirigami.Icon { Layout.preferredWidth: 21 * m.escala; Layout.preferredHeight: 21 * m.escala; source: linha.iconName }
+                            Kirigami.Icon { Layout.preferredWidth: 21 * m.escala; Layout.preferredHeight: 21 * m.escala; source: m.icone(linha); fallback: "emblem-music-symbolic" }
                             ColumnLayout {
                                 Layout.fillWidth: true
                                 spacing: 0
@@ -443,6 +444,8 @@ Item {
             }
         }
     }
+    // o ícone que o Plasma achou; quando ele só tem o genérico, o de mesmo nome do aplicativo
+    function icone(t) { return !t ? "" : t.iconName && t.iconName !== "emblem-music-symbolic" ? t.iconName : t.desktopEntry || t.iconName }
     function vezes(v) { return String(Math.round(v * 100) / 100).replace(".", ",") + "×" }
 
     PlasmaExtras.Menu {

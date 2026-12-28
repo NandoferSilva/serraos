@@ -164,8 +164,8 @@ def lugares():
     copia_area(); [LUG.__setitem__(i, pt4(cmd("icone", i))[:2]) for i in (MI, BT, AT, VO)]; log(LUG)
 def reais():
     """Haruna e Firefox de verdade, com o vídeo de teste"""
-    tocadores(); abrir_haruna("/home/teste/oceano/1-Oceano.webm"); abre_(MI); F("2-real-haruna", DIR); log("Haruna:", medida(), cmd("nomes"), "‖", cmd("textos")); a = tocando(); toca("onde", "Pausar" if "Playing" in a else "Reproduzir"); b = tocando(); confere("Haruna de verdade: o botão alterna o vídeo uma vez", a != b, f"{a} {b}"); x, y, w, h = pt4(cmd("regua")); clicar(x + w // 4, y); time.sleep(1); log(cmd("textos")); fecha_(); haruna_fim()
-    fx(pag(*A), 18); abre_(MI); F("2-real-firefox", DIR); log("Firefox:", medida(), cmd("nomes"), "‖", cmd("textos")); n = cmd("nomes"); p0 = pagina("A"); toca("onde", "Pausar" if "Pausar" in n else "Reproduzir"); time.sleep(1); p1 = pagina("A"); confere("Firefox de verdade: o botão pausa e toca a página certa", p0["parado"] != p1["parado"], f"{p0} {p1}"); fecha_(); fx_fim(); tocadores(SERRA)
+    tocadores(); abrir_haruna("/home/teste/oceano/1-Oceano.webm"); abre_(MI); F("2-real-haruna", DIR); log("Haruna:", cmd("tocador"), medida(), cmd("nomes"), "‖", cmd("textos")); a = tocando(); toca("onde", "Pausar" if "Playing" in a else "Reproduzir"); b = tocando(); confere("Haruna de verdade: o botão alterna o vídeo uma vez", a != b, f"{a} {b}"); x, y, w, h = pt4(cmd("regua")); clicar(x + w // 4, y); time.sleep(1); log(cmd("textos")); fecha_(); haruna_fim()
+    fx(pag(*A), 18); abre_(MI); F("2-real-firefox", DIR); log("Firefox:", cmd("tocador"), medida(), cmd("nomes"), "‖", cmd("textos")); n = cmd("nomes"); p0 = pagina("A"); toca("onde", "Pausar" if "Pausar" in n else "Reproduzir"); time.sleep(1); p1 = pagina("A"); confere("Firefox de verdade: o botão pausa e toca a página certa", p0["parado"] != p1["parado"], f"{p0} {p1}"); fecha_(); fx_fim(); tocadores(SERRA)
 TAM = [None]; BJ = [""]
 def tam_antes():
     abre_(VO); m = medida(); TAM[0] = (m["uw"], m["uh"]); fecha_(); log("tamanho do usuário:", TAM[0], gravado())

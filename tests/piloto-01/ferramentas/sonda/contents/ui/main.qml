@@ -42,6 +42,7 @@ PlasmoidItem {
         case "textos": { const l = []; busca(e, (x) => { if (x.visible && x.opacity > 0 && x.width > 0 && typeof x.text === "string" && x.text && ("elide" in x)) l.push(x.text + (x.truncated ? "…" : "")); return false }, 0); return l.join(" | ") }
         case "icone": { const i = busca(bandeja, (x) => x.visible && x.itemId === a, 0); return i ? centro(i) : "não achei" }
         case "foco": { const i = w.activeFocusItem; return i ? (i.nome || i.text || i.objectName || String(i)) + " | anel " + (i.focoVisivel ?? i.visualFocus ?? "?") : "nenhum" }
+        case "tocador": { const m = achar("org.kde.plasma.mediacontroller"), j = m.fullRepresentationItem.jog; return j.identity + " | " + j.desktopEntry + " | " + j.iconName }
         case "itens": return itens().map((i) => i.itemId + (i.applet ? "" : "*")).join(" ")
         case "janelas": return "\n" + Olheiro.janelas().filter((j) => j.visible).map((j) => Olheiro.classes(j).split("<").slice(0, 3).join("<") + " | " + j.width + "×" + j.height + " em " + j.x + "," + j.y).join("\n")
         }
