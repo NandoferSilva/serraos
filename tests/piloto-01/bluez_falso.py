@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Só para a VM, que não tem Bluetooth: um serviço org.bluez de faz de conta (adaptador, três aparelhos
-pareados e demoras parecidas com as reais). O adaptador do kernel vem do hci_vhci, para o bloqueio (rfkill)
-ser o de verdade: ligar o rádio com o bloqueio ainda ativo é recusado, como no BlueZ.
+pareados e demoras parecidas com as reais). O bloqueio (rfkill) vem do rfkfalso.py: ligar o rádio com o bloqueio ainda ativo é recusado, como no BlueZ.
 org.serra.Teste em /teste muda as coisas "por fora"."""
 import glob, os, sys
 import dbus, dbus.service
@@ -22,10 +21,9 @@ class Erro(dbus.DBusException):
     def __init__(self, nome, msg): super().__init__(msg, name="org.bluez.Error." + nome)
 
 
-def bloqueado():
-    for r in glob.glob("/sys/class/rfkill/rfkill*"):
-        if open(r + "/type").read().strip() == "bluetooth" and open(r + "/soft").read().strip() == "1": return True
-    return False
+import socket, struct
+RF = socket.socket(socket.AF_UNIX, socket.SOCK_SEQPACKET); RF.connect("/run/rfkfalso"); SOFT = [0]
+def bloqueado(): return SOFT[0] == 1
 
 
 class Objeto(dbus.service.Object):
@@ -137,15 +135,11 @@ class Teste(dbus.service.Object):
 
 
 def vigiar(fd, _):
-    os.read(fd, 8)
+    SOFT[0] = struct.unpack("IBBBB", RF.recv(64)[:8])[3]
     if bloqueado() and adaptador.i["org.bluez.Adapter1"]["Powered"]: radio(False)
     return True
 
 
-os.system("modprobe hci_vhci; modprobe rfkill")
-try:
-    vhci = os.open("/dev/vhci", os.O_RDWR); os.write(vhci, b"\xff\x00")   # adaptador do kernel que não responde
-except OSError as e: diz("sem vhci:", e)
 raiz = Raiz(bus, "/")
 Gerente("/org/bluez", {"org.bluez.AgentManager1": {}, "org.bluez.ProfileManager1": {}})
 adaptador = Adaptador("/org/bluez/hci0", {"org.bluez.Adapter1": dict(Address="00:11:22:33:44:00", AddressType="public", Name="vm", Alias="vm", Class=dbus.UInt32(0), Powered=True,
@@ -159,9 +153,7 @@ def novo(n):
     aparelhos.append(a); return a
 for n in range(int(sys.argv[1]) if len(sys.argv) > 1 else 3): novo(n)
 Teste(bus, "/teste")
-try:
-    r = os.open("/dev/rfkill", os.O_RDONLY); GLib.io_add_watch(r, GLib.IO_IN, vigiar)
-except OSError as e: diz("sem rfkill:", e)
+GLib.io_add_watch(RF.fileno(), GLib.IO_IN, vigiar)
 nome = dbus.service.BusName("org.bluez", bus)
-diz("no ar · rfkill:", [open(x + "/name").read().strip() for x in glob.glob("/sys/class/rfkill/rfkill*")])
+diz("no ar")
 GLib.MainLoop().run()

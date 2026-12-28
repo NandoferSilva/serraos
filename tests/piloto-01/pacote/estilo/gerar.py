@@ -11,11 +11,11 @@ TEMAS = {"claro": dict(cor="#F0F4F7", vidro=1 - .65 * .38, fio=0x85 / 255, fio_s
 n = lambda v: f"{v:.3f}".rstrip("0").rstrip(".")
 def caixa(pre, x0, y0, cor, a, fio=None):
     """nove peças de um retângulo de canto R; fio = (cor, opacidade) da borda interna de 1 px"""
-    f = f'fill="{cor}" fill-opacity="{n(a)}"'; b = f'fill="none" stroke="{fio[0]}" stroke-opacity="{n(fio[1])}"' if fio else ""; q = R - .5; s = []
+    f = f'fill="{cor}" fill-opacity="{n(a)}"'; b = f'fill="{fio[0]}" fill-opacity="{n(fio[1])}"' if fio else ""; q = R - 1; s = []
     def canto(nome, x, y, sx, sy):           # (x, y): a quina de fora; sx, sy: para que lado fica o miolo
         X, Y = lambda d: n(x + sx * d), lambda d: n(y + sy * d); v = 1 if sx * sy > 0 else 0
         t = f'<rect x="{n(min(x, x + sx * R))}" y="{n(min(y, y + sy * R))}" width="{R}" height="{R}" fill="#000" fill-opacity="0"/>'
-        s.append(f'<g id="{pre}{nome}">{t}<path d="M{X(0)} {Y(R)}A{R} {R} 0 0 {v} {X(R)} {Y(0)}V{Y(R)}Z" {f}/>' + (f'<path d="M{X(.5)} {Y(R)}A{n(q)} {n(q)} 0 0 {v} {X(R)} {Y(.5)}" {b}/>' if fio else "") + "</g>")
+        s.append(f'<g id="{pre}{nome}">{t}<path d="M{X(0)} {Y(R)}A{R} {R} 0 0 {v} {X(R)} {Y(0)}V{Y(R)}Z" {f}/>' + (f'<path d="M{X(0)} {Y(R)}A{R} {R} 0 0 {v} {X(R)} {Y(0)}V{Y(1)}A{q} {q} 0 0 {1 - v} {X(1)} {Y(R)}Z" {b}/>' if fio else "") + "</g>")
     F = x0 + 2 * R + M; G = y0 + 2 * R + M
     canto("topleft", x0, y0, 1, 1); canto("topright", F, y0, -1, 1); canto("bottomleft", x0, G, 1, -1); canto("bottomright", F, G, -1, -1)
     def lado(nome, x, y, w, h, fx, fy, fw, fh):

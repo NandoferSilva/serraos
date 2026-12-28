@@ -15,11 +15,13 @@ def variante(m):
     if m.get("dur"): d["mpris:length"] = dbus.Int64(int(m["dur"] * 1e6))
     return dbus.Dictionary(d, signature="sv")
 class Tocador(dbus.service.Object):
-    def __init__(self, chave, nome, icone):
+    def __init__(self, chave, nome, icone, simples=False):
         self.chave = chave; self.bus = dbus.SessionBus(private=True); self.bn = dbus.service.BusName(f"org.mpris.MediaPlayer2.{chave}", self.bus)
         super().__init__(self.bus, "/org/mpris/MediaPlayer2"); self.pos = 0
         self.i = {RAIZ: dict(CanQuit=True, CanRaise=True, HasTrackList=False, Identity=nome, DesktopEntry=icone, SupportedUriSchemes=dbus.Array([], signature="s"), SupportedMimeTypes=dbus.Array([], signature="s")),
                   TOCA: dict(PlaybackStatus="Paused", LoopStatus="None", Shuffle=False, Rate=1.0, MinimumRate=0.25, MaximumRate=2.0, Volume=0.5, CanGoNext=True, CanGoPrevious=True, CanPlay=True, CanPause=True, CanSeek=True, CanControl=True, Metadata=variante(dict(titulo="Faixa de teste", autor="Autor de teste", dur=200)))}
+        if simples:                 # um tocador que não conhece ordem aleatória, repetição nem velocidade
+            for k in ("LoopStatus", "Shuffle", "MinimumRate", "MaximumRate"): self.i[TOCA].pop(k)
     def diz(self, *a): open("/tmp/ordens.txt", "a").write(self.chave + " " + " ".join(str(x) for x in a) + "\n")
     @dbus.service.method(PROPS, in_signature="ss", out_signature="v")
     def Get(self, i, p): return dbus.Int64(self.pos) if p == "Position" else self.i[i][p]
@@ -61,5 +63,5 @@ class Tocador(dbus.service.Object):
         if r: self.muda(RAIZ, **r)
         if t: self.muda(TOCA, **t)
 VIVOS = {}
-for a in sys.argv[1:]: k, nome, icone = a.split("="); VIVOS[k] = Tocador(k, nome, icone)
+for a in sys.argv[1:]: k, nome, icone, *r = a.split("="); VIVOS[k] = Tocador(k, nome, icone, bool(r))
 GLib.timeout_add(500, lambda: True); GLib.MainLoop().run()

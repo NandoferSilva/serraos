@@ -8,8 +8,6 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Window
 import org.kde.kirigami as Kirigami
-import org.serraos.topo
-import org.serraos.painel
 
 Item {
     id: moldura
@@ -30,14 +28,7 @@ Item {
     property Item vidro: null
     readonly property bool pronta: conteudo !== null
 
-    readonly property bool escuro: Kirigami.ColorUtils.brightnessForColor(Kirigami.Theme.backgroundColor) === Kirigami.ColorUtils.Dark
-    readonly property var tabela: ({ claro: { off: 0, low: 24, medium: 38, high: 44 }, escuro: { off: 0, low: 24, medium: 32, high: 40 } })
-    readonly property real transparencia: (tabela[escuro ? "escuro" : "claro"][Vidro.nivel] || 0) / 100
-    Cores { id: tons; escuro: moldura.escuro }
-    Component {
-        id: vidroComp
-        Vidro20 { cores: tons; transparencia: moldura.transparencia; comVidro: Vidro.desfoque && moldura.transparencia > 0 }
-    }
+    Component { id: vidroComp; Vidro20 { } }
 
     // ---- ligar: cada dependência interna é conferida antes
     onBandejaChanged: if (bandeja) ligar()
@@ -96,7 +87,7 @@ Item {
     }
 
     // ---- altura
-    readonly property Item ativo: pronta ? estado.activeApplet : null
+    readonly property Item ativo: pronta && estado ? estado.activeApplet : null
     readonly property Item painel: ativo ? ativo.fullRepresentationItem : null
     readonly property string qual: ativo && ativo.plasmoid ? ativo.plasmoid.pluginName : "grade"
     // painéis nativos com medida conferida: cabeçalho e rodapé próprios mais uma lista que ocupa o resto
@@ -126,6 +117,7 @@ Item {
         if (painel && painel.serraosAltura !== undefined) return antes + painel.serraosAltura
         procurar()
         if (!lista) return 0
+        if (lista.forceLayout) lista.forceLayout()
         let resto = 0
         if (painel) resto = alto(painel.header) + alto(painel.footer) + (painel.topPadding || 0) + (painel.bottomPadding || 0)
         const vazio = painel ? descer(painel, (x) => ("helpfulAction" in x) && ("explanation" in x) && x.visible, 0) : null
@@ -149,9 +141,20 @@ Item {
         if (h === aplicada && L.minimumHeight === h && L.maximumHeight === h) return
         if (h > aplicada) { L.maximumHeight = h; L.minimumHeight = h } else { L.minimumHeight = h; L.maximumHeight = h }
         aplicada = h
+        repostas = 0
         console.debug(registro, "serraos-bandeja: altura", qual, w + "×" + h, "janela", janela.width + "×" + janela.height, "limite", limite)
     }
     function agendar() { Qt.callLater(medir) }
+    // ao abrir, a primeira resposta do KWin pode devolver o tamanho de antes de uma mudança feita nesse instante
+    property int repostas: 0
+    function repor() {
+        if (!pronta || !janela.visible || repostas >= 4) return
+        const h = aplicada + janela.topPadding + janela.bottomPadding
+        if (janela.height === h) return
+        ++repostas
+        console.debug(registro, "serraos-bandeja: altura reposta", janela.height, "→", h)
+        janela.height = h
+    }
 
     onQualChanged: {
         if (!pronta) return
@@ -162,7 +165,8 @@ Item {
     onLimiteChanged: agendar()
     Connections {
         target: moldura.pronta ? moldura.janela : null
-        function onVisibleChanged() { if (moldura.janela.visible) moldura.medir() }
+        function onVisibleChanged() { moldura.repostas = 0; if (moldura.janela.visible) moldura.medir() }
+        function onHeightChanged() { if (moldura.pronta && moldura.conteudo.height !== moldura.aplicada) Qt.callLater(moldura.repor) }
     }
     Connections {
         target: moldura.lista

@@ -23,7 +23,9 @@ Item {
     readonly property bool aberto: app !== null && app.expanded
     readonly property real escala: Math.max(1, Paisagem.tamanhoTexto / 10)
     readonly property int lado: 10
-    readonly property real serraosAltura: tudo.implicitHeight + 8       // a janela da bandeja segue esta medida
+    // a janela da bandeja segue esta medida. É uma soma de seções, e não a altura de um Layout, porque os Layouts só se
+    // refazem com a janela à vista: assim a altura já está certa quando o painel abre
+    readonly property real serraosAltura: Math.ceil(imagem.alto + nomesLargos.alto + cartao.alto + tempo.alto + comandos.alto + fonteAtual.alto + listaFontes.alto + extras.alto) + 8
     implicitWidth: 432
     implicitHeight: serraosAltura
     readonly property bool escuro: Kirigami.ColorUtils.brightnessForColor(Kirigami.Theme.backgroundColor) === Kirigami.ColorUtils.Dark
@@ -124,11 +126,18 @@ Item {
         MultiEffect { anchors.fill: parent; source: img; maskEnabled: true; maskSource: molde; maskThresholdMin: 0.5; maskSpreadAtMin: 1 }
         Rectangle { anchors.fill: parent; radius: rec.raio; color: "transparent"; border.width: 1; border.color: Qt.rgba(1, 1, 1, m.escuro ? 0.10 : 0.25) }
     }
-    component Textos: ColumnLayout {    // nome e autor
-        spacing: 2
+    component Secao: Item {
+        property real alto: 0
+        visible: alto > 0
+        width: parent ? parent.width : 0
+        height: alto
+    }
+    component Textos: Item {            // nome e autor
+        readonly property real alto: nome.implicitHeight + (autor.text !== "" ? 2 + autor.implicitHeight : 0)
+        height: alto
         Text {
             id: nome
-            Layout.fillWidth: true
+            width: parent.width
             text: m.faixa !== "" ? m.faixa : m.fonte !== "" ? m.fonte : "Nada tocando"
             textFormat: Text.PlainText
             wrapMode: Text.Wrap
@@ -144,8 +153,8 @@ Item {
         }
         Text {
             id: autor
-            Layout.fillWidth: true
-            visible: text !== ""
+            y: nome.implicitHeight + 2
+            width: parent.width
             text: {
                 if (!m.app || m.faixa === "") return ""
                 const p = [m.app.artist, m.app.album !== m.faixa ? m.app.album : "", m.fontes < 2 ? m.fonte : ""]
@@ -171,78 +180,89 @@ Item {
         boundsBehavior: Flickable.StopAtBounds
         PC3.ScrollBar.vertical: PC3.ScrollBar { visible: rolo.interactive }
 
-        ColumnLayout {
+        Column {
             id: tudo
             x: m.lado
-            width: rolo.width - 2 * m.lado
-            spacing: 0
+            width: m.width - 2 * m.lado
 
             // ---- imagem larga: região panorâmica
-            Recorte {
-                visible: m.larga
-                Layout.fillWidth: true
-                Layout.topMargin: 2
-                Layout.preferredHeight: Math.min(205 * m.escala, Math.round(tudo.width / 2.12))
+            Secao {
+                id: imagem
+                alto: m.larga ? 2 + Math.min(205 * m.escala, Math.round(tudo.width / 2.12)) : 0
+                Recorte { y: 2; width: parent.width; height: parent.height - 2 }
             }
-            Textos { visible: m.larga; Layout.fillWidth: true; Layout.topMargin: 14 }
+            Secao {
+                id: nomesLargos
+                alto: m.larga ? 14 + textosLargos.alto : 0
+                Textos { id: textosLargos; y: 14; width: parent.width }
+            }
 
             // ---- capa quadrada (inteira) ou sem capa: ao lado dos textos
-            RowLayout {
-                visible: !m.larga
-                Layout.fillWidth: true
-                Layout.topMargin: m.junto ? 2 : 8
-                Layout.bottomMargin: m.junto ? 13 : 11
-                spacing: m.junto ? 16 : 13
+            Secao {
+                id: cartao
+                readonly property real cima: m.junto ? 2 : 8
+                readonly property real caixa: m.junto ? capaJunto.height : 55 * m.escala
+                readonly property real miolo: Math.max(caixa, textosJunto.alto)
+                alto: m.larga ? 0 : cima + miolo + (m.junto ? 13 : 11)
                 Recorte {
+                    id: capaJunto
                     visible: m.junto
                     readonly property real teto: 132 * m.escala
                     readonly property real reduz: Math.min(1, teto / Math.max(1, m.capaTamanho.width / Screen.devicePixelRatio), teto / Math.max(1, m.capaTamanho.height / Screen.devicePixelRatio))
-                    Layout.preferredWidth: Math.round(m.capaTamanho.width / Screen.devicePixelRatio * reduz)
-                    Layout.preferredHeight: Math.round(m.capaTamanho.height / Screen.devicePixelRatio * reduz)
+                    y: cartao.cima + (cartao.miolo - height) / 2
+                    width: Math.round(m.capaTamanho.width / Screen.devicePixelRatio * reduz)
+                    height: Math.round(m.capaTamanho.height / Screen.devicePixelRatio * reduz)
                     modo: Image.PreserveAspectFit
                 }
                 Rectangle {
+                    id: semImagem
                     visible: !m.junto
-                    Layout.preferredWidth: 55 * m.escala
-                    Layout.preferredHeight: 55 * m.escala
+                    y: cartao.cima + (cartao.miolo - height) / 2
+                    width: 55 * m.escala
+                    height: width
                     radius: 14
                     color: tons.sobre
                     Kirigami.Icon { id: icone; anchors.centerIn: parent; width: 30 * m.escala; height: width; source: m.jog ? m.jog.iconName : ""; visible: valid }
                     Desenho { anchors.centerIn: parent; visible: !icone.valid; nome: "musica"; cor: tons.destaque; tamanho: 26 * m.escala }
                 }
-                Textos { Layout.fillWidth: true; Layout.alignment: Qt.AlignVCenter }
+                Textos {
+                    id: textosJunto
+                    x: m.junto ? capaJunto.width + 16 : semImagem.width + 13
+                    y: cartao.cima + (cartao.miolo - alto) / 2
+                    width: parent.width - x
+                }
             }
 
             // ---- tempo
-            Posicao {
-                id: regua
-                visible: m.comTempo
-                Layout.fillWidth: true
-                Layout.topMargin: 7
-                cores: tons
-                escala: m.escala
-                duracao: m.duracao
-                posicao: m.posicao
-                pode: m.podeBuscar
-                onPedido: (v) => m.buscar(v)
-            }
-            RowLayout {
-                visible: m.comTempo
-                Layout.fillWidth: true
-                Layout.topMargin: -2
-                component Tempo: Text { color: tons.apoio; font.pixelSize: 11.5 * m.escala; font.features: { "tnum": 1 } }
-                Tempo { text: regua.texto(regua.mostrado) }
-                Item { Layout.fillWidth: true }
-                Tempo { text: "−" + regua.texto(m.duracao - regua.mostrado) }
+            Secao {
+                id: tempo
+                alto: m.comTempo ? 7 + regua.implicitHeight - 2 + decorrido.implicitHeight : 0
+                Posicao {
+                    id: regua
+                    y: 7
+                    width: parent.width
+                    height: implicitHeight
+                    cores: tons
+                    escala: m.escala
+                    duracao: m.duracao
+                    posicao: m.posicao
+                    pode: m.podeBuscar
+                    onPedido: (v) => m.buscar(v)
+                }
+                component Tempo: Text { y: regua.y + regua.height - 2; color: tons.apoio; font.pixelSize: 11.5 * m.escala; font.features: { "tnum": 1 } }
+                Tempo { id: decorrido; text: regua.texto(regua.mostrado) }
+                Tempo { anchors.right: parent.right; text: "−" + regua.texto(m.duracao - regua.mostrado) }
             }
 
             // ---- comandos
-            RowLayout {
+            Secao {
                 id: comandos
                 readonly property bool so: !m.temFaixas && !m.temAleatorio && !m.temRepetir     // só tocar e pausar
-                Layout.fillWidth: true
-                Layout.topMargin: 4
-                Layout.bottomMargin: 15
+                alto: 4 + (so ? 36 : 46) * m.escala + 15
+              RowLayout {
+                y: 4
+                width: parent.width
+                height: parent.height - 19
                 spacing: 0
                 Botao {
                     visible: m.temAleatorio && !comandos.so
@@ -310,17 +330,19 @@ Item {
                     Text { visible: repetir.modo === Mpris.LoopStatus.Track; anchors.centerIn: parent; text: "1"; color: tons.destaque; font.pixelSize: 9 * m.escala; font.weight: 700 }
                 }
             }
+            }
 
             // ---- fonte: só com mais de um tocador
-            Acionavel {
+            Secao {
+              id: fonteAtual
+              alto: m.fontes > 1 ? 38 * m.escala : 0
+              Acionavel {
                 id: escolher
-                visible: m.fontes > 1
+                anchors.fill: parent
                 cores: tons
                 nome: "Fonte de mídia: " + m.fonte
                 descricao: m.escolhendo ? "Aberta" : "Fechada"
                 raio: 11
-                Layout.fillWidth: true
-                Layout.preferredHeight: 38 * m.escala
                 onAcionado: m.escolhendo = !m.escolhendo
                 Rectangle { anchors.fill: parent; radius: escolher.raio; color: tons.sobre }
                 Rectangle { anchors.fill: parent; radius: escolher.raio; color: tons.sobre; visible: escolher.sobre }
@@ -332,10 +354,13 @@ Item {
                     Desenho { nome: "descer"; cor: tons.texto; tamanho: 16 * m.escala; rotation: m.escolhendo ? 180 : 0 }
                 }
             }
-            ColumnLayout {
-                visible: m.escolhendo
-                Layout.fillWidth: true
-                Layout.topMargin: 4
+            }
+            Secao {
+              id: listaFontes
+              alto: m.escolhendo ? 4 + linhas.count * (46 * m.escala + 2) : 0
+              Column {
+                y: 4
+                width: parent.width
                 spacing: 2
                 Repeater {
                     id: linhas
@@ -353,8 +378,8 @@ Item {
                         papel: Accessible.RadioButton
                         Accessible.checked: escolhida
                         raio: 10
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: 46 * m.escala
+                        width: parent ? parent.width : 0
+                        height: 46 * m.escala
                         onAcionado: { m.modelo.currentIndex = index; m.escolhendo = false; if (linha.focoVisivel) escolher.forceActiveFocus() }
                         Rectangle { anchors.fill: parent; radius: linha.raio; color: tons.sobre; visible: linha.sobre }
                         RowLayout {
@@ -372,14 +397,17 @@ Item {
                     }
                 }
             }
+            }
 
             // ---- ações do tocador e velocidade: menus do Plasma
-            RowLayout {
-                visible: m.temAcoes || m.temVelocidade
-                Layout.fillWidth: true
-                Layout.topMargin: m.fontes > 1 ? 4 : 0
-                Layout.leftMargin: -2
-                Layout.rightMargin: -2
+            Secao {
+              id: extras
+              alto: m.temAcoes || m.temVelocidade ? (m.fontes > 1 ? 4 : 0) + 26 * m.escala : 0
+              RowLayout {
+                x: -2
+                y: parent.height - height
+                width: parent.width + 4
+                height: 26 * m.escala
                 component Rotulo: Acionavel {
                     id: rot
                     property string texto
@@ -410,6 +438,7 @@ Item {
                     onAcionado: menuVelocidade.openRelative()
                     PC3.ToolTip { text: "Velocidade de reprodução"; visible: velocidade.sobre; delay: 700 }
                 }
+            }
             }
         }
     }

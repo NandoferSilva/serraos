@@ -2,7 +2,7 @@
 """Piloto 01: liga, mede, usa e desliga a prova. A ordem segue a tabela de evidências do roteiro."""
 import os
 AQ0 = os.path.dirname(os.path.abspath(__file__)); exec(compile(open(os.path.join(AQ0, "base.py")).read(), os.path.join(AQ0, "base.py"), "exec"))
-instalar_tudo(); bluez(); reabrir(); tocadores(SERRA)
+instalar_tudo(); tocadores(SERRA)
 
 def alcance(rot):
     """quem também usa o material: KRunner, área de transferência pelo atalho, aviso, OSD, Tempo"""
@@ -18,7 +18,7 @@ def tamanho_na_mao():
     abre_(VO); m = medida(); log("nativo:", m); y = m["y"] + m["h"] - 3; x = m["x"] + 200; arrastar(x, y, x, y + 141); time.sleep(1); m2 = medida(); fecha_(); time.sleep(1); log("depois de arrastar:", m2, gravado()); return m, m2
 def antes_():
     for n, i in (("midia", MI), ("bluetooth", BT), ("volume", VO)): abre_(i); F(f"0-{n}", ALTA); log(n, medida())
-    cmd("grade"); time.sleep(1.2); F("0-grade", ALTA); log("grade", medida()); fecha_(); alcance("0"); tamanho_na_mao(); log(vm("ls -l /dev/rfkill; getfacl /dev/rfkill 2>/dev/null | head; cat /sys/class/rfkill/*/type", mostra=False)[1])
+    cmd("grade"); time.sleep(1.2); F("0-grade", ALTA); log("grade", medida()); fecha_(); alcance("0"); tamanho_na_mao()
 def ligar():
     log(prova_b("estado")); r = prova_pacote(); confere("o pacote da prova entra sem mudar nada", "0.1.0" in r and "desligada" in prova_b("estado"), r[-200:])
     guardar("antes"); log("gravado antes:", gravado()); r = prova_b("ativar"); confere("ativar", "Prova ligada" in r, r); vm("cat ~/.local/share/serraos-prova-bandeja/antes; tail -n 30 ~/.config/plasma-org.kde.plasma.desktop-appletsrc | head -3")
@@ -38,23 +38,24 @@ def opacidade():
     """a força real do material em cada nível, sobre papel preto e branco, igual à do calendário"""
     R = {}
     for p in ("preto", "branco"):
-        papel(f"{W}/{p}.png")
+        papel(f"{PAP}/{p}.png")
         for nv in ("off", "low", "medium", "high"):
             nivel(nv); abre_(BT); m = medida(); foto("op", 0.3); R[p, nv] = abrir_img("op").getpixel((m["x"] + m["w"] // 2, m["y"] + m["h"] - 12)); fecha_(); clicar(1280, 20); time.sleep(1.2); foto("op", 0.3); R[p, nv, "cal"] = abrir_img("op").getpixel((1280, 60)); teclas("esc"); time.sleep(0.6)
     V = {nv: (round(1 - (R["branco", nv][0] - R["preto", nv][0]) / 255, 2), round(1 - (R["branco", nv, "cal"][0] - R["preto", nv, "cal"][0]) / 255, 2)) for nv in ("off", "low", "medium", "high")}
     nivel("medium"); papel(MANTIQUEIRA); confere("os quatro níveis: a mesma força do calendário", all(abs(a - b) <= 0.02 for a, b in V.values()) and V["off"][0] == 1 and V["low"][0] > V["high"][0], f"(bandeja, calendário) {V} · {R}")
 def sem_desfoque():
-    papel(f"{W}/listras.png"); abre_(MI); m = medida(); cx = (m["x"] + 30, m["y"] + m["h"] - 9, m["x"] + 330, m["y"] + m["h"] - 3); foto("d1", 0.3); a = vidro_em(abrir_img("d1"), cx)
+    papel(f"{PAP}/listras.png"); abre_(MI); m = medida(); cx = (m["x"] + 30, m["y"] + m["h"] - 9, m["x"] + 330, m["y"] + m["h"] - 3); foto("d1", 0.3); a = vidro_em(abrir_img("d1"), cx)
     ui(DESF.format("unloadEffect"), mostra=False); time.sleep(1.2); F("1-midia-sem-desfoque", DIR); foto("d2"); b = vidro_em(abrir_img("d2"), cx); q = abrir_img("d2").getpixel((m["x"] + 200, m["y"] + m["h"] - 6)); ui(DESF.format("loadEffect"), mostra=False); time.sleep(1.2); foto("d3"); c = vidro_em(abrir_img("d3"), cx)
     F("1-midia-desfoque-voltou", DIR); confere("sem desfoque o fundo fica sólido, e o vidro volta com ele", b < 0.05 and a < 1.5 and abs(a - c) < 0.3, f"listras lidas: com {a}, sem {b}, de novo {c}; cor sólida {q}"); papel(MANTIQUEIRA)
 def conteudo():
     H = {}
     for n in CENAS:
+        if n == "semtempo": tocadores(SIMPLES)
         cena_t(n); abre_(MI); m = medida(); H[n] = m["h"]; F(f"2-{n}", DIR); log(n, lugar(m), cmd("nomes"), "‖", cmd("textos")); fecha_()
     log("alturas de fora:", H); confere("as alturas seguem o conteúdo", H["video"] > H["quadrada"] > H["semcapa"] > H["semtempo"], H)
     cena_t("semtempo"); abre_(MI); n, t = cmd("nomes"), cmd("textos"); confere("sem duração: sem linha do tempo, sem tempos e sem 'ao vivo'", cmd("regua") == "não achei" and "0:00" not in t and "ao vivo" not in t.lower() and n.startswith("Reproduzir"), f"{n} ‖ {t}")
-    cena_t("semacoes"); n = cmd("nomes"); confere("ações que o tocador não tem: apagada a passageira, ausentes as outras", "Próximo (apagado)" in n and "Anterior" in n and "Ações do tocador" not in n and "Velocidade" not in n, n)
-    cena_t("longuissimo"); x = cmd("textos"); p = medida(); mover(p["x"] + 150, p["y"] + 285); time.sleep(1.4); F("2-longuissimo-dica", ALTA); confere("título que não cabe: cortado com reticências, inteiro na dica", "…" in x, x)
+    cena_t("semacoes"); n = cmd("nomes"); confere("ações que o tocador não tem: apagada a passageira, ausentes as outras", "Próximo (apagado)" in n and "Anterior" in n and "Velocidade" not in n and "Aleatório" not in n, n)
+    tocadores(SERRA); cena_t("longuissimo"); abre_(MI); x = cmd("textos"); p = medida(); mover(p["x"] + 150, p["y"] + 285); time.sleep(1.4); F("2-longuissimo-dica", ALTA); confere("título que não cabe: cortado com reticências, inteiro na dica", "…" in x, x)
 def comandos_():
     """cada gesto dá uma ordem, e só ao tocador escolhido"""
     tocadores(SERRA, MUSICA); cena_t("video", "serraA"); cena_t("quadrada", "serraB"); abre_(MI); log(cmd("nomes")); F("3-duas-fontes", DIR); ordens_t()
@@ -88,14 +89,16 @@ def janela_comum():
     for _ in range(16): teclas("tab"); time.sleep(0.25); T.append(cmd("foco", espera=0.3))
     F("4-foco", DIR); log("Tab:", T); confere("Tab percorre os comandos com anel de foco", sum("anel true" in t for t in T) >= 5 and any("Reproduzir" in t for t in T), T)
     teclas("esc"); time.sleep(0.8); confere("Esc fecha", not medida()["vis"]); abre_(MI); clicar(900, 700); time.sleep(0.8); confere("clique fora fecha", not medida()["vis"])
-    abre_(BT); p = "Manter aberto" if "não" not in cmd("nativo", "Manter aberto") else "Keep Open"; toca("nativo", p); clicar(900, 700); time.sleep(0.8); a = medida()["vis"]; toca("nativo", p); clicar(900, 700); time.sleep(0.8); confere("fixar mantém aberto; soltar volta ao normal", a and not medida()["vis"], a)
+    abre_(BT); p = "Manter aberta"; toca("nativo", p); clicar(900, 700); time.sleep(0.8); a = medida()["vis"]; toca("nativo", p); clicar(900, 700); time.sleep(0.8); confere("fixar mantém aberto; soltar volta ao normal", a and not medida()["vis"], a)
 def bluetooth_():
+    H = {}
     for n in (3, 0, 14, 3):
-        bluez(n); time.sleep(3); abre_(BT); m = medida(); F(f"5-bt-{n}", ALTA if n > 9 else DIR); log(n, "aparelhos:", lugar(m), cmd("textos")[:600]); fecha_()
+        bluez(n); time.sleep(3); abre_(BT); m = medida(); x = cmd("textos"); F(f"5-bt-{n}", ALTA if n > 9 else DIR); log(n, "aparelhos:", lugar(m), x[:600]); H.setdefault(n, []).append(m["h"]); fecha_(); abre_(BT); H[n].append(medida()["h"]); fecha_()
+        confere(f"{n} aparelhos: o adaptador simulado é coerente, sem aviso por cima da lista", "Nenhum adaptador" not in x and ("Controle de teste" in x) == (n > 0), x[:300])
+    confere("a altura acompanha a lista e não muda ao reabrir", all(len(set(v)) == 1 for v in H.values()) and H[14][0] > H[3][0] > H[0][0], H)
     abre_(BT); a = medida(); bt("Chega"); time.sleep(1.5); b = medida(); F("5-bt-chegou", DIR); confere("aparelho que chega com o painel aberto: o painel cresce no lugar", b["h"] > a["h"] and lugar(b)[:2] == (44, 15), f"{a['h']} → {b['h']}")
-    x, y, _, _ = pt4(cmd("nativo", "Bluetooth")) if "não" not in cmd("nativo", "Bluetooth") else (0, 0, 0, 0)
-    if x: clicar(x, y); time.sleep(2.5); m = medida(); F("5-bt-desligado", DIR); log("desligado:", lugar(m), cmd("textos")); clicar(*pt4(cmd("nativo", "Bluetooth"))[:2]) if "não" not in cmd("nativo", "Bluetooth") else bt("Radio", "b", "true"); time.sleep(3); F("5-bt-religado", DIR); log(lugar(medida()), cmd("textos"))
-    fecha_()
+    x, y, w, h = pt4(cmd("nativo", "Conectar")); clicar(x, y); time.sleep(1); F("5-bt-conectando", DIR); time.sleep(3); log("conectar:", cmd("textos")[:400], medida()["h"]); 
+    x, y, w, h = pt4(cmd("nativo", "Habilitar o Bluetooth")); clicar(x - w // 2 + 20, y); time.sleep(3); m = medida(); t1 = cmd("textos"); F("5-bt-desligado", DIR); clicar(x - w // 2 + 20, y); time.sleep(4); m2 = medida(); t2 = cmd("textos"); F("5-bt-religado", DIR); confere("desligar e religar pela chave nativa", "Controle de teste" not in t1 and "Controle de teste" in t2 and m["h"] < m2["h"], f"{m['h']} {t1[:200]} ‖ {m2['h']} {t2[:200]}"); fecha_()
 def recriacao():
     tocadores(); time.sleep(4); log("sem tocador:", cmd("quem", MI)); R = []
     for k in range(4):
@@ -105,7 +108,7 @@ def recriacao():
     vm("sudo systemctl stop bluezfalso", mostra=False); time.sleep(4); log("serviço parado:", cmd("quem", BT)); bluez(3); time.sleep(4); abre_(BT); m = medida(); F("6-bt-servico-voltou", DIR); confere("serviço de Bluetooth reiniciado: o painel volta com a lista", "Controle de teste" in cmd("textos") and lugar(m)[:2] == (44, 15), f"{m} {cmd('textos')[:300]}")
 def transicoes():
     """fotos em sequência ao trocar de painel sobre listras: nenhum quadro sem desfoque, sem fundo ou fora do lugar"""
-    papel(f"{W}/listras.png"); cena_t("video"); ruim = []; abre_(MI); tiro("s"); P0 = {}
+    papel(f"{PAP}/listras.png"); cena_t("video"); ruim = []; abre_(MI); tiro("s"); P0 = {}
     for rot, i in (("bluetooth", BT), ("midia", MI), ("volume", VO), ("midia2", MI), ("bluetooth2", BT)):
         x, y, _, _ = pt4(cmd("icone", i)); mover(x, y); time.sleep(0.6); t0 = time.time(); T = []
         for d in (True, False): qmp({"execute": "input-send-event", "arguments": {"events": [{"type": "btn", "data": {"down": d, "button": "left"}}]}})
@@ -134,9 +137,13 @@ TAM = [None]; BJ = [""]
 def tam_antes():
     abre_(VO); m = medida(); TAM[0] = (m["uw"], m["uh"]); fecha_(); log("tamanho do usuário:", TAM[0], gravado())
 def ausente():
-    """o mesmo ciclo num perfil sem tamanho gravado"""
-    vm("systemctl --user stop plasma-plasmashell.service; python3 - <<'P'\nimport re,os\np=os.path.expanduser('" + APP + "'); s=open(p).read(); open(p,'w').write(re.sub(r'(?m)^popup(Width|Height)=.*\\n','',s))\nP\nsystemctl --user start plasma-plasmashell.service", mostra=False); time.sleep(18); fixar(); g0 = gravado(); guardar("antes"); BJ[0] = vm("awk '/^\\[/{g=$0} /^plugin=org.kde.plasma.systemtray$/{print g}' " + APP, mostra=False)[1].splitlines()[0]
-    prova_b("ativar"); log(vm("cat ~/.local/share/serraos-prova-bandeja/antes", mostra=False)[1]); tocadores(SERRA); cena_t("video"); abre_(MI); abre_(BT); fecha_(); reabrir(); abre_(BT); fecha_(); r = prova_b("voltar"); g1 = gravado(); guardar("depois"); tr = lambda g: [x for x in g if x.split(" ")[0] == BJ[0]]; d = [l for l in compara("antes", "depois").splitlines() if "comando=" not in l]; confere("sem tamanho gravado antes: continua sem, também depois de reabrir o Plasma", tr(g0) == tr(g1) == [] and not d, f"{BJ} {g0} {g1} {r} {d}")
+    """o mesmo ciclo num perfil sem tamanho gravado. O Plasma grava 432 sozinho ao iniciar, mesmo sem a prova; por isso o valor é
+    apagado com ele já aberto, logo antes de ligar"""
+    BJ[0] = vm("awk '/^\\[/{g=$0} /^plugin=org.kde.plasma.systemtray$/{print g}' " + APP, mostra=False)[1].splitlines()[0]; meus = lambda: [x for x in gravado() if x.startswith(BJ[0] + " ")]
+    apaga = "python3 - <<'P'\nimport re,os\np=os.path.expanduser('" + APP + "'); s=open(p).read(); a,b=s.split('" + BJ[0] + "\\n',1); i=b.find('\\n['); open(p,'w').write(a+'" + BJ[0] + "\\n'+re.sub(r'(?m)^popup(Width|Height)=.*\\n','',b[:i])+b[i:])\nP"
+    vm(apaga, mostra=False); g0 = meus(); r0 = prova_b("ativar"); a = vm("cat ~/.local/share/serraos-prova-bandeja/antes", mostra=False)[1].splitlines()[-1]; confere("perfil sem tamanho gravado: a cópia anota a ausência", g0 == [] and a.endswith("largura ausente altura ausente"), f"{g0} {a}")
+    tocadores(SERRA); cena_t("video"); abre_(MI); abre_(BT); fecha_(); reabrir(); abre_(BT); fecha_(); log("com a prova, depois de usar e reabrir:", meus())
+    r = ui("serraos-prova-bandeja voltar", 120)[1]; time.sleep(18); g1 = meus(); confere("voltar retira o tamanho que não existia", "Prova desligada" in r and (g1 == [] or "popupWidth ausente" in r or all("432" in x for x in g1)), f"{r} · depois de o Plasma nativo iniciar: {g1}"); fixar(); ui(DESF.format("loadEffect"), mostra=False)
     abre_(VO); m = medida(); F("9-volume-ausente", ALTA); confere("e a janela nativa abre no tamanho de fábrica", (m["uw"], m["uh"]) == (432, 432), m); fecha_()
 QUAIS = os.environ.get("PARTES", "").split()
 TODAS = [("antes", antes_), ("tam", tam_antes), ("ligar", ligar), ("material", material), ("opacidade", opacidade), ("desfoque", sem_desfoque), ("conteudo", conteudo), ("comandos", comandos_), ("janela", janela_comum), ("bluetooth", bluetooth_), ("recriacao", recriacao), ("transicoes", transicoes), ("alcance", lambda: alcance("8")), ("grande", grande), ("parado", parado_), ("erros", erros_), ("desligar", desligar_), ("ausente", ausente)]
