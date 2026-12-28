@@ -34,20 +34,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { modo: prova, nome: p, partes: "pacote ligar cara erros volta4 fora" }
-          - { modo: prova, nome: mc, tema: claro, partes: "ligar leitura erros" }
-          - { modo: prova, nome: me, tema: escuro, partes: "ligar leitura erros" }
-          - { modo: prova, nome: q, partes: "ligar troca4 estados4 erros" }
-          - { modo: prova, nome: x, partes: "ligar externo temas erros" }
-          - { modo: prova, nome: a, partes: "ligar opacidade desfoque janela comandos lugares rastro erros" }
-          - { modo: prova, nome: b, partes: "ligar conteudo bluetooth recriacao grande reais longa erros" }
-          - { modo: prova, nome: d, partes: "tam ligar volta erros desligar depois ausente" }
-          - { modo: prova, nome: t, partes: "ligar forcas ciclos perda entrada erros" }
-          - { modo: prova, nome: n, partes: "aviso0 ligar aviso1 grade rotulos erros" }
-          - { modo: regressao, nome: r, partes: "" }
-          - { modo: clique, nome: clique, pasta: cand-076, partes: "" }
-          - { modo: candidata, nome: cand, pasta: cand-076, partes: "" }
-          - { modo: bateria, nome: bat, pasta: cand-076, partes: "" }
+          - { modo: prova, nome: ta, partes: "ligar ciclos erros" }
+          - { modo: prova, nome: tb, partes: "ligar forcas ciclos erros" }
+          - { modo: prova, nome: g, partes: "ligar aparelhos erros" }
     runs-on: ubuntu-latest
     timeout-minutes: 150
     env:

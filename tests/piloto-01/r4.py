@@ -135,6 +135,25 @@ def finos():
     for k in ("hoje", "não perturbe", "repetir"):
         L = sorted((v[0], s) for (q, s), v in M.items() if q == k); log("mínimos,", k, [(round(a, 3), b) for a, b in L[:4]], "de", len(L)); confere(f"{k}: pelo menos 4,5:1 em todos os casos medidos", L[0][0] >= 4.5, L[0])
     nivel("medium"); papel(MANTIQUEIRA); tema("escuro"); np_por(False)
+def aparelhos():
+    """a página Bluetooth da Central: "Conectar" e "Desconectar" em destaque, com preto e branco atrás"""
+    bluez(3); time.sleep(3); M = {}
+    for t in ("claro", "escuro"):
+        tema(t); ui(DESF.format("loadEffect"), mostra=False)
+        for fundo in (f"{PAP}/branco.png", f"{PAP}/preto.png", MANTIQUEIRA):
+            papel(fundo); f = os.path.basename(fundo).split(".")[0]
+            for cor_, nv in (("dourado", "off"), ("dourado", "medium"), ("dourado", "high"), ("azul", "high")) if fundo != MANTIQUEIRA else (("dourado", "medium"),):
+                acento(CORES4[cor_], 1.5); nivel(nv); abre_central(); clicar(CX + 270, CY + 96); time.sleep(1.2); mover(1200, 900); time.sleep(0.6); tiro("p"); im = Image.open("p.ppm").convert("RGB"); fecha_central(); n = f"{t}-{f}-{cor_}-{nv}"; im.crop((CX, CY, CX + 374, CY + 420)).save(f"{PRE}g-aparelhos-{n}.png")
+                # a cor do texto em destaque é conhecida pela conta; o fundo é o mais comum em volta dela
+                a = Counter_(im, (CX + 250, CY + 100, CX + 359, CY + 300)); M[n] = a; log(n, a)
+    tema("escuro"); nivel("medium"); papel(MANTIQUEIRA)
+def Counter_(im, cx):
+    """linhas de texto na coluna da direita: para cada uma, o contraste do traço mais forte com o fundo mais comum da linha"""
+    R = []; x0, y0, x1, y1 = cx
+    for y in range(y0, y1 - 14, 2):
+        q = im.crop((x0 + 20, y, x1 - 18, y + 14)); L = q.getcolors(100000); f = max(L)[1]; c = max((c for _, c in L), key=lambda c: razao(c, f)); r = razao(c, f)
+        if r > 2 and max(L)[0] > 300: R.append((round(r, 3), y - y0, "#%02x%02x%02x" % f, "#%02x%02x%02x" % c))
+    return sorted(R, reverse=True)[:6]
 def HOJE():
     """o centro da casa de hoje, na grade do calendário (sete colunas a partir do domingo)"""
     import datetime as D_
@@ -162,4 +181,4 @@ def mesma_cara():
         tema(t); acento(CORES4["dourado"]); ui(DESF.format("loadEffect"), mostra=False); np_por(True); tocadores(SERRA); P = pixels(); R[t] = {k: round(v, 2) for k, v in pares(P, t == "escuro").items()}; log(t, R[t], {k: "#%02x%02x%02x" % v for k, v in P.items()}); quer = (0x73, 0x5e, 0x1d) if t == "claro" else (0xde, 0xc7, 0x7c)
         confere(f"{t}: disco e botão no tom A aprovado, cheios", all(max(abs(a - b) for a, b in zip(P[k], quer)) <= 1 for k in ("disco", "botao")), P["disco"])
     np_por(False); tema("escuro")
-EXTRAS4 = [("base4", lambda: guardar("base4")), ("antes4", antes4), ("cor", cor_nova), ("depois4", depois4), ("origem", origem), ("leitura", leitura), ("troca4", troca4), ("estados4", estados4), ("externo", externo), ("volta4", volta4), ("finos", finos), ("pacote", pacote_), ("fora", fora_de_ordem), ("cara", mesma_cara)]
+EXTRAS4 = [("base4", lambda: guardar("base4")), ("antes4", antes4), ("cor", cor_nova), ("depois4", depois4), ("origem", origem), ("leitura", leitura), ("troca4", troca4), ("estados4", estados4), ("externo", externo), ("volta4", volta4), ("finos", finos), ("pacote", pacote_), ("fora", fora_de_ordem), ("cara", mesma_cara), ("aparelhos", aparelhos)]

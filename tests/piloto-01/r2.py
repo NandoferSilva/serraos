@@ -63,7 +63,9 @@ def ciclos():
         confere(f"{s} aberto: Médio → Desativado → Alto na hora", solido(C[1], "escuro") and not solido(C[0], "escuro") and C[2][0] > C[0][0] + 5 and max(abs(a - b) for a, b in zip(C[2], C[3])) <= 2 and max(abs(a - b) for a, b in zip(C[0], C[4])) <= 2, C)
     for s in ("area", "osd"):
         C = []
-        for nv in ("medium", "off", "high"): nivel(nv); C.append(cor_ao_abrir(s))
+        for nv in ("medium", "off", "high"):
+            nivel(nv); poe(s); C.append(cor(s)[0]); Image.open("p.ppm").save(f"{PRE}b-{s}-{nv}.png"); log(s, nv, C[-1], "janelas:", consulta('for (const w of workspace.stackingOrder) SAI(w.resourceClass + " " + w.caption + " " + w.frameGeometry + (w.active ? " *" : ""));')); tira(s)
+            if s == "area" and nv == "medium": log("segunda abertura:", cor_ao_abrir(s))
         confere(f"{s}: a primeira abertura depois de cada troca já vem certa", solido(C[1], "escuro") and C[2][0] > C[0][0] + 5 and not solido(C[0], "escuro"), C)
     # quanto tempo leva, com a janela aberta
     poe("aviso"); nivel("medium"); vm("systemd-run --user --collect -q --unit=troca timeout 20 serraos-aparencia --transparencia off", mostra=False); t0 = time.time(); T = []
