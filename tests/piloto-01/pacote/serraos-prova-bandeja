@@ -15,9 +15,11 @@ mini=org.serraos.prova.bandeja
 [ "$(id -u)" -eq 0 ] && { echo "Rode sem sudo, como o seu usuário."; exit 1; }
 plasma() { dbus-send --session --type=method_call --print-reply --dest=org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "string:$1" 2>&1; }
 no_topo() { grep -c "^plugin=$mini$" "$appletsrc"; }
-bandeja() { awk '/^\[/{g=$0} $0=="plugin=org.kde.plasma.private.systemtray"{if (match(g,/^\[Containments\]\[[0-9]+\]$/)) {split(g,p,/[][]+/); print p[3]; exit}}' "$appletsrc"; }
-gravado() {     # gravado CONTÊINER CHAVE: "ausente" ou "valor:N"
-    awk -v g="[Containments][$1]" -v k="$2=" '/^\[/{d=($0==g)} d && index($0,k)==1 {print "valor:" substr($0,length(k)+1); f=1; exit} END{if(!f) print "ausente"}' "$appletsrc"
+bandeja() {     # "contêiner/miniaplicativo" da bandeja do topo, onde o Plasma guarda o tamanho da janela dela
+    awk '/^\[/{g=$0} $0=="plugin=org.kde.plasma.systemtray"{if (match(g,/^\[Containments\]\[[0-9]+\]\[Applets\]\[[0-9]+\]$/)) {split(g,p,/[][]+/); print p[3] "/" p[5]; exit}}' "$appletsrc"
+}
+gravado() {     # gravado BANDEJA CHAVE: "ausente" ou "valor:N"
+    awk -v g="[Containments][${1%/*}][Applets][${1#*/}]" -v k="$2=" '/^\[/{d=($0==g)} d && index($0,k)==1 {print "valor:" substr($0,length(k)+1); f=1; exit} END{if(!f) print "ausente"}' "$appletsrc"
 }
 limpar_cache() { rm -f "$HOME"/.cache/plasma_theme_serraos-dock-*.kcache "$HOME"/.cache/ksvg-elements; }
 ligar_plasma() { systemctl --user reset-failed plasma-plasmashell.service 2>/dev/null; systemctl --user start plasma-plasmashell.service || { echo "O Plasma não voltou sozinho. Rode: systemctl --user restart plasma-plasmashell.service"; return 1; }; }
@@ -59,7 +61,7 @@ voltar)
             set -- $par
             [ "$(gravado "$c" "$1")" = "$2" ] && continue
             echo "devolvido: $1 $2 (estava $(gravado "$c" "$1"))"
-            if [ "$2" = ausente ]; then kwriteconfig6 --file "$appletsrc" --group Containments --group "$c" --key "$1" --delete; else kwriteconfig6 --file "$appletsrc" --group Containments --group "$c" --key "$1" "${2#valor:}"; fi
+            if [ "$2" = ausente ]; then kwriteconfig6 --file "$appletsrc" --group Containments --group "${c%/*}" --group Applets --group "${c#*/}" --key "$1" --delete; else kwriteconfig6 --file "$appletsrc" --group Containments --group "${c%/*}" --group Applets --group "${c#*/}" --key "$1" "${2#valor:}"; fi
         done
         rm -f "$antes"; rmdir "$dados" 2>/dev/null
     fi

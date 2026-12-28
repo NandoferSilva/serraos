@@ -58,7 +58,7 @@ def cena_t(nome, t="serraA", pos=60, **mais): f, k = CENAS[nome]; muda(t, **{**P
 # ---- Bluetooth de faz de conta
 def bt(m, *a): return vm(f"sudo busctl call org.bluez /teste org.serra.Teste {m} " + " ".join(str(x) for x in a), mostra=False)
 def bluez(n=3):
-    vm(f"sudo systemctl stop bluezfalso 2>/dev/null; sudo systemctl mask --now bluetooth 2>/dev/null; sudo systemd-run --collect -q --unit=bluezfalso python3 /home/teste/bluez_falso.py {n}; sleep 4; systemctl is-active bluezfalso", 60, False)
+    vm(f"sudo systemctl stop bluezfalso 2>/dev/null; sudo systemctl mask --now bluetooth 2>/dev/null; sudo systemd-run --collect -q --unit=bluezfalso python3 /home/teste/bluez_falso.py {n}; sleep 4; systemctl is-active bluezfalso; sudo journalctl -u bluezfalso -b --no-pager -o cat | tail -n 4; lsmod | grep -E 'vhci|^bluetooth|rfkill'; ls -l /dev/vhci; ls /sys/class/bluetooth /sys/class/rfkill; uname -r; ls /usr/lib/modules; sudo dmesg | grep -i -E 'hci|bluetooth' | tail -n 4", 60)
 def vidro_em(im, cx):
     """quanto das listras do papel ainda se lê através do painel: com desfoque, quase nada"""
     r = im.crop(cx).convert("L"); w, h = r.size; px = r.load(); linha = [sum(px[x, y] for y in range(h)) / h for x in range(w)]

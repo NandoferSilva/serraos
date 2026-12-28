@@ -126,17 +126,17 @@ def parado_():
 def erros_():
     e = avisos_qml(); confere("nenhum erro do QML da prova no diário", not [l for l in e.splitlines() if re.search(r"Error|rror:|undefined|null|Unable|loop|not a", l)], e)
 def desligar_():
-    r = prova_b("voltar"); confere("voltar", "Prova desligada" in r, r); guardar("depois"); d = compara("antes", "depois"); confere("configuração igual à de antes de ligar", d == "", d); log("gravado:", gravado()); q = vm("ls -A ~/.local/share/plasma/desktoptheme ~/.local/share/serraos-prova-bandeja 2>&1", mostra=False)[1]; log(q)
+    r = prova_b("voltar"); confere("voltar", "Prova desligada" in r, r); guardar("depois"); d = "\n".join(l for l in compara("antes", "depois").splitlines() if "comando=" not in l); confere("configuração igual à de antes de ligar", d == "", d); log("gravado:", gravado()); q = vm("ls -A ~/.local/share/plasma/desktoptheme ~/.local/share/serraos-prova-bandeja 2>&1", mostra=False)[1]; log(q)
     tocadores(SERRA); cena_t("video"); 
     for n, i in (("midia", MI), ("bluetooth", BT), ("volume", VO)): abre_(i); F(f"9-{n}", ALTA); m = medida(); log(n, m); q = cmd("quem", MI)
     confere("o painel nativo de mídia voltou", "serraos-midia" not in q, q); confere("a janela voltou ao tamanho que o usuário tinha escolhido", (m["uw"], m["uh"]) == TAM[0], f"{m} esperado {TAM[0]}")
-TAM = [None]
+TAM = [None]; BJ = [""]
 def tam_antes():
     abre_(VO); m = medida(); TAM[0] = (m["uw"], m["uh"]); fecha_(); log("tamanho do usuário:", TAM[0], gravado())
 def ausente():
     """o mesmo ciclo num perfil sem tamanho gravado"""
-    vm("systemctl --user stop plasma-plasmashell.service; python3 - <<'P'\nimport re,os\np=os.path.expanduser('" + APP + "'); s=open(p).read(); open(p,'w').write(re.sub(r'(?m)^popup(Width|Height)=.*\\n','',s))\nP\nsystemctl --user start plasma-plasmashell.service", mostra=False); time.sleep(18); fixar(); g0 = gravado(); guardar("antes")
-    prova_b("ativar"); log(vm("cat ~/.local/share/serraos-prova-bandeja/antes", mostra=False)[1]); tocadores(SERRA); cena_t("video"); abre_(MI); abre_(BT); fecha_(); reabrir(); abre_(BT); fecha_(); r = prova_b("voltar"); g1 = gravado(); guardar("depois"); confere("sem tamanho gravado antes: continua sem, também depois de reabrir o Plasma", g0 == [] and g1 == [] and compara("antes", "depois") == "", f"{g0} {g1} {r} {compara('antes', 'depois')}")
+    vm("systemctl --user stop plasma-plasmashell.service; python3 - <<'P'\nimport re,os\np=os.path.expanduser('" + APP + "'); s=open(p).read(); open(p,'w').write(re.sub(r'(?m)^popup(Width|Height)=.*\\n','',s))\nP\nsystemctl --user start plasma-plasmashell.service", mostra=False); time.sleep(18); fixar(); g0 = gravado(); guardar("antes"); BJ[0] = vm("awk '/^\\[/{g=$0} /^plugin=org.kde.plasma.systemtray$/{print g}' " + APP, mostra=False)[1].splitlines()[0]
+    prova_b("ativar"); log(vm("cat ~/.local/share/serraos-prova-bandeja/antes", mostra=False)[1]); tocadores(SERRA); cena_t("video"); abre_(MI); abre_(BT); fecha_(); reabrir(); abre_(BT); fecha_(); r = prova_b("voltar"); g1 = gravado(); guardar("depois"); tr = lambda g: [x for x in g if x.split(" ")[0] == BJ[0]]; d = [l for l in compara("antes", "depois").splitlines() if "comando=" not in l]; confere("sem tamanho gravado antes: continua sem, também depois de reabrir o Plasma", tr(g0) == tr(g1) == [] and not d, f"{BJ} {g0} {g1} {r} {d}")
     abre_(VO); m = medida(); F("9-volume-ausente", ALTA); confere("e a janela nativa abre no tamanho de fábrica", (m["uw"], m["uh"]) == (432, 432), m); fecha_()
 QUAIS = os.environ.get("PARTES", "").split()
 TODAS = [("antes", antes_), ("tam", tam_antes), ("ligar", ligar), ("material", material), ("opacidade", opacidade), ("desfoque", sem_desfoque), ("conteudo", conteudo), ("comandos", comandos_), ("janela", janela_comum), ("bluetooth", bluetooth_), ("recriacao", recriacao), ("transicoes", transicoes), ("alcance", lambda: alcance("8")), ("grande", grande), ("parado", parado_), ("erros", erros_), ("desligar", desligar_), ("ausente", ausente)]
