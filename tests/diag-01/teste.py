@@ -55,7 +55,7 @@ def midia():
     cmd("quem", P[0][1]); cmd("trocar"); cmd("abrir", P[0][1], espera=1.6); r = cmd("quem", P[0][1]); confere("com o painel já criado, trocar não tem efeito (esperado pela leitura do código)", "midia-da-sonda" not in r, r); fecha()
     script(NAS % 'w.writeConfig("midiaCedo", true);'); reabrir(); cenario_(); r = cmd("quem", P[0][1]); vm("journalctl --user -b --no-pager -o cat | grep -E 'SONDA (troca|bandeja|mídia)' | tail -n 5")
     cmd("abrir", P[0][1], espera=1.6); r = cmd("quem", P[0][1]); F("5-midia-nossa", DIR); confere("conteúdo do SerraOS hospedado pela bandeja nativa", "midia-da-sonda" in r, r)
-    a = tocando(); x, y = [int(float(v)) for v in cmd("botao").split(",")]; clicar(x, y); time.sleep(1.2); b = tocando(); confere("o nosso botão comanda o tocador pelo miniaplicativo nativo", a != b, f"{a} {b}"); clicar(x, y); time.sleep(1); confere("e o painel continua aberto", "visível true" in cmd("tamanho"))
+    a = tocando(); x, y = [int(float(v)) for v in cmd("botao").split()[0].split(",")]; clicar(x, y); time.sleep(1.2); b = tocando(); confere("o nosso botão comanda o tocador pelo miniaplicativo nativo", a != b, f"{a} {b}"); clicar(x, y); time.sleep(1); confere("e o painel continua aberto", "visível true" in cmd("tamanho"))
     vm("pkill haruna", mostra=False); time.sleep(12); log("tocador fechado:", cmd("quem", P[0][1])); fecha(); abrir_haruna("/home/teste/oceano/1-Oceano.webm"); time.sleep(3); log("tocador de volta, sem reaplicar a troca:", cmd("quem", P[0][1])); cmd("abrir", P[0][1], espera=1.6)
     F("5-midia-nossa-depois", DIR); cmd("abrir", P[1][1], espera=1.4); F("5-volta-ao-volume", DIR); teclas("esc"); time.sleep(0.8); confere("Esc fecha", "visível false" in cmd("tamanho"))
     script(NAS % 'w.writeConfig("midiaCedo", false);'); reabrir(); cmd("abrir", P[0][1], espera=1.6); r = cmd("quem", P[0][1]); confere("sem a troca, o painel nativo volta", "midia-da-sonda" not in r, r); fecha()
@@ -72,11 +72,6 @@ def avisos():
     longe(); limpar(); mandar(6000); cmd("avisoNosso", espera=0.4); p = onde("Mensagens"); mover(p[0] + 200, p[1] + 40); time.sleep(9); confere("com o ponteiro em cima, o aviso não expira", onde("Mensagens") is not None); longe(); time.sleep(8); confere("e expira depois que o ponteiro sai", onde("Mensagens") is None)
     limpar(); mandar(); cmd("avisoNosso", espera=0.4); p = onde("Mensagens"); clicar(p[0] + p[2] - 26, p[1] + 16); time.sleep(1.2); confere("o nosso fechar fecha", onde("Mensagens") is None); longe()
     limpar(); ui("notify-send -a Teste -u critical 'Crítico' 'Aviso crítico de teste'", mostra=False); time.sleep(1); F("6-critico", AV); limpar()
-    ui("spectacle -b -f -o /home/teste/Captura_de_teste.png", mostra=False); r = ""
-    for _ in range(6):
-        r = cmd("avisos", espera=0.6)
-        if "Spectacle" in r: break
-    F("6-spectacle", AV); cmd("vestirClasse", "NotificationWindow"); F("6-spectacle-moldura", AV); limpar()
     cmd("globais", 11, 366); enviar(); F("6-espaco-11", AV, 0); cmd("avisos"); time.sleep(7); limpar()
 def firefox_():
     vm("for p in ff; do cat >> ~/$p/user.js <<'J'\nuser_pref(\"permissions.default.desktop-notification\", 1);\nuser_pref(\"dom.securecontext.allowlist\", \"10.0.2.2\");\nJ\ndone", mostra=False); longe()
@@ -85,6 +80,13 @@ def firefox_():
         r = cmd("avisos", espera=0.3, mostra=False)
         if "Firefox" in r: break
     F("6-firefox", AV, 0); log(r); cmd("vestirClasse", "NotificationWindow"); F("6-firefox-moldura", AV, 0.2); fx_fim(); limpar()
+def spectacle_():
+    longe(); limpar(); vm("mkdir -p ~/Imagens; rm -f ~/Captura_de_teste.png"); teclas("meta_l+shift+print"); r = ""
+    for k in range(14):
+        r = cmd("avisos", espera=0.6, mostra=False)
+        if "Spectacle" in r: break
+        if k == 5: abrir("spectacle -b -f -d 200")
+    log(k, r); vm("ls -R ~/Imagens | head; ls ~/*.png; journalctl --user -b --no-pager -o cat | grep -i spectacle | tail -n 5"); F("6-spectacle", AV, 0); cmd("vestirClasse", "NotificationWindow"); F("6-spectacle-moldura", AV, 0.2); limpar()
 def bluetooth_():
     vm("curl -fsS http://10.0.2.2:8099/bluez_falso.py -o ~/bluez_falso.py; sudo pacman -S --noconfirm --needed python-dbus python-gobject 2>&1 | tail -n 1; sudo systemctl stop bluetooth; sudo systemctl mask --now bluetooth; sudo systemd-run --collect -q --unit=bluezfalso python3 /home/teste/bluez_falso.py; sleep 4; systemctl is-active bluezfalso", 200)
     reabrir(); cmd("abrir", P[3][1], espera=2); F("8-bluetooth-nativo", DIR); cmd("fundos"); cmd("tamanho"); estilo_(True); cmd("abrir", P[3][1], espera=2); F("8-bluetooth-estilo", DIR); cmd("afastar", 4, 15, espera=1.2); cmd("altura", 300, espera=1.2); F("8-bluetooth-300-afastado", DIR); cmd("tamanho"); fecha(); cmd("abrir", P[3][1], espera=1.6); cmd("tamanho"); F("8-bluetooth-reaberto", DIR)
@@ -109,5 +111,6 @@ def desligado():
 def volta():
     script('panels().forEach(function (p) { p.widgets().forEach(function (w) { if (w.type === "org.serraos.sonda") w.remove(); }); });'); vm("rm -rf ~/.local/share/plasma/desktoptheme/sonda-vidro ~/.local/share/plasma/plasmoids/org.serraos.sonda; sudo rm -rf /usr/lib/qt6/qml/org/serraos/olheiro; pkill haruna", mostra=False); time.sleep(4); novo_login(); guardar("volta"); d = compara("antes", "volta"); log("diferenças depois de tudo retirado:", d)
 cmd("itens", espera=1.5)
-for n, f in (("cenário", cenario_), ("área e avisos nativos", lambda: album("1-nativo", [P[5], P[6]], mede=True)), ("6. avisos", avisos), ("6b. Firefox", firefox_), ("6c. cópia", copia_), ("7. OSD", indicadores), ("4. altura", altura), ("3. estilo", lambda: (estilo_(True), cenario_(), album("3-estilo", [P[0], P[5], P[6]]))), ("6d. avisos com o estilo", lambda: (limpar(), enviar(), F("3-estilo-aviso", AV, 0), osd("volumeChanged", "i", 50), time.sleep(0.35), F("3-estilo-osd", OS, 0.05))), ("5. mídia nossa", midia), ("volta do estilo", lambda: estilo_(False)), ("8. Bluetooth", bluetooth_), ("volta do estilo", lambda: estilo_(False)), ("7b. OSD desligado", desligado), ("9. volta", volta)): parte(n, f)
+def borda(): estilo_(True); cenario_(); cmd("abrir", P[1][1], espera=1.6); cmd("afastar", 4, 15, espera=1.2); time.sleep(0.5); fecha(); cmd("abrir", P[1][1], espera=1.6); cmd("tamanho"); F("9-volume-afastado", DIR); cmd("abrir", P[4][1], espera=1.6); cmd("tamanho"); F("9-brilho-afastado", DIR)
+for n, f in (("cenário", cenario_), ("Spectacle", spectacle_), ("borda", borda), ("5. mídia nossa", midia), ("volta do estilo", lambda: estilo_(False)), ("9. volta", volta)): parte(n, f)
 vm("journalctl --user -b --no-pager -o cat | grep -iE 'sonda|olheiro' | grep -iE 'error|cannot|undefined|ERRO' | sort | uniq -c | head -20"); fim()

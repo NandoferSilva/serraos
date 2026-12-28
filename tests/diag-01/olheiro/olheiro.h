@@ -17,6 +17,7 @@ public:
     // esconde o fundo nativo e mantém o desfoque arredondado do tamanho da janela, menos a folga
     Q_INVOKABLE bool vestir(QObject *janela, qreal raio, bool vidro);
     Q_INVOKABLE void despir(QObject *janela);
+    Q_INVOKABLE void restringir(QObject *janela, const QRect &onde) { janela->setProperty("restrictedPopupGeometry", onde); }
 private Q_SLOTS:
     void refazer();
 private:
