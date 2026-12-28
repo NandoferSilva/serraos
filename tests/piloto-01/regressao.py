@@ -17,7 +17,7 @@ CAL = lambda: [x for x in vm("journalctl --user -b --no-pager -o cat | grep 'ser
 def topo():
     """calendário, Central e a troca entre eles e a bandeja"""
     clicar(1280, 20); time.sleep(1.2); a = CAL()[-1:]; F("r-calendario", (1060, 0, 1500, 460)); teclas("esc"); time.sleep(0.8); b = CAL()[-1:]; confere("calendário abre e fecha com Esc", a and "aberta" in a[0] and "fechada" in b[0], f"{a} {b}")
-    n_ = no_topo; globals()["no_topo"] = lambda: re.sub(r" \d+=org.serraos.(sonda|prova.bandeja)", "", n_()); central_ok("com a prova", "r-central"); globals()["no_topo"] = n_; recortar("r-central", (2120, 0, 2560, 480))
+    n_ = no_topo; central_ok.__globals__["no_topo"] = lambda: re.sub(r" \d+=org.serraos.(sonda|prova.bandeja)", "", n_()); central_ok("com a prova", "r-central"); central_ok.__globals__["no_topo"] = n_; recortar("r-central", (2120, 0, 2560, 480))
     abre_(MI); clicar(1280, 20); time.sleep(1.2); m = medida(); c = CAL()[-1:]; confere("abrir o calendário fecha a bandeja", not m["vis"] and "aberta" in c[0], f"{m} {c}"); x, y, _, _ = pt4(cmd("icone", VO)); clicar(x, y); time.sleep(1.2); m = medida(); c = CAL()[-1:]; confere("clicar na bandeja fecha o calendário", "fechada" in c[0], f"{m} {c}"); fecha_(); r = cal_bandeja("com a prova:"); confere("calendário e bandeja: o mesmo de antes da prova", r == base_cal, f"{base_cal} → {r}")
 def espera_():
     """a espera das miniaturas"""

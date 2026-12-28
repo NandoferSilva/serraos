@@ -147,7 +147,7 @@ def rastro_b():
     vm("wc -l < ~/rastro.txt > ~/inicio", mostra=False)
     for i in (MI, BT, AT, VO, MI, BT, VO, MI): clicar(*LUG[i]); time.sleep(1.1)
     teclas("esc"); time.sleep(1); clicar(*LUG[BT]); time.sleep(1.2); teclas("esc"); time.sleep(1)
-    vm(f"rm {d}/rastro.conf; systemctl --user daemon-reload; grep -aE 'background_effect|wl_region|commit|create_region|set_window_geometry|xdg_surface|get_xdg|attach|wp_viewport|plasma_surface|create_buffer|create_immed|configure' | gzip > ~/r.gz; ls -l ~/r.gz", mostra=False)
+    vm(f"rm {d}/rastro.conf; systemctl --user daemon-reload; grep -aE 'background_effect|wl_region|commit|create_region|set_window_geometry|xdg_surface|get_xdg|attach|configure' ~/rastro.txt | gzip > ~/r.gz; ls -l ~/r.gz", mostra=False)
     subprocess.run("ssh -p 2222 -i chave -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR teste@127.0.0.1 cat r.gz | gunzip > previa/rastro.txt", shell=True); reabrir()
     r = subprocess.run([sys.executable, os.path.join(AQ0, 'rastro.py'), 'previa/rastro.txt'], text=True, capture_output=True); log(r.stdout, r.stderr); L = [l for l in r.stdout.splitlines() if 'quadros' in l]; confere('em todos os quadros da bandeja o desfoque tem o tamanho da janela', L and all('tamanho: 0' in l for l in L), len(L)); subprocess.run('gzip -f previa/rastro.txt', shell=True)
 def primeira():

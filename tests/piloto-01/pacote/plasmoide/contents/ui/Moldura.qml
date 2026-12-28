@@ -131,7 +131,12 @@ Item {
     readonly property bool fechando: qual === "grade" && estado !== null && !estado.expanded     // ao fechar, a bandeja passa pela grade
     function medir(antesDeAparecer) {
         if (!pronta || fechando) return
-        if (antesDeAparecer) { Medidas.assentar(coluna.children[0]); Medidas.assentar(painel); procurar(); if (lista && lista.forceLayout) lista.forceLayout(); Medidas.assentar(painel) }
+        if (antesDeAparecer) {
+            Medidas.assentar(coluna)
+            procurar()
+            if (lista && lista.forceLayout) lista.forceLayout()
+            Medidas.assentar(coluna)
+        }
         const segura = Kirigami.Units.gridUnit * 24
         const n = natural()
         let h = n > 0 && isFinite(n) ? Math.ceil(n) : segura

@@ -184,7 +184,7 @@ Item {
         Column {
             id: tudo
             x: m.lado
-            width: m.width - 2 * m.lado
+            width: (m.width > 0 ? m.width : m.implicitWidth) - 2 * m.lado     // antes de entrar na bandeja, a largura dela
 
             // ---- imagem larga: região panorâmica
             Secao {
