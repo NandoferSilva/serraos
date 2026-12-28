@@ -293,6 +293,31 @@ PlasmoidItem {
         }
         return false
     }
+    // ---- 0.7.5: o vidro quando uma janela encosta na Dock e sai
+    // O painel do Plasma desce e sobe alguns pixels nessa hora, e no fim da animação refaz a própria
+    // máscara (PanelView::updateMask), que apaga o desfoque sem emitir sinal nenhum. A Dock ficava
+    // transparente até a conferência de 1,5 s. O último passo de "floatingness" vem na mesma volta em
+    // que ele apaga: o pedido repetido logo depois entra no mesmo quadro, já no lugar novo.
+    property Item painelNativo: null
+    function desfocar() {
+        if (!conteiner) {
+            return
+        }
+        const p = conteiner.mapToItem(null, 0, 0)
+        Ajustes.desfoque(conteiner, Qt.rect(p.x, p.y, conteiner.width, conteiner.height), 20, comVidro)
+    }
+    Connections {
+        target: raiz.painelNativo
+        ignoreUnknownSignals: true
+        function onFloatingnessChanged() { Qt.callLater(raiz.desfocar) }
+        function onFloatingnessTargetChanged() { fimDaAnimacao.restart() }
+    }
+    Timer {
+        // a janela que encosta e sai antes do primeiro passo: a animação termina sem mudar o valor
+        id: fimDaAnimacao
+        interval: (raiz.painelNativo ? raiz.painelNativo.floatingnessAnimationDuration || 0 : 0) + 40
+        onTriggered: raiz.desfocar()
+    }
     function aplicarVidro() {
         if (!conteiner) {
             return
@@ -306,8 +331,13 @@ PlasmoidItem {
             anelFoco = anelComponente.createObject(conteiner)
         }
         Ajustes.aoApertarEsc(conteiner, raiz.fecharSeletor)
+        if (!painelNativo) {
+            for (let i = conteiner; i && !painelNativo; i = i.parent) {
+                if (("floatingness" in i) && ("floatingnessTarget" in i)) painelNativo = i
+            }
+        }
+        desfocar()
         const p = conteiner.mapToItem(null, 0, 0)
-        Ajustes.desfoque(conteiner, Qt.rect(p.x, p.y, conteiner.width, conteiner.height), 20, comVidro)
         const j = conteiner.Window.window
         console.info("serraos-topo: dock · nível", Vidro.nivel, "· transparência", transparencia,
                      "· desfoque", Vidro.desfoque, "· vidro", comVidro, "· região", p.x, p.y, conteiner.width, conteiner.height,
@@ -324,7 +354,7 @@ PlasmoidItem {
         interval: 1500
         onTriggered: raiz.aplicarVidro()
     }
-    onComVidroChanged: { reaplicar.restart(); conferirDepois.restart() }
+    onComVidroChanged: { desfocar(); reaplicar.restart(); conferirDepois.restart() }
     onConteinerChanged: reaplicar.restart()
     Connections {
         target: Vidro
