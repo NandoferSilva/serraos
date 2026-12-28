@@ -18,7 +18,8 @@ QtObject {
     readonly property real opacidade: !Vidro.desfoque ? 1 : 1 - 0.65 * ({ low: 0.24, medium: escuro ? 0.32 : 0.38, high: escuro ? 0.40 : 0.44 }[Vidro.nivel] || 0)
     readonly property var tons: Derivar.tons(Destaque.cor.valid ? [Destaque.cor.r, Destaque.cor.g, Destaque.cor.b].map((v) => Math.round(v * 255)) : null, escuro, opacidade)
     function de(t) { return rgba(t[0], t[1], t[2], 255) }
-    readonly property color destaque: de(tons.cheio)            // barras, anel de foco e chave ligada: 3:1 com o painel
+    readonly property color destaque: de(tons.cheio)            // anel de foco e chave ligada: 3:1 com o painel
+    readonly property color destaqueBarra: de(tons.barra)       // barras: 3:1 com o painel e com o trilho
     readonly property color destaqueTexto: de(tons.texto)       // textos e símbolos finos: 4,5:1
     readonly property color acao: destaque                      // botão principal, disco ligado, dia escolhido
     readonly property color sobreAcao: de(tons.sobre)           // o símbolo ou o texto em cima deles: 4,5:1

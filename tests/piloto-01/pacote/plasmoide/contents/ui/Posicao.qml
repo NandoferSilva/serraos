@@ -38,7 +38,7 @@ Item {
         pedido(Math.max(0, Math.min(duracao, posicao + passo)))
     }
     Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 4; radius: 2; color: regua.cores.trilho }
-    Rectangle { anchors.verticalCenter: parent.verticalCenter; width: bola.x + bola.width / 2; height: 4; radius: 2; color: regua.cores.destaque }
+    Rectangle { anchors.verticalCenter: parent.verticalCenter; width: bola.x + bola.width / 2; height: 4; radius: 2; color: regua.cores.destaqueBarra }
     Rectangle {
         id: bola
         visible: regua.pode

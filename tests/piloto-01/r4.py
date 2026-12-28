@@ -58,9 +58,10 @@ def leitura():
     M = {}; tocadores(SERRA)
     for t in ("claro", "escuro"):
         tema(t); ui(DESF.format("loadEffect"), mostra=False)
-        for fundo in ("branco", "preto"):
+        for fundo in ("branco", "preto", "cinza"):
             papel(f"{PAP}/{fundo}.png"); np_por(True)
             for nome, h in CORES4.items():
+                if fundo == "cinza" and nome not in ("dourado", "azul"): continue
                 acento(h, 2)
                 for nv in ("off", "low", "medium", "high") if nome == "dourado" else ("medium", "high") if nome in ("vermelho", "amarelo", "azul") else ("medium",):
                     nivel(nv); P = pixels(); R = pares(P, t == "escuro"); log(t, fundo, nome, nv, {k: round(v, 3) for k, v in R.items()}, {k: "#%02x%02x%02x" % v for k, v in P.items()})
@@ -69,6 +70,7 @@ def leitura():
             acento(CORES4["dourado"], 2); ui(DESF.format("unloadEffect"), mostra=False); time.sleep(2); P = pixels(); R = pares(P, t == "escuro"); log(t, fundo, "sem desfoque", {k: round(v, 3) for k, v in R.items()}); [M.setdefault(k, []).append((v, t, fundo, "dourado", "sem desfoque")) for k, v in R.items()]; ui(DESF.format("loadEffect"), mostra=False); time.sleep(1.5)
     for k, L in M.items(): log("mínimos,", k, [(round(v, 4), *r) for v, *r in sorted(L)[:4]], "de", len(L))
     G = [k for k in M if "× vidro" in k]; confere("barra, botão, disco, chave e posição: pelo menos 3:1 com o vidro em todos os casos", all(min(M[k])[0] >= 3 for k in G), {k: min(M[k]) for k in G})
+    B = [r for k in ("barra × trilho", "posição × trilho") for r in M[k] if r[4] in ("off", "sem desfoque") or r[2] == "cinza"]; confere("barra contra o trilho: pelo menos 3:1 no sólido e sobre cinza", min(B)[0] >= 3, min(B))
     S = [k for k in M if k.startswith("símbolo")]; confere("símbolo em cima do botão e do disco: pelo menos 4,5:1", all(min(M[k])[0] >= 4.5 for k in S), {k: min(M[k]) for k in S})
     papel(MANTIQUEIRA); tema("escuro"); np_por(False)
 def troca4():

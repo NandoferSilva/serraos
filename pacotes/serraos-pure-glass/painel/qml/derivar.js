@@ -1,5 +1,5 @@
 // SerraOS — Pure Glass: os tons que saem da cor de destaque, por função, com leitura garantida sobre o vidro.
-//  - Os fundos são os do próprio material (Material.qml e Cartao.qml) no nível em uso. Barras, botões, chaves e foco valem
+//  - Os fundos são os do próprio material (Material.qml e Cartao.qml, e o trilho de Cores.qml) no nível em uso. Barras, botões, chaves e foco valem
 //    até com preto ou branco puros atrás do vidro: uma janela escura ou clara pode estar ali. O texto vale 4,5:1 numa faixa
 //    larga de fundos e continua acima de 3:1 nos extremos (com 4,5:1 também ali, ele perderia a cor e viraria preto ou branco).
 //  - Só a luminosidade muda, um passo por vez a partir da cor recebida; o matiz e a saturação (HSL) ficam. Cinza continua cinza.
@@ -8,8 +8,8 @@
 const PASSOS = 256, GRAFICO = 3.1, TEXTO = 4.6              // metas 3 e 4,5, com folga para o desfoque
 const EXTREMOS = [0, 255], COMUNS = [48, 176]                // o que pode estar atrás do vidro, em cinza
 const TEMAS = {
-    claro: { solido: [240, 244, 247], cartao: [255, 255, 255, 0x61 / 255], luz: 0, sobre: [255, 255, 255] },
-    escuro: { solido: [38, 51, 63], cartao: [203, 230, 255, 0x12 / 255], luz: 0.05, sobre: [17, 30, 41] }
+    claro: { solido: [240, 244, 247], cartao: [255, 255, 255, 0x61 / 255], trilho: [41, 66, 90, 0x30 / 255], luz: 0, sobre: [255, 255, 255] },
+    escuro: { solido: [38, 51, 63], cartao: [203, 230, 255, 0x12 / 255], trilho: [203, 227, 255, 0x32 / 255], luz: 0.05, sobre: [17, 30, 41] }
 }
 const RESERVA = { claro: [21, 94, 153], escuro: [167, 213, 255] }
 let guardados = {}
@@ -32,6 +32,8 @@ function fundos(tema, opacidade, tras) {
     }
     return r
 }
+// o trilho das barras, por cima de cada fundo
+function trilhos(tema, superficies) { const t = TEMAS[tema].trilho; return superficies.map((f) => compor(t, t[3], f)) }
 function ajustar(cor, tema, serve) {
     const inicio = (Math.max(...cor) + Math.min(...cor)) / 510, sentido = tema === "claro" ? -1 : 1
     for (let k = 0; k <= PASSOS; ++k) {
@@ -49,6 +51,8 @@ function tons(cor, escuro, opacidade) {
     if (Object.keys(guardados).length > 60) guardados = {}
     return guardados[chave] = {
         cheio: ajustar(base, tema, (c) => razao(c, sobre) >= TEXTO && todos(c, extremos, GRAFICO)),
+        // a parte cheia da barra também se separa do trilho; nos extremos, quem diz a posição é o cursor (e o número ao lado)
+        barra: ajustar(base, tema, (c) => todos(c, extremos, GRAFICO) && todos(c, trilhos(tema, comuns), GRAFICO)),
         texto: ajustar(base, tema, (c) => todos(c, comuns, TEXTO) && todos(c, extremos, GRAFICO)),
         sobre: sobre
     }
