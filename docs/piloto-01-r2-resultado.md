@@ -80,7 +80,7 @@ Para a etapa de controles: a grade nativa não oferece o nome inteiro a quem usa
 2. **Lista "Estilo do Plasma"** das Configurações: deve mostrar um item por nível (oito no total). Na versão definitiva convém dar nomes claros.
 3. **Dica dos símbolos** sempre no Breeze: decidir na etapa dos controles compartilhados.
 4. **Tempo:** numa única abertura, com a prova já desligada, o painel pediu a cidade, embora a gravação estivesse intacta nas verificações seguintes. Não se repetiu em dez reinícios, cinco sem e cinco com a prova. Fica em observação.
-5. **Clique calendário → bandeja:** o clique a mais apareceu de novo, desta vez só *sem* a prova. Comportamento anterior, sem mudança.
+5. **Clique calendário → bandeja:** o clique a mais apareceu de novo, desta vez só *sem* a prova. Comportamento anterior, sem mudança. Fernando informou em 28/12 que isso nunca aconteceu no PC dele: por ora, só foi visto na VM.
 6. Gesto de toque: diferença conhecida. Para o PC: fluidez a 165 Hz, controle e fone reais.
 
 ## Recomendação
