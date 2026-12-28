@@ -133,6 +133,7 @@ Aprendizados que ficam dos apps arquivados: tipos do serraos-app (apt, jetbrains
 - Pure Glass 0.7.3 consolidado em 27/12/2026: 0.7.3-2 publicada (o pacote exato dos ensaios), instalada e aprovada por Fernando no PC (docs/pure-glass-0.7.3-fechamento.md). Fila: releitura única de anterior e próximo, só na VM; realce da hora branca a 12% na próxima alteração do topo; observar as miniaturas no tema escuro
 - Pure Glass 0.7.4-1 publicado, instalado e aprovado por Fernando no PC em todos os itens, 27/12/2026 (docs/pure-glass-0.7.4-fechamento.md). Aguarda a direção para consolidar e liberar a próxima rodada: painéis do topo, avisos flutuantes e indicadores de volume, brilho e microfone
 - Pure Glass 0.7.5-1 publicado, instalado e aprovado por Fernando no PC, 27/12/2026: o vidro da Dock volta junto com a janela (docs/pure-glass-0.7.4-fechamento.md)
+- Diagnóstico 01 dos painéis do topo, avisos e indicadores entregue em 28/12/2026 (docs/diagnostico-01-resultado.md; sonda descartável no ramo diag-01, nada publicado). Aguarda a revisão da direção e de Fernando para o piloto Mídia + Bluetooth na VM
 - Apps próprios como coração do projeto: o **escritório** (editor de textos primeiro, compatível com o Office)
 - Backlog: cliente de APIs próprio (uso simples: GET/POST, JSON/SOAP), Central de Aparência v2
 - Futuro: levar o SerraOS ao PC principal (RTX 5080 → driver NVIDIA, kernel próprio para aquele hardware, dual boot com o Windows), quando estiver completo no PC secundário
