@@ -112,5 +112,10 @@ def volta():
     script('panels().forEach(function (p) { p.widgets().forEach(function (w) { if (w.type === "org.serraos.sonda") w.remove(); }); });'); vm("rm -rf ~/.local/share/plasma/desktoptheme/sonda-vidro ~/.local/share/plasma/plasmoids/org.serraos.sonda; sudo rm -rf /usr/lib/qt6/qml/org/serraos/olheiro; pkill haruna", mostra=False); time.sleep(4); novo_login(); guardar("volta"); d = compara("antes", "volta"); log("diferenças depois de tudo retirado:", d)
 cmd("itens", espera=1.5)
 def borda(): estilo_(True); cenario_(); cmd("abrir", P[1][1], espera=1.6); cmd("afastar", 4, 15, espera=1.2); time.sleep(0.5); fecha(); cmd("abrir", P[1][1], espera=1.6); cmd("tamanho"); F("9-volume-afastado", DIR); cmd("abrir", P[4][1], espera=1.6); cmd("tamanho"); F("9-brilho-afastado", DIR)
-for n, f in (("cenário", cenario_), ("5. mídia nossa", midia), ("9. volta", volta)): parte(n, f)
+def hospedada():
+    log("antes:", cmd("quem", P[0][1])); cmd("trocar"); cmd("abrir", P[0][1], espera=1.6); r = cmd("quem", P[0][1]); F("5-hospedada", DIR); confere("conteúdo do SerraOS hospedado pela bandeja nativa, sem reiniciar", "midia-da-sonda" in r, r)
+    x, y = [int(float(v)) for v in cmd("botao").split()[0].split(",")]; a = tocando(); clicar(x, y); time.sleep(1.2); b = tocando(); F("5-hospedada-depois", DIR); clicar(x, y); time.sleep(1.2); c = tocando(); confere("o nosso botão comanda o tocador pelo miniaplicativo nativo", a != b and a == c, f"{a} {b} {c}"); confere("e o painel continua aberto", "visível true" in cmd("tamanho"))
+    cmd("abrir", P[1][1], espera=1.4); cmd("abrir", P[0][1], espera=1.4); confere("trocar de painel e voltar mantém o nosso", "midia-da-sonda" in cmd("quem", P[0][1])); teclas("esc"); time.sleep(0.8); confere("Esc fecha", "visível false" in cmd("tamanho"))
+    vm("pkill haruna", mostra=False); time.sleep(12); abrir_haruna("/home/teste/oceano/1-Oceano.webm"); time.sleep(3); cmd("abrir", P[0][1], espera=1.6); r = cmd("quem", P[0][1]); confere("tocador fechado e reaberto: a troca se perde e precisa ser refeita (esperado)", "midia-da-sonda" not in r, r)
+for n, f in (("cenário", cenario_), ("5. mídia hospedada", hospedada), ("9. volta", volta)): parte(n, f)
 vm("journalctl --user -b --no-pager -o cat | grep -iE 'sonda|olheiro' | grep -iE 'error|cannot|undefined|ERRO' | sort | uniq -c | head -20"); fim()
