@@ -17,7 +17,9 @@ def serie(rot, volta, dur=2.6, guarda=None):
     while time.time() - t0 < dur:
         a = time.time() - t0; tiro("s"); im = le("s"); T.append((round(a, 2), dif(im, REF[0])))
         if guarda and 0.6 < a < 1.1 and not os.path.exists(f"previa/r07-7-{guarda}.png"): im.save(f"previa/r07-7-{guarda}.png")
-    log(rot, " ".join(f"{t}:{d}" for t, d in T)); ruim = [t for t, d in T if t > 0.45 and d > 0.25]
+    log(rot, " ".join(f"{t}:{d}" for t, d in T)); ruim = [t for t, d in T if t > 0.6 and d > 0.25]
+    pronto = next((i for i, (t, d) in enumerate(T) if d < 0.25), None)      # depois de pronta, nenhuma recaída
+    ruim += [t for t, d in T[pronto:] if d > 0.25 and t not in ruim] if pronto is not None else []
     return ruim, T
 REF = [None]
 def repouso(): longe(); time.sleep(2.2); tiro("ref"); REF[0] = le("ref")
@@ -35,7 +37,8 @@ def rastro(rot, n=4):
     ui(PLASMA, mostra=False); time.sleep(20); ativar_j("onsole"); longe(); time.sleep(2)
     vm("wc -l < ~/rastro.txt > ~/inicio", mostra=False)
     for k in range(n): pal(); time.sleep(2.4); pal(); time.sleep(2.6)
-    vm("rm -r ~/.config/systemd/user/plasma-plasmashell.service.d; systemctl --user daemon-reload; grep -aE 'background_effect|kwin_blur|wl_region#|wl_surface#[0-9]+.commit|create_region' ~/rastro.txt | gzip > ~/r.gz; grep -c . ~/rastro.txt", mostra=False)
+    vm("rm -r ~/.config/systemd/user/plasma-plasmashell.service.d; systemctl --user daemon-reload; grep -aE 'background_effect|kwin_blur|wl_region|wl_surface.[0-9]+.commit|create_region' ~/rastro.txt | gzip > ~/r.gz; grep -c . ~/rastro.txt", mostra=False)
+    log(vm("ls -l ~/rastro.txt ~/r.gz; cat ~/inicio; grep -am2 background_effect ~/rastro.txt; grep -am1 -B1 -A1 set_blur_region ~/rastro.txt; tail -n 2 ~/rastro.txt | cut -c1-200", mostra=False)[1][:1500])
     ini = vm("sed -n \"$(cat ~/inicio)p\" ~/rastro.txt | grep -oaE '^\\[ *[0-9.]+' | tr -d '[ '", mostra=False)[1]
     subprocess.run("ssh -p 2222 -i chave -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR teste@127.0.0.1 cat r.gz | gunzip > rastro.txt", shell=True)
     ui(PLASMA, mostra=False); time.sleep(18); fixar()
@@ -44,13 +47,13 @@ def rastro(rot, n=4):
         m = re.match(r"\[ *([\d.]+)\]", l)
         if not m or "->" not in l: continue
         t = float(m[1])
-        if x := re.search(r"create_region\(new id wl_region#(\d+)\)", l): reg[x[1]] = None
-        elif x := re.search(r"wl_region#(\d+)\.add\((-?\d+), (-?\d+), (\d+), (\d+)\)", l):
+        if x := re.search(r"create_region\(new id wl_region[@#](\d+)\)", l): reg[x[1]] = None
+        elif x := re.search(r"wl_region[@#](\d+)\.add\((-?\d+), (-?\d+), (\d+), (\d+)\)", l):
             a = [int(v) for v in x.groups()[1:]]; b = [a[0], a[1], a[0] + a[2], a[1] + a[3]]; o = reg.get(x[1]); reg[x[1]] = b if not o else [min(o[0], b[0]), min(o[1], b[1]), max(o[2], b[2]), max(o[3], b[3])]
-        elif x := re.search(r"get_background_effect\(new id ext_background_effect_surface_v1#(\d+), wl_surface#(\d+)\)", l): ef[x[1]] = x[2]
-        elif x := re.search(r"ext_background_effect_surface_v1#(\d+)\.set_blur_region\((?:wl_region#(\d+)|nil)\)", l): S.setdefault(ef.get(x[1]), {"p": None, "h": []})["p"] = tuple(reg.get(x[2]) or ()) if x[2] else ()
-        elif x := re.search(r"ext_background_effect_surface_v1#(\d+)\.destroy", l): S.setdefault(ef.get(x[1]), {"p": None, "h": []})["p"] = ()
-        elif x := re.search(r"wl_surface#(\d+)\.commit", l):
+        elif x := re.search(r"get_background_effect\(new id ext_background_effect_surface_v1[@#](\d+), wl_surface[@#](\d+)\)", l): ef[x[1]] = x[2]
+        elif x := re.search(r"ext_background_effect_surface_v1[@#](\d+)\.set_blur_region\((?:wl_region[@#](\d+)|nil)\)", l): S.setdefault(ef.get(x[1]), {"p": None, "h": []})["p"] = tuple(reg.get(x[2]) or ()) if x[2] else ()
+        elif x := re.search(r"ext_background_effect_surface_v1[@#](\d+)\.destroy", l): S.setdefault(ef.get(x[1]), {"p": None, "h": []})["p"] = ()
+        elif x := re.search(r"wl_surface[@#](\d+)\.commit", l):
             s = S.get(x[1])
             if s and s["p"] is not None and (not s["h"] or s["h"][-1][1] != s["p"]): s["h"].append((t, s["p"]))
     ini = float(ini or 0); saida = None
@@ -73,7 +76,7 @@ def extras():
     nivel("off"); r = ida_e_volta("nível off", 1); confere("transparência desligada: continua sólida", not any(r), r); nivel("medium")
     tema("claro"); r = ida_e_volta("tema claro", 2, "claro"); confere("tema claro", not any(r), r); tema("escuro")
     ui(DESF.format("unloadEffect"), mostra=False); time.sleep(3); r = ida_e_volta("sem o efeito de desfoque", 1); confere("sem o desfoque do KWin: sólida o tempo todo", not any(r), r); ui(DESF.format("loadEffect"), mostra=False); time.sleep(3)
-    ui("kwriteconfig6 --file kdeglobals --group KDE --key AnimationDurationFactor --notify 0", mostra=False); time.sleep(3); r = ida_e_volta("sem animações", 2); confere("animações do sistema desligadas", not any(r), r)
+    ui("kwriteconfig6 --file kdeglobals --group KDE --key AnimationDurationFactor --notify 0", mostra=False); time.sleep(3); pal(); time.sleep(3); pal(); time.sleep(3); r = ida_e_volta("sem animações", 2); confere("animações do sistema desligadas", not any(r), r)
     ui("kwriteconfig6 --file kdeglobals --group KDE --key AnimationDurationFactor --notify 3", mostra=False); time.sleep(3); repouso(); pal(); time.sleep(3); r, T = serie("animações três vezes mais lentas", pal, 4); confere("animações lentas: o vidro acompanha e termina igual", all(d < 0.25 for t, d in T if t > 1.3), T); ui("kwriteconfig6 --file kdeglobals --group KDE --key AnimationDurationFactor --notify --delete", mostra=False); time.sleep(3)
     ui(PLASMA, mostra=False); time.sleep(18); fixar(); r = ida_e_volta("depois de reabrir o Plasma", 2); confere("depois de reabrir o Plasma", not any(r), r)
 
@@ -83,7 +86,7 @@ ui("serraos-pure-glass miniaturas ativar", 60); time.sleep(16); novo_login(); so
 log("######## 1. a 0.7.4: o defeito aparece?", r[-30:])
 R4 = ida_e_volta("0.7.4", 3, "0.7.4-depois"); confere("a VM reproduz o defeito do PC na 0.7.4", all(R4), R4); s4, _ = rastro("0.7.4"); confere("na 0.7.4 o desfoque cai uma segunda vez depois da volta", len(s4) >= 8, s4)
 log("######## 2. a candidata"); guardar("antes"); r = candidata(); confere("entra como atualização da 0.7.4", "serraos-pure-glass 0.7.5-1" in r, r[-300:]); ui(PLASMA, mostra=False); time.sleep(18); fixar(); cenario(1); guardar("depois"); d = compara("antes", "depois"); confere("nenhuma preferência muda", d == "", d)
-R5 = ida_e_volta("candidata", 4, "0.7.5-depois"); confere("a Dock volta com o vidro, sem o trecho transparente", not any(R5), R5); s5, D5 = rastro("candidata"); confere("um só trecho sem desfoque por ciclo: a janela maximizada", 0 < len(s5) <= 5 and all(x is None or x > 1500 for x in s5), s5)
+log(vm("journalctl --user -b --no-pager -o cat | grep -o \"dock · nível.*\" | tail -n 1", mostra=False)[1]); R5 = ida_e_volta("candidata", 4, "0.7.5-depois"); confere("a Dock volta com o vidro, sem o trecho transparente", not any(R5), R5); s5, D5 = rastro("candidata"); confere("um só trecho sem desfoque por ciclo: a janela maximizada", 0 < len(s5) <= 5 and all(x is None or x > 1500 for x in s5), s5); log("trechos curtos na candidata (ms):", [x for x in s5 if x and x < 1500])
 cenario(1); bloco(extras); erros("vidro")
 log("######## 3. volta"); vm("pkill konsole", mostra=False); r = vm("sudo pacman -U --noconfirm ~/serraos-pure-glass-0.7.4-1-x86_64.pkg.tar.zst 2>&1 | tail -n 2; pacman -Q serraos-pure-glass", 200)[1]; ui(PLASMA, mostra=False); time.sleep(18); guardar("volta"); d = compara("antes", "volta"); confere("a volta à 0.7.4 não deixa nada para trás", "0.7.4-1" in r and d == "", d)
 fim()

@@ -294,10 +294,11 @@ PlasmoidItem {
         return false
     }
     // ---- 0.7.5: o vidro quando uma janela encosta na Dock e sai
-    // O painel do Plasma desce e sobe alguns pixels nessa hora, e no fim da animação refaz a própria
-    // máscara (PanelView::updateMask), que apaga o desfoque sem emitir sinal nenhum. A Dock ficava
-    // transparente até a conferência de 1,5 s. O último passo de "floatingness" vem na mesma volta em
-    // que ele apaga: o pedido repetido logo depois entra no mesmo quadro, já no lugar novo.
+    // O painel do Plasma desce e sobe alguns pixels nessa hora, e a cada passo dessa animação, e mais
+    // uma vez no fim, refaz a própria máscara (PanelView::updateMask), que apaga o desfoque. A Dock
+    // ficava transparente até a conferência de 1,5 s. Nos passos, ele avisa a área livre da tela logo
+    // depois de apagar: o pedido volta ali mesmo. No fim não há aviso; o último passo de "floatingness"
+    // vem na mesma volta em que ele apaga, e o pedido é refeito assim que ela termina.
     property Item painelNativo: null
     function desfocar() {
         if (!conteiner) {
@@ -311,6 +312,11 @@ PlasmoidItem {
         ignoreUnknownSignals: true
         function onFloatingnessChanged() { Qt.callLater(raiz.desfocar) }
         function onFloatingnessTargetChanged() { fimDaAnimacao.restart() }
+    }
+    Connections {
+        target: Plasmoid.containment ? Plasmoid.containment.corona : null
+        ignoreUnknownSignals: true
+        function onAvailableScreenRegionChanged() { if (raiz.comVidro) raiz.desfocar() }
     }
     Timer {
         // a janela que encosta e sai antes do primeiro passo: a animação termina sem mudar o valor
@@ -341,7 +347,7 @@ PlasmoidItem {
         const j = conteiner.Window.window
         console.info("serraos-topo: dock · nível", Vidro.nivel, "· transparência", transparencia,
                      "· desfoque", Vidro.desfoque, "· vidro", comVidro, "· região", p.x, p.y, conteiner.width, conteiner.height,
-                     "· janela", j ? j.width + "×" + j.height : "?", "· fundo nativo", c ? c.backgroundHints : "?")
+                     "· janela", j ? j.width + "×" + j.height : "?", "· fundo nativo", c ? c.backgroundHints : "?", "· painel", painelNativo !== null, c && c.corona ? "corona" : "sem corona")
     }
     Timer {
         id: reaplicar
