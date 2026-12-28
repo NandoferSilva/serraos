@@ -33,6 +33,12 @@ public:
     // janela). ligado=false tira. Reaplica quando a janela muda de tamanho ou posição.
     Q_INVOKABLE void desfoque(QQuickItem *item, const QRectF &area, qreal raio, bool ligado);
 
+    // 0.7.5: a animação com que o painel do Plasma desce e sobe (propriedade "floatingness" do item
+    // raiz) termina apagando o desfoque, sem aviso. Chamada de dentro de um passo dela, acha o objeto
+    // e passa a refazer o pedido logo depois desse último apagão. Devolve se já está ligada; sem ela,
+    // o pedido volta uma volta do laço depois, como antes.
+    Q_INVOKABLE bool seguirAnimacao(QQuickItem *painel);
+
     // r11: Esc na janela do item (só ela; nenhum atalho global, nenhuma tecla de outro app). A
     // função roda antes do Plasma; se devolver true, a tecla para ali. Sem função, desliga.
     Q_INVOKABLE void aoApertarEsc(QQuickItem *item, const QJSValue &funcao);
@@ -47,6 +53,7 @@ private:
     };
     void aplicar(QWindow *janela);
     QHash<QWindow *, Pedido> m_pedidos;
+    QPointer<QObject> m_animacao;
     Plasma::Theme m_tema;
     QPointer<QWindow> m_janelaEsc;
     QJSValue m_aoEsc;

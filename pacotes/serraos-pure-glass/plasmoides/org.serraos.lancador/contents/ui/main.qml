@@ -297,8 +297,9 @@ PlasmoidItem {
     // O painel do Plasma desce e sobe alguns pixels nessa hora, e a cada passo dessa animação, e mais
     // uma vez no fim, refaz a própria máscara (PanelView::updateMask), que apaga o desfoque. A Dock
     // ficava transparente até a conferência de 1,5 s. Nos passos, ele avisa a área livre da tela logo
-    // depois de apagar: o pedido volta ali mesmo. No fim não há aviso; o último passo de "floatingness"
-    // vem na mesma volta em que ele apaga, e o pedido é refeito assim que ela termina.
+    // depois de apagar: o pedido volta ali mesmo. No fim não há aviso, e quem responde é a própria
+    // animação (Ajustes.seguirAnimacao). Se um dia ela não for achada, o pedido volta uma volta do
+    // laço depois do último passo de "floatingness".
     property Item painelNativo: null
     function desfocar() {
         if (!conteiner) {
@@ -316,7 +317,10 @@ PlasmoidItem {
     Connections {
         target: Plasmoid.containment ? Plasmoid.containment.corona : null
         ignoreUnknownSignals: true
-        function onAvailableScreenRegionChanged() { if (raiz.comVidro) raiz.desfocar() }
+        function onAvailableScreenRegionChanged() {
+            if (raiz.painelNativo) Ajustes.seguirAnimacao(raiz.painelNativo)
+            if (raiz.comVidro) raiz.desfocar()
+        }
     }
     Timer {
         // a janela que encosta e sai antes do primeiro passo: a animação termina sem mudar o valor

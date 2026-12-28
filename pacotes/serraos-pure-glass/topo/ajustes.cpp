@@ -7,6 +7,7 @@
 #include <QPainterPath>
 #include <QQuickItem>
 #include <QQuickWindow>
+#include <QPropertyAnimation>
 #include <QRegion>
 #include <QTimer>
 
@@ -102,6 +103,29 @@ void Ajustes::aplicar(QWindow *janela)
     if (auto *q = qobject_cast<QQuickWindow *>(janela)) {
         q->update();
     }
+}
+
+bool Ajustes::seguirAnimacao(QQuickItem *painel)
+{
+    if (m_animacao) {
+        return true;
+    }
+    // quem emitiu o sinal que o painel está atendendo agora; fora de um sinal, sender() é nulo
+    struct Remetente : QObject {
+        using QObject::sender;
+    };
+    if (!painel || !painel->window()) {
+        return false;
+    }
+    auto *a = qobject_cast<QPropertyAnimation *>((static_cast<const QObject *>(painel)->*(&Remetente::sender))());
+    if (!a || a->targetObject() != painel || a->propertyName() != "floatingness") {
+        return false;
+    }
+    m_animacao = a;
+    // ligado depois do próprio painel: roda logo em seguida ao dele, na mesma chamada
+    connect(a, &QAbstractAnimation::finished, painel->window(), [this, janela = painel->window()] { aplicar(janela); });
+    qInfo("serraos-topo: vidro da Dock seguindo a animação do painel");
+    return true;
 }
 
 void Ajustes::aoApertarEsc(QQuickItem *item, const QJSValue &funcao)
