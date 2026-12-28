@@ -38,7 +38,7 @@ def parte(nome, f):
     global LIDAS; r = registro_b(); log("diário da prova:", "\n".join(r[LIDAS:][-45:])); LIDAS = len(r)
 def reabrir(e=20): ui(PLASMA, mostra=False); time.sleep(e); fixar(); ui(DESF.format("loadEffect"), mostra=False); time.sleep(1.5); longe()
 def registro_b(): return vm("journalctl --user -b --no-pager -o cat | grep 'serraos-bandeja:'", mostra=False)[1].splitlines()
-def avisos_qml(): return vm("journalctl --user -b --no-pager -o cat | grep -E 'org.serraos.prova.bandeja|serraos-bandeja: (sem|painel|o mini)' | grep -v 'moldura ligada' | sort | uniq -c | sort -rn | head -20", mostra=False)[1]
+def avisos_qml(): return vm("journalctl --user -b --no-pager -o cat | grep -E 'org.serraos.bandeja|serraos-bandeja: (sem|painel|o mini)' | grep -v 'moldura ligada' | sort | uniq -c | sort -rn | head -20", mostra=False)[1]
 # ---- tocadores de faz de conta
 def tocadores(*quais):
     vm("systemctl --user stop tocadores 2>/dev/null; true", mostra=False); time.sleep(1.5)
@@ -76,8 +76,8 @@ def instalar_tudo():
        "cd /tmp && curl -fsS http://10.0.2.2:8099/ferramentas.tar | tar x && sudo cp -r /tmp/ferr/qml/* /usr/lib/qt6/qml/ && mkdir -p ~/.local/share/plasma/plasmoids && cp -r /tmp/ferr/sonda ~/.local/share/plasma/plasmoids/org.serraos.sonda; sudo pacman -S --noconfirm --needed python-dbus python-gobject krunner 2>&1 | tail -n 1", 300)
     vm("sudo cp /tmp/ferr/rfk.so /usr/lib/rfk.so; sudo systemctl mask --now bluetooth; sudo systemd-run --collect -q --unit=rfkfalso python3 /home/teste/rfkfalso.py; mkdir -p ~/.config/systemd/user/plasma-plasmashell.service.d; printf '[Service]\\nEnvironment=LD_PRELOAD=/usr/lib/rfk.so\\n' > ~/.config/systemd/user/plasma-plasmashell.service.d/rfk.conf; systemctl --user daemon-reload; systemctl is-active rfkfalso; cat ~/.config/systemd/user/plasma-plasmashell.service.d/rfk.conf"); bluez()
     novo_login(); som(); script('panels().forEach(function (p) { if (p.location === "top") p.addWidget("org.serraos.sonda"); });'); time.sleep(6)
-def prova_pacote(): r = vm("cd ~ && curl -fsSO http://10.0.2.2:8099/serraos-prova-bandeja.pkg.tar.zst && sudo pacman -U --noconfirm ~/serraos-prova-bandeja.pkg.tar.zst 2>&1 | tail -n 2; pacman -Q serraos-prova-bandeja")[1]; return r
-def prova_b(a): r = ui("serraos-prova-bandeja " + a, 120)[1]; time.sleep(18 if a != "estado" else 0); (fixar(), ui(DESF.format("loadEffect"), mostra=False), time.sleep(1.5), longe()) if a != "estado" else None; return r
+def prova_pacote(): r = vm("cd ~ && curl -fsSO http://10.0.2.2:8099/serraos-pure-glass-candidata.pkg.tar.zst && sudo pacman -U --noconfirm ~/serraos-pure-glass-candidata.pkg.tar.zst 2>&1 | tail -n 2; pacman -Q serraos-pure-glass")[1]; return r
+def prova_b(a): r = ui("serraos-pure-glass " + ("" if a == "estado" else "bandeja ") + a, 120)[1]; time.sleep(18 if a != "estado" else 0); (fixar(), ui(DESF.format("loadEffect"), mostra=False), time.sleep(1.5), longe()) if a != "estado" else None; return r
 def gravado(): return vm("awk '/^\\[/{g=$0} /^popup(Width|Height)=/{print g, $0}' " + APP, mostra=False)[1].splitlines()
 def texto_150(liga):
     ui(('kwriteconfig6 --file kdeglobals --group General --key font --notify "Inter,15,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"; ' if liga else "kwriteconfig6 --file kdeglobals --group General --key font --notify --delete; ") + PLASMA, mostra=False); time.sleep(20); fixar(); ui(DESF.format("loadEffect"), mostra=False); time.sleep(1.5); longe()

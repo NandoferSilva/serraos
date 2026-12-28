@@ -49,7 +49,7 @@ Column {
                 anchors.centerIn: parent
                 tamanho: 21
                 nome: raiz.pronta ? "certo" : raiz.fase === "andamento" ? "espera" : "alerta"
-                cor: raiz.pronta ? raiz.cores.destaqueTexto : raiz.cores.alerta
+                cor: raiz.pronta ? raiz.cores.texto : raiz.cores.alerta
             }
         }
         Text {

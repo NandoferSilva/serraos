@@ -5,6 +5,7 @@
 #   serraos-pure-glass desativar     volta ao layout de antes do Pure Glass
 #   serraos-pure-glass consolidar    passa a 0.5 (ou a prova 0.6) em uso para a 0.6
 #   serraos-pure-glass voltar-base   desfaz o "consolidar": devolve a 0.5 guardada
+#   serraos-pure-glass bandeja ativar|voltar         painéis da bandeja com o vidro e o reprodutor de mídia do SerraOS
 #   serraos-pure-glass bandeja esconder|mostrar ID   item da bandeja, só neste usuário
 #   serraos-pure-glass cor auto|branco|grafite       cor do topo (automática pelo papel de parede)
 #   serraos-pure-glass estado        mostra o que está ativo e quanto a Central de Aplicativos ocupa de memória
@@ -156,6 +157,7 @@ desativar() {
     for f in plasma-org.kde.plasma.desktop-appletsrc plasmashellrc; do
         [ -f "$copia/$f" ] && cp -a "$copia/$f" "$HOME/.config/$f"
     done
+    tirar_estilos_da_bandeja; rm -f "$antes_bandeja" "$dados"/volta-da-bandeja
     ligar_plasma
     rm -f "$dados/ativo" "$dados/versao" "$antes_dock"
     esquecer_prova7
@@ -267,7 +269,7 @@ voltar_base() {
 # Esconde (ou devolve) um item da bandeja, como em "Configurar bandeja do sistema": ele vai para a
 # lista da seta. Vale só para este usuário; o aplicativo e os outros itens não mudam.
 bandeja() {
-    case "${1:-}" in esconder|mostrar) ;; *) echo "uso: serraos-pure-glass bandeja esconder|mostrar ID"; exit 1 ;; esac
+    case "${1:-}" in ativar|voltar) "bandeja_$1"; return ;; esconder|mostrar) ;; *) echo "uso: serraos-pure-glass bandeja ativar|voltar, ou esconder|mostrar ID"; exit 1 ;; esac
     [[ "${2:-}" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "Falta o nome do item (ex.: org.kde.merkuro.contact.applet)."; exit 1; }
     local r
     r=$(plasma 'var id = "'"$2"'", esconder = "'"$1"'" === "esconder", n = 0;
@@ -285,6 +287,76 @@ panels().forEach(function (p) { p.widgetIds.forEach(function (i) {
 if (!n) print("SEM BANDEJA");')
     r=$(echo "$r" | grep -o 'ESCONDIDOS [^"]*\|SEM BANDEJA')
     case "$r" in ESCONDIDOS*) echo "Itens escondidos na bandeja: ${r#ESCONDIDOS }" ;; *) echo "Não encontrei a bandeja do sistema."; exit 1 ;; esac
+}
+
+# ---- Painéis da bandeja (0.7.6): um miniaplicativo invisível no topo liga a moldura e o reprodutor de mídia aos painéis do
+# próprio Plasma. O vidro das janelas que o Plasma desenha (KRunner, avisos, volume na tela, Tempo) vem de um estilo por nível
+# de transparência: entram na pasta do usuário só atalhos para os estilos do pacote, com o nome dos estilos do SerraOS. O nome
+# em uso acompanha o nível da Central de Aparência. Um estilo escolhido por você continua valendo mais que eles.
+antes_bandeja="$dados/bandeja-antes-0.7.6"
+mini_bandeja=org.serraos.bandeja
+padrao_do_estilo="$HOME/.config/kdedefaults/plasmarc"      # onde o KDE guarda o estilo do tema global em uso
+bandeja_no_topo() { grep -c "^plugin=$mini_bandeja$" "$appletsrc" 2>/dev/null; }
+onde_da_bandeja() {     # "contêiner/miniaplicativo", onde o Plasma guarda o tamanho da janela da bandeja
+    awk '/^\[/{g=$0} $0=="plugin=org.kde.plasma.systemtray"{if (match(g,/^\[Containments\]\[[0-9]+\]\[Applets\]\[[0-9]+\]$/)) {split(g,p,/[][]+/); print p[3] "/" p[5]; exit}}' "$appletsrc"
+}
+tamanho_da_bandeja() {  # tamanho_da_bandeja ONDE CHAVE: "ausente" ou "valor:N"
+    awk -v g="[Containments][${1%/*}][Applets][${1#*/}]" -v k="$2=" '/^\[/{d=($0==g)} d && index($0,k)==1 {print "valor:" substr($0,length(k)+1); f=1; exit} END{if(!f) print "ausente"}' "$appletsrc"
+}
+limpar_imagens() { rm -f "$HOME"/.cache/plasma_theme_serraos-dock-*.kcache "$HOME"/.cache/ksvg-elements; }
+tirar_estilos_da_bandeja() {    # com o Plasma parado: tira o nível do nome do estilo, avisa quem continua aberto e tira os atalhos
+    local n t; n=$(kreadconfig6 --file "$padrao_do_estilo" --group Theme --key name)
+    case "$n" in serraos-dock-*-off|serraos-dock-*-low|serraos-dock-*-high)
+        kwriteconfig6 --file "$padrao_do_estilo" --group Theme --key name "${n%-*}"
+        gdbus emit --session --object-path /plasmarc --signal org.kde.kconfig.notify.ConfigChanged "@a{saay} {'Theme': [b'name']}"; sleep 1 ;;
+    esac
+    for t in "$estilos_usuario"/serraos-dock-*; do
+        case "$(readlink "$t")" in "$share"/estilos/*) rm -f "$t" ;; esac
+    done
+    rmdir "$estilos_usuario" 2>/dev/null
+    limpar_imagens
+}
+bandeja_ativar() {
+    local c d t f r
+    [ "$(bandeja_no_topo)" -gt 0 ] && { echo "Os painéis da bandeja já estão com o vidro do SerraOS. Para desfazer: serraos-pure-glass bandeja voltar"; exit 0; }
+    if [ ! -f "$dados/ativo" ] || [ "$(cat "$dados/versao" 2>/dev/null)" != 0.6 ]; then echo "Os painéis da bandeja precisam do Pure Glass ativo (serraos-pure-glass estado). Nada foi alterado."; exit 1; fi
+    grep -q '^plugin=org.serraos.prova.bandeja$' "$appletsrc" && { echo "A prova da bandeja ainda está ligada. Desligue-a antes. Nada foi alterado."; exit 1; }
+    conferir_visual
+    for f in /usr/lib/qt6/qml/org/serraos/bandeja/*.so; do
+        if ldd "$f" 2>/dev/null | grep "not found"; then echo "Os painéis da bandeja foram compilados para outra versão do sistema. Nada foi alterado."; exit 1; fi
+    done
+    c=$(onde_da_bandeja); [ -n "$c" ] || { echo "Não encontrei a bandeja do sistema no topo. Nada foi alterado."; exit 1; }
+    for d in "$share"/estilos/*; do
+        t="$estilos_usuario/$(basename "$d")"
+        if [ -e "$t" ] && [ "$(readlink "$t")" != "$d" ]; then echo "Já existe um estilo $(basename "$d") seu, na pasta do usuário. Nada foi alterado."; exit 1; fi
+    done
+    # o que havia antes fica anotado uma vez só; e uma cópia deste comando, para desfazer mesmo com um pacote mais antigo
+    [ -f "$antes_bandeja" ] || printf '%s\n' "$c" "$(tamanho_da_bandeja "$c" popupWidth)" "$(tamanho_da_bandeja "$c" popupHeight)" > "$antes_bandeja"
+    cp "$0" "$dados/volta-da-bandeja" 2>/dev/null
+    mkdir -p "$estilos_usuario"
+    for d in "$share"/estilos/*; do ln -sfn "$d" "$estilos_usuario/$(basename "$d")"; done
+    r=$(plasma 'var n = 0; panels().forEach(function (p) { if (!n && p.location === "top" && p.widgets("org.kde.plasma.systemtray").length) { p.addWidget("'$mini_bandeja'"); n = 1; } }); if (!n) throw new Error("sem topo");') \
+        || { echo "O Plasma recusou; nada mais foi trocado."; echo "$r"; tirar_estilos_da_bandeja; rm -f "$antes_bandeja" "$dados/volta-da-bandeja"; exit 1; }
+    systemctl --user stop plasma-plasmashell.service; limpar_imagens; ligar_plasma || exit 1
+    echo "Pronto: os painéis da bandeja usam o vidro do SerraOS, e o reprodutor de mídia é o do SerraOS."
+}
+bandeja_voltar() {
+    local c valor k
+    [ "$(bandeja_no_topo)" -gt 0 ] || [ -f "$antes_bandeja" ] || { echo "Os painéis da bandeja já são os do Plasma."; exit 0; }
+    plasma 'panels().forEach(function (p) { p.widgets("'$mini_bandeja'").forEach(function (w) { w.remove(); }); });' >/dev/null
+    systemctl --user stop plasma-plasmashell.service
+    tirar_estilos_da_bandeja
+    if [ -f "$antes_bandeja" ]; then        # o tamanho da janela da bandeja, inclusive quando não havia nenhum
+        { read -r c; for k in popupWidth popupHeight; do
+            read -r valor; [ "$(tamanho_da_bandeja "$c" $k)" = "$valor" ] && continue
+            if [ "$valor" = ausente ]; then set -- --delete; else set -- "${valor#valor:}"; fi
+            kwriteconfig6 --file "$appletsrc" --group Containments --group "${c%/*}" --group Applets --group "${c#*/}" --key $k "$1"
+        done; } < "$antes_bandeja"
+        rm -f "$antes_bandeja"
+    fi
+    rm -f "$dados/volta-da-bandeja"
+    ligar_plasma || exit 1
+    echo "Os painéis da bandeja voltaram a ser os do Plasma. A cor de destaque continua nos painéis do SerraOS."
 }
 
 # ---- Central de Controle: um miniaplicativo do topo. Quem diz se está ativa é o próprio painel.
@@ -403,6 +475,7 @@ miniaturas() {
 estado() {
     if [ -f "$dados/ativo" ]; then echo "Pure Glass: ativo (layout $(cat "$dados/versao" 2>/dev/null || echo 0.5)$([ -f "$prova/ativo" ] && echo ", com a prova 0.6 ligada"))"; else echo "Pure Glass: desativado"; fi
     if [ "$(central_no_painel)" -gt 0 ] 2>/dev/null; then echo "Central de Controle: ativa"; else echo "Central de Controle: desligada (serraos-pure-glass central ativar)"; fi
+    if [ "$(bandeja_no_topo)" -gt 0 ] 2>/dev/null; then echo "Painéis da bandeja: do SerraOS"; else echo "Painéis da bandeja: do Plasma (serraos-pure-glass bandeja ativar)"; fi
     local c m; read -r c m < <(tarefas_da_dock)
     [ -n "${m:-}" ] && echo "Dock: ver a janela na miniatura: $([ "$(da_dock "$c" "$m" highlightWindows)" = valor:true ] && echo sim || echo não) · ícone de som: $([ "$(da_dock "$c" "$m" indicateAudioStreams)" = valor:false ] && echo não || echo sim) · clique: $(case "$(da_dock "$c" "$m" groupedTaskVisualization)" in valor:0|ausente) echo última janela usada ;; valor:1) echo miniaturas ;; *) echo outra escolha ;; esac)"
     echo "Tema em uso: $(tema_em_uso) · estilo da Dock: $(estilo_em_uso) · troca automática: $(kreadconfig6 --file kdeglobals --group KDE --key AutomaticLookAndFeel --default false)"
@@ -446,5 +519,5 @@ case "${1:-}" in
     estado) estado ;;
     central) central "${2:-}" ;;
     miniaturas) miniaturas "${2:-}" ;;
-    *) sed -n '4,12s/^# *//p' "$0"; exit 1 ;;
+    *) sed -n '4,13s/^# *//p' "$0"; exit 1 ;;
 esac

@@ -119,13 +119,13 @@ def rotulos():
     texto_150(False)
 def volta():
     """ativar de novo não troca a cópia do original; o estado diz o estilo em uso"""
-    a = vm("cat ~/.local/share/serraos-prova-bandeja/antes", mostra=False)[1]; nivel("off"); r = ui("serraos-prova-bandeja ativar", 60)[1]; e = ui("serraos-prova-bandeja estado", 60)[1]; b = vm("cat ~/.local/share/serraos-prova-bandeja/antes; ls -la ~/.local/share/plasma/desktoptheme", mostra=False)[1]
-    confere("ativar outra vez não muda nada", "já está ligada" in r and b.startswith(a.strip()), r); confere("estado mostra a prova ligada e o estilo do nível", "prova: ligada" in e and "serraos-dock-escuro-off" in e, e); log(b)
+    a = vm("cat ~/.local/share/serraos-pure-glass/bandeja-antes-0.7.6", mostra=False)[1]; nivel("off"); r = ui("serraos-pure-glass bandeja ativar", 60)[1]; e = ui("serraos-pure-glass estado", 60)[1]; b = vm("cat ~/.local/share/serraos-pure-glass/bandeja-antes-0.7.6; ls -la ~/.local/share/plasma/desktoptheme", mostra=False)[1]
+    confere("ativar outra vez não muda nada", "já estão com o vidro" in r and b.startswith(a.strip()), r); confere("estado mostra a prova ligada e o estilo do nível", "Painéis da bandeja: do SerraOS" in e and "serraos-dock-escuro-off" in e, e); log(b)
     papel(f"{PAP}/branco.png"); log("KRunner com Desativado:", cor_ao_abrir("krunner")); papel(MANTIQUEIRA)
 def depois():
     """desligada a prova: o estilo volta ao nome do tema e o KRunner, que não reinicia, volta ao desenho do Plasma"""
     e = estilo(); v = escolha(); confere("o nome do estilo volta ao do tema, e a preferência fica", e[0] == "serraos-dock-escuro" and v == "off", f"{e} {v}")
-    copia_area(); [(poe(s), F(f"g-{s}", CORTE[s], 0.05), tira(s)) for s in SUP]; nivel("medium"); x = vm("pacman -Q serraos-prova-bandeja; sudo pacman -Rns --noconfirm serraos-prova-bandeja 2>&1 | tail -n 1; ls ~/.local/share/plasma/desktoptheme 2>&1", mostra=False)[1]; log(x); prova_pacote()
+    copia_area(); [(poe(s), F(f"g-{s}", CORTE[s], 0.05), tira(s)) for s in SUP]; nivel("medium"); x = vm("ls ~/.local/share/plasma/desktoptheme 2>&1", mostra=False)[1]; log(x)
 SETA = {"100": (2471, 20), "150": (2442, 20)}        # a seta da bandeja, em cada tamanho de texto
 def grade_():
     """a grade aberta com a bandeja fechada, depois de cada painel: pelo clique na seta do topo, como o usuário faz"""

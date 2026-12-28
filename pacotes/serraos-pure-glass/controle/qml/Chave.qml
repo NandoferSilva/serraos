@@ -21,6 +21,12 @@ Acionavel {
 
     TextMetrics { id: medida; text: raiz.estadoCompleto; font.family: textoEstado.font.family; font.pixelSize: textoEstado.font.pixelSize }
     Cartao { anchors.fill: parent; cores: raiz.cores; aceso: raiz.sobre }
+    Rectangle {
+        anchors.centerIn: simbolo
+        width: 30; height: 30; radius: 15
+        color: raiz.cores.calco
+        visible: simbolo.visible && raiz.marcado
+    }
     Glifo7 {
         id: simbolo
         x: 14

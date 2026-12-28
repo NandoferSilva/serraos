@@ -3,7 +3,7 @@ name: Piloto 01
 
 on:
   push:
-    branches: [piloto-01, destaque-01]
+    branches: [candidata-076]
     paths: [".github/workflows/piloto-01.yml", "tests/piloto-01/**", "pacotes/serraos-pure-glass/**"]
   workflow_dispatch:
 
@@ -21,20 +21,30 @@ jobs:
     container: archlinux:base-devel
     steps:
       - uses: actions/checkout@v4
-      - name: Montar a prova e a sonda
+      - name: Montar a candidata e a sonda
         run: |
-          pacman -Syu --noconfirm --needed git cmake extra-cmake-modules qt6-base qt6-declarative kwindowsystem kconfig python python-pillow
+          pacman -Syu --noconfirm --needed git cmake extra-cmake-modules qt6-base qt6-declarative kwindowsystem kconfig python python-pillow nodejs
+          node tests/piloto-01/tons.mjs
           T=tests/piloto-01; cmake -B /tmp/b -S $T/ferramentas/olheiro -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DKDE_INSTALL_QMLDIR=lib/qt6/qml && cmake --build /tmp/b && DESTDIR=/tmp/i cmake --install /tmp/b
           mkdir -p /tmp/ferr/qml /saida; cp -r /tmp/i/usr/lib/qt6/qml/* /tmp/ferr/qml/; cp -r $T/ferramentas/sonda /tmp/ferr/sonda; gcc -shared -fPIC -O2 -U_FORTIFY_SOURCE -o /tmp/ferr/rfk.so $T/ferramentas/rfk.c; tar -cf /saida/ferramentas.tar -C /tmp ferr
           python3 $T/capas.py /saida; cp $T/tocadores.py $T/bluez_falso.py $T/rfkfalso.py /saida/
-          useradd -m fab; cp -r $T/pacote /tmp/pacote; rm -rf /tmp/pacote/build; chown -R fab /tmp/pacote; cd /tmp/pacote; su fab -c "makepkg -df"; cp *.pkg.tar.zst /saida/serraos-prova-bandeja.pkg.tar.zst; tar -tf /saida/serraos-prova-bandeja.pkg.tar.zst; sha256sum /saida/*.zst
-      # rodada 4: o Pure Glass com a cor de destaque, só do ensaio (nada vai para o repositório que o PC usa)
-      - name: Montar o Pure Glass com a cor
-        run: |
-          pacman -S --noconfirm --needed nodejs; node tests/piloto-01/tons.mjs
           useradd -m construtor; echo 'construtor ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/construtor; cp -r . /tmp/repo; chown -R construtor /tmp/repo; install -d -o construtor /tmp/pg
           (cd /tmp/repo/pacotes/serraos-pure-glass && sudo -u construtor env PKGDEST=/tmp/pg makepkg --syncdeps --noconfirm --cleanbuild)
-          rm -f /tmp/pg/*-debug-*; cp /tmp/pg/serraos-pure-glass-*.pkg.tar.zst /saida/serraos-pure-glass-cor.pkg.tar.zst; sha256sum /saida/*.zst
+          rm -f /tmp/pg/*-debug-*; cp /tmp/pg/*.zst /saida/; tar -tf /tmp/pg/*.zst | grep -E "bandeja|estilos" | head -40
+          # variantes do módulo das miniaturas com uma peça a menos, só para o ensaio das faltas
+          mkdir -p /saida/faltas; m=pacotes/serraos-pure-glass/miniaturas
+          for v in inteiro windows janela midia; do
+            rm -rf /tmp/v /tmp/vb /tmp/vi; cp -r $m /tmp/v
+            case $v in
+              windows) sed -i 's/"windows", "isGroup"/"windowsX", "isGroup"/' /tmp/v/qml/Miniaturas.qml; grep -q windowsX /tmp/v/qml/Miniaturas.qml ;;
+              janela) sed -i 's/PlasmaQuick::DialogBackground")/PlasmaQuick::NaoExiste")/' /tmp/v/moldura.cpp; grep -q NaoExiste /tmp/v/moldura.cpp ;;
+              midia) sed -i 's/org.kde.plasma.private.mpris/org.kde.plasma.private.naoexiste/' /tmp/v/qml/Midia.qml; grep -q naoexiste /tmp/v/qml/Midia.qml ;;
+            esac
+            cmake -B /tmp/vb -S /tmp/v -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DKDE_INSTALL_QMLDIR=lib/qt6/qml > /dev/null
+            cmake --build /tmp/vb > /dev/null; DESTDIR=/tmp/vi cmake --install /tmp/vb > /dev/null
+            tar -cf /saida/faltas/$v.tar -C /tmp/vi/usr/lib/qt6/qml/org/serraos miniaturas
+          done
+          (cd /saida && sha256sum *.zst); ls -lR /saida
       - uses: actions/upload-artifact@v4
         with: { name: pacotes-piloto, path: /saida, retention-days: 7 }
 
@@ -44,12 +54,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { modo: prova, nome: p, partes: "base4 ligar antes4 depois4 origem erros volta4" }
-          - { modo: prova, nome: m, partes: "ligar cor leitura erros" }
-          - { modo: prova, nome: q, partes: "ligar cor troca4 estados4 erros" }
-          - { modo: prova, nome: x, partes: "ligar cor externo temas erros" }
-          - { modo: prova, nome: a, partes: "ligar cor janela comandos lugares rastro erros" }
-          - { modo: regressao, nome: r, partes: "" }
+          - { modo: prova, nome: p, partes: "pacote ligar cara depois4 origem erros volta4 fora" }
+          - { modo: prova, nome: f, partes: "ligar finos erros" }
     runs-on: ubuntu-latest
     timeout-minutes: 150
     env:
@@ -139,9 +145,12 @@ jobs:
           done
           # a que está no PC; o ensaio do clique parte dela
           gh release download repo -R "$GITHUB_REPOSITORY" -p serraos-pure-glass-0.7.5-1-x86_64.pkg.tar.zst -D papeis --clobber
+          gh release download repo -R "$GITHUB_REPOSITORY" -p serraos-pure-glass-0.7.3-2-x86_64.pkg.tar.zst -D papeis --clobber
           python3 tests/r10/papeis.py papeis
           cp tests/min-02/janelas.qml tests/min-02/*.webm papeis/
-          cp r7/* papeis/
+          cp $(find r7 -maxdepth 1 -type f ! -name '*.zst') papeis/; cp r7/serraos-pure-glass-*.pkg.tar.zst papeis/serraos-pure-glass-candidata.pkg.tar.zst; cp r7/*.zst previa/
+          # as baterias de publicação atualizam por um repositório local, como no PC
+          mkdir -p papeis/r7 && cp r7/*.pkg.tar.zst papeis/r7/ && ls papeis/r7 > papeis/r7/lista && cp -r r7/faltas papeis/
           truncate -s 64M pendrive.img && /usr/sbin/mkfs.fat -n PENDRIVE pendrive.img
           (cd papeis && nohup python3 -m http.server 8099 >/dev/null 2>&1 &)
           chmod 600 chave
@@ -151,7 +160,7 @@ jobs:
             -global ICH9-LPC.disable_s3=0 -vga none -device virtio-vga,xres=2560,yres=1440 -device qemu-xhci -device usb-tablet \
             -monitor unix:"$PWD/monitor.sock",server,nowait -qmp unix:"$PWD/qmp.sock",server,nowait > qemu.log 2>&1 &
           vm=$!
-          PARTES="${{ matrix.partes }}" timeout 85m python3 tests/piloto-01/${{ matrix.modo }}.py "$senha" "${pacotes[@]}" || true
+          PARTES="${{ matrix.partes }}" TEMA="${{ matrix.tema }}" ABERTURAS=2 timeout 100m python3 tests/${{ matrix.pasta || 'piloto-01' }}/${{ matrix.modo }}.py "$senha" "${pacotes[@]}" || true
           sleep 15
           echo quit | timeout 5 nc -U monitor.sock || true
           wait $vm || true

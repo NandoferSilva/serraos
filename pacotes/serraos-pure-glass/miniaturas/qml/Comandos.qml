@@ -211,7 +211,7 @@ Item {
             Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
                 width: parent.width; height: 4 * raiz.escala; radius: height / 2
-                color: raiz.cores.trilho
+                color: raiz.cores.trilhoBarra
             }
             Rectangle {
                 anchors.verticalCenter: parent.verticalCenter

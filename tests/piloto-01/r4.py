@@ -10,8 +10,8 @@ def acento(h, espera=2.5):
     k = "kwriteconfig6 --file kdeglobals --group General --key accentColorFromWallpaper "
     ui(f"{k} true; busctl --user call org.kde.plasmashell.accentColor /AccentColor org.kde.plasmashell.accentColor setAccentColor u {0xff000000 + int(h[1:], 16)}; sleep 0.4; {k} false", mostra=False); time.sleep(espera)
 def cor_nova():
-    r = vm("cd ~ && curl -fsSO http://10.0.2.2:8099/serraos-pure-glass-cor.pkg.tar.zst && sudo pacman -U --noconfirm ~/serraos-pure-glass-cor.pkg.tar.zst 2>&1 | tail -n 2; pacman -Q serraos-pure-glass; grep -q serraos.painel ~/.config/QtProject/qtlogging.ini || echo 'serraos.painel.debug=true' >> ~/.config/QtProject/qtlogging.ini")[1]
-    confere("a cor entra por cima da 0.7.5", "0.7.5.1" in r, r[-200:]); reabrir()
+    """a cor vem no mesmo pacote da bandeja: aqui só se confere"""
+    r = vm("pacman -Q serraos-pure-glass", mostra=False)[1]; confere("cor e bandeja num pacote só", "0.7.6-1" in r, r)
 def recebido(): r = vm("journalctl --user -b --no-pager -o cat | grep 'serraos-painel: destaque' | tail -n 1", mostra=False)[1].split(); return (r[2], r[4]) if len(r) > 4 else ("", "")
 CX, CY = 2560 - 15 - 374, 44                                                                    # a Central
 def abre_central(): longe(); clicar(*BOTAO); time.sleep(1.1); parado_painel()
@@ -43,6 +43,8 @@ def antes4(): G4["antes"] = cena4("p-antes"); tema("escuro")
 def depois4():
     cor_nova(); G4["depois"] = cena4("p-depois")
     if "antes" in G4: confere("mesma geometria antes e depois da cor", G4["antes"] == G4["depois"], G4)
+    log("geometria:", {" ".join(k): v for k, v in G4["depois"].items()})
+    if "antes" not in G4: return
     # fora da cor, o desenho é o mesmo: comparar em cinza as peças que não levam destaque
     q = {t: igual(f"p-antes-volume-{t}", f"p-depois-volume-{t}", (90, 40, 580, 340), 24)[0] for t in ("claro", "escuro")}; confere("o Volume nativo não mudou", all(v < 400 for v in q.values()), q)
 def origem():
@@ -56,7 +58,7 @@ def origem():
 def leitura():
     """pares medidos na tela, com preto e branco atrás do vidro; dourado nos quatro níveis e sem desfoque, as outras cores em Médio e Alto"""
     M = {}; tocadores(SERRA)
-    for t in ("claro", "escuro"):
+    for t in (os.environ.get("TEMA") or "claro escuro").split():
         tema(t); ui(DESF.format("loadEffect"), mostra=False)
         for fundo in ("branco", "preto", "cinza"):
             papel(f"{PAP}/{fundo}.png"); np_por(True)
@@ -70,7 +72,7 @@ def leitura():
             acento(CORES4["dourado"], 2); ui(DESF.format("unloadEffect"), mostra=False); time.sleep(2); P = pixels(); R = pares(P, t == "escuro"); log(t, fundo, "sem desfoque", {k: round(v, 3) for k, v in R.items()}); [M.setdefault(k, []).append((v, t, fundo, "dourado", "sem desfoque")) for k, v in R.items()]; ui(DESF.format("loadEffect"), mostra=False); time.sleep(1.5)
     for k, L in M.items(): log("mínimos,", k, [(round(v, 4), *r) for v, *r in sorted(L)[:4]], "de", len(L))
     G = [k for k in M if "× vidro" in k]; confere("barra, botão, disco, chave e posição: pelo menos 3:1 com o vidro em todos os casos", all(min(M[k])[0] >= 3 for k in G), {k: min(M[k]) for k in G})
-    B = [r for k in ("barra × trilho", "posição × trilho") for r in M[k] if r[4] in ("off", "sem desfoque") or r[2] == "cinza"]; confere("barra contra o trilho: pelo menos 3:1 no sólido e sobre cinza", min(B)[0] >= 3, min(B))
+    log("cenas medidas:", len(next(iter(M.values())))); B = [r for k in ("barra × trilho", "posição × trilho") for r in M[k]]; confere("barra contra o trilho: pelo menos 3:1 em todos os casos, também sobre branco e preto", min(B)[0] >= 3, min(B))
     S = [k for k in M if k.startswith("símbolo")]; confere("símbolo em cima do botão e do disco: pelo menos 4,5:1", all(min(M[k])[0] >= 4.5 for k in S), {k: min(M[k]) for k in S})
     papel(MANTIQUEIRA); tema("escuro"); np_por(False)
 def troca4():
@@ -109,11 +111,55 @@ def externo():
     ui("plasma-apply-desktoptheme breeze-dark"); time.sleep(3); chave = lambda: vm("grep -A3 '^.Theme' ~/.config/plasmarc", mostra=False)[1]; k0 = chave(); d0 = estilo()[0]
     for nv in ("off", "high"): nivel(nv)
     p = cmd("paleta"); r = recebido(); confere("com estilo externo: a automação cede e não reescreve nada", "name=breeze-dark" in chave() and chave() == k0 and estilo()[0] == d0, f"{chave()} {d0} → {estilo()[0]}"); log("com breeze-dark, o Plasma vê:", p, "e os painéis recebem:", r); abre_(MI); F("t-externo-midia", DIR); fecha_(); abre_central(); F("t-externo-central", DIR); fecha_central()
-    r = prova_b("voltar"); confere("voltar mantém o estilo escolhido pelo usuário", "Prova desligada" in r and "name=breeze-dark" in chave() and "serraos-dock-" not in vm("ls ~/.local/share/plasma/desktoptheme 2>/dev/null", mostra=False)[1], f"{r} {chave()}"); F("t-externo-depois", DIR)
-    nivel("medium"); vm("kwriteconfig6 --file plasmarc --group Theme --key name --delete"); reabrir(); r = prova_b("ativar"); confere("ligar de novo depois disso", "Prova ligada" in r, r)
+    r = prova_b("voltar"); confere("voltar mantém o estilo escolhido pelo usuário", "voltaram a ser os do Plasma" in r and "name=breeze-dark" in chave() and "serraos-dock-" not in vm("ls ~/.local/share/plasma/desktoptheme 2>/dev/null", mostra=False)[1], f"{r} {chave()}"); F("t-externo-depois", DIR)
+    nivel("medium"); vm("kwriteconfig6 --file plasmarc --group Theme --key name --delete"); reabrir(); r = prova_b("ativar"); confere("ligar de novo depois disso", "Pronto: os painéis da bandeja" in r, r)
+def finos():
+    """texto e símbolos finos em destaque, com preto e branco atrás: hoje (com outro dia escolhido), Não perturbe ligado e repetir ligado"""
+    M = {}; tocadores(SERRA)
+    def par(im, cx, n=6):
+        """a cor do fundo da peça (a mais comum) e a do traço (a mais distante dela)"""
+        q = im.crop(cx).convert("RGB"); L = q.getcolors(100000); f = max(L)[1]; d = lambda c: sum(abs(a - b) for a, b in zip(c, f)); t = sorted((c for _, c in L), key=d)[-n:]; return max(razao(c, f) for c in t), "#%02x%02x%02x" % f, "#%02x%02x%02x" % max(t, key=lambda c: razao(c, f))
+    for t in (os.environ.get("TEMA") or "claro escuro").split():
+        tema(t); ui(DESF.format("loadEffect"), mostra=False)
+        for fundo in ("branco", "preto"):
+            papel(f"{PAP}/{fundo}.png"); np_por(True)
+            for cor_, nv in (("dourado", "off"), ("dourado", "low"), ("dourado", "medium"), ("dourado", "high"), ("azul", "medium"), ("azul", "high"), ("vermelho", "high")):
+                acento(CORES4[cor_], 1.5); nivel(nv); s = f"{t}-{fundo}-{cor_}-{nv}"
+                clicar(1280, 20); time.sleep(1.1); teclas("right" if fundo == "branco" else "left"); tiro("p"); im = Image.open("p.ppm").convert("RGB"); teclas("esc"); time.sleep(0.5); im.crop((1060, 0, 1500, 460)).save(f"{PRE}f-cal-{s}.png")
+                x, y = HOJE(); M["hoje", s] = par(im, (x - 11, y - 9, x + 11, y + 9))
+                abre_central(); tiro("p"); im = Image.open("p.ppm").convert("RGB"); fecha_central(); im.crop((CX, CY, CX + 374, CY + 400)).save(f"{PRE}f-central-{s}.png"); M["não perturbe", s] = par(im, (CX + 29, CY + 155, CX + 51, CY + 175))
+                cena_t("video", pos=750); abre_(MI); nomes = cmd("nomes")
+                if "Repetindo" not in nomes: toca("onde", "Repetir")
+                r = cmd("onde", "Repetindo a faixa" if "Repetindo a faixa" in cmd("nomes") else "Repetindo a lista"); x, y = pt4(r)[:2]; longe(); tiro("p"); im = Image.open("p.ppm").convert("RGB"); fecha_(); im.crop(DIR).save(f"{PRE}f-midia-{s}.png"); M["repetir", s] = par(im, (x - 10, y - 10, x + 10, y + 10))
+                log(s, {k: (round(v[0], 3), *v[1:]) for k, v in ((k, M[k, s]) for k in ("hoje", "não perturbe", "repetir"))})
+    for k in ("hoje", "não perturbe", "repetir"):
+        L = sorted((v[0], s) for (q, s), v in M.items() if q == k); log("mínimos,", k, [(round(a, 3), b) for a, b in L[:4]], "de", len(L)); confere(f"{k}: pelo menos 4,5:1 em todos os casos medidos", L[0][0] >= 4.5, L[0])
+    nivel("medium"); papel(MANTIQUEIRA); tema("escuro"); np_por(False)
+def HOJE():
+    """o centro da casa de hoje, na grade do calendário (sete colunas a partir do domingo)"""
+    import datetime as D_
+    h = D_.date.fromisoformat(vm("date +%F", mostra=False)[1].strip()); p = D_.date(h.year, h.month, 1); n = (p.weekday() + 1) % 7 + h.day - 1
+    return round(1280 - 176 + 40 + n % 7 * 45.3), round(150 + n // 7 * 37)
+def pacote_():
+    """a atualização como no PC: entra o pacote; sem ligar nada, só a cor muda; depois a bandeja, num passo; e a volta"""
+    guardar("base6"); tema("claro"); acento(CORES4["dourado"]); abre_central(); F("p-075-central", DIR); fecha_central(); guardar("base6"); r = prova_pacote(); confere("0.7.5-1 → 0.7.6-1, sem componente de prova", "0.7.6-1" in r and "prova" not in vm("pacman -Qlq serraos-pure-glass | grep -i prova; pacman -Qq | grep prova", mostra=False)[1], r); vm("echo 'serraos.painel.debug=true' >> ~/.config/QtProject/qtlogging.ini", mostra=False); reabrir()
+    tocadores(SERRA); cena_t("video", pos=750); abre_(MI); F("p-so-pacote-midia", DIR); q = cmd("quem", MI); fecha_(); confere("só com o pacote novo a Mídia é a do Plasma, inteira", "serraos-midia" not in q, q); e = prova_b("estado"); confere("o estado diz como ligar", "bandeja ativar" in e, e)
+def fora_de_ordem():
+    """voltar o pacote antes de desligar a bandeja (como ao iniciar uma cópia antiga do sistema): a cópia do comando desfaz"""
+    r = prova_b("ativar"); confere("ligada de novo", "Pronto: os painéis" in r, r); nivel("high"); T0 = gravado(); x = antiga(); reabrir(); abre_(VO); F("v-fora-de-ordem", ALTA); log("sem desligar antes:", x, medida(), estilo()); fecha_()
+    r = ui("bash ~/.local/share/serraos-pure-glass/volta-da-bandeja bandeja voltar", 120)[1]; time.sleep(18); fixar(); ui(DESF.format("loadEffect"), mostra=False); time.sleep(1); nivel("medium"); novo_login(); som(); guardar("depois"); d = limpa6("base6", "depois"); confere("desfeita com o pacote antigo já instalado: tudo como no começo", "voltaram a ser os do Plasma" in r and d == [] and estilo()[0] == "serraos-dock-escuro" and "serraos-dock-" not in vm("ls ~/.local/share/plasma/desktoptheme 2>/dev/null", mostra=False)[1], f"{r} {d} {estilo()}")
+def antiga(): return vm("sudo pacman -U --noconfirm ~/serraos-pure-glass-0.7.5-1-x86_64.pkg.tar.zst 2>&1 | tail -n 1; pacman -Q serraos-pure-glass; ls /usr/lib/qt6/qml/org/serraos /usr/share/serraos/pure-glass", mostra=False)[1]
+def limpa6(a, b): return [l for l in compara(a, b).splitlines() if not any(x in l for x in ("comando=", "Transparencia", "accentColor", "][Configuration][General]", "[Materiais]", "AccentColor", "LookAndFeelPackage"))]
 def volta4():
-    """a volta normal: desliga a prova, reinstala a 0.7.5 e confere"""
-    acento(CORES4["dourado"]); custo("parado, com a cor e a prova"); n = len(vm("journalctl --user -b --no-pager -o cat | grep 'serraos-painel: destaque'", mostra=False)[1].splitlines()); time.sleep(20); m = len(vm("journalctl --user -b --no-pager -o cat | grep 'serraos-painel: destaque'", mostra=False)[1].splitlines()); confere("parado, nada é relido", n == m, (n, m))
-    r = prova_b("voltar"); x = vm("sudo pacman -Rns --noconfirm serraos-prova-bandeja 2>&1 | tail -n 1; sudo pacman -U --noconfirm ~/serraos-pure-glass-0.7.5-1-x86_64.pkg.tar.zst 2>&1 | tail -n 1; pacman -Q serraos-pure-glass; ls /usr/lib/qt6/qml/org/serraos/painel")[1]; reabrir(); guardar("depois"); d = [l for l in compara("base4", "depois").splitlines() if "comando=" not in l and "Transparencia" not in l and "accentColor" not in l and "][Configuration][General]" not in l and "[Materiais]" not in l]
-    confere("volta à 0.7.5-1, com a configuração do começo", "0.7.5-1" in x and "derivar.js" not in x and d == [], f"{x} {d}"); abre_central(); F("u-volta-central", DIR); P = abrir_img("u-volta-central").getpixel((CX + 30 - 1980, CY + 95)); fecha_central(); confere("a Central volta ao azul da 0.7.5", P[2] > P[0], P); erros("volta")
-EXTRAS4 = [("base4", lambda: guardar("base4")), ("antes4", antes4), ("cor", cor_nova), ("depois4", depois4), ("origem", origem), ("leitura", leitura), ("troca4", troca4), ("estados4", estados4), ("externo", externo), ("volta4", volta4)]
+    """a volta normal: desliga a bandeja, reinstala a 0.7.5-1 e confere"""
+    acento(CORES4["dourado"]); custo("parado, com a cor e a bandeja"); conta = lambda: len(vm("journalctl --user -b --no-pager -o cat | grep 'serraos-painel: destaque'", mostra=False)[1].splitlines()); n = conta(); time.sleep(20); confere("parado, nada é relido", n == conta(), n)
+    r = prova_b("voltar"); e = prova_b("estado"); abre_central(); F("u-so-cor-central", DIR); fecha_central(); confere("bandeja desligada: os painéis são os do Plasma, sem sobras", "voltaram a ser os do Plasma" in r and "do Plasma (" in e and vm("ls ~/.local/share/plasma/desktoptheme 2>/dev/null; ls ~/.local/share/serraos-pure-glass | grep bandeja", mostra=False)[1].strip() == "", f"{r} {e}")
+    x = antiga(); reabrir(); guardar("depois"); d = limpa6("base6", "depois"); confere("volta à 0.7.5-1, com a configuração do começo", "0.7.5-1" in x and "bandeja" not in x and "estilos" not in x and d == [], f"{x} {d}"); abre_central(); F("u-volta-central", DIR); P = abrir_img("u-volta-central").getpixel((CX + 30 - 1980, CY + 95)); fecha_central(); confere("a Central volta ao azul da 0.7.5", P[2] > P[0], P); erros("volta"); prova_pacote(); reabrir()
+def mesma_cara():
+    """uma cena por tema na candidata: destaque e opacidade em pixels, logo no começo"""
+    R = {}
+    for t in ("claro", "escuro"):
+        tema(t); acento(CORES4["dourado"]); ui(DESF.format("loadEffect"), mostra=False); np_por(True); tocadores(SERRA); P = pixels(); R[t] = {k: round(v, 2) for k, v in pares(P, t == "escuro").items()}; log(t, R[t], {k: "#%02x%02x%02x" % v for k, v in P.items()}); quer = (0x73, 0x5e, 0x1d) if t == "claro" else (0xde, 0xc7, 0x7c)
+        confere(f"{t}: disco e botão no tom A aprovado, cheios", all(max(abs(a - b) for a, b in zip(P[k], quer)) <= 1 for k in ("disco", "botao")), P["disco"])
+    np_por(False); tema("escuro")
+EXTRAS4 = [("base4", lambda: guardar("base4")), ("antes4", antes4), ("cor", cor_nova), ("depois4", depois4), ("origem", origem), ("leitura", leitura), ("troca4", troca4), ("estados4", estados4), ("externo", externo), ("volta4", volta4), ("finos", finos), ("pacote", pacote_), ("fora", fora_de_ordem), ("cara", mesma_cara)]

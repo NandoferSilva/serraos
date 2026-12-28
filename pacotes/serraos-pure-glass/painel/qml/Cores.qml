@@ -20,13 +20,17 @@ QtObject {
     function de(t) { return rgba(t[0], t[1], t[2], 255) }
     readonly property color destaque: de(tons.cheio)            // anel de foco e chave ligada: 3:1 com o painel
     readonly property color destaqueBarra: de(tons.barra)       // barras: 3:1 com o painel e com o trilho
-    readonly property color destaqueTexto: de(tons.texto)       // textos e símbolos finos: 4,5:1
+    readonly property color destaqueTexto: de(tons.texto)       // textos e símbolos finos: 4,5:1, com o calço atrás
+    readonly property color calco: Qt.rgba(solido.r, solido.g, solido.b, tons.calco)
+    readonly property color destaqueSinal: de(tons.noSinal)     // o mesmo, num botão marcado
+    readonly property color calcoSinal: Qt.rgba(solido.r, solido.g, solido.b, tons.calcoSinal)
     readonly property color acao: destaque                      // botão principal, disco ligado, dia escolhido
     readonly property color sobreAcao: de(tons.sobre)           // o símbolo ou o texto em cima deles: 4,5:1
     readonly property color simbolo: escuro ? "#DFEBFA" : "#233745"
     readonly property color alerta: escuro ? "#FFCF83" : "#945009"                       // aviso de saída (r4)
     readonly property color alertaFundo: escuro ? Qt.rgba(246 / 255, 190 / 255, 89 / 255, 0.12) : Qt.rgba(216 / 255, 157 / 255, 37 / 255, 0.16)
     readonly property color trilho: escuro ? rgba(203, 227, 255, 0x32) : rgba(41, 66, 90, 0x30)
+    readonly property color trilhoBarra: escuro ? rgba(203, 227, 255, 0x24) : rgba(41, 66, 90, 0x24)    // só o das barras
     readonly property color moldura: rgba(255, 255, 255, escuro ? 0x34 : 0x85)
     readonly property color linha: escuro ? rgba(255, 255, 255, 0x26) : rgba(23, 41, 60, 0x24)
     readonly property color sobre: escuro ? rgba(255, 255, 255, 0x16) : rgba(16, 37, 49, 0x14)

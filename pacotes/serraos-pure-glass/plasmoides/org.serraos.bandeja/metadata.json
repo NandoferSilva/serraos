@@ -1,0 +1,14 @@
+{
+    "KPlugin": {
+        "Id": "org.serraos.bandeja",
+        "Name": "Bandeja do SerraOS",
+        "Description": "Dá aos painéis da bandeja o vidro e o reprodutor de mídia do SerraOS. Não aparece no topo; ative com serraos-pure-glass bandeja ativar.",
+        "Icon": "preferences-desktop-theme",
+        "Authors": [{ "Name": "SerraOS" }],
+        "License": "GPL-3.0-or-later",
+        "Category": "System Information",
+        "Version": "0.7.6"
+    },
+    "KPackageStructure": "Plasma/Applet",
+    "X-Plasma-API-Minimum-Version": "6.0"
+}
