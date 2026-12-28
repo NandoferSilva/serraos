@@ -1,6 +1,6 @@
 # SerraOS · Pure Glass 0.7.4 · resultado no PC
 
-27/12/2026 · **0.7.4-1 publicada, instalada e aprovada em todos os itens testados por Fernando**
+27/12/2026 · **0.7.4-1 publicada, instalada e aprovada em todos os itens testados por Fernando.** Um defeito antigo da Dock apareceu no uso: a correção está pronta e ensaiada na VM, ainda não publicada
 
 ## Versões
 
@@ -23,14 +23,38 @@
 | Aplicativo com uma janela só | OK |
 | Mídia: pausa e volume com o outro programa visível | OK |
 
-Nenhuma falha e nenhuma reversão. Os itens que na rodada anterior só tinham passado na VM, o Enter e o fechamento das miniaturas, agora também passaram no PC.
+Nenhuma falha nestes itens e nenhuma reversão. Os itens que na rodada anterior só tinham passado na VM, o Enter e o fechamento das miniaturas, agora também passaram no PC.
 
 ## Não testado no PC
 
 - **A volta para uma versão anterior.** Foi ensaiada só na VM, até a 0.7.2. A ordem continua: `serraos-pure-glass miniaturas voltar` antes de reinstalar o pacote.
 
+## Defeito encontrado no uso: a Dock fica sem o vidro por 1,5 s
+
+**Relato de Fernando, com vídeo:** ao tirar uma janela do maximizado, a Dock fica transparente e só depois volta ao vidro. O vídeo é das 20:51, antes da instalação da 0.7.4, portanto o defeito é anterior a ela.
+
+**Medido no vídeo:** nas duas voltas, a Dock perde só o desfoque, por cerca de 1,5 s. Cor, borda e posição ficam certas.
+
+**Causa:** quando a janela desencosta, a Dock sobe alguns pixels. A cada passo desse movimento, e mais uma vez no fim, o painel do Plasma apaga o desfoque. O nosso pedido chegava antes do último apagão e só era refeito por uma conferência de segurança, 1,5 s depois.
+
+**Correção pronta, só ensaiada na VM (0.7.5-1):** a Dock acompanha esse movimento e refaz o pedido logo depois de cada apagão. Nenhuma mudança de desenho, cor, tempo ou preferência.
+
+| Medida na VM | 0.7.4-1 | 0.7.5-1 |
+|---|---|---|
+| Voltas com a Dock transparente depois da animação | 3 de 3 | 0 de 4 |
+| Tempo sem desfoque depois de cada volta, no rastro entre o Plasma e o KWin | cerca de 1,4 s | nenhum trecho, em 4 voltas |
+
+Na 0.7.5 também passaram: minimizar a janela maximizada, doze trocas seguidas, janela solta que toca a borda de baixo, transparência baixa, alta e desligada, tema claro, sem o desfoque do KWin, animações desligadas e três vezes mais lentas, reabrir o Plasma e voltar à 0.7.4. As baterias anteriores continuam inteiras: clique 24/24, candidata 52/52 e mídia 43/43.
+
+Uma checagem do ensaio ficou marcada como falha, e ela é sobre a 0.7.4: esperava ver o segundo apagão separado em pelo menos três voltas, e em parte delas ele se emendou com o tempo da janela maximizada (3,9 s seguidos). Isso confirma o defeito e não envolve a versão nova.
+
+**Pacote ensaiado:** `serraos-pure-glass-0.7.5-1`, revisão `42fbcea`, SHA-256 `45b1ded3846dbc239f89b34591825392dbd543d737c5f41b02602bf9a240ef49`. **Não publicado e não testado no PC.**
+
+**Imagens no zip:** o antes e o depois na VM e dois instantes do vídeo de Fernando, só com a Dock.
+
 ## Pendências
 
-Nenhuma que impeça o fechamento. Continuam na fila, sem mudança: Anterior e Próximo, só na VM, e o realce da hora branca a 12%, na próxima alteração do topo.
+- **0.7.5-1:** autorização de Fernando para publicar e teste curto no PC.
+- Continuam na fila, sem mudança: Anterior e Próximo, só na VM, e o realce da hora branca a 12%, na próxima alteração do topo.
 
-A consolidação da 0.7.4 e a liberação da próxima rodada ficam com a direção e Fernando. O diagnóstico de painéis, avisos e indicadores não foi iniciado.
+A consolidação e a liberação da próxima rodada ficam com a direção e Fernando. O diagnóstico de painéis, avisos e indicadores não foi iniciado.
