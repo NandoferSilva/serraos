@@ -60,7 +60,7 @@ PADRAO = dict(CanGoNext=True, CanGoPrevious=True, CanSeek=True, MinimumRate=0.25
 def cena_t(nome, t="serraA", pos=60, **mais): f, k = CENAS[nome]; muda(t, **{**PADRAO, **k, **mais, "faixa": f, "pos": pos}); time.sleep(0.8)
 # ---- Bluetooth de faz de conta
 def bt(m, *a): return vm(f"sudo busctl call org.bluez /teste org.serra.Teste {m} " + " ".join(str(x) for x in a), mostra=False)
-def bluez(n=3): return vm(f"sudo systemctl stop bluezfalso 2>/dev/null; sudo systemd-run --collect -q --unit=bluezfalso python3 /home/teste/bluez_falso.py {n}; sleep 4; systemctl is-active bluezfalso", 60, False)[1]
+def bluez(n=3): return vm(f"sudo systemctl stop bluezfalso 2>/dev/null; sudo systemd-run --collect -q --unit=bluezfalso python3 /home/teste/bluez_falso.py {n}; sleep 4; systemctl is-active bluezfalso || sudo journalctl -u bluezfalso -b --no-pager -o cat | tail -n 6", 60, True)[1]
 def vidro_em(im, cx):
     """quanto das listras do papel ainda se lê através do painel: com desfoque, quase nada"""
     r = im.crop(cx).convert("L"); w, h = r.size; px = r.load(); linha = [sum(px[x, y] for y in range(h)) / h for x in range(w)]

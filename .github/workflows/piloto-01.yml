@@ -36,8 +36,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { modo: prova, nome: a, partes: "ligar material opacidade desfoque transicoes erros" }
-          - { modo: prova, nome: b, partes: "ligar conteudo comandos janela erros" }
+          - { modo: prova, nome: a, partes: "ligar material opacidade desfoque transicoes primeira lugares rastro erros" }
+          - { modo: prova, nome: b, partes: "ligar conteudo comandos janela reais erros" }
           - { modo: prova, nome: c, partes: "ligar bluetooth recriacao grande parado erros" }
           - { modo: regressao, nome: r, partes: "" }
           - { modo: prova, nome: d, partes: "antes tam ligar alcance erros desligar ausente" }

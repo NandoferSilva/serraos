@@ -122,12 +122,13 @@ Item {
         if (painel) resto = alto(painel.header) + alto(painel.footer) + (painel.topPadding || 0) + (painel.bottomPadding || 0)
         const vazio = painel ? descer(painel, (x) => ("helpfulAction" in x) && ("explanation" in x) && x.visible, 0) : null
         const dentro = lista.contentHeight + (lista.topMargin || 0) + (lista.bottomMargin || 0)
-        return antes + resto + Math.max(dentro, vazio ? vazio.implicitHeight + Kirigami.Units.gridUnit * 3 : 0)
+        return antes + resto + Math.max(dentro, vazio ? vazio.implicitHeight + Kirigami.Units.gridUnit * 1.5 : 0)
     }
     readonly property int limite: Math.max(240, (areaUtil.height > 0 ? areaUtil.y + areaUtil.height : Screen.height) - topo - 11
         - (janela ? janela.topPadding + janela.bottomPadding : 16))
+    readonly property bool fechando: qual === "grade" && estado !== null && !estado.expanded     // ao fechar, a bandeja passa pela grade
     function medir() {
-        if (!pronta) return
+        if (!pronta || fechando) return
         const segura = Kirigami.Units.gridUnit * 24
         const n = natural()
         let h = n > 0 && isFinite(n) ? Math.ceil(n) : segura
@@ -142,7 +143,7 @@ Item {
         if (h > aplicada) { L.maximumHeight = h; L.minimumHeight = h } else { L.minimumHeight = h; L.maximumHeight = h }
         aplicada = h
         repostas = 0
-        console.debug(registro, "serraos-bandeja: altura", qual, w + "×" + h, "janela", janela.width + "×" + janela.height, "limite", limite)
+        console.debug(registro, "serraos-bandeja: altura", qual, w + "×" + h, "janela", janela.width + "×" + janela.height, "limite", limite, lista ? "lista " + lista.count + " · " + Math.round(lista.contentHeight) : "")
     }
     function agendar() { Qt.callLater(medir) }
     // ao abrir, a primeira resposta do KWin pode devolver o tamanho de antes de uma mudança feita nesse instante
@@ -157,7 +158,7 @@ Item {
     }
 
     onQualChanged: {
-        if (!pronta) return
+        if (!pronta || fechando) return
         if (lembradas[qual]) aplicar(Math.min(limite, lembradas[qual]))    // já na medida ao trocar
         agendar()
     }

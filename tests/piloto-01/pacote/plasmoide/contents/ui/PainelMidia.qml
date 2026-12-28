@@ -83,7 +83,8 @@ Item {
         else if (nova.status === Image.Error) { semCapa.stop(); capa = ""; capaTamanho = Qt.size(0, 0) }
     }
     Timer { id: semCapa; interval: 350; onTriggered: if (m.pedida === "") { m.capa = ""; m.capaTamanho = Qt.size(0, 0) } }
-    Image { id: nova; visible: false; asynchronous: true; source: m.pedida; sourceSize.width: 1280; onStatusChanged: m.resolver() }
+    // arquivo local: lido na hora, para o painel já abrir na medida da capa; da internet, em segundo plano
+    Image { id: nova; visible: false; asynchronous: !m.pedida.startsWith("file:"); source: m.pedida; sourceSize.width: 1280; onStatusChanged: m.resolver() }
 
     // ---- teclado: os atalhos do painel nativo. Um botão com o foco usa as teclas dele antes
     property int apertada: 0
