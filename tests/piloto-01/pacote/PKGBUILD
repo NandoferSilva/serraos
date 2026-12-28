@@ -1,0 +1,29 @@
+# SerraOS — Piloto 01: PROVA reversível da bandeja (Mídia e Bluetooth). Montada só no ensaio, para a VM: não faz parte de
+# nenhum pacote publicado, e a instalação sozinha não muda nada (quem liga e desliga é o comando serraos-prova-bandeja).
+pkgname=serraos-prova-bandeja
+pkgver=0.3.0
+pkgrel=1
+pkgdesc="SerraOS: prova da bandeja (só para a VM)"
+arch=(x86_64)
+url="https://github.com/NandoferSilva/serraos"
+license=(GPL-3.0-or-later)
+depends=(plasma-workspace qt6-declarative kconfig glib2)
+makedepends=(python cmake extra-cmake-modules)
+options=(!debug)
+source=()
+sha256sums=()
+build() { rm -rf estilo; python "$startdir/estilo/gerar.py" estilo
+  cmake -B build -S "$startdir/medidas" -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DKDE_INSTALL_QMLDIR=lib/qt6/qml
+  cmake --build build
+}
+check() {
+  # só fala com o tocador pelo miniaplicativo nativo, e nada grava em configuração
+  if grep -rnE 'writeConfig|Plasmoid.configuration|configurationChanged|busctl|dbus' "$startdir/plasmoide"; then return 1; fi
+}
+package() {
+  DESTDIR="$pkgdir" cmake --install build
+  install -Dm755 "$startdir/serraos-prova-bandeja" "$pkgdir/usr/bin/serraos-prova-bandeja"
+  install -d "$pkgdir/usr/share/plasma/plasmoids" "$pkgdir/usr/share/serraos/prova-bandeja"
+  cp -r "$startdir/plasmoide" "$pkgdir/usr/share/plasma/plasmoids/org.serraos.prova.bandeja"
+  cp -r estilo "$pkgdir/usr/share/serraos/prova-bandeja/estilo"
+}

@@ -211,12 +211,12 @@ Item {
             Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
                 width: parent.width; height: 4 * raiz.escala; radius: height / 2
-                color: raiz.cores.trilho
+                color: raiz.cores.trilhoBarra
             }
             Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
                 width: cursor.x + cursor.width / 2; height: 4 * raiz.escala; radius: height / 2
-                color: raiz.cores.destaque
+                color: raiz.cores.destaqueBarra
             }
             Rectangle {
                 id: cursor

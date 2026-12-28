@@ -52,12 +52,20 @@ Acionavel {
         x: parent.width - width - 13
         anchors.verticalCenter: parent.verticalCenter
         Text {
+            Rectangle {
+                z: -1
+                anchors.fill: parent
+                anchors.margins: -5
+                radius: 8
+                color: raiz.cores.calco
+                visible: raiz.destaqueNoValor
+            }
             visible: text !== ""
             text: raiz.valor
             textFormat: Text.PlainText
             width: Math.min(implicitWidth, raiz.width * 0.55)
             elide: Text.ElideRight
-            color: raiz.destaqueNoValor ? raiz.cores.destaque : raiz.cores.apoio
+            color: raiz.destaqueNoValor ? raiz.cores.destaqueTexto : raiz.cores.apoio
             font.pixelSize: 12 * raiz.escala
             font.weight: raiz.destaqueNoValor ? 600 : 400
         }

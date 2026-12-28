@@ -26,6 +26,12 @@ Item {
     // o Tab não chega ao painel: cada parada anota que a navegação é pelo teclado. O resto é tratado nele
     Keys.onPressed: (ev) => { casa.painel.peloTeclado = true; ev.accepted = false }
 
+    Rectangle {                         // atrás de "hoje" sem seleção: o número em destaque continua legível em qualquer fundo
+        anchors.fill: parent
+        radius: 12 * casa.e
+        color: casa.painel.cores.calco
+        visible: casa.atual && !casa.escolhida
+    }
     Rectangle {
         anchors.fill: parent
         radius: 12 * casa.e

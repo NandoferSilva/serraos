@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [{ "Name": "SerraOS" }],
+        "Category": "System Information",
+        "Description": "Prova na VM: moldura da bandeja e painel de mídia do SerraOS. Invisível no topo.",
+        "Icon": "preferences-desktop-theme",
+        "Id": "org.serraos.prova.bandeja",
+        "License": "GPL-3.0-or-later",
+        "Name": "SerraOS: prova da bandeja",
+        "Version": "0.1.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

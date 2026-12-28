@@ -135,12 +135,12 @@ Item {
             id: trilho
             anchors.verticalCenter: parent.verticalCenter
             width: parent.width; height: 6; radius: 3
-            color: raiz.cores.trilho
+            color: raiz.cores.trilhoBarra
         }
         Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             width: botao.x + 8; height: 6; radius: 3
-            color: raiz.cores.destaque
+            color: raiz.cores.destaqueBarra
         }
         Rectangle {
             id: botao
