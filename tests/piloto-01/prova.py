@@ -140,8 +140,7 @@ def ausente():
     abre_(VO); m = medida(); F("9-volume-ausente", ALTA); confere("e a janela nativa abre no tamanho de fábrica", (m["uw"], m["uh"]) == (432, 432), m); fecha_()
 QUAIS = os.environ.get("PARTES", "").split()
 TODAS = [("antes", antes_), ("tam", tam_antes), ("ligar", ligar), ("material", material), ("opacidade", opacidade), ("desfoque", sem_desfoque), ("conteudo", conteudo), ("comandos", comandos_), ("janela", janela_comum), ("bluetooth", bluetooth_), ("recriacao", recriacao), ("transicoes", transicoes), ("alcance", lambda: alcance("8")), ("grande", grande), ("parado", parado_), ("erros", erros_), ("desligar", desligar_), ("ausente", ausente)]
-for n, f in TODAS:
-    if not QUAIS or n in QUAIS: parte(n, f)
+for n in QUAIS or [n for n, _ in TODAS]: parte(n, dict(TODAS)[n])
 import glob
 for f in glob.glob(PRE + "*.png"):
     if any(k in f for k in ("agora", "tab-", "-op.", "-d1", "-d2", "-d3")): os.remove(f)

@@ -35,7 +35,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        modo: [prova]
+        include:
+          - { modo: prova, nome: a, partes: "ligar material opacidade desfoque transicoes erros" }
+          - { modo: prova, nome: b, partes: "ligar conteudo comandos janela erros" }
+          - { modo: prova, nome: c, partes: "ligar bluetooth recriacao grande parado erros" }
+          - { modo: prova, nome: d, partes: "antes tam ligar alcance erros desligar ausente" }
     runs-on: ubuntu-latest
     timeout-minutes: 150
     env:
@@ -135,7 +139,7 @@ jobs:
             -global ICH9-LPC.disable_s3=0 -vga none -device virtio-vga,xres=2560,yres=1440 -device qemu-xhci -device usb-tablet \
             -monitor unix:"$PWD/monitor.sock",server,nowait -qmp unix:"$PWD/qmp.sock",server,nowait > qemu.log 2>&1 &
           vm=$!
-          ABERTURAS=2 timeout 85m python3 tests/piloto-01/${{ matrix.modo }}.py "$senha" "${pacotes[@]}" || true
+          PARTES="${{ matrix.partes }}" timeout 85m python3 tests/piloto-01/${{ matrix.modo }}.py "$senha" "${pacotes[@]}" || true
           sleep 15
           echo quit | timeout 5 nc -U monitor.sock || true
           wait $vm || true
@@ -147,7 +151,7 @@ jobs:
           for f in serial-r07-7.log qemu.log; do [ -s "$f" ] && cp "$f" "previa/r07-7-$f"; done
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: "previa-${{ matrix.modo }}", path: previa, retention-days: 7 }
+        with: { name: "previa-${{ matrix.nome }}", path: previa, retention-days: 7 }
 
   juntar:
     needs: r07-7
