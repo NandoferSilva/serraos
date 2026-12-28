@@ -1,0 +1,3 @@
+<!doctype html><meta charset="utf-8"><title>Aviso de teste</title><canvas id="c" width="96" height="96"></canvas><script>
+const x = c.getContext("2d"); x.fillStyle = "#c9a227"; x.fillRect(0, 0, 96, 96); x.fillStyle = "#234"; x.beginPath(); x.arc(48, 48, 26, 0, 7); x.fill();
+setTimeout(async () => { const p = await Notification.requestPermission(); document.body.append(" permissão: " + p); const n = new Notification("Remetente de teste", { body: "Mensagem de voz (1:15)", icon: c.toDataURL(), image: c.toDataURL(), tag: "t" }); n.onshow = () => document.body.append(" mostrada"); n.onerror = () => document.body.append(" erro") }, 3000)</script>
