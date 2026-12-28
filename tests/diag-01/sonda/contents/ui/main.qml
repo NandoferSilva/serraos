@@ -1,6 +1,7 @@
 // Sonda descartável do diagnóstico 01: só na VM. Observa e, sob comando, experimenta uma técnica por vez.
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Window
 import org.kde.plasma.plasmoid
 import org.kde.kirigami as Kirigami
 import org.serraos.topo
@@ -12,6 +13,7 @@ PlasmoidItem {
     fullRepresentation: Item { }
     function diz(...a) { console.warn("SONDA", ...a) }
     property Item bandeja: null
+    property Item midiaApp: null
     Timer {
         interval: 60; repeat: true; running: raiz.bandeja === null
         onTriggered: {
@@ -21,7 +23,7 @@ PlasmoidItem {
             if (raiz.bandeja) { raiz.diz("bandeja achada"); if (Plasmoid.configuration.midiaCedo) cedo.start() }
         }
     }
-    Timer { id: cedo; interval: 30; repeat: true; property int n: 0; onTriggered: { ++n; const m = raiz.achar("org.kde.plasma.mediacontroller"); if (m) { stop(); raiz.diz("troca cedo, tentativa", n, "já criado:", m.fullRepresentationItem !== null); m.fullRepresentation = midiaComp } else if (n > 400) stop() } }
+    Timer { id: cedo; interval: 30; repeat: true; property int n: 0; onTriggered: { ++n; const m = raiz.achar("org.kde.plasma.mediacontroller"); if (m) { stop(); raiz.diz("troca cedo, tentativa", n, "já criado:", m.fullRepresentationItem !== null); raiz.midiaApp = m; m.fullRepresentation = midiaComp } else if (n > 400) stop() } }
     Instantiator { id: modelo; active: raiz.bandeja !== null; model: raiz.bandeja ? raiz.bandeja.plasmoid.systemTrayModel : null; delegate: QtObject { required property var model } }
     function itens() { const l = []; for (let i = 0; i < modelo.count; ++i) { const m = modelo.objectAt(i).model; l.push({ itemId: m.itemId, text: m.display, estado: m.effectiveStatus, status: m.status, applet: m.applet ?? null }) } return l }
     function achar(id) { for (const i of itens()) if (i.itemId === id && i.applet) return i.applet; return null }
@@ -41,7 +43,7 @@ PlasmoidItem {
         id: midiaComp
         ColumnLayout {
             id: m
-            readonly property Item app: raiz.achar("org.kde.plasma.mediacontroller")
+            readonly property Item app: raiz.midiaApp
             objectName: "midia-da-sonda"; spacing: 10
             Layout.preferredHeight: 300
             Component.onCompleted: raiz.diz("mídia nossa criada; faixa:", app ? app.track : "?")
@@ -49,7 +51,7 @@ PlasmoidItem {
             Rectangle { Layout.fillWidth: true; Layout.margins: 14; Layout.preferredHeight: 150; radius: 12; color: "#33506a"; Text { anchors.centerIn: parent; text: "conteúdo do SerraOS"; color: "white"; font.pixelSize: 20 } }
             Text { Layout.leftMargin: 14; text: m.app ? m.app.track : ""; color: Kirigami.Theme.textColor; font.pixelSize: 17; font.bold: true }
             Text { Layout.leftMargin: 14; text: m.app ? m.app.identity + " · tocando: " + m.app.isPlaying : ""; color: Kirigami.Theme.textColor }
-            Rectangle { Layout.alignment: Qt.AlignHCenter; width: 52; height: 52; radius: 26; color: "#a9d0ff"; focus: true; Text { anchors.centerIn: parent; text: m.app && m.app.isPlaying ? "❚❚" : "▶" } MouseArea { anchors.fill: parent; onClicked: { raiz.diz("botão nosso"); m.app.togglePlaying() } } }
+            Rectangle { objectName: "botao"; Layout.alignment: Qt.AlignHCenter; Layout.preferredWidth: 52; Layout.preferredHeight: 52; radius: 26; color: "#a9d0ff"; focus: true; Text { anchors.centerIn: parent; text: m.app && m.app.isPlaying ? "❚❚" : "▶" } MouseArea { anchors.fill: parent; onClicked: { raiz.diz("botão nosso"); m.app.togglePlaying() } } }
             Item { Layout.fillHeight: true }
         }
     }
@@ -97,9 +99,11 @@ PlasmoidItem {
         case "despir": despirTudo(); return true
         case "trocar": { const m = achar("org.kde.plasma.mediacontroller"); const havia = m.fullRepresentationItem !== null; m.fullRepresentation = midiaComp; return "já havia painel criado: " + havia }
         case "quem": { const m = achar(a); return m.fullRepresentationItem ? m.fullRepresentationItem.objectName + " " + m.fullRepresentationItem : "sem painel" }
+        case "botao": { const f = (i) => { for (const c of i.children) { if (c.objectName === "botao") return c; const r = f(c); if (r) return r } return null }; const b = f(midiaApp.fullRepresentationItem); const g = b.mapToItem(null, 26, 26); const w = popup(); return (w.x + g.x) + "," + (w.y + g.y) }
+        case "afastar": { const w = popup(); w.removeBorderStrategy = 0; w.margin = Number(a); const s = Screen; w.restrictedPopupGeometry = Qt.rect(Number(b), 0, Screen.width - 2 * Number(b), Screen.height); return "margem " + w.margin + " em " + w.x + "," + w.y + " " + w.width + "×" + w.height }
         case "altura": { const w = popup(); const e = w.mainItem; e.Layout.minimumHeight = 100; w.height = Number(a); return w.width + "×" + w.height + " mínimo " + w.minimumHeight }
         case "tamanho": { const w = popup(); return w.width + "×" + w.height + " em " + w.x + "," + w.y + " visível " + w.visible }
-        case "avisos": return "\n" + dasClasses("NotificationWindow").map((j) => j.width + "×" + j.height + " em " + j.x + "," + j.y + " vis " + j.visible + " | " + j.modelInterface.applicationName + " | " + j.modelInterface.summary + " | corpo " + j.modelInterface.body.length + " | imagem " + (typeof j.image) + " " + j.image + " | ícone " + j.iconName + " | urls " + j.urls + " | ações " + j.modelInterface.actionNames + " / " + j.modelInterface.actionLabels + " | tempo " + j.effectiveTimeout + " | tipo " + j.type + " | % " + j.percentage).join("\n")
+        case "avisos": return "\n" + dasClasses("NotificationWindow").map((j) => j.width + "×" + j.height + " em " + j.x + "," + j.y + " vis " + j.visible + " | " + j.modelInterface.applicationName + " | " + j.modelInterface.summary + " | corpo " + j.modelInterface.body.length + " | imagem " + (typeof j.image) + " " + String(j.image).slice(0, 60) + " | ícone " + j.iconName + " | urls " + j.urls + " | ações " + j.modelInterface.actionNames + " / " + j.modelInterface.actionLabels + " | tempo " + j.effectiveTimeout + " | tipo " + j.type + " | % " + j.percentage).join("\n")
         case "avisoNosso": return dasClasses("NotificationWindow").map((j) => { vestir(j); for (const f of j.mainItem.children) f.visible = false; const n = avisoComp.createObject(j.mainItem, { mi: j.modelInterface, j: j }); j.mainItem.implicitHeight = n.implicitHeight; j.mainItem.implicitWidth = n.implicitWidth; return j.width + "×" + j.height }).join(" ")
         case "osd": return dasClasses("OsdWindow").map((j) => j.width + "×" + j.height + " em " + j.x + "," + j.y + " vis " + j.visible + " progresso " + j.showingProgress + " valor " + j.osdValue + " de " + j.osdMaxValue + " extra [" + j.osdAdditionalText + "] ícone " + j.icon + " tempo " + j.timeout).join(" ‖ ") || "nenhuma janela de OSD"
         case "osdNosso": return dasClasses("OsdWindow").map((j) => { vestir(j); j.mainItem.opacity = 0; osdComp.createObject(j.contentItem, { j: j }); j.width = 296; j.height = 46; return j.width + "×" + j.height }).join(" ")
