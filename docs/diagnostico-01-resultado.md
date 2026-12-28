@@ -40,14 +40,14 @@
 
 **A moldura sozinha não basta** (`VM/01`, coluna do meio). Sobram faixas escuras em três lugares: no cabeçalho de **todos** os painéis, no rodapé da Mídia e no rodapé do Volume. Nas Redes e na Área de transferência, a busca também mantém fundo opaco.
 
-**O estilo resolve as faixas de uma vez** (`VM/01`, à direita, e `VM/02`). Quando o estilo fornece o fundo da janela sem fornecer o do cabeçalho, o próprio Plasma deixa de desenhar a faixa. Botões, chaves, busca e barras continuam no desenho do Breeze até o estilo cobri-los também.
+**O estilo resolve as faixas de uma vez** (`VM/01`, à direita, e `VM/02`). Na sonda, usei um cabeçalho vazio. Pelo código, basta o estilo não trazer cabeçalho: o próprio Plasma deixa de desenhar a faixa. Botões, chaves, busca e barras continuam no desenho do Breeze até o estilo cobri-los também.
 
 - **Alcance do estilo:** o mesmo arquivo vestiu os painéis, o Tempo, os avisos e os indicadores. Pelo código, alcança também o KRunner e a janela da Área de transferência aberta por atalho.
 - **Vidro desligado ou sem desfoque:** pelo código, o Plasma escolhe entre dois desenhos do mesmo estilo, um com desfoque e outro sem. A versão sólida entra sozinha.
 - **Níveis de vidro:** cada arquivo tem uma opacidade fixa. O estilo traria o Médio, e a moldura aplicaria os outros níveis.
 - **Posição:** o painel nativo encosta na barra e na lateral direita. Na VM, afastei-o para 44 px do topo e 19 px da direita, com os quatro cantos (`VM/03`). Os 15 px do estudo são só um ajuste.
 - **Altura:** 300 px funcionaram com o painel aberto. Ao trocar de painel, o seguinte herdou os 300 px, e o valor foi gravado.
-- **Largura:** o nativo tem 432 px úteis. A Área de transferência exige esse mínimo no código, portanto os 394 px do estudo não servem a todos.
+- **Largura:** o nativo tem 432 px úteis. No código, esse é o mínimo da bandeja e também o da Área de transferência, portanto os 394 px do estudo não servem a todos.
 
 ## 2 · Os nove painéis
 
@@ -56,7 +56,7 @@
 | 1 · Mídia | Velocidade, repetição, atalhos de teclado, volume pela roda, abrir e encerrar o tocador, abas quando há várias fontes | Capa panorâmica: a imagem do tocador pode ser quadrada, pequena ou não existir. Sem duração, a linha de tempo some | 1, 2 e 3 |
 | 2 · Volume | Menu de cada dispositivo, dispositivos virtuais, silenciar tudo, entradas na aba Aplicativos, manter aberto | Nada estrutural | 1 e 2 |
 | 3 · Redes | Modo avião, dados móveis, velocidade em gráfico, detalhes, ler e mostrar QR, página de login da rede | Ponto de acesso é um botão, só com Wi-Fi livre | 1 e 2 |
-| 4 · Bluetooth | Enviar arquivo, detalhes, bateria do aparelho, confiar, copiar endereço | Nada estrutural | 1 e 2 |
+| 4 · Bluetooth | Enviar arquivo, detalhes, bateria do aparelho, esquecer, copiar endereço | Nada estrutural | 1 e 2 |
 | 5 · Brilho e cor | Vários monitores, brilho e cor do teclado, transições da luz noturna | "Modo escuro" aplica o tema na hora. A convivência com a troca automática é **hipótese a testar** | 1 e 2 |
 | 6 · Área de transferência | Estrela, filtro, editar, QR, executar ação, aviso de dado sensível | O alfinete do HTML corresponde à estrela | 1 e 2, depois 3 se quiserem os rótulos de tipo |
 | 7 · Notificações | Prazo do Não perturbe, grupos, resposta, detalhes da tarefa | O cartão por aviso é diferente da lista nativa | 1 e 2, depois 3 junto com os avisos |
@@ -73,14 +73,14 @@ A lista da VM tem as mesmas 24. "Visto" quer dizer que abri o painel na VM.
 |---|---|---|
 | Reprodutor de mídia, Volume, Redes, Bluetooth, Brilho e cor, Área de transferência, Notificações | `plasma.mediacontroller`, `volume`, `networkmanagement`, `bluetooth`, `brightness`, `clipboard`, `notifications` | Painéis 1 a 7. Vistos, com Bluetooth simulado |
 | Cofres, Previsão do tempo, Configurações da tela, Discos e dispositivos, Energia e bateria | `plasma.vault`, `plasma.weather`, `kscreen`, `plasma.devicenotifier`, `plasma.battery` | Janela da bandeja. Vistos. Camadas 1 e 2 bastam |
-| Contato, Impressoras, Câmera, Teclas de bloqueio, Clique por permanência | `merkuro.contact.applet`, `plasma.printmanager`, `cameraindicator`, `keyboardindicator`, `dwellclicker` | Mesma janela, pelo código. **Não vistos:** estavam inativos ou não os abri |
+| Contato, Impressoras, Câmera, Teclas de bloqueio, Clique por permanência | `merkuro.contact.applet`, `plasma.printmanager`, `cameraindicator`, `keyboardindicator`, `dwellclicker` | Têm painel do mesmo tipo. **Abertura não vista:** estavam inativos ou não os abri |
 | Método de entrada, Layout do teclado | `plasma.manage-inputmethod`, `keyboardlayout` | **Sem painel.** O clique executa a ação |
 | KClock | `plasma.kclock_1x2` | Vem do aplicativo KClock. Não estava carregado, não verificado |
 | OneDrive | Item de aplicativo, `OneDrive` | Janela própria, nossa |
 | Sessões do Kate, Lixeira, Quota de disco | `plasma.addons.katesessions`, `trash`, `diskquota` | Desativados. Não reativei. Se um dia forem ligados, recebem o estilo |
 
 - **Mídia e Bluetooth nascem e morrem** com o tocador e com o serviço de Bluetooth. Ao fechar e reabrir o tocador, a troca de conteúdo se perdeu, como esperado. O piloto precisa refazê-la sempre.
-- **Sete acessos do painel 8:** todos abrem na mesma janela da bandeja, e nenhum abre aplicativo à parte.
+- **Sete acessos do painel 8:** cinco foram vistos na mesma janela da bandeja. Contatos e Impressoras têm painel do mesmo tipo, e a abertura deles não foi vista.
 
 ## 4 · Avisos flutuantes
 
@@ -112,7 +112,7 @@ A lista da VM tem as mesmas 24. "Visto" quer dizer que abri o painel na VM.
 | Brilho, um monitor | Percentual | Linha com sol |
 | Brilho, vários monitores | Uma lista em texto, pelo código | Manter texto nesse caso |
 | Microfone, ajuste | Percentual | Linha com microfone |
-| Microfone, mudo ou reativado | "Sem som" ao silenciar. Ao reativar, só o percentual | Comparar com o estado anterior para escrever "Ativado" |
+| Microfone, mudo ou reativado | "Sem som" ao silenciar. Ao reativar, só o percentual | Ler também o estado do microfone, que a Central ainda não acompanha, para escrever "Ativado" |
 
 - **Posição:** o KWin centraliza a janela a dois terços da altura, longe da Dock. Os 296 × 46 px funcionaram e continuaram centralizados.
 - **Outros recados na mesma janela:** layout do teclado, Bluetooth, perfil de energia, Não perturbe e outros. O desenho precisa de uma forma "ícone e texto".
@@ -178,4 +178,4 @@ A lista da VM tem as mesmas 24. "Visto" quer dizer que abri o painel na VM.
 - `VM/05`: indicadores nativos e o esboço
 - `VM/06`: painel de mídia próprio na bandeja nativa
 
-Todos os dados são de teste. No Bluetooth, a frase "Nenhum adaptador" aparece sobre a lista porque o adaptador da VM é simulado. As marcas nos cantos inferiores vêm do estilo provisório da sonda.
+Todos os dados são de teste. No Bluetooth, a frase "Nenhum adaptador" aparece sobre a lista porque o adaptador da VM é simulado. As marcas nos cantos vêm do estilo provisório da sonda.
