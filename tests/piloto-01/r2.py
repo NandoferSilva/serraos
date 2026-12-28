@@ -126,7 +126,7 @@ def depois():
     """desligada a prova: o estilo volta ao nome do tema e o KRunner, que não reinicia, volta ao desenho do Plasma"""
     e = estilo(); v = escolha(); confere("o nome do estilo volta ao do tema, e a preferência fica", e[0] == "serraos-dock-escuro" and v == "off", f"{e} {v}")
     copia_area(); [(poe(s), F(f"g-{s}", CORTE[s], 0.05), tira(s)) for s in SUP]; nivel("medium"); x = vm("pacman -Q serraos-prova-bandeja; sudo pacman -Rns --noconfirm serraos-prova-bandeja 2>&1 | tail -n 1; ls ~/.local/share/plasma/desktoptheme 2>&1", mostra=False)[1]; log(x); prova_pacote()
-SETA = (2471, 20)
+SETA = {"100": (2471, 20), "150": (2442, 20)}        # a seta da bandeja, em cada tamanho de texto
 def grade_():
     """a grade aberta com a bandeja fechada, depois de cada painel: pelo clique na seta do topo, como o usuário faz"""
     for rot, texto in (("100", False), ("150", True)):
@@ -134,7 +134,7 @@ def grade_():
         H = {}
         for n, i in (("mídia", MI), ("bluetooth", BT), ("volume", VO), ("nada", None)):
             if i: abre_(i); fecha_()
-            clicar(*SETA); time.sleep(1.2); m = medida(); H[n] = (m["qual"], m["vis"], *lugar(m)); F(f"h-grade-{rot}-{n}", DIR); fecha_()
+            clicar(*SETA[rot]); time.sleep(1.2); m = medida(); H[n] = (m["qual"], m["vis"], *lugar(m)); F(f"h-grade-{rot}-{n}", DIR); fecha_()
         cmd("grade"); time.sleep(1); H["vindo de outro"] = None; abre_(BT); cmd("grade"); time.sleep(1.2); m = medida(); H["vindo de outro"] = (m["qual"], m["vis"], *lugar(m)); fecha_()
         confere(f"{rot}%: a grade tem a mesma altura venha de onde vier", len(set(H.values())) == 1 and H["nada"][:4] == ("grade", True, 44, 15), H)
     texto_150(False)
