@@ -9,7 +9,7 @@ def avisa(titulo="Novo vídeo", tempo=0, extra="-A ver=Abrir"): vm(f"systemd-run
 def sem_avisos(): ui("for i in $(seq 1 150); do busctl --user call org.freedesktop.Notifications /org/freedesktop/Notifications org.freedesktop.Notifications CloseNotification u $i; done", mostra=False)
 def poe(s):
     if s == "krunner": longe(); teclas("alt+spc"); time.sleep(1.2); digitar("sys"); time.sleep(1.8)
-    elif s == "area": mover(1000, 600); teclas("meta_l+v"); time.sleep(1.4)
+    elif s == "area": mover(1000, 600); time.sleep(0.6); mover(1002, 601); time.sleep(0.4); teclas("meta_l+v"); time.sleep(1.4)
     elif s == "aviso": longe(); avisa(); time.sleep(1.6)
     elif s == "osd": ui("busctl --user call org.kde.plasmashell /org/kde/osdService org.kde.osdService volumeChanged i 50", mostra=False); time.sleep(0.7)
     elif s == "tempo": clicar(60, 20); time.sleep(1.4)
