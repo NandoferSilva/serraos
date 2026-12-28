@@ -93,8 +93,8 @@ jobs:
             # Pacote já montado e ensaiado: vai o mesmo arquivo, conferido pelo SHA-256 e só assinado aqui.
             # Sem ele, ou com outra soma, a fábrica para: não publica um parecido no lugar.
             if ensaio=$(grep -m1 "^$alvo " "$dir/.ensaiado" 2>/dev/null); then
-              read -r _ rodada soma <<<"$ensaio"
-              rm -rf /tmp/ensaiado; gh run download "$rodada" -R "$GITHUB_REPOSITORY" -n pacotes-cal -D /tmp/ensaiado
+              read -r _ rodada soma artefato <<<"$ensaio"
+              rm -rf /tmp/ensaiado; gh run download "$rodada" -R "$GITHUB_REPOSITORY" -n "${artefato:-pacotes-cal}" -D /tmp/ensaiado
               arq=$(ls /tmp/ensaiado/"$alvo"-*.pkg.tar.zst)
               echo "$soma  $arq" | sha256sum -c
               install -o construtor -m 644 "$arq" /saida/

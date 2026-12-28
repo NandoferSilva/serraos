@@ -21,7 +21,11 @@ def tira(s):
     time.sleep(0.7)
 def cor(s):
     """a cor no ponto da superfície, e se ali não há texto nem borda (5×5 px iguais)"""
-    tiro("p"); im = Image.open("p.ppm").convert("RGB"); x, y = PONTO[s]; q = ImageStat.Stat(im.crop((x - 2, y - 2, x + 3, y + 3))); return tuple(round(v) for v in q.mean), max(q.stddev) < 2.5
+    x, y = PONTO[s]
+    if s == "area":         # ela nasce junto do ponteiro: o ponto sai do lugar em que a janela está de fato
+        j = consulta('for (const w of workspace.stackingOrder) if (w.caption.indexOf("transferência") >= 0) SAI(Math.round(w.frameGeometry.x) + " " + Math.round(w.frameGeometry.y));')
+        if j: x, y = (int(v) + d for v, d in zip(j[-1].split()[-2:], (326, 464)))
+    tiro("p"); im = Image.open("p.ppm").convert("RGB"); q = ImageStat.Stat(im.crop((x - 2, y - 2, x + 3, y + 3))); return tuple(round(v) for v in q.mean), max(q.stddev) < 2.5
 def cor_ao_abrir(s): poe(s); c = cor(s); tira(s); return c[0]
 def solido(c, t): return max(abs(a - b) for a, b in zip(c, SOLIDO[t])) <= 1
 def estilo(): return vm("kreadconfig6 --file ~/.config/kdedefaults/plasmarc --group Theme --key name; grep -c '^name=' ~/.config/plasmarc", mostra=False)[1].split()
