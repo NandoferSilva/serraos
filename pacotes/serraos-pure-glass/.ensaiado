@@ -1,2 +1,2 @@
-# Publicar o pacote que passou nos ensaios, e não um compilado de novo: "nome-versão-revisão", ensaio e SHA-256.
-serraos-pure-glass-0.7.4-1 52183140286 c1be10d245b3e0aa170bc15be9703bc4fd32ca0de48db6397b939e373e37daec
+# Pacote ensaiado: a fábrica publica este mesmo arquivo, só assinado (ver fabrica.yml).
+serraos-pure-glass-0.7.5-1 52198342257 45b1ded3846dbc239f89b34591825392dbd543d737c5f41b02602bf9a240ef49
