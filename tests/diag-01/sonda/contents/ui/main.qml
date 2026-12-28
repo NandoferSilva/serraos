@@ -39,22 +39,10 @@ PlasmoidItem {
         v(item, 0); return JSON.stringify(m)
     }
     // ---- mídia: conteúdo nosso dentro da bandeja nativa (esboço, só para provar o encaixe)
-    Component {
-        id: midiaComp
-        ColumnLayout {
-            id: m
-            readonly property Item app: raiz.midiaApp
-            objectName: "midia-da-sonda"; spacing: 10
-            Layout.preferredHeight: 300
-            Component.onCompleted: raiz.diz("mídia nossa criada; faixa:", app ? app.track : "?")
-            Component.onDestruction: raiz.diz("mídia nossa destruída")
-            Rectangle { Layout.fillWidth: true; Layout.margins: 14; Layout.preferredHeight: 150; radius: 12; color: "#33506a"; Text { anchors.centerIn: parent; text: "conteúdo do SerraOS"; color: "white"; font.pixelSize: 20 } }
-            Text { Layout.leftMargin: 14; text: m.app ? m.app.track : ""; color: Kirigami.Theme.textColor; font.pixelSize: 17; font.bold: true }
-            Text { Layout.leftMargin: 14; text: m.app ? m.app.identity + " · tocando: " + m.app.isPlaying : ""; color: Kirigami.Theme.textColor }
-            Rectangle { objectName: "botao"; Layout.alignment: Qt.AlignHCenter; Layout.preferredWidth: 52; Layout.preferredHeight: 52; radius: 26; color: "#a9d0ff"; focus: true; Text { anchors.centerIn: parent; text: m.app && m.app.isPlaying ? "❚❚" : "▶" } MouseArea { anchors.fill: parent; onClicked: { raiz.diz("botão nosso"); m.app.togglePlaying() } } }
-            Item { Layout.fillHeight: true }
-        }
-    }
+    // O Plasma cria o painel no contexto DELE: os ids deste arquivo não existem lá. Por isso o conteúdo é um arquivo
+    // próprio, sem depender de nada daqui, e recebe o miniaplicativo depois de criado.
+    readonly property Component midiaComp: Qt.createComponent("MidiaSonda.qml")
+    Connections { target: raiz.midiaApp; ignoreUnknownSignals: true; function onFullRepresentationItemChanged() { const i = raiz.midiaApp.fullRepresentationItem; if (i && i.objectName === "midia-da-sonda") { i.app = raiz.midiaApp; raiz.diz("mídia nossa criada; faixa:", i.app.track) } } }
     // ---- aviso: conteúdo nosso ligado ao modelo do próprio aviso
     Component {
         id: avisoComp
@@ -97,7 +85,7 @@ PlasmoidItem {
         case "vestir": return vestir(popup())
         case "vestirClasse": return dasClasses(a).map((j) => vestir(j)).join(",")
         case "despir": despirTudo(); return true
-        case "trocar": { const m = achar("org.kde.plasma.mediacontroller"); const havia = m.fullRepresentationItem !== null; m.fullRepresentation = midiaComp; return "já havia painel criado: " + havia }
+        case "trocar": { const m = achar("org.kde.plasma.mediacontroller"); const havia = m.fullRepresentationItem !== null; raiz.midiaApp = m; m.fullRepresentation = midiaComp; return "já havia painel criado: " + havia }
         case "quem": { const m = achar(a); return m.fullRepresentationItem ? m.fullRepresentationItem.objectName + " " + m.fullRepresentationItem : "sem painel" }
         case "botao": { const f = (i) => { for (const c of i.children) { if (c.objectName === "botao") return c; const r = f(c); if (r) return r } return null }; const b = f(midiaApp.fullRepresentationItem); const g = b.mapToItem(null, 26, 26); const w = popup(); return (w.x + g.x) + "," + (w.y + g.y) }
         case "afastar": { const w = popup(); w.removeBorderStrategy = 0; w.margin = Number(a); Olheiro.restringir(w, Qt.rect(Number(b), 0, 2560 - 2 * Number(b), 1440)); return "margem " + w.margin + " em " + w.x + "," + w.y + " " + w.width + "×" + w.height }

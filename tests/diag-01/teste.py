@@ -53,7 +53,7 @@ def altura():
     vm("awk '/^\\[/{g=$0} /^popup(Width|Height)=/{print g, $0}' " + APP); cmd("altura", 432, espera=1); cmd("abrir", P[1][1], espera=1.6); cmd("altura", 432, espera=1); fecha()
 def midia():
     cmd("quem", P[0][1]); cmd("trocar"); cmd("abrir", P[0][1], espera=1.6); r = cmd("quem", P[0][1]); confere("com o painel já criado, trocar não tem efeito (esperado pela leitura do código)", "midia-da-sonda" not in r, r); fecha()
-    script(NAS % 'w.writeConfig("midiaCedo", true);'); reabrir(); cenario_(); r = cmd("quem", P[0][1]); vm("journalctl --user -b --no-pager -o cat | grep -E 'SONDA (troca|bandeja|mídia)' | tail -n 5")
+    script(NAS % 'w.writeConfig("midiaCedo", true);'); reabrir(); vm('pkill haruna', mostra=False); time.sleep(3); cenario_(); r = cmd("quem", P[0][1]); vm("journalctl --user -b --no-pager -o cat | grep -E 'SONDA (troca|bandeja|mídia)' | tail -n 5")
     cmd("abrir", P[0][1], espera=1.6); r = cmd("quem", P[0][1]); F("5-midia-nossa", DIR); confere("conteúdo do SerraOS hospedado pela bandeja nativa", "midia-da-sonda" in r, r)
     a = tocando(); x, y = [int(float(v)) for v in cmd("botao").split()[0].split(",")]; clicar(x, y); time.sleep(1.2); b = tocando(); confere("o nosso botão comanda o tocador pelo miniaplicativo nativo", a != b, f"{a} {b}"); clicar(x, y); time.sleep(1); confere("e o painel continua aberto", "visível true" in cmd("tamanho"))
     vm("pkill haruna", mostra=False); time.sleep(12); log("tocador fechado:", cmd("quem", P[0][1])); fecha(); abrir_haruna("/home/teste/oceano/1-Oceano.webm"); time.sleep(3); log("tocador de volta, sem reaplicar a troca:", cmd("quem", P[0][1])); cmd("abrir", P[0][1], espera=1.6)
@@ -112,5 +112,5 @@ def volta():
     script('panels().forEach(function (p) { p.widgets().forEach(function (w) { if (w.type === "org.serraos.sonda") w.remove(); }); });'); vm("rm -rf ~/.local/share/plasma/desktoptheme/sonda-vidro ~/.local/share/plasma/plasmoids/org.serraos.sonda; sudo rm -rf /usr/lib/qt6/qml/org/serraos/olheiro; pkill haruna", mostra=False); time.sleep(4); novo_login(); guardar("volta"); d = compara("antes", "volta"); log("diferenças depois de tudo retirado:", d)
 cmd("itens", espera=1.5)
 def borda(): estilo_(True); cenario_(); cmd("abrir", P[1][1], espera=1.6); cmd("afastar", 4, 15, espera=1.2); time.sleep(0.5); fecha(); cmd("abrir", P[1][1], espera=1.6); cmd("tamanho"); F("9-volume-afastado", DIR); cmd("abrir", P[4][1], espera=1.6); cmd("tamanho"); F("9-brilho-afastado", DIR)
-for n, f in (("cenário", cenario_), ("Spectacle", spectacle_), ("borda", borda), ("5. mídia nossa", midia), ("volta do estilo", lambda: estilo_(False)), ("9. volta", volta)): parte(n, f)
+for n, f in (("cenário", cenario_), ("5. mídia nossa", midia), ("9. volta", volta)): parte(n, f)
 vm("journalctl --user -b --no-pager -o cat | grep -iE 'sonda|olheiro' | grep -iE 'error|cannot|undefined|ERRO' | sort | uniq -c | head -20"); fim()
