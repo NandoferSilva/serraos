@@ -9,6 +9,7 @@ url="https://github.com/NandoferSilva/serraos"
 license=(GPL-3.0-or-later)
 depends=(plasma-workspace qt6-declarative)
 makedepends=(python cmake extra-cmake-modules)
+options=(!debug)
 source=()
 sha256sums=()
 build() { rm -rf estilo; python "$startdir/estilo/gerar.py" estilo
