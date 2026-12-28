@@ -26,7 +26,7 @@ jobs:
           T=tests/piloto-01; cmake -B /tmp/b -S $T/ferramentas/olheiro -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DKDE_INSTALL_QMLDIR=lib/qt6/qml && cmake --build /tmp/b && DESTDIR=/tmp/i cmake --install /tmp/b
           mkdir -p /tmp/ferr/qml /saida; cp -r /tmp/i/usr/lib/qt6/qml/* /tmp/ferr/qml/; cp -r $T/ferramentas/sonda /tmp/ferr/sonda; gcc -shared -fPIC -O2 -U_FORTIFY_SOURCE -o /tmp/ferr/rfk.so $T/ferramentas/rfk.c; tar -cf /saida/ferramentas.tar -C /tmp ferr
           python3 $T/capas.py /saida; cp $T/tocadores.py $T/bluez_falso.py $T/rfkfalso.py /saida/
-          useradd -m fab; cp -r $T/pacote /tmp/pacote; chown -R fab /tmp/pacote; cd /tmp/pacote; su fab -c "makepkg -df"; cp *.pkg.tar.zst /saida/serraos-prova-bandeja.pkg.tar.zst; tar -tf /saida/serraos-prova-bandeja.pkg.tar.zst; sha256sum /saida/*.zst
+          useradd -m fab; cp -r $T/pacote /tmp/pacote; rm -rf /tmp/pacote/build; chown -R fab /tmp/pacote; cd /tmp/pacote; su fab -c "makepkg -df"; cp *.pkg.tar.zst /saida/serraos-prova-bandeja.pkg.tar.zst; tar -tf /saida/serraos-prova-bandeja.pkg.tar.zst; sha256sum /saida/*.zst
       - uses: actions/upload-artifact@v4
         with: { name: pacotes-piloto, path: /saida, retention-days: 7 }
 

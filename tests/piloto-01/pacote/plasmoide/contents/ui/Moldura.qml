@@ -8,6 +8,7 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Window
 import org.kde.kirigami as Kirigami
+import org.serraos.prova.medidas
 
 Item {
     id: moldura
@@ -96,6 +97,7 @@ Item {
     property Item pilha: null
     property var lembradas: ({})        // a última altura de cada painel, só na memória
     property int aplicada: 0
+    property bool antesDeAparecer_: false
 
     function descer(item, serve, n) {
         if (!item || n > 14) return null
@@ -127,13 +129,15 @@ Item {
     readonly property int limite: Math.max(240, (areaUtil.height > 0 ? areaUtil.y + areaUtil.height : Screen.height) - topo - 11
         - (janela ? janela.topPadding + janela.bottomPadding : 16))
     readonly property bool fechando: qual === "grade" && estado !== null && !estado.expanded     // ao fechar, a bandeja passa pela grade
-    function medir() {
+    function medir(antesDeAparecer) {
         if (!pronta || fechando) return
+        if (antesDeAparecer) { Medidas.assentar(coluna.children[0]); Medidas.assentar(painel); procurar(); if (lista && lista.forceLayout) lista.forceLayout(); Medidas.assentar(painel) }
         const segura = Kirigami.Units.gridUnit * 24
         const n = natural()
         let h = n > 0 && isFinite(n) ? Math.ceil(n) : segura
         h = Math.min(limite, Math.max(Kirigami.Units.gridUnit * 8, h))
         lembradas[qual] = h
+        antesDeAparecer_ = antesDeAparecer === true
         aplicar(h)
     }
     function aplicar(h) {
@@ -143,9 +147,9 @@ Item {
         if (h > aplicada) { L.maximumHeight = h; L.minimumHeight = h } else { L.minimumHeight = h; L.maximumHeight = h }
         aplicada = h
         repostas = 0
-        console.debug(registro, "serraos-bandeja: altura", qual, w + "×" + h, "janela", janela.width + "×" + janela.height, "limite", limite, lista ? "lista " + lista.count + " · " + Math.round(lista.contentHeight) : "")
+        console.debug(registro, "serraos-bandeja: altura", qual, antesDeAparecer_ ? "(antes de aparecer)" : "", w + "×" + h, "janela", janela.width + "×" + janela.height, "limite", limite, lista ? "lista " + lista.count + " · " + Math.round(lista.contentHeight) : "", painel && painel.serraosAltura !== undefined ? "capa " + painel.capa.slice(-12) + " ações " + painel.temAcoes + " jog " + (painel.jog !== null) : "")
     }
-    function agendar() { Qt.callLater(medir) }
+    function agendar() { Qt.callLater(medir, false) }
     // ao abrir, a primeira resposta do KWin pode devolver o tamanho de antes de uma mudança feita nesse instante
     property int repostas: 0
     function repor() {
@@ -166,7 +170,7 @@ Item {
     onLimiteChanged: agendar()
     Connections {
         target: moldura.pronta ? moldura.janela : null
-        function onVisibleChanged() { moldura.repostas = 0; if (moldura.janela.visible) moldura.medir() }
+        function onVisibleChanged() { moldura.repostas = 0; if (moldura.janela.visible) moldura.medir(true) }
         function onHeightChanged() { if (moldura.pronta && moldura.conteudo.height !== moldura.aplicada) Qt.callLater(moldura.repor) }
     }
     Connections {

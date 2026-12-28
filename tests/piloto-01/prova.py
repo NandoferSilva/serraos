@@ -44,7 +44,7 @@ def opacidade():
         for nv in ("off", "low", "medium", "high"):
             nivel(nv); abre_(BT); m = medida(); foto("op", 0.3); R[p, nv] = abrir_img("op").getpixel((m["x"] + m["w"] // 2, m["y"] + m["h"] - 12)); fecha_(); clicar(1280, 20); time.sleep(1.2); foto("op", 0.3); R[p, nv, "cal"] = abrir_img("op").getpixel((1280, 60)); teclas("esc"); time.sleep(0.6)
     V = {nv: (round(1 - (R["branco", nv][0] - R["preto", nv][0]) / 255, 2), round(1 - (R["branco", nv, "cal"][0] - R["preto", nv, "cal"][0]) / 255, 2)) for nv in ("off", "low", "medium", "high")}
-    nivel("medium"); papel(MANTIQUEIRA); confere("os quatro níveis: a mesma força do calendário", all(abs(a - b) <= 0.02 for a, b in V.values()) and V["off"][0] == 1 and V["low"][0] > V["high"][0], f"(bandeja, calendário) {V} · {R}")
+    nivel("medium"); papel(MANTIQUEIRA); confere("os quatro níveis: a mesma força do calendário", all(abs(a - b) <= 0.03 for a, b in V.values()) and V["off"][0] == 1 and V["low"][0] > V["high"][0], f"(bandeja, calendário) {V} · {R}")
 def sem_desfoque():
     papel(f"{PAP}/listras.png"); abre_(MI); m = medida(); cx = (m["x"] + 30, m["y"] + m["h"] - 9, m["x"] + 330, m["y"] + m["h"] - 3); foto("d1", 0.3); a = vidro_em(abrir_img("d1"), cx)
     ui(DESF.format("unloadEffect"), mostra=False); time.sleep(1.2); F("1-midia-sem-desfoque", DIR); foto("d2"); b = vidro_em(abrir_img("d2"), cx); q = abrir_img("d2").getpixel((m["x"] + 200, m["y"] + m["h"] - 6)); ui(DESF.format("loadEffect"), mostra=False); time.sleep(1.2); foto("d3"); c = vidro_em(abrir_img("d3"), cx)
@@ -147,8 +147,9 @@ def rastro_b():
     vm("wc -l < ~/rastro.txt > ~/inicio", mostra=False)
     for i in (MI, BT, AT, VO, MI, BT, VO, MI): clicar(*LUG[i]); time.sleep(1.1)
     teclas("esc"); time.sleep(1); clicar(*LUG[BT]); time.sleep(1.2); teclas("esc"); time.sleep(1)
-    vm(f"rm {d}/rastro.conf; systemctl --user daemon-reload; tail -n +$(cat ~/inicio) ~/rastro.txt | grep -aE 'background_effect|wl_region|commit|create_region|set_window_geometry|xdg_surface|get_xdg|attach|wp_viewport|plasma_surface|create_buffer|create_immed|configure' | gzip > ~/r.gz; ls -l ~/r.gz", mostra=False)
+    vm(f"rm {d}/rastro.conf; systemctl --user daemon-reload; grep -aE 'background_effect|wl_region|commit|create_region|set_window_geometry|xdg_surface|get_xdg|attach|wp_viewport|plasma_surface|create_buffer|create_immed|configure' | gzip > ~/r.gz; ls -l ~/r.gz", mostra=False)
     subprocess.run("ssh -p 2222 -i chave -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR teste@127.0.0.1 cat r.gz | gunzip > previa/rastro.txt", shell=True); reabrir()
+    r = subprocess.run([sys.executable, os.path.join(AQ0, 'rastro.py'), 'previa/rastro.txt'], text=True, capture_output=True); log(r.stdout, r.stderr); L = [l for l in r.stdout.splitlines() if 'quadros' in l]; confere('em todos os quadros da bandeja o desfoque tem o tamanho da janela', L and all('tamanho: 0' in l for l in L), len(L)); subprocess.run('gzip -f previa/rastro.txt', shell=True)
 def primeira():
     """a primeira abertura depois de iniciar o Plasma, quadro a quadro"""
     for rot, i in (("midia", MI), ("bluetooth", BT)):

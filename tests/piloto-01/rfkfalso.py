@@ -6,7 +6,11 @@ if os.path.exists(C): os.remove(C)
 s = socket.socket(socket.AF_UNIX, socket.SOCK_SEQPACKET); s.bind(C); os.chmod(C, 0o666); s.listen(16); sel = selectors.DefaultSelector(); sel.register(s, 1); L = []
 while True:
     for k, _ in sel.select():
-        if k.fileobj is s: c, _ = s.accept(); L.append(c); sel.register(c, 1); c.send(struct.pack(F, 0, 2, 0, soft, 0)); continue
+        if k.fileobj is s: 
+            c, _ = s.accept()
+            try: c.send(struct.pack(F, 0, 2, 0, soft, 0))
+            except OSError: c.close(); continue
+            L.append(c); sel.register(c, 1); continue
         c = k.fileobj
         try: d = c.recv(64)
         except OSError: d = b""
