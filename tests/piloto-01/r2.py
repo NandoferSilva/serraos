@@ -126,7 +126,7 @@ def depois():
     """desligada a prova: o estilo volta ao nome do tema e o KRunner, que não reinicia, volta ao desenho do Plasma"""
     e = estilo(); v = escolha(); confere("o nome do estilo volta ao do tema, e a preferência fica", e[0] == "serraos-dock-escuro" and v == "off", f"{e} {v}")
     copia_area(); [(poe(s), F(f"g-{s}", CORTE[s], 0.05), tira(s)) for s in SUP]; nivel("medium"); x = vm("pacman -Q serraos-prova-bandeja; sudo pacman -Rns --noconfirm serraos-prova-bandeja 2>&1 | tail -n 1; ls ~/.local/share/plasma/desktoptheme 2>&1", mostra=False)[1]; log(x); prova_pacote()
-SETA = (2426, 20)
+SETA = (2471, 20)
 def grade_():
     """a grade aberta com a bandeja fechada, depois de cada painel: pelo clique na seta do topo, como o usuário faz"""
     for rot, texto in (("100", False), ("150", True)):
@@ -146,10 +146,16 @@ def outras():
         for nv in ("off", "medium"):
             nivel(nv); mover(x, y); time.sleep(1.8); F(f"i-dica-{t}-{nv}", (2100, 0, 2560, 200), 0.05); longe(); time.sleep(0.8)
             K = lambda d, k: qmp({"execute": "input-send-event", "arguments": {"events": [{"type": "key", "data": {"down": d, "key": {"type": "qcode", "data": k}}}]}})
-            K(True, "alt"); time.sleep(0.1); K(True, "tab"); K(False, "tab"); time.sleep(1.2); F(f"i-alttab-{t}-{nv}", (0, 0, 2560, 1440), 0.05); K(False, "alt"); time.sleep(0.8)
-    vm("pkill konsole; pkill dolphin", mostra=False); nivel("medium"); tema("escuro")
+            K(True, "alt"); time.sleep(0.1); K(True, "tab"); K(False, "tab"); time.sleep(1.2); F(f"i-alt-{t}-{nv}", (0, 0, 2560, 1440), 0.05); K(False, "alt"); time.sleep(0.8)
+    vm("pkill konsole; pkill dolphin", mostra=False); tema("escuro"); D = {}
+    for nv in ("off", "medium"):
+        for p in ("branco", "preto"): nivel(nv); papel(f"{PAP}/{p}.png"); mover(x, y); time.sleep(1.8); tiro("p"); D[nv, p] = Image.open("p.ppm").convert("RGB").getpixel((x + 60, 130)); longe(); time.sleep(0.8)
+    log("dica de símbolo, mesma região:", D, {nv: round(1 - (D[nv, "branco"][0] - D[nv, "preto"][0]) / 255, 3) for nv in ("off", "medium")}); nivel("medium"); papel(MANTIQUEIRA)
 def cidade(rot):
     """de onde vem a cidade do Tempo, com e sem a prova"""
     log(rot, "cidade:", vm("grep -nE '^(lugar|provedor|\\[Containments.*28)' ~/.config/plasma-org.kde.plasma.desktop-appletsrc; cat ~/.config/serraos-topo-livrerc", mostra=False)[1]); poe("tempo"); F(f"j-tempo-{rot}", CORTE["tempo"], 0.05); tira("tempo")
 def cidade0(): cidade("0-antes"); reabrir(); cidade("0-reinicio"); novo_login(); som(); time.sleep(3); cidade("0-sessao")
-EXTRAS = [("arrasta", lambda: tamanho_na_mao()), ("cidade0", cidade0), ("cidade1", lambda: cidade("1-com-a-prova")), ("cidade2", lambda: cidade("2-depois")), ("grade", grade_), ("outras", outras), ("forcas", forcas), ("retratos", retratos), ("ciclos", ciclos), ("perda", perda), ("temas", temas), ("entrada", entrada), ("aviso0", lambda: aviso_("sem-a-prova")), ("aviso1", lambda: aviso_("com-a-prova")), ("rotulos", rotulos), ("volta", volta), ("depois", depois)]
+def primeiras(rot):
+    """a primeira abertura do Tempo depois de cada início do Plasma: a cidade gravada aparece?"""
+    for k in range(5): reabrir(16); poe("tempo"); F(f"k-tempo-{rot}-{k}", (0, 0, 420, 300), 0.05); tira("tempo")
+EXTRAS = [("prim0", lambda: primeiras("sem")), ("prim1", lambda: primeiras("com")), ("arrasta", lambda: tamanho_na_mao()), ("cidade0", cidade0), ("cidade1", lambda: cidade("1-com-a-prova")), ("cidade2", lambda: cidade("2-depois")), ("grade", grade_), ("outras", outras), ("forcas", forcas), ("retratos", retratos), ("ciclos", ciclos), ("perda", perda), ("temas", temas), ("entrada", entrada), ("aviso0", lambda: aviso_("sem-a-prova")), ("aviso1", lambda: aviso_("com-a-prova")), ("rotulos", rotulos), ("volta", volta), ("depois", depois)]
