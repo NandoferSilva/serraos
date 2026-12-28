@@ -21,20 +21,19 @@ jobs:
     container: archlinux:base-devel
     steps:
       - uses: actions/checkout@v4
-      - name: Montar a prova e a sonda
+      # rodada 5: os mesmos arquivos da bateria completa da rodada 4 (nada é montado de novo)
+      - uses: actions/download-artifact@v4
+        with: { name: pacotes-piloto, path: /tmp/ensaiado, run-id: 52364862033, github-token: "${{ github.token }}" }
+      - name: Juntar o que vai para o PC
+        env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          pacman -Syu --noconfirm --needed git cmake extra-cmake-modules qt6-base qt6-declarative kwindowsystem kconfig python python-pillow
-          T=tests/piloto-01; cmake -B /tmp/b -S $T/ferramentas/olheiro -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DKDE_INSTALL_QMLDIR=lib/qt6/qml && cmake --build /tmp/b && DESTDIR=/tmp/i cmake --install /tmp/b
-          mkdir -p /tmp/ferr/qml /saida; cp -r /tmp/i/usr/lib/qt6/qml/* /tmp/ferr/qml/; cp -r $T/ferramentas/sonda /tmp/ferr/sonda; gcc -shared -fPIC -O2 -U_FORTIFY_SOURCE -o /tmp/ferr/rfk.so $T/ferramentas/rfk.c; tar -cf /saida/ferramentas.tar -C /tmp ferr
-          python3 $T/capas.py /saida; cp $T/tocadores.py $T/bluez_falso.py $T/rfkfalso.py /saida/
-          useradd -m fab; cp -r $T/pacote /tmp/pacote; rm -rf /tmp/pacote/build; chown -R fab /tmp/pacote; cd /tmp/pacote; su fab -c "makepkg -df"; cp *.pkg.tar.zst /saida/serraos-prova-bandeja.pkg.tar.zst; tar -tf /saida/serraos-prova-bandeja.pkg.tar.zst; sha256sum /saida/*.zst
-      # rodada 4: o Pure Glass com a cor de destaque, só do ensaio (nada vai para o repositório que o PC usa)
-      - name: Montar o Pure Glass com a cor
-        run: |
-          pacman -S --noconfirm --needed nodejs; node tests/piloto-01/tons.mjs
-          useradd -m construtor; echo 'construtor ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/construtor; cp -r . /tmp/repo; chown -R construtor /tmp/repo; install -d -o construtor /tmp/pg
-          (cd /tmp/repo/pacotes/serraos-pure-glass && sudo -u construtor env PKGDEST=/tmp/pg makepkg --syncdeps --noconfirm --cleanbuild)
-          rm -f /tmp/pg/*-debug-*; cp /tmp/pg/serraos-pure-glass-*.pkg.tar.zst /saida/serraos-pure-glass-cor.pkg.tar.zst; sha256sum /saida/*.zst
+          pacman -Syu --noconfirm --needed git github-cli python >/dev/null; mkdir -p /saida; cp /tmp/ensaiado/* /saida/
+          d=/saida/entrega/SerraOS-prova-cor; mkdir -p "$d"
+          versao() { bsdtar -xOf "$1" .PKGINFO | sed -n 's/^pkgver = //p'; }
+          for n in cor:serraos-pure-glass bandeja:serraos-prova-bandeja; do a=${n%%:*}; b=${n#*:}; [ $a = cor ] && f=/saida/serraos-pure-glass-cor.pkg.tar.zst || f=/saida/serraos-prova-bandeja.pkg.tar.zst; cp "$f" "$d/$b-$(versao "$f")-x86_64.pkg.tar.zst"; done
+          gh release download repo -R "$GITHUB_REPOSITORY" -p serraos-pure-glass-0.7.5-1-x86_64.pkg.tar.zst -p 'serraos.db.tar.*' -D /tmp/base --clobber; cp /tmp/base/*.pkg.tar.zst "$d/"
+          bsdtar -xOf /tmp/base/serraos.db.tar.zst 'serraos-pure-glass-*/desc' 2>/dev/null | grep -A1 -E 'FILENAME|SHA256SUM' || ls /tmp/base
+          cp tests/piloto-01/prova.sh "$d/"; (cd "$d" && sha256sum *.pkg.tar.zst > pacotes.sha256 && cat pacotes.sha256); (cd /saida/entrega && bsdtar -a -cf /saida/SerraOS-prova-cor.zip SerraOS-prova-cor); rm -r /saida/entrega; ls -l /saida
       - uses: actions/upload-artifact@v4
         with: { name: pacotes-piloto, path: /saida, retention-days: 7 }
 
@@ -44,12 +43,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { modo: prova, nome: p, partes: "base4 ligar antes4 depois4 origem erros volta4" }
-          - { modo: prova, nome: m, partes: "ligar cor leitura erros" }
-          - { modo: prova, nome: q, partes: "ligar cor troca4 estados4 erros" }
-          - { modo: prova, nome: x, partes: "ligar cor externo temas erros" }
-          - { modo: prova, nome: a, partes: "ligar cor janela comandos lugares rastro erros" }
-          - { modo: regressao, nome: r, partes: "" }
+          - { modo: pc5, nome: p, partes: "par" }
     runs-on: ubuntu-latest
     timeout-minutes: 150
     env:
@@ -62,7 +56,9 @@ jobs:
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-          sudo apt-get update -q
+          # o espelho do Ubuntu às vezes trava (36 min na rodada 4): tempo curto e nova tentativa
+          printf 'Acquire::http::Timeout "20";\nAcquire::Retries "3";\n' | sudo tee /etc/apt/apt.conf.d/99-serraos >/dev/null
+          for k in 1 2 3; do sudo timeout 120 apt-get update -q && break; done
           sudo apt-get install -yq qemu-system-x86 qemu-utils ovmf swtpm swtpm-tools mtools dosfstools \
             openssh-client python3-pil
           mkdir -p previa
@@ -139,7 +135,7 @@ jobs:
           gh release download repo -R "$GITHUB_REPOSITORY" -p serraos-pure-glass-0.7.5-1-x86_64.pkg.tar.zst -D papeis --clobber
           python3 tests/r10/papeis.py papeis
           cp tests/min-02/janelas.qml tests/min-02/*.webm papeis/
-          cp r7/* papeis/
+          cp r7/* papeis/; cp r7/SerraOS-prova-cor.zip previa/ 2>/dev/null || true
           truncate -s 64M pendrive.img && /usr/sbin/mkfs.fat -n PENDRIVE pendrive.img
           (cd papeis && nohup python3 -m http.server 8099 >/dev/null 2>&1 &)
           chmod 600 chave
