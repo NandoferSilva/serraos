@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """Piloto 01: o material dos painéis (dialogs/background) nos estilos do Plasma do SerraOS. Uso: gerar.py DESTINO
-Mesmos valores de painel/qml (Cores e Material), que são os do calendário e da Central de Controle no nível Médio.
+Mesmos valores de painel/qml (Cores e Material), que são os do calendário e da Central de Controle.
+Um estilo por nível de transparência: claro e escuro são o Médio; -off, -low e -high, os outros. O -off não tem vidro: o Plasma
+usa então a pasta-base, sólida, mesmo com o desfoque disponível.
 Pasta-base e solid/: sólido, para quando não há desfoque ou o Plasma pede fundo opaco. translucent/: o vidro.
 A sombra vem recortada pelo contorno do painel: sob o vidro ela escureceria os cantos (os blocos vistos na sonda)."""
 import json, math, os, sys
 R, M, MARGEM = 20, 40, 8                    # raio do canto, miolo elástico, distância do conteúdo à borda
 P, DY, SOMBRA = 40, 10, ((13.0, .24), (2.5, .07))   # sobra da sombra, deslocamento, (difusão, força)
-TEMAS = {"claro": dict(cor="#F0F4F7", vidro=1 - .65 * .38, fio=0x85 / 255, fio_solido=("#17293c", .14)),
-         "escuro": dict(cor="#26333F", vidro=1 - .65 * .32, fio=0x34 / 255, fio_solido=("#ffffff", .204))}
+TEMAS = {"claro": dict(cor="#F0F4F7", niveis=dict(low=.24, medium=.38, high=.44), fio=0x85 / 255, fio_solido=("#17293c", .14)),
+         "escuro": dict(cor="#26333F", niveis=dict(low=.24, medium=.32, high=.40), fio=0x34 / 255, fio_solido=("#ffffff", .204))}
 n = lambda v: f"{v:.3f}".rstrip("0").rstrip(".")
 def caixa(pre, x0, y0, cor, a, fio=None):
     """nove peças de um retângulo de canto R; fio = (cor, opacidade) da borda interna de 1 px"""
@@ -53,7 +55,9 @@ def grava(d, p, corpo):
     p = os.path.join(d, p); os.makedirs(os.path.dirname(p), exist_ok=True)
     open(p, "w").write(f'<svg xmlns="http://www.w3.org/2000/svg" width="800" height="400" viewBox="0 0 800 400">{corpo}</svg>\n')
 for t, v in TEMAS.items():
-    d = os.path.join(sys.argv[1], t); comum = caixa("mask-", 100, 0, "#000", 1) + dicas("", 0, top=MARGEM, bottom=MARGEM, left=MARGEM, right=MARGEM) + sombra(200, 100)
+    comum = caixa("mask-", 100, 0, "#000", 1) + dicas("", 0, top=MARGEM, bottom=MARGEM, left=MARGEM, right=MARGEM) + sombra(200, 100)
     solido = caixa("", 0, 0, v["cor"], 1, v["fio_solido"]) + comum
-    grava(d, "dialogs/background.svg", solido); grava(d, "solid/dialogs/background.svg", solido)
-    grava(d, "translucent/dialogs/background.svg", caixa("", 0, 0, v["cor"], v["vidro"], ("#ffffff", v["fio"])) + comum)
+    for nivel in ("off", "low", "medium", "high"):
+        d = os.path.join(sys.argv[1], t + ("" if nivel == "medium" else "-" + nivel))
+        grava(d, "dialogs/background.svg", solido); grava(d, "solid/dialogs/background.svg", solido)
+        if nivel != "off": grava(d, "translucent/dialogs/background.svg", caixa("", 0, 0, v["cor"], 1 - .65 * v["niveis"][nivel], ("#ffffff", v["fio"])) + comum)

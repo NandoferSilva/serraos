@@ -1,4 +1,4 @@
-# SerraOS — Piloto 01: uma função só, para medir um painel antes de a janela aparecer.
+# SerraOS — Piloto 01: medir um painel antes de a janela aparecer, e o nome do estilo de cada transparência.
 cmake_minimum_required(VERSION 3.20)
 project(serraos-prova-medidas LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 20)
@@ -10,7 +10,8 @@ include(KDEInstallDirs)
 include(KDECMakeSettings)
 include(ECMQmlModule)
 find_package(Qt6 REQUIRED COMPONENTS Core Gui Quick Qml)
+find_package(KF6Config REQUIRED)
 ecm_add_qml_module(serraosprovamedidas URI "org.serraos.prova.medidas" VERSION 1.0 GENERATE_PLUGIN_SOURCE DEPENDENCIES QtQuick)
-target_sources(serraosprovamedidas PRIVATE medidas.h)
-target_link_libraries(serraosprovamedidas PRIVATE Qt6::Quick Qt6::Qml)
+target_sources(serraosprovamedidas PRIVATE medidas.h estilo.h)
+target_link_libraries(serraosprovamedidas PRIVATE Qt6::Quick Qt6::Qml KF6::ConfigCore)
 ecm_finalize_qml_module(serraosprovamedidas DESTINATION ${KDE_INSTALL_QMLDIR})

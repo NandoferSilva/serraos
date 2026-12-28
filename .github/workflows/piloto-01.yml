@@ -22,7 +22,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Montar a prova e a sonda
         run: |
-          pacman -Syu --noconfirm --needed git cmake extra-cmake-modules qt6-base qt6-declarative kwindowsystem python python-pillow
+          pacman -Syu --noconfirm --needed git cmake extra-cmake-modules qt6-base qt6-declarative kwindowsystem kconfig python python-pillow
           T=tests/piloto-01; cmake -B /tmp/b -S $T/ferramentas/olheiro -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DKDE_INSTALL_QMLDIR=lib/qt6/qml && cmake --build /tmp/b && DESTDIR=/tmp/i cmake --install /tmp/b
           mkdir -p /tmp/ferr/qml /saida; cp -r /tmp/i/usr/lib/qt6/qml/* /tmp/ferr/qml/; cp -r $T/ferramentas/sonda /tmp/ferr/sonda; gcc -shared -fPIC -O2 -U_FORTIFY_SOURCE -o /tmp/ferr/rfk.so $T/ferramentas/rfk.c; tar -cf /saida/ferramentas.tar -C /tmp ferr
           python3 $T/capas.py /saida; cp $T/tocadores.py $T/bluez_falso.py $T/rfkfalso.py /saida/
@@ -36,12 +36,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { modo: prova, nome: a, partes: "ligar material opacidade desfoque transicoes primeira lugares rastro erros" }
-          - { modo: prova, nome: b, partes: "ligar conteudo comandos janela reais erros" }
-          - { modo: prova, nome: c, partes: "ligar bluetooth recriacao grande parado erros" }
+          - { modo: prova, nome: s, partes: "ligar forcas retratos erros" }
+          - { modo: prova, nome: t, partes: "ligar ciclos perda temas entrada erros" }
+          - { modo: prova, nome: n, partes: "aviso0 ligar aviso1 rotulos erros" }
+          - { modo: prova, nome: a, partes: "ligar opacidade janela comandos lugares rastro erros" }
           - { modo: regressao, nome: r, partes: "" }
-          - { modo: prova, nome: l, partes: "ligar longa erros" }
-          - { modo: prova, nome: d, partes: "antes tam ligar alcance erros desligar ausente" }
+          - { modo: prova, nome: d, partes: "tam ligar volta erros desligar depois ausente" }
     runs-on: ubuntu-latest
     timeout-minutes: 150
     env:

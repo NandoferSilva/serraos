@@ -6,6 +6,8 @@ import QtQuick.Layouts
 import QtQuick.Window
 import org.kde.plasma.plasmoid
 import org.kde.plasma.core as PlasmaCore
+import org.serraos.prova.medidas
+import org.serraos.topo
 
 PlasmoidItem {
     id: raiz
@@ -38,6 +40,8 @@ PlasmoidItem {
         areaUtil: raiz.availableScreenRect
         registro: diario
     }
+    // fora da bandeja: o mesmo nível da Central de Aparência, pelo nome do estilo do Plasma
+    Estilo { nivel: Vidro.nivel }
     Midias {
         bandeja: raiz.bandeja
         registro: diario
