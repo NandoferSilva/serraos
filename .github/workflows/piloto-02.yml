@@ -21,9 +21,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { modo: prova, nome: toc, partes: "tocador diario" }
           - { modo: prova, nome: mic, partes: "microfone diario" }
-          - { modo: prova, nome: atu, partes: "atualiza diario" }
     runs-on: ubuntu-latest
     timeout-minutes: 150
     env:

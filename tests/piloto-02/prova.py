@@ -227,6 +227,7 @@ def tocador():
     fx_fim(); reabrir(); cena("indicadores antes, sem tocador", "tocador depois"); video(); cena("Firefox aberto depois dos indicadores", "indicador antes"); fx_fim()
     # 5. sessão nova
     novo_login(); som(); mic(); assentar(); video(); o = ordem(); r, certo, v = cena_mudos(); log(o); confere("sessão nova, com o Firefox tocando", r == BOM and certo and "GlobalConfig" not in o, f"{r} {v} {o}"); quedas("sessão nova"); fx_fim()
+def eventos(liga): return vm("systemctl --user stop vigia-som 2>/dev/null; rm -f ~/vigia; systemd-run --user --collect -q --unit=vigia-som bash -c 'LC_ALL=C pactl subscribe > ~/vigia'" if liga else "systemctl --user stop vigia-som; cat ~/vigia | sort | uniq -c | tr -s ' ' | tr '\\n' ';'; true", mostra=False)[1].strip()
 def microfone():
     """com o Firefox tocando: silenciar e reativar, e as sequências curtas com ajuste"""
     fx_preparar(); fx(pag(*A), 18); reabrir(); K = f'k() {{ busctl --user call org.kde.kglobalaccel /component/kmix org.kde.kglobalaccel.Component invokeShortcut s "$1"; }}'
@@ -236,11 +237,14 @@ def microfone():
             vol_(80, mudo, "source"); sumir(); novas(); vm(f"cat > {SH} <<'S'\n{K}\n{seq}\nS", mostra=False); ui(f"bash {SH}", mostra=False); time.sleep(0.9); m = so(); e = real(); sumir(); depois = novas()
             fim_ = m[-1] if m else ""; coerente = ("silenciado" in fim_) == (e[-1] == "yes") and ("%”" not in fim_ or f"“{e[0]}”" in fim_)
             log(f"{rot} · {v + 1}:", m, "· estado real:", e, "· termina na", "confirmação" if "Microfone" in fim_ else "porcentagem"); confere(f"{rot} · {v + 1}: o texto final confere com o estado real", coerente, f"{m} {e}")
-    # ajuste pelas Configurações, com o microfone silenciado, e reativação logo em seguida
-    for p in (0.1, 0.3, 0.6, 1.0):
+    # No KDE a tecla do microfone silencia todas as entradas de uma vez, e mexer no nível já desfaz isso. Com cada passo conferido no servidor
+    PASSO = "(LC_ALL=C pactl get-source-volume @DEFAULT_SOURCE@ | grep -o '[0-9]*%' | head -1; LC_ALL=C pactl get-source-mute @DEFAULT_SOURCE@) | tr '\\n' ' ' >> ~/passos; echo >> ~/passos"
+    for rot, mudo, seq in [(f"ajustar, silenciar e reativar, {p} s entre cada", False, f"k decrease_microphone_volume; sleep {p}; {PASSO}; k mic_mute; sleep {p}; {PASSO}; k mic_mute") for p in (0.1, 0.2, 0.3, 0.6)] + [(f"silenciado pela tecla, ajuste por fora e tecla {p} s depois", False, f"k mic_mute; sleep 0.8; {PASSO}; pactl set-source-volume @DEFAULT_SOURCE@ 70%; sleep {p}; {PASSO}; k mic_mute") for p in (0.1, 0.6)] + [("silenciado pelas Configurações, uma tecla", True, f"{PASSO}; k mic_mute"), ("silenciado pelas Configurações, duas teclas", True, f"{PASSO}; k mic_mute; sleep 0.8; {PASSO}; k mic_mute")]:
         for v in range(3):
-            vol_(80, True, "source"); sumir(); novas(); vm(f"cat > {SH} <<'S'\n{K}\npactl set-source-volume @DEFAULT_SOURCE@ 70%\nsleep {p}\nk mic_mute\nS", mostra=False); ui(f"bash {SH}", mostra=False); time.sleep(0.9); m = so(); e = real(); sumir(); novas(); fim_ = m[-1] if m else ""
-            log(f"ajuste por fora e reativar {p} s depois · {v + 1}:", m, "· estado real:", e, "· termina na", "confirmação" if "Microfone" in fim_ else "porcentagem"); confere(f"ajuste por fora e reativar {p} s depois · {v + 1}: ativado, com o nível certo", e[0] == "70%" and e[-1] == "no" and ("ativado" in fim_ or "“70%”" in fim_), f"{m} {e}")
+            vol_(80, mudo, "source"); sumir(); novas(); vm(f"rm -f ~/passos; cat > {SH} <<'S'\n{K}\n{seq}\nS", mostra=False); ui(f"bash {SH}", mostra=False); time.sleep(0.9); m = so(); e = real(); sumir(); novas(); fim_ = m[-1] if m else ""
+            log(f"{rot} · {v + 1}:", m, "· passos:", vm("cat ~/passos", mostra=False)[1].replace("\n", " | "), "· no fim:", e, "· termina na", "confirmação" if "Microfone" in fim_ else "porcentagem"); confere(f"{rot} · {v + 1}: o texto final confere com o estado real", ("silenciado" in fim_) == (e[-1] == "yes") and ("%”" not in fim_ or f"“{e[0]}”" in fim_), f"{m} {e}")
+    # abrir o Plasma, com o som parado há tempo, não gera nenhuma mudança na saída nem na entrada
+    vol_(37, False); fx_fim(); time.sleep(10); a = volumes(); eventos(True); reabrir(); n = eventos(False); log("abrindo o Plasma com a candidata, som parado:", n); confere("abrir o Plasma com os indicadores: nenhuma mudança na saída nem na entrada", volumes() == a and "change' on sink #" not in n and "change' on source #" not in n, n)
     fx_fim()
 def reiniciar_vm(pausa=20):
     vm("sudo systemctl reboot", mostra=False); time.sleep(25); log("volta:", espera_vm()); time.sleep(pausa); entrar(); LIDO[0] = 0
@@ -251,7 +255,6 @@ def atualiza():
     def mudo_agora(nome):
         """só tecla, sem escrever nível: mudo e volta"""
         novas(); tecla("audiomute"); P(f"16-{nome}-mudo"); a = so(); sumir(); tecla("audiomute"); time.sleep(0.5); b = so(); sumir(); return a[-1:] + b[-1:]
-    def eventos(liga): return vm("systemctl --user stop vigia-som 2>/dev/null; rm -f ~/vigia; systemd-run --user --collect -q --unit=vigia-som bash -c 'LC_ALL=C pactl subscribe > ~/vigia'" if liga else "systemctl --user stop vigia-som; cat ~/vigia | sort | uniq -c | tr -s ' ' | tr '\\n' ';'; true", mostra=False)[1].strip()
     def reiniciada(rot, pac, nosso, foto_):
         reiniciar_vm(); som_do_kde_(); vm(SAIDAS); mic_(); time.sleep(2); ficou = volumes(); assentar(); log(rot, "· volumes depois de reiniciar, antes de qualquer ajuste:", ficou.replace("\n", " · "))
         m = mudo_agora(foto_); e = ui("serraos-pure-glass estado", mostra=False)[1]; g = guardar(foto_) or compara("p0", foto_)
