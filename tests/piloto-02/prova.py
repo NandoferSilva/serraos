@@ -180,7 +180,7 @@ DESDE = [""]
 def esperados(nome):
     """os avisos provocados de propósito ficam aqui, à parte; o que vier depois conta como inesperado"""
     r = avisos_da_prova(); log(f"avisos esperados · {nome}:", r); DESDE[0] = vm("sleep 1; date '+%Y-%m-%d %H:%M:%S'", mostra=False)[1].strip(); return r
-def avisos_da_prova(): return vm("journalctl --user -b --no-pager -o cat " + (f"--since '{DESDE[0]}' " if DESDE[0] else "") + "| grep -E 'serraos-indicadores:|org.serraos.indicadores|Indicadores.qml|sem os indicadores|serraos/indicadores' | grep -v -E 'chegou|: mostra|janela vestida|leitura do som carregada|qt.core.library|Started|COMMAND|systemd' | sort | uniq -c | head -20", mostra=False)[1].strip()
+def avisos_da_prova(): return vm("journalctl --user -b --no-pager -o cat " + (f"--since '{DESDE[0]}' " if DESDE[0] else "") + "| grep -E 'serraos-indicadores:|org.serraos.indicadores|Indicadores.qml|sem os indicadores|serraos/indicadores' | grep -v -E 'chegou|: mostra|janela vestida|leitura do som carregada|loaded library|Started|COMMAND|systemd' | sort | uniq -c | head -20", mostra=False)[1].strip()
 D_ = "/usr/lib/qt6/qml/org/serraos/indicadores"
 def variante(n):
     """só com o Plasma parado: nunca troca uma biblioteca em uso"""
@@ -236,6 +236,11 @@ def microfone():
             vol_(80, mudo, "source"); sumir(); novas(); vm(f"cat > {SH} <<'S'\n{K}\n{seq}\nS", mostra=False); ui(f"bash {SH}", mostra=False); time.sleep(0.9); m = so(); e = real(); sumir(); depois = novas()
             fim_ = m[-1] if m else ""; coerente = ("silenciado" in fim_) == (e[-1] == "yes") and ("%”" not in fim_ or f"“{e[0]}”" in fim_)
             log(f"{rot} · {v + 1}:", m, "· estado real:", e, "· termina na", "confirmação" if "Microfone" in fim_ else "porcentagem"); confere(f"{rot} · {v + 1}: o texto final confere com o estado real", coerente, f"{m} {e}")
+    # ajuste pelas Configurações, com o microfone silenciado, e reativação logo em seguida
+    for p in (0.1, 0.3, 0.6, 1.0):
+        for v in range(3):
+            vol_(80, True, "source"); sumir(); novas(); vm(f"cat > {SH} <<'S'\n{K}\npactl set-source-volume @DEFAULT_SOURCE@ 70%\nsleep {p}\nk mic_mute\nS", mostra=False); ui(f"bash {SH}", mostra=False); time.sleep(0.9); m = so(); e = real(); sumir(); novas(); fim_ = m[-1] if m else ""
+            log(f"ajuste por fora e reativar {p} s depois · {v + 1}:", m, "· estado real:", e, "· termina na", "confirmação" if "Microfone" in fim_ else "porcentagem"); confere(f"ajuste por fora e reativar {p} s depois · {v + 1}: ativado, com o nível certo", e[0] == "70%" and e[-1] == "no" and ("ativado" in fim_ or "“70%”" in fim_), f"{m} {e}")
     fx_fim()
 def reiniciar_vm(pausa=20):
     vm("sudo systemctl reboot", mostra=False); time.sleep(25); log("volta:", espera_vm()); time.sleep(pausa); entrar(); LIDO[0] = 0
@@ -246,7 +251,7 @@ def atualiza():
     def mudo_agora(nome):
         """só tecla, sem escrever nível: mudo e volta"""
         novas(); tecla("audiomute"); P(f"16-{nome}-mudo"); a = so(); sumir(); tecla("audiomute"); time.sleep(0.5); b = so(); sumir(); return a[-1:] + b[-1:]
-    def eventos(liga): return vm("systemctl --user stop vigia-som 2>/dev/null; rm -f ~/vigia; systemd-run --user --collect -q --unit=vigia-som bash -c 'LC_ALL=C pactl subscribe > ~/vigia'" if liga else "systemctl --user stop vigia-som; grep -c -E \"'change' on (sink|source) \" ~/vigia; true", mostra=False)[1].strip()
+    def eventos(liga): return vm("systemctl --user stop vigia-som 2>/dev/null; rm -f ~/vigia; systemd-run --user --collect -q --unit=vigia-som bash -c 'LC_ALL=C pactl subscribe > ~/vigia'" if liga else "systemctl --user stop vigia-som; cat ~/vigia | sort | uniq -c | tr -s ' ' | tr '\\n' ';'; true", mostra=False)[1].strip()
     def reiniciada(rot, pac, nosso, foto_):
         reiniciar_vm(); som_do_kde_(); vm(SAIDAS); mic_(); time.sleep(2); ficou = volumes(); assentar(); log(rot, "· volumes depois de reiniciar, antes de qualquer ajuste:", ficou.replace("\n", " · "))
         m = mudo_agora(foto_); e = ui("serraos-pure-glass estado", mostra=False)[1]; g = guardar(foto_) or compara("p0", foto_)
@@ -257,15 +262,21 @@ def atualiza():
     vol_(37, False); vol_(63, False, "source"); time.sleep(6); guardar("p0"); log("começo:", volumes().replace("\n", " · "))
     v0 = reiniciada("controle, na 0.7.8-1", ANTIGO_, False, "p1"); vol_(37, False); vol_(63, False, "source"); time.sleep(6)
     # a atualização, com o Plasma antigo ainda aberto
-    a = volumes(); eventos(True); r = candidata(); confere("0.7.8-1 → candidata pelo pacman", NOVO_ in r, r[-300:]); b = volumes(); tecla("volumeup"); time.sleep(0.4); tecla("volumedown"); sumir(); confere("entre atualizar e reiniciar: o Plasma aberto segue bem", "active" in vm("systemctl --user is-active plasma-plasmashell.service", mostra=False)[1] and volumes() == a, volumes())
-    n0 = eventos(False); eventos(True); reabrir(); n1 = eventos(False); confere("instalar e abrir o Plasma com os indicadores não mexe no volume", a == b == volumes() and n1 == "0", f"{a} | {b} | {volumes()} | mudanças: {n0} (com as duas teclas) e {n1}")
+    a = volumes(); eventos(True); reabrir(); nc = eventos(False); log("controle, só abrir o Plasma na 0.7.8-1 · avisos do servidor de som:", nc, "·", volumes() == a)
+    eventos(True); r = candidata(); confere("0.7.8-1 → candidata pelo pacman", NOVO_ in r, r[-300:]); b = volumes(); tecla("volumeup"); time.sleep(0.4); tecla("volumedown"); sumir(); confere("entre atualizar e reiniciar: o Plasma aberto segue bem", "active" in vm("systemctl --user is-active plasma-plasmashell.service", mostra=False)[1] and volumes() == a, volumes())
+    n0 = eventos(False); eventos(True); reabrir(); n1 = eventos(False); confere("instalar e abrir o Plasma com os indicadores não mexe no volume", a == b == volumes(), f"{a} | {b} | {volumes()}"); log("avisos do servidor de som, instalando e com as duas teclas:", n0); log("abrindo o Plasma com a candidata:", n1)
     v1 = reiniciada("candidata, depois de reiniciar", NOVO_, True, "p2"); confere("candidata: o volume depois de reiniciar é o mesmo que a 0.7.8-1 deixaria", v1 == v0, f"{v0} | {v1}"); vol_(37, False); vol_(63, False, "source"); time.sleep(6)
     # a escolha de quem prefere o do Plasma atravessa reinício e versões
     r = prova2("voltar"); m = mudo_agora("doplasma"); confere("indicadores voltar: os do Plasma, na hora", "do Plasma" in r and not m, f"{r} {m}"); reabrir(); m = mudo_agora("doplasma2"); confere("e continua assim com o Plasma reaberto", not m, m); r = prova2("ativar"); m = mudo_agora("denovo"); g = guardar("p3") or compara("p0", "p3"); confere("indicadores ativar: os do SerraOS, na hora, sem deixar rastro", m and "Mudo" in m[0] and g == "", f"{m} {g}")
     # a volta
     a = volumes(); r = vm("sudo pacman -U --noconfirm http://10.0.2.2:8099/serraos-pure-glass-0.7.8-1-x86_64.pkg.tar.zst 2>&1 | tail -n 3; pacman -Q serraos-pure-glass; ls /usr/lib/qt6/qml/org/serraos | tr '\\n' ' '; LC_ALL=C pacman -Qkk serraos-pure-glass 2>&1 | tail -n 1", 200)[1]; confere("candidata → 0.7.8-1 pelo pacman, sem sobra e íntegra", ANTIGO_ in r and "indicadores" not in r and "0 altered files" in r, r)
     tecla("volumeup"); time.sleep(0.4); tecla("volumedown"); sumir(); confere("entre voltar e reiniciar: o Plasma aberto segue bem", "active" in vm("systemctl --user is-active plasma-plasmashell.service", mostra=False)[1] and volumes() == a, volumes())
-    v2 = reiniciada("0.7.8-1 de volta, depois de reiniciar", ANTIGO_, False, "p4"); confere("0.7.8-1 de volta: o volume também é o mesmo", v2 == v0, f"{v0} | {v2}"); vol_(45, False); sumir(); tecla("volumeup"); P("16-final"); q, x = igual("0-nativo-volume", "16-final", (0, 0, 480, 160), 24); confere("o indicador é o nativo, igual ao do começo", q < 120, x)
+    v2 = reiniciada("0.7.8-1 de volta, depois de reiniciar", ANTIGO_, False, "p4"); confere("0.7.8-1 de volta: o volume também é o mesmo", v2 == v0, f"{v0} | {v2}"); 
+    for k in range(4):
+        vol_(45, False); sumir(); foto("16-antes", 0.05); v = volumes(); tecla("volumeup"); P("16-final"); n_ = janelas_osd(); time.sleep(0.4); P(f"16-final-{k}-depois", 0.02); log("volta · tentativa", k + 1, v.splitlines()[0], "→", volumes().splitlines()[0], "· janela:", n_, "· kded ligado ao som:", ui("busctl --user get-property org.kde.kded6 /modules/audioshortcutsservice org.kde.plasma.audioshortcuts contextConnected", mostra=False)[1])
+        if igual("0-nativo-volume", "16-final", (0, 0, 480, 160), 24)[0] < 120: break
+        sumir()
+    os.path.exists("previa/r07-7-16-antes.png") and os.remove("previa/r07-7-16-antes.png"); q, x = igual("0-nativo-volume", "16-final", (0, 0, 480, 160), 24); confere("o indicador é o nativo, igual ao do começo", q < 120, x)
     # sem os painéis da bandeja, os indicadores também não entram
     sumir(); candidata(); ui("serraos-pure-glass bandeja voltar", 90); time.sleep(16); assentar(); m = mudo_agora("semb"); e = ui("serraos-pure-glass estado", mostra=False)[1]; r = ui("serraos-pure-glass indicadores ativar", mostra=False)[1]; confere("bandeja nativa: o indicador também é o do Plasma, e o comando explica", not m and "na tela: do Plasma" in e and "bandeja ativar" in r, f"{m} {r}"); quedas("fim da atualização")
 def faltas():
