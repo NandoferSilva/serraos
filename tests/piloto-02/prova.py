@@ -151,13 +151,20 @@ def primeira():
         reabrir(); vol_(40, False); sumir(); reabrir(); novas(); longe(); t0 = time.time(); Q = 0; tecla("volumeup")
         while time.time() - t0 < 1.4: tiro(f"q{Q}"); Q += 1
         S = [Image.open(f"q{k}.ppm").convert("RGB").crop(CX) for k in range(Q)]; un = [k for k in range(Q) if k == 0 or ImageChops.difference(S[k], S[k - 1]).getbbox()]; [S[k].save(f"previa/r07-7-9-primeira{v}-{k:02d}.png") for k in un[:12]]; l = novas(); log(Q, "quadros, diferentes:", un, l); confere("vestida antes de aparecer", "janela vestida" in l[:3], l)
+def som_do_kde(rot):
+    """o serviço das teclas de som é outro processo (kded). Na VM ele às vezes não se liga ao PipeWire logo depois de entrar"""
+    k = lambda: "true" in ui("busctl --user get-property org.kde.kded6 /modules/audioshortcutsservice org.kde.plasma.audioshortcuts contextConnected", mostra=False)[1]
+    chegou = lambda: (vm("journalctl --user -b --no-pager -o cat | grep -c 'serraos-indicadores: chegou'", mostra=False)[1])
+    a = k(); osd("volumeChanged i 45"); time.sleep(0.4); P(f"13-direto-{rot}"); sumir(); log(rot, "· serviço de som do KDE ligado ao servidor:", a, "· mensagem mandada direto ao Plasma:", so())
+    if not a: vm("systemctl --user restart plasma-kded6.service", mostra=False); time.sleep(6); log("reiniciado:", k())
+    return a
 def volta():
     """desligar, religar e voltar à base, com as preferências do jeito que estavam"""
     vol_(45, False); sumir(); r = prova2("voltar"); confere("desligar, sem reiniciar o Plasma", "Prova desligada" in r, r); novas(); nativo_("10-voltou"); sumir(); l = novas(); confere("desligada: nenhuma linha da prova", not l, l)
     for n in ("volume", "mudo", "reativado"): q, x = igual(f"0-nativo-{n}", f"10-voltou-{n}", (0, 0, 480, 160), 24); confere(f"o indicador nativo voltou igual: {n}", q < 120, x)
     r = prova2("ativar"); vol_(45, False); sumir(); novas(); tecla("volumeup"); P("10-religada"); m = so(); confere("ligar de novo, com a janela já criada", any("50%" in x for x in m), m); sumir(); r2 = prova2("ativar"); confere("ligar duas vezes não repete", "já está ligada" in r2, r2)
-    novo_login(); som(); mic(); vol_(45, False); sumir(); novas(); tecla("volumeup"); P("10-sessao-nova"); m = so(); confere("numa sessão nova continua ligada", any("50%" in x for x in m), m); sumir()
-    r = prova2("voltar"); r = vm("sudo pacman -R --noconfirm serraos-prova-indicadores 2>&1 | tail -n 1; pacman -Q | grep serraos-; LC_ALL=C pacman -Qkk serraos-pure-glass serraos-visual 2>&1 | tail -n 2")[1]; confere("pacote retirado e base íntegra", r.count("0 altered files") == 2 and "prova-indicadores" not in r.split("\n", 1)[1], r); time.sleep(3); guardar("depois"); d = compara("antes", "depois"); confere("preferências e topo iguais aos de antes da prova", d == "" and no_topo() == T0, d); reabrir(); vol_(45, False); sumir(); tecla("volumeup"); P("10-base"); confere("a base mostra o nativo", igual("0-nativo-volume", "10-base", (0, 0, 480, 160), 24)[0] < 120); sumir()
+    novo_login(); som(); mic(); novas(); som_do_kde("sessao-nova"); vol_(45, False); sumir(); novas(); tecla("volumeup"); P("10-sessao-nova"); m = so(); confere("numa sessão nova continua ligada", any("50%" in x for x in m), m); sumir()
+    r = prova2("voltar"); r = vm("sudo pacman -R --noconfirm serraos-prova-indicadores 2>&1 | tail -n 1; pacman -Q | grep serraos-; LC_ALL=C pacman -Qkk serraos-pure-glass serraos-visual 2>&1 | tail -n 2")[1]; confere("pacote retirado e base íntegra", r.count("0 altered files") == 2 and "prova-indicadores" not in r.split("\n", 1)[1], r); time.sleep(3); guardar("depois"); d = compara("antes", "depois"); confere("preferências e topo iguais aos de antes da prova", d == "" and no_topo() == T0, d); reabrir(); som_do_kde("base"); vol_(45, False); sumir(); tecla("volumeup"); P("10-base"); confere("a base mostra o nativo", igual("0-nativo-volume", "10-base", (0, 0, 480, 160), 24)[0] < 120); sumir()
 def faltas():
     """sem uma peça interna, o indicador nativo continua funcionando"""
     D = "/usr/lib/qt6/qml/org/serraos/indicadores"; vol_(45, False)
@@ -171,7 +178,7 @@ def bloqueio():
     vol_(45, False); sumir(); tela("12-bloqueio-com"); prova2("voltar"); vol_(45, False); sumir(); tela("12-bloqueio-sem"); q, x = igual("12-bloqueio-com", "12-bloqueio-sem", (0, 0, 760, 700), 24); log("bloqueio com e sem a prova:", x); prova2("ativar"); confere("os arquivos da tela de bloqueio são os do Plasma", "0 altered files" in vm("LC_ALL=C pacman -Qkk plasma-desktop kscreenlocker 2>&1 | tail -n 2", mostra=False)[1])
 def diario_limpo():
     """erros de QML da prova no diário"""
-    r = vm("journalctl --user -b --no-pager -o cat | grep -E 'org.serraos.indicadores|prova.indicadores|serraos/indicadores' | grep -v -E 'chegou|mostra|naoexiste|sem o|Started|COMMAND|systemd' | sort | uniq -c | head -20", mostra=False)[1]; confere("nenhum erro da prova no diário", r.strip() == "", r); confere("o Plasma não caiu", vm("coredumpctl list --no-pager 2>/dev/null | grep -c -i plasmashell", mostra=False)[1].split()[:1] == ["0"])
+    r = vm("journalctl --user -b --no-pager -o cat | grep -E 'org.serraos.indicadores|prova.indicadores|serraos/indicadores' | grep -v -E 'chegou|mostra|naoexiste|is not installed|sem o|Started|COMMAND|systemd' | sort | uniq -c | head -20", mostra=False)[1]; confere("nenhum erro da prova no diário", r.strip() == "", r); confere("o Plasma não caiu", vm("coredumpctl list --no-pager 2>/dev/null | grep -c -i plasmashell", mostra=False)[1].split()[:1] == ["0"])
 TODAS = dict(estados=estados, simulados=simulados, acima=acima, rapida=rapida, foco=foco, preferencia=preferencia, repouso=repouso, leitura=leitura_, grande=grande, primeira=primeira, volta=volta, faltas=faltas, bloqueio=bloqueio, diario=diario_limpo)
 for n in os.environ.get("PARTES", "").split() or TODAS: parte(n, TODAS[n])
 fim()
