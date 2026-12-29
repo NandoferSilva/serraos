@@ -1,0 +1,5 @@
+<!doctype html><meta charset="utf-8"><title>Avisos de teste</title><body>Página local de teste<script>
+const q = new URLSearchParams(location.search).get("q") || "pessoa";
+const a = { pessoa: ["Mãe", { body: "Mensagem de voz (1:15)", icon: "rosto.png" }], canal: ["Serra Filmes", { body: "Novo vídeo · Luz da manhã na Mantiqueira", icon: "rosto.png", image: "ampla.png" }], simples: ["Só texto na página", { body: "Um aviso da página, sem imagem" }] }[q];
+let n = 0;
+setTimeout(async () => { await Notification.requestPermission(); const v = new Notification(a[0], Object.assign({ tag: q, requireInteraction: true }, a[1])); v.onclick = () => { document.title = "Cliques " + ++n } }, 4000)</script>
