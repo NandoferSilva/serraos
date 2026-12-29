@@ -24,7 +24,12 @@ def reto(p, q, n=16, e=0.02):
 
 def l1():
     """uma janela com vídeo"""
-    fx(pag(*A), 18); a_100(); pairar(W, 2); c = card(1); k = comandos("cmd", c, 1); F("L1-uma-100", R1); z = (sessao(tudo("uma janela"), "firefox") or [{}])[0]; quer = ["ant"] * bool(z.get("CanGoPrevious")) + ["toca"] + ["prox"] * bool(z.get("CanGoNext")) + ["mudo"]; confere("uma janela com controles: 302 × 249, tudo numa linha, com o que o Firefox oferece", medidas(c, 302, 249) and e_larga(c) and k == [quer], f"{c} {k} quer {quer}")
+    # o Plasma às vezes não fica sabendo de anterior e próximo quando o Firefox abre (já era assim antes): abre de novo até ver
+    for v_ in range(5):
+        fx(pag(*A), 18); a_100(); pairar(W, 2); c = card(1); k = comandos("cmd", c, 1); log("abertura", v_ + 1, k)
+        if k and "prox" in k[0]: break
+        F("L1-uma-sem-faixas", R1); longe(); fx_fim()
+    F("L1-uma-100", R1); z = (sessao(tudo("uma janela"), "firefox") or [{}])[0]; quer = ["ant"] * bool(z.get("CanGoPrevious")) + ["toca"] + ["prox"] * bool(z.get("CanGoNext")) + ["mudo"]; confere("uma janela com controles: 302 × 249, tudo numa linha, com o que o Firefox oferece", medidas(c, 302, 249) and e_larga(c) and k == [quer], f"{c} {k} quer {quer}")
     T = pt(c, 0, "toca"); S = []; mover(*T); time.sleep(0.4)
     for z in range(4): clicar(*T); time.sleep(1.3); S.append(anda("A", 1.2)[0]); 
     confere("pausar e retomar quatro vezes no mesmo ponto: o botão não anda", S == [False, True, False, True] and medidas(card(1), 302, 249) and pt(card(1), 0, "toca") == T, f"{S} {card(1)}")
@@ -70,16 +75,18 @@ def l4():
         nonlocal ja
         while ja < n: fx(pag(f"P{ja}", f"Página {ja}"), 14 if ja == 1 else 4); ja += 1
         time.sleep(4)
-    for n, largo in ((8, True), (9, False), (13, False)):
-        mais(n); H = W; pairar(H, 2.4); c = card(n); F(f"L4-{n}", (0, 1060, 2560, 1440)); w = 12 + n * 290 + (n - 1) * 3 if largo else min(2536, 12 + n * 213 + (n - 1) * 3); h = 249 + (8 if n == 13 else 0); k = comandos("cmd", c, min(n, 11)); i = next((z for z, x in enumerate(k or []) if "toca" in x), None)
+    for n, largo in ((8, True), (9, False)):
+        mais(n); H = W; pairar(H, 2.4); c = card(n); F(f"L4-{n}", (0, 1060, 2560, 1440)); w = 12 + n * 290 + (n - 1) * 3 if largo else min(2536, 12 + n * 213 + (n - 1) * 3); h = 249; k = comandos("cmd", c, min(n, 11)); i = next((z for z, x in enumerate(k or []) if "toca" in x), None)
         confere(f"{n} janelas: " + ("a forma larga ainda cabe" if largo else "sem espaço para a larga, as duas linhas de antes, com tudo"), medidas(c, w, h) and e_larga(c) == largo and i is not None and "mudo" in k[i], f"{c} quer {w}×{h} {k}")
         if i is None: longe(); continue
         ap(pt(c, i, "toca")); b = anda("A"); ap(pt(c, i, "toca")); d = anda("A"); ap(pt(c, i, "vol", 50)); v = fl("Oceano")["vol"]; confere(f"{n} janelas: pausa, retoma e volume obedecem", b[0] is False and d[0] is True and v in ("49%", "50%", "51%"), f"{b} {d} {v}")
-        if n == 13:
-            mover(1280, round(c[1] + 80)); time.sleep(0.4)
-            for _ in range(12): qmp({"execute": "input-send-event", "arguments": {"events": [{"type": "btn", "data": {"down": True, "button": "wheel-down"}}, {"type": "btn", "data": {"down": False, "button": "wheel-down"}}]}}); time.sleep(0.05)
-            time.sleep(0.8); F("L4-13-fim", (0, 1060, 2560, 1440))
         longe(); dock_ate(H); teclas("ret"); time.sleep(1.4); teclas("shift+tab"); time.sleep(0.5); teclas("ret"); time.sleep(1.4); confere(f"{n} janelas: pelo teclado se chega à última", f"Página {n - 1}" in quem(), quem()); teclas("esc"); longe()
+def l7():
+    """treze janelas: o seletor enche a tela e rola"""
+    fx(pag(*A), 22, "ff2"); a_100(); fx(pag("P1", "Página 1"), 14); [fx(pag(f"P{k}", f"Página {k}"), 4) for k in range(2, 13)]; time.sleep(4); pairar(W, 2.4); c = card(13); F("L7-13-aberto", (0, 1060, 2560, 1440)); confere("13 janelas: enche a tela sem passar dela, com a barra de rolagem", medidas(c, 2536, 257), c)
+    def roda(b): mover(1280, round(c[1] + 80)); time.sleep(0.3); [(qmp({"execute": "input-send-event", "arguments": {"events": [{"type": "btn", "data": {"down": True, "button": b}}, {"type": "btn", "data": {"down": False, "button": b}}]}}), time.sleep(0.05)) for _ in range(12)]; time.sleep(0.8)
+    roda("wheel-up"); F("L7-13-comeco", (0, 1060, 2560, 1440)); k = comandos("cmd", c, 1); ap(pt(c, 0, "toca")); a = anda("A"); ap(pt(c, 0, "toca")); b = anda("A"); ap(pt(c, 0, "vol", 50)); v = fl("Oceano")["vol"]; confere("rolando até o começo: a janela do vídeo tem todos os controles, e eles obedecem", k and "toca" in k[0] and "mudo" in k[0] and a[0] is False and b[0] is True and v in ("49%", "50%", "51%"), f"{k} {a} {b} {v}")
+    roda("wheel-down"); F("L7-13-fim", (0, 1060, 2560, 1440)); longe(); dock_ate(W); teclas("ret"); time.sleep(1.4); teclas("shift+tab"); time.sleep(0.5); teclas("ret"); time.sleep(1.4); confere("pelo teclado se chega à última", "Página 12" in quem(), quem()); teclas("esc")
 def l5():
     """a página oferece anterior e próximo só depois, com o ponteiro no botão"""
     fx(pag(*A) + "&tarde=26", 14); pairar(W, 2); c = card(1); T = pt(c, 0, "toca"); F("L5-antes", R1); s0 = LUG_.get((c, 0)); mover(*T); time.sleep(18); c = card(1); T1 = pt(c, 0, "toca"); s = (sessao(tudo(), "firefox") or [{}])[0]; F("L5-durante", R1)

@@ -11,8 +11,8 @@ def card(n=2):
     Desde a 0.7.7, com controles, as janelas do grupo usam a forma larga (290 no lugar de 213), se ela couber na tela"""
     d = dica(); LUG_.clear()
     if not d: return None
-    larga = 12 + n * 290 + (n - 1) * 3; w = larga if d[2] - 80 >= larga else min(2536, 12 + n * 213 + (n - 1) * 3); f = (d[2] - w - 80) / 2
-    return d[0] + 40 + f, d[1] + 20 + f, w, d[3] - 72 - 2 * f
+    larga = 12 + n * 290 + (n - 1) * 3; w = larga if d[2] - 80 >= larga else min(2536, 12 + n * 213 + (n - 1) * 3); l = 40 if w < 2536 else 8; f = (d[2] - w - 2 * l) / 2      # cheia, a folga dos lados encolhe para caber na tela
+    return d[0] + l + f, d[1] + 20 + f, w, d[3] - 72 - 2 * f
 def e_larga(c): return bool(c) and round(c[2] - 9) % 293 == 0
 def pt(c, i, o, vol=None, som_so=False):
     if not c: return 1280, 700
