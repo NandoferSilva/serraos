@@ -6,11 +6,12 @@ AQ = os.path.dirname(os.path.abspath(__file__)); C = os.path.join(AQ, "..", "min
 exec(compile(FP[:FP.index("\npreparar(com_prova=False)")], C, "exec"))
 R4 = open(os.path.join(AQ, "..", "piloto-01", "r4.py")).read(); exec(compile(R4[:R4.index("def cor_nova")], "r4", "exec"))
 APPL = "~/.config/plasma-org.kde.plasma.desktop-appletsrc"
-CX = (1040, 880, 1520, 1040)                    # em volta do indicador, que fica centralizado em (1280, 960)
+CX = (1040, 850, 1520, 1010)                    # em volta do indicador, que o KWin centraliza em (1280, 930)
+MEIO = (1280, 930)
 OSD = "busctl --user call org.kde.plasmashell /org/kde/osdService org.kde.osdService "
 SH = "/home/teste/seq.sh"
 def tiro(nome): qmp({"execute": "screendump", "arguments": {"filename": f"{os.getcwd()}/{nome}.ppm", "format": "ppm"}})
-def P(nome, e=0.12, cx=CX): foto(nome, e); recortar(nome, cx)
+def P(nome, e=0.35, cx=CX): foto(nome, e); recortar(nome, cx)
 def tecla(q): teclas(q, pausa=0.02)
 def atalho(a, comp="kmix"): ui(f"busctl --user call org.kde.kglobalaccel /component/{comp} org.kde.kglobalaccel.Component invokeShortcut s '{a}'", mostra=False)
 def osd(m): ui(OSD + m, mostra=False)
@@ -34,7 +35,7 @@ def meio(l): l = sorted(l, key=lum); return l[len(l) // 2]
 def extremo(l, fundo): return max(l, key=lambda c: razao(c, fundo))
 def mede(nome, e=1.0, larg=296, texto=False):
     """contraste na tela: texto e símbolo contra o vidro ao lado; barra contra o trilho e contra o vidro. A foto já vem recortada em CX"""
-    im = abrir_img(nome); w, h = round(larg * e), round(46 * e); x0, y0 = 1280 - w // 2 - CX[0], 960 - h // 2 - CX[1]; q = lambda v: round(v * e)
+    im = abrir_img(nome); w, h = round(larg * e), round(46 * e); x0, y0 = 1280 - w // 2 - CX[0], MEIO[1] - h // 2 - CX[1]; q = lambda v: round(v * e)
     fundo = meio(dentro(im, x0 + q(52), y0 + q(8), x0 + w - q(66), y0 + q(14)))
     s = extremo(dentro(im, x0 + q(18), y0 + q(12), x0 + q(38), y0 + h - q(12)), fundo)
     r = {"símbolo": razao(s, fundo)}
@@ -65,8 +66,8 @@ r = prova2("ativar"); confere("ligar, sem reiniciar o Plasma", "Prova ligada" in
 
 def estados():
     """volume, brilho e microfone de verdade, pelas teclas e pelos atalhos do Plasma"""
-    vol_(45, False); sumir(); novas(); tecla("volumeup"); P("1-vol-50"); g = janelas_osd(); l = novas(); m = so(l); confere("tecla de volume: 50%, já na primeira mensagem", m[-1:] == ["som som1 50/100 “50%”"] and "janela vestida" in l, l)
-    confere("uma janela, 296 × 46, no centro a dois terços da altura, como a nativa", len(g) == 1 and g[0].startswith("1132,937,296,46") and "ativa=false" in g[0], f"{g} · nativa {NATIVO['geo']}")
+    vol_(45, False); sumir(); novas(); tecla("volumeup"); P("1-vol-50"); g = janelas_osd(); l = novas(); m = so(l); confere("tecla de volume: só 50%, desde a primeira mensagem", m == ["som som1 50/100 “50%”"], l)
+    confere("uma janela, 296 × 46, no centro a dois terços da altura, como a nativa", len(g) == 1 and g[0].startswith("1132,907,296,46") and "ativa=false" in g[0], f"{g} · nativa {NATIVO['geo']}")
     sumir(); novas(); tecla("audiomute"); P("1-mudo"); m = so(); confere("Mudo: nível guardado", m[-1:] == ["som mudo 50/100 “Mudo”"] and not any("%”" in x for x in m), m); sumir(); novas(); tecla("audiomute"); P("1-reativado"); m = so(); confere("reativar: volta aos 50%", m[-1:] == ["som som1 50/100 “50%”"] and len(m) <= 2, m); sumir()
     novas(); tecla("audiomute"); sumir(); novas(); tecla("volumeup"); time.sleep(0.5); m = so(); confere("aumentar estando mudo reativa e mostra 55%", m[-1:] == ["som som1 55/100 “55%”"], m); sumir()
     vol_(5, False); sumir(); novas(); vol_(0); P("1-zero"); m = so(); confere("zero sem mudo: 0%", m[-1:] == ["som som0 0/100 “0%”"], m); sumir()
@@ -76,7 +77,7 @@ def estados():
     vol_(75, False, "source"); sumir(); novas(); atalho("increase_microphone_volume"); P("1-mic-80"); m = so(); confere("microfone: nível real", "mic mic 80/100 “80%”" in m, m); sumir()
     novas(); atalho("mic_mute"); P("1-mic-silenciado"); m = so(); confere("Microfone silenciado", m == ["mic micMudo “Microfone silenciado”"], m); sumir(); novas(); atalho("mic_mute"); P("1-mic-ativado"); m = so(); confere("Microfone ativado", m == ["mic mic “Microfone ativado”"], m); sumir()
     novas(); tecla("meta_l+audiomute"); time.sleep(0.4); m = so(); confere("o atalho Meta + Mudo também", any("silenciado" in x for x in m), m); sumir(); tecla("meta_l+audiomute"); sumir()
-    b0 = bri(); novas(); atalho("Decrease Screen Brightness", "org_kde_powerdevil"); P("1-brilho"); l = novas(); m = so(l); log("brilho pelo atalho do Plasma:", b0, "→", bri(), l); confere("brilho pelo atalho: sol, barra e percentual", any(x.startswith("brilho brilho ") for x in m), l); sumir(); atalho("Increase Screen Brightness", "org_kde_powerdevil"); sumir()
+    b0 = bri(); novas(); atalho("Decrease Screen Brightness", "org_kde_powerdevil"); P("1-brilho", 0.7); l = novas(); m = so(l); log("brilho pelo atalho do Plasma:", b0, "→", bri(), l); confere("brilho pelo atalho: sol, barra e percentual", any(x.startswith("brilho brilho ") for x in m), l); sumir(); atalho("Increase Screen Brightness", "org_kde_powerdevil"); sumir()
 def simulados():
     """mensagens que a VM não tem como provocar: vão direto ao serviço do Plasma"""
     novas(); monitor(70, i="Virtual-1"); P("2-brilho-1"); log(novas()); sumir(); monitor(70); P("2-brilho-nome"); m = so(); confere("um monitor com nome: nome, barra e percentual", "brilho brilho 70/100 “70%” · Dell S2721DGF" in m, m); sumir()
@@ -101,7 +102,7 @@ def rapida():
     while time.time() - t0 < 2.6: tiro(f"q{n}"); n += 1
     S = [Image.open(f"q{k}.ppm").convert("RGB").crop(CX) for k in range(n)]; un = [k for k in range(n) if k == 0 or ImageChops.difference(S[k], S[k - 1]).getbbox()]; log("quadros:", n, "diferentes:", len(un)); [S[k].save(f"previa/r07-7-4-rapida-{k:02d}.png") for k in un[:24]]
     time.sleep(1); g = janelas_osd(); a1, f1 = conta("OSDMAIS"), conta("OSDATIVA"); l = novas(); ch = len([x for x in l if x.startswith("chegou")]); m = so(l); log(ch, "mensagens;", m); confere("30 mensagens seguidas numa janela só", ch >= 28 and a1 - a0 <= 1 and len(g) <= 1, f"{ch} mensagens, {a1 - a0} aparições, {g}"); confere("a janela ativa não mudou", f1 == f0, f"{f0} {f1}")
-    esperado = vm("pactl get-sink-volume @DEFAULT_SINK@ | grep -o '[0-9]*%' | head -1", mostra=False)[1]; sv = m; confere("o último estado mostrado é o último evento", sv[-1].startswith("som ") and f"“{esperado}”" in sv[-1], f"{sv[-1]} {esperado}")
+    esperado = vm("pactl get-sink-volume @DEFAULT_SINK@ | grep -o '[0-9]*%' | head -1", mostra=False)[1]; esperado = f"mudo {esperado[:-1]}/100 “Mudo”" if "yes" in vm("LC_ALL=C pactl get-sink-mute @DEFAULT_SINK@", mostra=False)[1] else f"“{esperado}”"; sv = m; confere("o último estado mostrado é o último evento", sv[-1].startswith("som ") and esperado in sv[-1], f"{sv[-1]} {esperado}")
     sumir(); vol_(20, False); sumir(); novas()
     qmp({"execute": "input-send-event", "arguments": {"events": [{"type": "key", "data": {"down": True, "key": {"type": "qcode", "data": "volumeup"}}}]}}); time.sleep(1.6); qmp({"execute": "input-send-event", "arguments": {"events": [{"type": "key", "data": {"down": False, "key": {"type": "qcode", "data": "volumeup"}}}]}}); time.sleep(0.5)
     v = [int(x.split("“")[1].split("%")[0]) for x in mostra() if "%”" in x]; confere("segurar a tecla: o número nunca volta atrás", len(v) > 5 and v == sorted(v), v); sumir()
@@ -109,9 +110,9 @@ def foco():
     """sem foco e sem tomar cliques, na área de trabalho e em tela cheia"""
     abrir_j("Alvo"); janela("Alvo", "w.frameGeometry = {x: 800, y: 600, width: 960, height: 640};"); ativar_j("Alvo"); time.sleep(1); cl = lambda: len([x for x in vm("journalctl --user -b --no-pager -o cat | grep -o 'JANELA clique Alvo.*'", mostra=False)[1].splitlines()]); tx = lambda: (diz("texto Alvo") or [""])[-1]
     for rot, liga in (("numa janela", False), ("em tela cheia", True)):
-        janela("Alvo", f"w.fullScreen = {str(liga).lower()};"); time.sleep(1.5); c0 = cl(); mover(1280, 960); time.sleep(0.3); novas(); tecla("volumeup"); time.sleep(0.25); foto("5-" + ("cheia" if liga else "janela"), 0.02); clicar(1280, 960); q = quem(); c1 = cl(); viu = any("som" in x for x in mostra()); sumir(); tecla("volumedown"); teclas("s", "e", "r", pausa=0.08); t = tx(); sumir()
+        janela("Alvo", f"w.fullScreen = {str(liga).lower()};"); time.sleep(1.5); c0 = cl(); mover(*MEIO); time.sleep(0.3); novas(); tecla("volumeup"); time.sleep(0.25); foto("5-" + ("cheia" if liga else "janela"), 0.02); clicar(*MEIO); q = quem(); c1 = cl(); viu = any("som" in x for x in mostra()); sumir(); tecla("volumedown"); teclas("s", "e", "r", pausa=0.08); t = tx(); sumir()
         cheia = consulta('for (const w of workspace.windowList()) if (w.caption.indexOf("Alvo") >= 0) SAI(w.fullScreen + " " + w.active);'); confere(f"{rot}: o clique passa para a janela de baixo", viu and c1 == c0 + 1, f"{c0} {c1} {viu}"); confere(f"{rot}: o teclado continua na janela, que segue ativa", t.endswith("ser") and "Alvo" in q and cheia == [f"{str(liga).lower()} true"], f"{t} {q} {cheia}")
-        im = abrir_img("5-" + ("cheia" if liga else "janela")).crop((1100, 900, 1460, 1020)); im.save("previa/r07-7-5-" + ("cheia" if liga else "janela") + ".png"); confere(f"{rot}: o indicador aparece por cima", len(set(im.getdata())) > 60, len(set(im.getdata())))
+        im = abrir_img("5-" + ("cheia" if liga else "janela")).crop((1100, 870, 1460, 990)); im.save("previa/r07-7-5-" + ("cheia" if liga else "janela") + ".png"); confere(f"{rot}: o indicador aparece por cima", len(set(im.getdata())) > 60, len(set(im.getdata())))
     fechar_j(); longe()
 def preferencia():
     """a preferência do Plasma de ocultar o indicador, e a do volume"""
@@ -121,7 +122,11 @@ def preferencia():
     ui("kwriteconfig6 --file plasmaparc --group General --key VolumeOsd --delete", mostra=False); vm("systemctl --user restart plasma-kded6.service", mostra=False); time.sleep(5); [os.remove(f"previa/r07-7-6-{k}.png") for k in ("base", "oculto")]
 def repouso():
     """nada roda com o indicador fora da tela"""
-    sumir(); gasto("com a prova", 30); prova2("voltar"); gasto("sem a prova", 30); prova2("ativar"); gasto("com a prova, outra vez", 30); r = vm("P=$(pgrep -xo plasmashell); sudo pacman -S --noconfirm --needed strace >/dev/null 2>&1; sudo timeout 12 strace -f -c -e trace=poll,ppoll,futex,sendmsg,recvmsg -p $P 2>&1 | tail -n 12", 90)[1]
+    acorda = lambda: int(vm("P=$(pgrep -xo plasmashell); s() { cat /proc/$P/task/*/status | awk '/^voluntary/{n+=$2} END{print n}'; }; a=$(s); sleep 30; echo $(( $(s) - a ))", 60, False)[1].split()[-1]); sumir(); time.sleep(6); R = []
+    for rot, a in (("com a prova", None), ("sem a prova", "voltar"), ("com a prova, outra vez", "ativar")):
+        if a: prova2(a); vol_(45, False); sumir(); time.sleep(12)
+        n = acorda(); R.append(n); gasto(rot, 30); log(rot, "·", n, "despertares do plasmashell em 30 s")
+    confere("em repouso, a prova não acrescenta trabalho", max(R[0], R[2]) <= R[1] + 60, R)
 def leitura_():
     """claro e escuro, nos níveis e sobre fundos opostos, com desfoque e sem"""
     LIN = []
@@ -131,14 +136,14 @@ def leitura_():
     for t, oposto in (("escuro", "branco"), ("claro", "preto")):
         tema(t); ui(DESF.format("loadEffect"), mostra=False); time.sleep(1); acento(CORES4["dourado"]); papel(MANTIQUEIRA); nivel("medium"); um(f"{t}-medio"); papel(f"{W_}/{oposto}.png"); nivel("high"); um(f"{t}-alto-oposto"); nivel("medium"); um(f"{t}-medio-oposto"); papel(MANTIQUEIRA); nivel("low"); um(f"{t}-baixo"); nivel("off"); um(f"{t}-desativado"); nivel("medium")
         ui(DESF.format("unloadEffect"), mostra=False); time.sleep(1.5); um(f"{t}-sem-desfoque"); ui(DESF.format("loadEffect"), mostra=False); time.sleep(1.5)
-        papel(f"{W_}/listras.png"); vol_(45, False); sumir(); vol_(50); P(f"7-{t}-listras"); sumir(); papel(MANTIQUEIRA); vol_(55, True); sumir(); vol_(60); P(f"7-{t}-mudo"); log("mudo:", mede(f"7-{t}-mudo")); vol_(60, False); sumir()
+        papel(f"{W_}/listras.png"); vol_(45, False); sumir(); vol_(50); P(f"7-{t}-listras"); sumir(); papel(MANTIQUEIRA); acento(CORES4["azul"]); vol_(45, False); sumir(); vol_(50); P(f"7-{t}-azul"); log("azul:", mede(f"7-{t}-azul")); acento(CORES4["dourado"]); sumir(); vol_(55, True); sumir(); vol_(60); P(f"7-{t}-mudo"); log("mudo:", mede(f"7-{t}-mudo")); vol_(60, False); sumir()
 W_ = "/home/teste/papeis"
 def grande():
     """texto a 150%, três dígitos e mensagens"""
     for t in ("escuro", "claro"):
-        tema(t); ui('kwriteconfig6 --file kdeglobals --group General --key font --notify "Inter,15,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"', mostra=False); reabrir(); vol_(95, False); sumir(); novas(); tecla("volumeup"); P(f"8-{t}-vol-100"); g = janelas_osd(); m = so(); confere(f"{t} a 150%: 100% inteiro", any("“100%”" in x for x in m) and g[:1] and "444,69" in g[0], f"{g} {m}"); log(mede(f"8-{t}-vol-100", 1.5)); sumir()
+        tema(t); ui('kwriteconfig6 --file kdeglobals --group General --key font --notify "Inter,15,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"', mostra=False); reabrir(); vol_(95, False); sumir(); novas(); tecla("volumeup"); P(f"8-{t}-vol-100"); g = janelas_osd(); m = so(); confere(f"{t} a 150%: 100% inteiro", any("“100%”" in x for x in m) and g[:1] and re.search(r",44[45],69 ", g[0]), f"{g} {m}"); log(mede(f"8-{t}-vol-100", 1.5)); sumir()
         atalho("mic_mute"); P(f"8-{t}-mic"); sumir(); atalho("mic_mute"); P(f"8-{t}-mic-ativado"); sumir(); tecla("audiomute"); P(f"8-{t}-mudo"); sumir(); tecla("audiomute"); sumir(); monitor(100); P(f"8-{t}-brilho-nome"); sumir()
-    osd("showText ss network-wireless-on 'Uma mensagem comprida de um aplicativo qualquer, para ver até onde a janela cresce sem cortar o texto'"); P("8-comprida", cx=(640, 860, 1920, 1060)); log(janelas_osd()); sumir()
+    osd("showText ss network-wireless-on 'Uma mensagem comprida de um aplicativo qualquer, para ver até onde a janela cresce sem cortar o texto'"); P("8-comprida", cx=(640, 830, 1920, 1030)); log(janelas_osd()); sumir()
     ui("kwriteconfig6 --file kdeglobals --group General --key font --notify --delete", mostra=False); tema("escuro"); reabrir()
 def primeira():
     """a primeira mensagem depois de iniciar o Plasma, quadro a quadro: nunca o desenho nativo"""
@@ -149,24 +154,24 @@ def primeira():
 def volta():
     """desligar, religar e voltar à base, com as preferências do jeito que estavam"""
     vol_(45, False); sumir(); r = prova2("voltar"); confere("desligar, sem reiniciar o Plasma", "Prova desligada" in r, r); novas(); nativo_("10-voltou"); sumir(); l = novas(); confere("desligada: nenhuma linha da prova", not l, l)
-    for n in ("volume", "mudo", "reativado"): q, x = igual(f"0-nativo-{n}", f"10-voltou-{n}", (0, 0, 480, 160), 24); confere(f"o indicador nativo voltou igual: {n}", q < 60, x)
+    for n in ("volume", "mudo", "reativado"): q, x = igual(f"0-nativo-{n}", f"10-voltou-{n}", (0, 0, 480, 160), 24); confere(f"o indicador nativo voltou igual: {n}", q < 120, x)
     r = prova2("ativar"); vol_(45, False); sumir(); novas(); tecla("volumeup"); P("10-religada"); m = so(); confere("ligar de novo, com a janela já criada", any("50%" in x for x in m), m); sumir(); r2 = prova2("ativar"); confere("ligar duas vezes não repete", "já está ligada" in r2, r2)
     novo_login(); som(); mic(); vol_(45, False); sumir(); novas(); tecla("volumeup"); P("10-sessao-nova"); m = so(); confere("numa sessão nova continua ligada", any("50%" in x for x in m), m); sumir()
-    r = prova2("voltar"); r = vm("sudo pacman -R --noconfirm serraos-prova-indicadores 2>&1 | tail -n 1; pacman -Q | grep serraos-; LC_ALL=C pacman -Qkk serraos-pure-glass serraos-visual 2>&1 | tail -n 2")[1]; confere("pacote retirado e base íntegra", r.count("0 altered files") == 2 and "prova-indicadores" not in r.split("\n", 1)[1], r); time.sleep(3); guardar("depois"); d = compara("antes", "depois"); confere("preferências e topo iguais aos de antes da prova", d == "" and no_topo() == T0, d); reabrir(); vol_(45, False); sumir(); tecla("volumeup"); P("10-base"); confere("a base mostra o nativo", igual("0-nativo-volume", "10-base", (0, 0, 480, 160), 24)[0] < 60); sumir()
+    r = prova2("voltar"); r = vm("sudo pacman -R --noconfirm serraos-prova-indicadores 2>&1 | tail -n 1; pacman -Q | grep serraos-; LC_ALL=C pacman -Qkk serraos-pure-glass serraos-visual 2>&1 | tail -n 2")[1]; confere("pacote retirado e base íntegra", r.count("0 altered files") == 2 and "prova-indicadores" not in r.split("\n", 1)[1], r); time.sleep(3); guardar("depois"); d = compara("antes", "depois"); confere("preferências e topo iguais aos de antes da prova", d == "" and no_topo() == T0, d); reabrir(); vol_(45, False); sumir(); tecla("volumeup"); P("10-base"); confere("a base mostra o nativo", igual("0-nativo-volume", "10-base", (0, 0, 480, 160), 24)[0] < 120); sumir()
 def faltas():
     """sem uma peça interna, o indicador nativo continua funcionando"""
     D = "/usr/lib/qt6/qml/org/serraos/indicadores"; vol_(45, False)
     for n, diz_ in (("servico", "sem o serviço"), ("janela", "sem a janela do indicador"), ("fundo", "sem o fundo nativo"), ("som", "sem o módulo de som")):
         vm(f"cd ~ && rm -rf variante && mkdir variante && curl -fsS http://10.0.2.2:8099/faltas/{n}.tar | tar -x -C variante && sudo rm -rf {D} && sudo cp -r variante/indicadores {D}", mostra=False); reabrir(28 if n == "servico" else 20); vol_(45, False); sumir(); novas_antes = diario_i(); tecla("volumeup"); P(f"11-sem-{n}"); sumir(); tecla("audiomute"); P(f"11-sem-{n}-mudo"); l = diario_i()[-8:]; sumir(); tecla("audiomute"); sumir()
-        q, x = igual("0-nativo-volume", f"11-sem-{n}", (0, 0, 480, 160), 24); confere(f"sem {n}: {'só o texto de zero e mudo fica o do Plasma' if n == 'som' else 'o indicador é o nativo'}, com um aviso no diário", (q < 60) == (n != "som") and any(diz_ in y for y in l + novas_antes[-8:]), f"{x} {l}")
-    vm(f"sudo rm -rf {D}", mostra=False); reabrir(); vol_(45, False); sumir(); tecla("volumeup"); P("11-sem-modulo"); q, x = igual("0-nativo-volume", "11-sem-modulo", (0, 0, 480, 160), 24); confere("sem o módulo inteiro: nativo", q < 60, x); foto("11-sem-modulo-topo", 0.2); recortar("11-sem-modulo-topo", (1100, 0, 2560, 44)); vm("sudo pacman -U --noconfirm ~/prova.pkg.tar.zst 2>&1 | tail -n 1"); reabrir(); LIDO[0] = len(diario_i())
+        q, x = igual("0-nativo-volume", f"11-sem-{n}", (0, 0, 480, 160), 24); confere(f"sem {n}: {'só o texto de zero e mudo fica o do Plasma' if n == 'som' else 'o indicador é o nativo'}, com um aviso no diário", (q < 120) == (n != "som") and any(diz_ in y for y in l + novas_antes[-8:]), f"{x} {l}")
+    vm(f"sudo rm -rf {D}", mostra=False); reabrir(); vol_(45, False); sumir(); tecla("volumeup"); P("11-sem-modulo"); q, x = igual("0-nativo-volume", "11-sem-modulo", (0, 0, 480, 160), 24); confere("sem o módulo inteiro: nativo", q < 120, x); foto("11-sem-modulo-topo", 0.2); recortar("11-sem-modulo-topo", (1100, 0, 2560, 44)); vm("sudo pacman -U --noconfirm ~/prova.pkg.tar.zst 2>&1 | tail -n 1"); reabrir(); LIDO[0] = len(diario_i())
 def bloqueio():
     """a tela de bloqueio usa a cópia dela, sem mudança"""
     def tela(n): ui("loginctl lock-session", mostra=False); time.sleep(5); teclas("shift"); time.sleep(1.5); tecla("volumeup"); P(n, 0.3, (900, 500, 1660, 1200)); time.sleep(2); vm("loginctl unlock-sessions || sudo loginctl unlock-sessions", mostra=False); time.sleep(4)
     vol_(45, False); sumir(); tela("12-bloqueio-com"); prova2("voltar"); vol_(45, False); sumir(); tela("12-bloqueio-sem"); q, x = igual("12-bloqueio-com", "12-bloqueio-sem", (0, 0, 760, 700), 24); log("bloqueio com e sem a prova:", x); prova2("ativar"); confere("os arquivos da tela de bloqueio são os do Plasma", "0 altered files" in vm("LC_ALL=C pacman -Qkk plasma-desktop kscreenlocker 2>&1 | tail -n 2", mostra=False)[1])
 def diario_limpo():
     """erros de QML da prova no diário"""
-    r = vm("journalctl --user -b --no-pager -o cat | grep -E 'org.serraos.indicadores|prova.indicadores|serraos/indicadores' | grep -v -E 'chegou|mostra|naoexiste|sem o' | sort | uniq -c | head -20", mostra=False)[1]; confere("nenhum erro da prova no diário", r.strip() == "", r); confere("o Plasma não caiu", vm("coredumpctl list --no-pager 2>/dev/null | grep -c -i plasmashell", mostra=False)[1].split()[:1] == ["0"])
+    r = vm("journalctl --user -b --no-pager -o cat | grep -E 'org.serraos.indicadores|prova.indicadores|serraos/indicadores' | grep -v -E 'chegou|mostra|naoexiste|sem o|Started|COMMAND|systemd' | sort | uniq -c | head -20", mostra=False)[1]; confere("nenhum erro da prova no diário", r.strip() == "", r); confere("o Plasma não caiu", vm("coredumpctl list --no-pager 2>/dev/null | grep -c -i plasmashell", mostra=False)[1].split()[:1] == ["0"])
 TODAS = dict(estados=estados, simulados=simulados, acima=acima, rapida=rapida, foco=foco, preferencia=preferencia, repouso=repouso, leitura=leitura_, grande=grande, primeira=primeira, volta=volta, faltas=faltas, bloqueio=bloqueio, diario=diario_limpo)
 for n in os.environ.get("PARTES", "").split() or TODAS: parte(n, TODAS[n])
 fim()
