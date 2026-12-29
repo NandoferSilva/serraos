@@ -274,6 +274,7 @@ PlasmoidItem {
     }
     // ---- 0.7.3: as miniaturas das janelas, com o desenho do SerraOS
     Miniaturas {
+        id: miniaturas
         tarefas: raiz.tarefas
         conteiner: raiz.listaTarefas ? raiz.conteiner : null
         escuro: raiz.escuro
@@ -284,6 +285,7 @@ PlasmoidItem {
     // Esc com o seletor aberto por clique ou Enter: fecha o seletor pelo método público da
     // própria tarefa e mantém o foco nela. Sem seletor aberto, o Esc segue para o Plasma.
     function fecharSeletor() {
+        if (miniaturas.recolherVolume()) return true      // com a coluna do volume aberta, o primeiro Esc só a recolhe
         for (const t of tarefas) {
             if (t.toolTipOpen && t.tasksRoot && t.tasksRoot.toolTipOpenedByClick === t) {
                 t.hideImmediately()

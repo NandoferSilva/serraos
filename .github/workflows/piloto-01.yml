@@ -58,6 +58,11 @@ jobs:
           - { modo: bateria, nome: vol2, pasta: cand-078, partes: "v3 v4 v5 v6" }
           - { modo: bateria, nome: larga, pasta: cand-078, partes: "l1 l2 l3 l5" }
           - { modo: prova, nome: i, partes: "integra erros" }
+          - { modo: bateria, nome: bat1, pasta: cand-078, partes: "b1 b2 b3 b4 b5" }
+          - { modo: bateria, nome: bat2, pasta: cand-078, partes: "b6 b7 b8 b9 aberturas" }
+          - { modo: bateria, nome: larga2, pasta: cand-078, partes: "l4 l6 l7" }
+          - { modo: clique, nome: clique, pasta: cand-078, partes: "" }
+          - { modo: candidata, nome: cand, pasta: cand-078, partes: "" }
     runs-on: ubuntu-latest
     timeout-minutes: 150
     env:

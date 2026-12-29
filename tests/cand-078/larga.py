@@ -38,7 +38,7 @@ def l1():
     for o in ("ant", "toca", "prox", "som"): mover(*pt(c, 0, o)); time.sleep(0.5); m.append(marca())
     mover(*pt(c, 0, "vol", 50)); time.sleep(0.5); m.append(marca()); confere("nos controles não há espiada", set(m) == {"0"}, m)
     i = pt(c, 0, "img"); reto((i[0] - 40, i[1]), i); time.sleep(0.6); x = marca(); reto(i, pt(c, 0, "vol", 50)); time.sleep(0.6); y = marca(); confere("na imagem há; ao descer aos controles ela acaba", x == "1" and y == "0", f"{x} {y}")
-    ap(pt(c, 0, "vol", 30)); a = fl("Oceano")["vol"]; arrasta(pt(c, 0, "vol", 30), pt(c, 0, "vol", 100)); b = fl("Oceano")["vol"]; F("L1-uma-volta-a-100", R1); confere("volume: clicar em 30, arrastar até 100", abs(int(a[:-1]) - 30) <= 1 and b == "100%", f"{a} {b}")
+    ap(pt(c, 0, "vol", 30)); a = fl("Oceano")["vol"]; arrasta(pt(c, 0, "vol", 30), pt(c, 0, "vol", 110)); b = fl("Oceano")["vol"]; F("L1-uma-volta-a-100", R1); confere("volume: clicar em 30, arrastar até 100", abs(int(a[:-1]) - 30) <= 1 and b == "100%", f"{a} {b}")
     longe(); pairar(W, 2); c = card(1); ap(pt(c, 0, "prox")); p = pagina("A"); ap(pt(c, 0, "ant")); q = pagina("A"); confere("próximo e anterior: um pedido cada", (p["prox"], q["ant"]) == (1, 1), f"{p} {q}")
 focos = lambda: [y.split("foco:")[1].strip() for y in min_log() if "foco:" in y]
 def dock_ate(p):

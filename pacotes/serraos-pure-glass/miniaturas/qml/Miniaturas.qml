@@ -132,7 +132,6 @@ Item {
         const t = delegado ? delegado.parentTask : null
         if (!c || !c.mover || !t || !t.toolTipOpen || !t.tasksRoot || t.tasksRoot.toolTipOpenedByClick !== t)
             return [Qt.Key_Return, Qt.Key_Enter, Qt.Key_Space].indexOf(k) >= 0 && abrirPeloTeclado()
-        if (k === Qt.Key_Escape && c.volumeEm) { c.fecharVolume(); return true }      // o primeiro Esc só recolhe o volume
         c.conter()                          // do mouse para o teclado: a espiada para
         if (k === Qt.Key_Tab) return c.percorrer(1)
         if (k === Qt.Key_Backtab) return c.percorrer(-1)
@@ -144,6 +143,11 @@ Item {
         if (k === Qt.Key_End) return c.irPara(c.quantas - 1)
         if (k === Qt.Key_Return || k === Qt.Key_Enter || k === Qt.Key_Space) return c.ativarEscolhida()
         return false
+    }
+    function recolherVolume() {              // o Esc da Dock passa primeiro por aqui (lançador)
+        if (!conteudo || !conteudo.volumeEm) return false
+        conteudo.fecharVolume()
+        return true
     }
     onConteinerChanged: if (conteiner) moldura.aoTeclar(conteiner, raiz.tecla)
 }

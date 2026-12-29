@@ -92,7 +92,7 @@ Item {
         if (!m || !m.comSom) return
         volumeEm = m
         conter()
-        if (peloTeclado) parte = "vol"
+        if (peloTeclado) { parte = "vol"; console.info(diario, "serraos-miniaturas: foco:", escolhida, parte) }
         console.info(diario, "serraos-miniaturas: volume:", m.janela)
     }
     function fecharVolume() {
