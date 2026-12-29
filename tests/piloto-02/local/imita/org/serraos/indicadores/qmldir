@@ -1,0 +1,8 @@
+module org.serraos.indicadores
+Ligacao 1.0 Ligacao.qml
+Leitura 1.0 Leitura.qml
+Aparelhos 1.0 Aparelhos.qml
+Indicador 1.0 Indicador.qml
+Fundo 1.0 Fundo.qml
+Simbolo 1.0 Simbolo.qml
+singleton Nativo 1.0 Nativo.qml

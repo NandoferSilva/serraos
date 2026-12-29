@@ -7,12 +7,13 @@
 #   calendario/  o calendário que abre na hora (org.serraos.calendario), só em QML
 #   miniaturas/  as miniaturas das janelas na Dock (org.serraos.miniaturas), da prova serraos-prova-miniaturas 0.3.0
 #   bandeja/     o vidro e a altura dos painéis da bandeja, e um estilo do Plasma por nível de transparência (org.serraos.bandeja), do Piloto 01
+#   indicadores/ os indicadores de volume, brilho e microfone na janela nativa do Plasma (org.serraos.indicadores), do Piloto 02
 #   topo/        o módulo QML org.serraos.topo (cor pelo papel de parede, clima, vidro da Dock)
 #   plasmoides/  os miniaplicativos do topo e da Dock (org.serraos.central é o símbolo da 0.5,
 #                mantido para a volta à base)
 # Os indicadores da Dock (estilos serraos-dock-claro e serraos-dock-escuro) vêm no serraos-visual.
 pkgname=serraos-pure-glass
-pkgver=0.7.8
+pkgver=0.7.9
 pkgrel=1
 pkgdesc="SerraOS: Pure Glass (topo livre, Dock, Central de Aplicativos e Central de Controle)"
 arch=(x86_64)
@@ -26,7 +27,7 @@ depends=(qt6-base qt6-declarative kirigami qqc2-desktop-style kservice kio kwind
          kcoreaddons kunitconversion qt6-wayland wayland noto-fonts dbus python
          networkmanager-qt bluez-qt pulseaudio-qt kcmutils plasma-pa kpipewire)
 makedepends=(cmake extra-cmake-modules wayland-protocols pkgconf)
-conflicts=(serraos-prova-06 serraos-prova-07 serraos-prova-miniaturas serraos-prova-bandeja)
+conflicts=(serraos-prova-06 serraos-prova-07 serraos-prova-miniaturas serraos-prova-bandeja serraos-prova-indicadores)
 replaces=(serraos-prova-06 serraos-prova-07)
 source=()
 sha256sums=()
@@ -61,6 +62,11 @@ build() {
     -DCMAKE_INSTALL_PREFIX=/usr \
     -DKDE_INSTALL_QMLDIR=lib/qt6/qml
   cmake --build build-bandeja
+  cmake -B build-indicadores -S "$startdir/indicadores" \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_INSTALL_PREFIX=/usr \
+    -DKDE_INSTALL_QMLDIR=lib/qt6/qml
+  cmake --build build-indicadores
   rm -rf estilos; python "$startdir/bandeja/estilos.py" estilos "$pkgver"
 }
 
@@ -71,6 +77,8 @@ check() {
     "$startdir/controle" "$startdir/painel" "$startdir/calendario" "$startdir/miniaturas" "$startdir/plasmoides/org.serraos.controle"; then return 1; fi
   # a bandeja só fala com o tocador pelo miniaplicativo do Plasma, e o miniaplicativo não grava configuração
   if grep -rnE 'writeConfig|Plasmoid.configuration|configurationChanged|busctl|dbus|serraos-prova|sonda' "$startdir/bandeja" "$startdir/plasmoides/org.serraos.bandeja"; then return 1; fi
+  # os indicadores só leem: não pedem volume, brilho nem mudo, e não gravam configuração
+  if grep -rnE 'writeEntry|writeConfig|Plasmoid.configuration|\.save\(|setVolume|setMuted|\.muted *= |\.volume *= |asyncCall|createMethodCall|serraos-prova|property GlobalConfig ' "$startdir/indicadores"; then return 1; fi
   # e nada das ferramentas de ensaio da prova
   if grep -rniE 'cen[aá]rio|simula|medir|serraos-prova' "$startdir/controle" "$startdir/painel" "$startdir/calendario" "$startdir/miniaturas" "$startdir/plasmoides/org.serraos.controle"; then return 1; fi
 }
@@ -82,8 +90,9 @@ package() {
   DESTDIR="$pkgdir" cmake --install build-controle
   DESTDIR="$pkgdir" cmake --install build-miniaturas
   DESTDIR="$pkgdir" cmake --install build-bandeja
+  DESTDIR="$pkgdir" cmake --install build-indicadores
   test -f "$pkgdir/usr/lib/qt6/qml/org/serraos/topo/qmldir"
-  for m in controle painel calendario miniaturas bandeja; do test -f "$pkgdir/usr/lib/qt6/qml/org/serraos/$m/qmldir"; done
+  for m in controle painel calendario miniaturas bandeja indicadores; do test -f "$pkgdir/usr/lib/qt6/qml/org/serraos/$m/qmldir"; done
   install -Dm755 "$startdir/serraos-pure-glass" "$pkgdir/usr/bin/serraos-pure-glass"
   install -d "$pkgdir/usr/share/plasma/plasmoids"
   cp -r "$startdir"/plasmoides/* "$pkgdir/usr/share/plasma/plasmoids/"

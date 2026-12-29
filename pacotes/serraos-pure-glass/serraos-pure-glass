@@ -11,6 +11,7 @@
 #   serraos-pure-glass estado        mostra o que está ativo e quanto a Central de Aplicativos ocupa de memória
 #   serraos-pure-glass central ativar|retirar        Central de Controle: o botão ao lado da bandeja
 #   serraos-pure-glass miniaturas ativar|voltar      Dock: ver a janela na miniatura, clique na última janela usada, sem ícone de som
+#   serraos-pure-glass indicadores ativar|voltar     volume, brilho e microfone no meio da tela: do SerraOS ou do Plasma
 #
 # Antes de ativar, guarda os painéis em ~/.local/share/serraos-pure-glass/copia; antes de
 # consolidar, a base inteira em ~/.local/share/serraos-pure-glass/base-0.5.
@@ -359,6 +360,21 @@ bandeja_voltar() {
     echo "Os painéis da bandeja voltaram a ser os do Plasma. A cor de destaque continua nos painéis do SerraOS."
 }
 
+# ---- Indicadores de volume, brilho e microfone (0.7.9): vêm junto com os painéis da bandeja, sem nada para ligar. Quem preferir
+# os do Plasma grava aqui só esta escolha; vale na hora, sem reiniciar nada. Uma versão anterior do pacote ignora a chave.
+indicadores_do_plasma() { [ "$(kreadconfig6 --file serraos-pure-glassrc --group Indicadores --key DoPlasma --default false)" = true ]; }
+indicadores() {
+    case "${1:-}" in
+        ativar)
+            [ "$(bandeja_no_topo)" -gt 0 ] || { echo "Os indicadores vêm com os painéis da bandeja: serraos-pure-glass bandeja ativar"; exit 1; }
+            kwriteconfig6 --file serraos-pure-glassrc --group Indicadores --key DoPlasma --notify --delete
+            echo "Os indicadores de volume, brilho e microfone são os do SerraOS." ;;
+        voltar) kwriteconfig6 --file serraos-pure-glassrc --group Indicadores --key DoPlasma --notify --type bool true
+            echo "Os indicadores de volume, brilho e microfone voltaram a ser os do Plasma." ;;
+        *) echo "uso: serraos-pure-glass indicadores ativar|voltar"; exit 1 ;;
+    esac
+}
+
 # ---- Central de Controle: um miniaplicativo do topo. Quem diz se está ativa é o próprio painel.
 prova7="$HOME/.local/share/serraos-prova-07"
 central_no_painel() { grep -c '^plugin=org.serraos.controle$' "$appletsrc" 2>/dev/null; }
@@ -476,6 +492,7 @@ estado() {
     if [ -f "$dados/ativo" ]; then echo "Pure Glass: ativo (layout $(cat "$dados/versao" 2>/dev/null || echo 0.5)$([ -f "$prova/ativo" ] && echo ", com a prova 0.6 ligada"))"; else echo "Pure Glass: desativado"; fi
     if [ "$(central_no_painel)" -gt 0 ] 2>/dev/null; then echo "Central de Controle: ativa"; else echo "Central de Controle: desligada (serraos-pure-glass central ativar)"; fi
     if [ "$(bandeja_no_topo)" -gt 0 ] 2>/dev/null; then echo "Painéis da bandeja: do SerraOS"; else echo "Painéis da bandeja: do Plasma (serraos-pure-glass bandeja ativar)"; fi
+    if [ "$(bandeja_no_topo)" -gt 0 ] 2>/dev/null && ! indicadores_do_plasma; then echo "Volume, brilho e microfone na tela: do SerraOS"; else echo "Volume, brilho e microfone na tela: do Plasma"; fi
     local c m; read -r c m < <(tarefas_da_dock)
     [ -n "${m:-}" ] && echo "Dock: ver a janela na miniatura: $([ "$(da_dock "$c" "$m" highlightWindows)" = valor:true ] && echo sim || echo não) · ícone de som: $([ "$(da_dock "$c" "$m" indicateAudioStreams)" = valor:false ] && echo não || echo sim) · clique: $(case "$(da_dock "$c" "$m" groupedTaskVisualization)" in valor:0|ausente) echo última janela usada ;; valor:1) echo miniaturas ;; *) echo outra escolha ;; esac)"
     echo "Tema em uso: $(tema_em_uso) · estilo da Dock: $(estilo_em_uso) · troca automática: $(kreadconfig6 --file kdeglobals --group KDE --key AutomaticLookAndFeel --default false)"
@@ -519,5 +536,6 @@ case "${1:-}" in
     estado) estado ;;
     central) central "${2:-}" ;;
     miniaturas) miniaturas "${2:-}" ;;
-    *) sed -n '4,13s/^# *//p' "$0"; exit 1 ;;
+    indicadores) indicadores "${2:-}" ;;
+    *) sed -n '4,14s/^# *//p' "$0"; exit 1 ;;
 esac
