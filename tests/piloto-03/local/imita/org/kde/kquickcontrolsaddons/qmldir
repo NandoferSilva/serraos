@@ -1,2 +1,3 @@
 module org.kde.kquickcontrolsaddons
 QImageItem 1.0 QImageItem.qml
+MouseEventListener 1.0 MouseEventListener.qml

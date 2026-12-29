@@ -42,7 +42,7 @@ Item {
                 HoverHandler { id: ml; property bool containsMouse: hovered }
                 T.SwipeDelegate { anchors.fill: parent; anchors.topMargin: -8; swipe.enabled: false
                     TapHandler { acceptedButtons: ni.modelInterface.hasDefaultAction ? Qt.LeftButton | Qt.MiddleButton : Qt.MiddleButton; onTapped: (p, b) => { if (b === Qt.MiddleButton) ni.modelInterface.closeClicked(); else ni.modelInterface.defaultActionInvoked() } }
-                    contentItem: Base { id: ni; modelInterface.onBodyClicked: if (modelInterface.hasDefaultAction) modelInterface.defaultActionInvoked() } } }
+                    contentItem: Base { id: ni } } }
         } }
     property color papel: "#6d7f86"
     Component { id: tarefaComp; QtObject { property var effectiveDestUrl: ""; property int totalFiles: 32; property int processedFiles: 23; property real totalBytes: 314572800; property real processedBytes: 226492416; property real speed: 6291456; property bool hasDetails: true; property string descriptionLabel1: "Origem"; property string descriptionValue1: "/home/teste/Downloads/fotos-da-serra"; property string descriptionLabel2: "Destino"; property string descriptionValue2: "/home/teste/Imagens" } }

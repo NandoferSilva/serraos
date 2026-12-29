@@ -1,6 +1,7 @@
 // SerraOS — avisos: o conteúdo, o mesmo no aviso flutuante e no histórico. Só desenha o que o Plasma informa e devolve cada gesto a ele.
 import QtQuick
 import org.kde.kirigami as Kirigami
+import org.kde.kquickcontrolsaddons as KQCA
 import org.kde.notificationmanager as Gerente
 import plasma.applet.org.kde.plasma.notifications as Nativas
 import org.serraos.painel
@@ -86,20 +87,28 @@ Item {
                     lineHeight: 1.06
                     Accessible.ignored: true
                 }
-                Item {
+                KQCA.MouseEventListener {        // como no Plasma: a mensagem é selecionável, e um clique nela vale como ação padrão do aviso
+                    onClicked: if (a.flutuante && a.mi.hasDefaultAction && !corpo.hoveredLink) a.mi.defaultActionInvoked()
                     visible: a.mi.body.length > 0
                     width: parent.width
                     height: visible ? Math.min(corpo.implicitHeight, a.flutuante ? 8 * 18.8 * a.e : Infinity) : 0
-                    Flickable {                      // texto longo: até oito linhas no aviso, com rolagem; inteiro no histórico
+                    Item {                       // texto longo: até oito linhas no aviso, e a roda leva ao resto; inteiro no histórico
                         id: rolo
                         anchors.fill: parent
-                        contentHeight: corpo.implicitHeight
-                        clip: contentHeight > height
-                        interactive: contentHeight > height
-                        boundsBehavior: Flickable.StopAtBounds
+                        readonly property real sobra: Math.max(0, corpo.implicitHeight - height)
+                        readonly property bool interactive: sobra > 0.5
+                        property real contentY: 0
+                        onSobraChanged: contentY = Math.min(contentY, sobra)
+                        clip: interactive
+                        WheelHandler {
+                            enabled: rolo.interactive
+                            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                            onWheel: (w) => { rolo.contentY = Math.max(0, Math.min(rolo.sobra, rolo.contentY - (w.pixelDelta.y || w.angleDelta.y * 0.45))) }
+                        }
                         Kirigami.SelectableLabel {
                             id: corpo
                             width: rolo.width
+                            y: -Math.round(rolo.contentY)
                             padding: 0
                             leftPadding: 0
                             rightPadding: 0
@@ -113,7 +122,6 @@ Item {
                             selectByMouse: !Kirigami.Settings.tabletMode
                             cursorShape: a.flutuante && a.mi.hasDefaultAction && !hoveredLink ? Qt.PointingHandCursor : undefined
                             onLinkActivated: (l) => Qt.openUrlExternally(l)
-                            onClicked: a.mi.bodyClicked()
                             Accessible.ignored: true
                         }
                     }
@@ -124,8 +132,8 @@ Item {
                         radius: 1.5
                         color: a.cores.apoio
                         opacity: 0.6
-                        height: Math.max(18, rolo.height * rolo.height / Math.max(1, rolo.contentHeight))
-                        y: (rolo.height - height) * rolo.contentY / Math.max(1, rolo.contentHeight - rolo.height)
+                        height: Math.max(18, rolo.height * rolo.height / Math.max(1, corpo.implicitHeight))
+                        y: (rolo.height - height) * rolo.contentY / Math.max(1, rolo.sobra)
                     }
                 }
             }

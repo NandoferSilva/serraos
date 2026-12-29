@@ -135,7 +135,7 @@ def imagens_():
         im = [x for x in a["imagens"] if x[0] > 0]
         if q == "simples": confere("Firefox · só texto: sem vão de imagem", not im and a["h"] < 125, f"{im} {a['h']}")
         else: confere(f"Firefox · {q}: a imagem recebida é da mensagem, e o ícone do Firefox fica na origem", bool(im) and "Firefox" in a["app"] and im[-1][2] > a["x"] + a["w"] // 2, im); inteiro(a, rot=f"Firefox · {q}")
-        if q == "pessoa": x = texto(a, "Mãe"); clicar(x[1] + 12, x[2] + x[4] // 2); time.sleep(1.5); j = janelas_de("firefox"); log("avisos depois do clique:", [x["titulo"] for x in avisos()]); time.sleep(2); j = janelas_de("firefox"); confere("clicar no aviso chega à página uma vez", any("Cliques 1" in y for y in j), j); folga()
+        if q == "pessoa": x = texto(a, "Mensagem de voz"); clicar(x[1] + 30, x[2] + x[4] // 2); time.sleep(1.5); j = janelas_de("firefox"); log("avisos depois do clique:", [x["titulo"] for x in avisos()]); time.sleep(2); j = janelas_de("firefox"); confere("clicar no aviso chega à página uma vez", any("Cliques 1" in y for y in j), j); folga()
         fx_fim(); limpar_()
     for n, prop in (("ampla", 1280 / 720), ("muito-larga", 1800 / 420), ("pequena", 120 / 68), ("alta", 600 / 1120)):
         envia("Serra Filmes", f"Quadro {n}", "Imagem que veio como arquivo local", hints=URL_(n + ".png"), icone="firefox"); time.sleep(1); a = aviso("Quadro"); F(f"img-2-arquivo-{n}"); x = inteiro(a, prop, n); log(n, "na tela:", x[4], "×", x[5]); limpar_()
