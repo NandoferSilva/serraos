@@ -117,6 +117,7 @@ O.hide(); O.on=False; lp(); k.tecla(S,-5); esp(200); ok('preferência de ocultar
 # retirar e pôr de volta
 O.volume(45); ev('(carregada=false,1)'); esp(50); ok('retirar: conteúdo e fundo nativos',ev('win.mainItem.objectName')=='OsdItem' and ev('win.contentItem.children.length')==2 and ev('win.contentItem.children[0].opacity')==1 and ev('win.width')==286 and ev('win.height')==56,(ev('win.contentItem.children.length'),ev('win.width'),ev('win.height'))); O.volume(50); esp(200); O.hide()
 ev('(carregada=true,1)'); esp(300); lp(); O.volume(55); esp(30); ok('pôr de volta com a janela já criada',lp().startswith('som:som1:55%') and ev('win.mainItem.objectName')!='OsdItem')
+O.hide(); M.sv(pc(80)); M.sm(True); esp(700); lp(); O.mic(80); esp(60); x1=lp(); esp(300); x2=lp(); ok('a tecla diz “80%” e o microfone continua silenciado: corrige em seguida',x1.endswith('Microfone ativado') and x2.endswith('Microfone silenciado'),(x1,x2)); M.sm(False); esp(300)
 O.hide(); esp(300); lp(); ev('(usar=false,1)'); esp(30); O.volume(60); esp(300); ok('quem prefere o do Plasma: nativo na hora, sem nenhuma linha nossa',ev('win.mainItem.objectName')=='OsdItem' and lp() in ('','-') and ev('win.contentItem.children.length')==2)
 O.hide(); ev('(usar=true,1)'); esp(30); O.volume(65); esp(30); ok('e de volta ao do SerraOS, sem reiniciar',lp().endswith('som:som1:65%') and ev('win.mainItem.objectName')!='OsdItem'); O.hide()
 print(F)

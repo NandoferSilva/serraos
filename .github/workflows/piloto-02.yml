@@ -16,12 +16,53 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  montar:
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    steps:
+      - uses: actions/checkout@v4
+      - name: Montar a candidata e a sonda
+        run: |
+          pacman -Syu --noconfirm --needed git cmake extra-cmake-modules qt6-base qt6-declarative kwindowsystem kconfig python python-pillow nodejs
+          node tests/piloto-01/tons.mjs; node tests/piloto-02/tons.mjs
+          T=tests/piloto-01; cmake -B /tmp/b -S $T/ferramentas/olheiro -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DKDE_INSTALL_QMLDIR=lib/qt6/qml && cmake --build /tmp/b && DESTDIR=/tmp/i cmake --install /tmp/b
+          mkdir -p /tmp/ferr/qml /saida; cp -r /tmp/i/usr/lib/qt6/qml/* /tmp/ferr/qml/; cp -r $T/ferramentas/sonda /tmp/ferr/sonda; gcc -shared -fPIC -O2 -U_FORTIFY_SOURCE -o /tmp/ferr/rfk.so $T/ferramentas/rfk.c; tar -cf /saida/ferramentas.tar -C /tmp ferr
+          python3 $T/capas.py /saida; cp $T/tocadores.py $T/bluez_falso.py $T/rfkfalso.py /saida/
+          useradd -m construtor; echo 'construtor ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/construtor; cp -r . /tmp/repo; chown -R construtor /tmp/repo; install -d -o construtor /tmp/pg
+          (cd /tmp/repo/pacotes/serraos-pure-glass && sudo -u construtor env PKGDEST=/tmp/pg makepkg --syncdeps --noconfirm --cleanbuild)
+          rm -f /tmp/pg/*-debug-*; cp /tmp/pg/*.zst /saida/; tar -tf /tmp/pg/*.zst | grep -E "bandeja|indicadores" | head -40
+          # variantes com uma peça a menos, só para o ensaio das faltas
+          mkdir -p /saida/faltas
+          for v in servico janela fundo som antigo; do
+            rm -rf /tmp/v /tmp/vb /tmp/vi; cp -r pacotes/serraos-pure-glass/indicadores /tmp/v
+            case $v in
+              servico) sed -i 's,/org/kde/osdService,/org/kde/naoexiste,' /tmp/v/nativo.cpp ;;
+              janela) sed -i 's/inherits("OsdWindow")/inherits("NaoExiste")/' /tmp/v/nativo.cpp ;;
+              fundo) sed -i 's/PlasmaQuick::DialogBackground/PlasmaQuick::NaoExiste/' /tmp/v/nativo.cpp ;;
+              som) sed -i 's/org.kde.plasma.private.volume/org.kde.plasma.private.naoexiste/' /tmp/v/qml/Aparelhos.qml ;;
+              antigo) sed -i 's/property QtObject ajustes/property GlobalConfig ajustes/' /tmp/v/qml/Aparelhos.qml ;;
+            esac
+            diff -rq pacotes/serraos-pure-glass/indicadores /tmp/v || true
+            cmake -B /tmp/vb -S /tmp/v -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DKDE_INSTALL_QMLDIR=lib/qt6/qml > /dev/null
+            cmake --build /tmp/vb > /dev/null; DESTDIR=/tmp/vi cmake --install /tmp/vb > /dev/null
+            tar -cf /saida/faltas/$v.tar -C /tmp/vi/usr/lib/qt6/qml/org/serraos indicadores
+          done
+          (cd /saida && sha256sum *.zst); ls -lR /saida
+      - uses: actions/upload-artifact@v4
+        with: { name: pacotes-piloto, path: /saida, retention-days: 7 }
+
   r07-7:
+    needs: montar
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { modo: prova, nome: mic, partes: "microfone diario" }
+          - { modo: prova, nome: toc, partes: "tocador diario" }
+          - { modo: prova, nome: mic, partes: "microfone estados rapida diario" }
+          - { modo: prova, nome: atu, partes: "atualiza diario" }
+          - { modo: prova, nome: foco, partes: "foco preferencia repouso primeira diario" }
+          - { modo: prova, nome: falta, partes: "faltas simulados diario" }
+          - { modo: prova, nome: i, pasta: piloto-01, base: 0.7.2-1, partes: "integra erros" }
     runs-on: ubuntu-latest
     timeout-minutes: 150
     env:
@@ -91,7 +132,7 @@ jobs:
           key: remoto-vm-1-${{ hashFiles('tests/remoto/boot-remoto') }}
 
       - uses: actions/download-artifact@v4
-        with: { name: pacotes-piloto, path: r7, run-id: 52587082438, github-token: "${{ github.token }}" }
+        with: { name: pacotes-piloto, path: r7 }
 
       - name: Ensaiar
         run: |
