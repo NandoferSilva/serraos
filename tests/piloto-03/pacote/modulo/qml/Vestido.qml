@@ -65,7 +65,13 @@ Item {
         janela: v.ligado ? v.janela : null
     }
     Fundo { id: fundo; parent: v.flutuante ? v.janela.contentItem : v; visible: v.flutuante && v.ligado; cores: v.cores; raio: vidraca.raio }
-    Rectangle {                                  // no histórico, o cartão
+    Rectangle {                                  // no histórico, o cartão: por baixo dele o vidro do painel fica tão cheio quanto o do aviso, para o texto pequeno se ler no Alto
+        visible: !v.flutuante
+        anchors.fill: parent
+        radius: 13 * v.escala
+        color: Qt.alpha(v.cores.solido, v.cores.opacidade < 1 ? 0.4 : 0)
+    }
+    Rectangle {
         visible: !v.flutuante
         anchors.fill: parent
         radius: 13 * v.escala

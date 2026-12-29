@@ -50,7 +50,7 @@ Item {
     function tarefa(p) { const d = tarefaComp.createObject(raiz); return aviso(Object.assign({ notificationType: 2, jobState: 1, percentage: 72, suspendable: true, killable: true, jobDetails: d, applicationName: "Dolphin", summary: "Copiando", body: "32 arquivos para “Imagens”", closable: false, dismissable: true }, p)) }
     // ---- o histórico: a mesma forma da lista do Plasma
     property Item mini: Item { property Item fullRepresentationItem: null; property bool expanded: false }
-    property Item bandejaS: Item { Item { objectName: "moldura"; readonly property var comLista: ["org.kde.plasma.bluetooth"]; property var lembradas: ({}); property int medidas: 0; function medir() { } function agendar() { medidas++ } } }
+    property Item bandejaS: Item { property rect availableScreenRect: Qt.rect(0, 40, 2560, 1300); Item { objectName: "moldura"; property rect areaUtil; property string qual: "org.kde.plasma.notifications"; readonly property var comLista: ["org.kde.plasma.bluetooth"]; property var lembradas: ({}); property int medidas: 0; function medir() { } function agendar() { medidas++ } } }
     ListModel { id: linhas }
     property alias linhas: linhas
     Component { id: histComp

@@ -22,6 +22,15 @@ Item {
         if (moldura && moldura.comLista.indexOf(id_) < 0) { moldura.comLista.push(id_); moldura.lembradas = {}; moldura.agendar() }
         else if (!moldura) console.warn(registro, "serraos-avisos: sem a moldura da bandeja · a altura do histórico fica fixa")
     }
+    // o histórico cresce até 60% da área: com ele aberto, um aviso que chega ainda cabe acima ou abaixo, sem cobrir o painel
+    readonly property rect area: serraos && ("availableScreenRect" in serraos) ? serraos.availableScreenRect : Qt.rect(0, 0, 0, 0)
+    Binding {
+        target: h.moldura
+        when: h.moldura !== null && h.moldura.qual === h.id_ && h.area.height > 0
+        property: "areaUtil"
+        value: Qt.rect(h.area.x, h.area.y, h.area.width, Math.round(h.area.height * 0.6))
+        restoreMode: Binding.RestoreBindingOrValue
+    }
     function sair() {
         if (moldura) { const i = moldura.comLista.indexOf(id_); if (i >= 0) moldura.comLista.splice(i, 1); moldura.lembradas = {}; moldura.agendar() }
         moldura = null
@@ -91,7 +100,7 @@ Item {
             model: g.nativas
             delegate: Binding { required property var modelData; target: modelData; when: g.ligado; property: "visible"; value: false; restoreMode: Binding.RestoreBindingOrValue }
         }
-        Cabeca { anchors.fill: parent; anchors.leftMargin: 5; anchors.rightMargin: 7; mi: g.nativo.modelInterface; cores: tema.cores; escala: tema.escala; dicaFechar: g.nativo.closeButtonTooltip }
+        Cabeca { anchors.fill: parent; anchors.leftMargin: 5; anchors.rightMargin: 7; mi: g.nativo.modelInterface; cores: tema.cores; escala: tema.escala; dicaFechar: g.nativo.closeButtonTooltip; forte: true }
         function despir() { if (!ligado) return; ligado = false; visible = false; destroy() }
     }
     function vestirGrupo(n) {

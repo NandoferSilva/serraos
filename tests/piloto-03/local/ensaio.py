@@ -74,7 +74,7 @@ ev('linhas.append([{app:"Spectacle",titulo:"Janela ativa",grupo:false,dentro:fal
 H=av('historico()'); esp(200); N=lambda: sum(1 for d in H.property('lista').property('contentItem').childItems() if acha(d,lambda i:i.objectName()=='serraos-aviso'))
 ok('histórico: três entradas e um grupo vestidos',N()==4,N()); lp(); b=acha(H.contentItem(),lambda i:i.property('nome')=='Fechar grupo'); ok('o título do grupo guarda a dica dele',b is not None)
 ok('entrou na conta de altura da bandeja, uma vez',ev('bandejaS.children[0].comLista.join()')=='org.kde.plasma.bluetooth,org.kde.plasma.notifications',ev('bandejaS.children[0].comLista.join()'))
-ev('(linhas.insert(0,{app:"Firefox",titulo:"Chegou agora",grupo:false,dentro:false}),1)'); esp(150); ok('um novo com o histórico aberto também',N()==5,N()); ev('(linhas.setProperty(1,"grupo",true),1)'); esp(150); ok('linha que vira grupo: refeita',N()==5,N())
+ok('o histórico para em 60% da área',ev('bandejaS.children[0].areaUtil.height')==780); ev('(linhas.insert(0,{app:"Firefox",titulo:"Chegou agora",grupo:false,dentro:false}),1)'); esp(150); ok('um novo com o histórico aberto também',N()==5,N()); ev('(linhas.setProperty(1,"grupo",true),1)'); esp(150); ok('linha que vira grupo: refeita',N()==5,N())
 i=acha(H.contentItem(),lambda i:i.property('titulo')=='Cópia dois' and tipo(i)=='Aviso'); m2=acha(i,lambda j:j.property('hoveredLink') is not None and j.property('selectByMouse') is not None); ok('entrada de grupo: a mensagem aparece',m2.isVisible() and i.height()>50,i.height())
 i=acha(H.contentItem(),lambda i:i.property('titulo')=='Cópia dois' and tipo(i)=='Aviso'); lp(); cl(H,acha(i,lambda j:j.property('nome')=='Fechar')); x=lp(); ok('fechar no histórico: a entrada certa',x=='Cópia dois:fechar',x)
 if FT:
@@ -86,4 +86,5 @@ if FT:
         ev(f'(tema.backgroundColor="{fu}",papel="{pa}",1)'); esp(300)
         for z,n2 in ((w,'mae'),(w2,'acoes'),(s,'captura'),(al,'empe'),(am,'ampla'),(su,'sumiu'),(cr,'critico'),(tf,'tarefa'),(rp,'resposta'),(so,'soresposta'),(lg,'longo'),(t,'texto'),(H,'historico')): foto(z,f'{tm}-{n2}')
 ev('(lig.sair(),carregada=false,1)'); esp(150); ok('desligar limpa o histórico e a conta de altura',N()==0 and ev('bandejaS.children[0].comLista.join()')=='org.kde.plasma.bluetooth',(N(),ev('bandejaS.children[0].comLista.join()')))
+ok('e devolve o limite da altura',ev('bandejaS.children[0].areaUtil.height')==0,ev('bandejaS.children[0].areaUtil.height'))
 print(F)

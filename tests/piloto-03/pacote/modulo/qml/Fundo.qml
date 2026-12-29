@@ -10,7 +10,7 @@ Item {
     readonly property bool comVidro: Vidro.desfoque && cores !== null && cores.opacidade < 1
     anchors.fill: parent
     z: -1000
-    Rectangle { anchors.fill: parent; radius: fundo.raio; color: fundo.cores ? Qt.alpha(fundo.cores.solido, fundo.comVidro ? 0.18 + 0.82 * fundo.cores.opacidade : 1) : "transparent" }
+    Rectangle { anchors.fill: parent; radius: fundo.raio; color: fundo.cores ? Qt.alpha(fundo.cores.solido, fundo.comVidro ? 0.40 + 0.60 * fundo.cores.opacidade : 1) : "transparent" }
     Rectangle {
         anchors.fill: parent
         radius: fundo.raio

@@ -29,7 +29,7 @@ PlasmoidItem {
         anda(r, (x) => {
             if (x.objectName === "serraos-aviso") ++o.vestidos
             if (("nome" in x) && ("acionado" in x)) o.botoes.push([x.nome, ...ret(w, x)])
-            else if (typeof x.text === "string" && x.text && x.opacity > 0 && x.width > 1) o.textos.push([(typeof x.getText === "function" ? x.getText(0, 200) : x.text.indexOf("<") >= 0 ? x.text.replace(/<style>.*?<\/style>|<[^>]*>/g, "") : x.text).slice(0, 200), ...ret(w, x), !!x.truncated])
+            else if (typeof x.text === "string" && x.text && (x.text.indexOf("<style>") < 0 || typeof x.getText === "function") && x.opacity > 0 && x.width > 1) o.textos.push([(typeof x.getText === "function" ? x.getText(0, 200) : x.text.indexOf("<") >= 0 ? x.text.replace(/<style>.*?<\/style>|<[^>]*>/g, "") : x.text).slice(0, 200), ...ret(w, x), !!x.truncated])
             if (("temImagem" in x) && x.temImagem) { const i = [...x.children].find((k) => "nativeWidth" in k); o.imagens.push([i.nativeWidth, i.nativeHeight, ...ret(w, x)]) }
         }, 0)
         return o
@@ -52,6 +52,8 @@ PlasmoidItem {
         case "fechar": s.expanded = false; return "ok"
         case "painel": return JSON.stringify(Object.assign({ x: w.x, y: w.y, w: w.width, h: w.height, vis: w.visible, util: [w.mainItem.width, w.mainItem.height], qual: s.activeApplet ? s.activeApplet.plasmoid.pluginName : "" }, ler(w, w.mainItem)))
         case "icone": { const l = []; anda(bandeja, (x) => { if (x.itemId === a) l.push(ret(x.Window.window, x)) }, 0); return JSON.stringify(l) }
+        case "moldura": { let m = null; for (const c of bandeja.parent.children) if (c.applet && c.applet.plasmoid.pluginName === "org.serraos.bandeja") for (const o of c.applet.children) if ("comLista" in o) m = o
+            return m ? JSON.stringify([m.qual, m.comLista, m.aplicada, m.limite, m.natural(), m.lista ? [String(m.lista), m.lista.contentHeight, m.lista.topMargin] : null]) : "sem moldura" }
         case "sinal": { const p = achar("org.kde.plasma.notifications"); return JSON.stringify([p.plasmoid.icon, p.toolTipMainText, p.toolTipSubText, p.plasmoid.status]) }
         }
         return "?"

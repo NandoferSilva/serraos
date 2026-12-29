@@ -16,6 +16,7 @@ RowLayout {
     property bool critico: false
     property string titulo                       // dentro de um grupo, o título toma o lugar da origem
     property string dicaFechar
+    property bool forte: false                   // título de grupo: fica direto sobre o vidro do painel
     property bool comMenu: false                 // imagem ampla: o "…" do arquivo vem para cá
     property bool menuAberto: false
     signal pediuMenu(Item botao)
@@ -63,7 +64,7 @@ RowLayout {
         text: c.titulo || c.origem
         textFormat: Text.PlainText
         elide: c.titulo ? Text.ElideRight : Text.ElideMiddle
-        color: c.titulo ? c.cores.texto : c.cores.apoio
+        color: c.titulo || c.forte ? c.cores.texto : c.cores.apoio
         font.pixelSize: Math.round((c.titulo ? 14 : 12.5) * c.e)
         font.weight: 600
         Accessible.ignored: true

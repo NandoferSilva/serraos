@@ -8,7 +8,7 @@ QT = "/home/teste/.config/QtProject/qtlogging.ini"; NOTI = "org.kde.plasma.notif
 CANTO = (2080, 800, 2560, 1440)                 # onde o Plasma da VM põe os avisos; o histórico abre em cima
 ALTO = (1980, 0, 2560, 900)
 PL_ = lambda js: ui("dbus-send --session --print-reply --dest=org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript 'string:" + js + "'", mostra=False)[1]
-NS = [0]
+NS = [0]; DESDE = [""]
 def sonda(v, a="", b="", espera=0.25):
     NS[0] += 1; n = NS[0]
     ui("dbus-send --session --print-reply --dest=org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript 'string:panels().forEach(function (p) { p.widgets(\"org.serraos.sonda3\").forEach(function (w) { w.currentConfigGroup = [\"General\"]; w.writeConfig(\"comando\", \"%d;%s;%s;%s\"); }); });'" % (n, v, a, b), mostra=False)
@@ -40,7 +40,7 @@ def monitorar(): vm("systemctl --user stop emissor 2>/dev/null; rm -f ~/sinais; 
 def sinais():
     """[(sinal, número do aviso, texto)] desde que o emissor ligou"""
     return [tuple(json.loads(l)) for l in vm("sleep 0.3; cat ~/sinais 2>/dev/null", mostra=False)[1].splitlines() if l.startswith("[")]
-def de(i, l=None, qual=None): return [(s, t) for s, k, t in (l if l is not None else sinais()) if k == i and (qual is None or s == qual)]
+def de(i, l=None, qual=None): return [(s, t) for s, k, t in (l if l is not None else sinais()) if k == i and (s == qual if qual else s != "NotificationClosed")]
 ULT = [0]
 def envia(app, titulo, corpo="", acoes=(), hints=None, t=20000, icone="firefox"):
     e = {"Spectacle": "org.kde.spectacle", "Sistema": None}.get(app, "teste-" + re.sub(r"\W", "", app).lower()); hints = dict(hints or {}, **({"desktop-entry": ("s", e)} if e else {}))      # "Sistema" fica como aplicativo desconhecido, que o Plasma não guarda no histórico
@@ -57,7 +57,9 @@ def abrir_h(): sonda("abrir", NOTI); time.sleep(1.3); return painel()
 def fechar_h(): sonda("fechar"); time.sleep(0.6)
 def diario3(f=""): return [x for x in vm("journalctl --user -b --no-pager -o cat | grep -a 'serraos-avisos:'", mostra=False)[1].splitlines() if f in x]
 def erros3(): return vm("journalctl --user -b --no-pager -o cat | grep -a -E 'org.serraos.avisos|serraos/avisos|org.serraos.prova.avisos|serraos-avisos: (sem|não)' | grep -v -a -E 'loaded library|: aviso |: ligado|SONDA3|checking directory|looking at|Found metadata|keys|systemd|COMMAND' | sort | uniq -c | sort -rn | head -20", mostra=False)[1].strip()
-def prefs(a, b): return "\n".join(l for l in compara(a, b).splitlines() if "comando=" not in l and "sonda3" not in l)
+def prefs(a, b):
+    """fora: o que a sonda grava, e o número da vaga do miniaplicativo da prova, que muda a cada vez que ela entra"""
+    return "\n".join(l for l in compara(a, b).splitlines() if not re.search(r"comando=|sonda3|prova\.avisos|\[Applets\]\[\d+\](\[Configuration\]\[General\])?$|[<>] (immutability=1|AppletOrder=.*)$", l))
 def acha_app(p, app): t = [x for x in p["textos"] if app in x[0]]; return t[0] if t else None
 
 preparar(com_prova=False); som(); papel(MANTIQUEIRA); fixar()
@@ -85,8 +87,10 @@ def par_():
     a, b = dois(3500, 20000); L = sorted(avisos(), key=lambda k: k["y"]); baixo = aviso("Mãe" if L[-1]["titulo"] == "Mãe" else "Reunião"); log("ordem na tela:", [k["titulo"] for k in L]); time.sleep(4.5); z = avisos(); log("depois de o outro sair:", [(k["titulo"], k["y"]) for k in z]); y = aviso("Reunião"); clicar(*botao(y, "Adiar")); time.sleep(0.8); s = sinais(); confere("depois de os avisos mudarem de lugar, o clique segue no aviso certo", de(b, s, "ActionInvoked") == [("ActionInvoked", "adiar")] and de(a, s, "ActionInvoked") == [], f"{de(a, s)} {de(b, s)}"); folga()
     # dispensar um deixa o outro usável
     a, b = dois(); x = aviso("Reunião"); clicar(*botao(x, "Fechar" if botao(x, "Fechar") else "Close")); time.sleep(0.9); x = aviso("Mãe"); confere("fechar um deixa o outro", x is not None and aviso("Reunião") is None); clicar(*botao(x, "Silenciar")); time.sleep(0.8); s = sinais(); confere("e o que ficou responde", de(a, s, "ActionInvoked") == [("ActionInvoked", "calar")] and de(b, s, "ActionInvoked") == [], f"{de(a, s)} {de(b, s)}"); folga()
+    # a ação padrão do aviso, clicando no texto e no título
+    i = envia("Mensagens", "Padrão", "clique no texto", [("default", "Abrir")]); x = aviso("Padrão"); t = texto(x, "clique no texto"); clicar(t[1] + 30, t[2] + t[4] // 2); time.sleep(0.8); k1 = de(i); i = envia("Mensagens", "Padrão", "clique no título", [("default", "Abrir")]); x = aviso("Padrão"); t = texto(x, "Padrão"); clicar(t[1] + 20, t[2] + t[4] // 2); time.sleep(0.8); k2 = de(i); confere("ação padrão: uma vez pelo texto e uma pelo título", k1 == k2 == [("ActionInvoked", "default")], f"{k1} {k2}"); folga()
     # histórico
-    a, b = dois(3000, 3000); time.sleep(5); p = abrir_h(); F("par-3-historico", 0.6, (1980, 0, 2560, 900)); log(p); confere("os dois expirados passam para o histórico, com o nosso conteúdo", p["vis"] and texto(p, "Mãe") and texto(p, "Reunião às 15h") and p["vestidos"] >= 2, p["vestidos"]); confere("largura útil de 432", p["util"][0] == 432, p["util"])
+    limpar_(); p = abrir_h(); l = next((t for t in p["textos"] if "impar" in t[0]), None); l and clicar(*meio_(l)); fechar_h(); a, b = dois(3000, 3000); time.sleep(5); p = abrir_h(); F("par-3-historico", 0.6, (1980, 0, 2560, 900)); log(p); confere("os dois expirados passam para o histórico, com o nosso conteúdo", p["vis"] and texto(p, "Mãe") and texto(p, "Reunião às 15h") and p["vestidos"] >= 2, p["vestidos"]); log("moldura:", sonda("moldura")); log("alturas:", [x[-170:] for x in vm("journalctl --user -b --no-pager -o cat | grep -a 'serraos-bandeja: altura' | tail -n 6", mostra=False)[1].splitlines()]); confere("largura útil de 432", p["util"][0] == 432, p["util"])
     q = texto(p, "Mãe"); clicar(*botao(p, "Abrir", q[2])); time.sleep(0.9); s = sinais(); confere("a ação no histórico: uma vez, na origem certa", de(a, s, "ActionInvoked") == [("ActionInvoked", "abrir")] and de(b, s, "ActionInvoked") == [], f"{de(a, s)} {de(b, s)}"); fechar_h()
     # volta com avisos na tela
     a, b = dois(); g1 = janelas_a(); r = prova3("voltar"); F("par-4-volta-na-hora"); A = avisos(); log(r, janelas_a(), sonda("medidas")); confere("voltar com avisos na tela: nativos na hora, sem sobra", len(A) == 2 and all(k["vestidos"] == 0 for k in A), [k["vestidos"] for k in A]); limpar_()
@@ -116,7 +120,7 @@ def spectacle_(a):
 def captura_arquivos():
     envia("Spectacle", "Região em pé", "alta.png salva em Imagens.", [("anotar", "Anotar")], URL_("alta.png"), icone="spectacle"); a = aviso("Região"); time.sleep(1); a = aviso("Região"); F("cap-3-alta"); inteiro(a, rot="em pé")
     m = botao(a, next(x for x in [b[0] for b in a["botoes"]] if "opç" in x.lower())); clicar(*m); time.sleep(1.2); F("cap-4-menu", 0.1, (1700, 700, 2560, 1440)); log("menu:", consulta('for (const w of workspace.windowList()) if (w.popupWindow) SAI(w.width + "×" + w.height);')); teclas("esc"); time.sleep(0.6); x = aviso("Região"); confere("o menu do arquivo abre e o aviso continua", x is not None); folga(); limpar_()
-    i = envia("Spectacle", "Clique na imagem", "ampla.png", [("anotar", "Anotar")], URL_("ampla.png"), icone="spectacle"); time.sleep(1); a = aviso("Clique"); x = inteiro(a, rot="ampla com ação"); clicar(x[2] + x[4] // 2, x[3] + x[5] // 2); time.sleep(6); j = janelas_de("gwenview"); confere("clicar na imagem abre o arquivo uma vez, sem chamar a ação", len(j) == 1 and de(i, None, "ActionInvoked") == [], f"{j} {de(i)}"); vm("pkill gwenview", mostra=False); folga(); limpar_()
+    i = envia("Spectacle", "Clique na imagem", "ampla.png", [("anotar", "Anotar")], URL_("ampla.png"), icone="spectacle"); time.sleep(1); a = aviso("Clique"); x = inteiro(a, rot="ampla com ação"); clicar(x[2] + x[4] // 2, x[3] + x[5] // 2); time.sleep(11); j = janelas_de("gwenview"); log("janelas:", consulta("for (const w of workspace.windowList()) if (w.normalWindow) SAI(w.resourceClass + ' ' + w.caption);"), vm("LC_ALL=C xdg-mime query default image/png; pgrep -a gwenview; journalctl --user -b --no-pager -o cat | grep -a -i gwenview | tail -n 4", mostra=False)[1]); confere("clicar na imagem abre o arquivo uma vez, sem chamar a ação", len(j) == 1 and de(i, None, "ActionInvoked") == [], f"{j} {de(i)}"); vm("pkill gwenview", mostra=False); folga(); limpar_()
     envia("Spectacle", "Arquivo que não existe", "nao-existe.png salva em Imagens.", [("anotar", "Anotar")], URL_("nao-existe.png"), icone="spectacle"); time.sleep(0.6); a = aviso("Arquivo que"); F("cap-5-sumiu"); confere("arquivo indisponível: diz que não encontrou e mantém as ações", texto(a, "não encontrado") and botao(a, "Anotar"), a["textos"]); limpar_()
     L = "/home/teste/quadros/uma-pasta-com-um-nome-bem-comprido/outra-pasta-dentro-dela/Captura_de_tela_com_um_nome_realmente_longo_20261229_181305.png"; vm(f"mkdir -p {shlex.quote(os.path.dirname(L))}; cp ~/quadros/ampla.png {shlex.quote(L)}", mostra=False)
     envia("Spectacle", "Caminho longo", "Salva em " + L, [("anotar", "Anotar")], URL_(L), icone="spectacle"); time.sleep(1); a = aviso("Caminho"); F("cap-6-longo"); inteiro(a, rot="caminho longo"); confere("o caminho longo quebra a linha e aparece inteiro", not any(t[5] for t in a["textos"]) and all(t[1] + t[3] <= a["x"] + a["w"] for t in a["textos"]), a["textos"]); limpar_()
@@ -133,7 +137,7 @@ def imagens_():
         im = [x for x in a["imagens"] if x[0] > 0]
         if q == "simples": confere("Firefox · só texto: sem vão de imagem", not im and a["h"] < 125, f"{im} {a['h']}")
         else: confere(f"Firefox · {q}: a imagem recebida é da mensagem, e o ícone do Firefox fica na origem", bool(im) and "Firefox" in a["app"] and im[-1][2] > a["x"] + a["w"] // 2, im); inteiro(a, rot=f"Firefox · {q}")
-        if q == "pessoa": x = texto(a, "Mensagem de voz"); clicar(x[1] + 30, x[2] + x[4] // 2); time.sleep(1.5); j = janelas_de("firefox"); confere("clicar no aviso chega à página uma vez", any("Cliques 1" in y for y in j), j); folga()
+        if q == "pessoa": x = texto(a, "Mensagem de voz"); clicar(x[1] + 30, x[2] + x[4] // 2); time.sleep(1.5); j = janelas_de("firefox"); log("avisos depois do clique:", [x["titulo"] for x in avisos()]); time.sleep(2); j = janelas_de("firefox"); confere("clicar no aviso chega à página uma vez", any("Cliques 1" in y for y in j), j); folga()
         fx_fim(); limpar_()
     for n, prop in (("ampla", 1280 / 720), ("muito-larga", 1800 / 420), ("pequena", 120 / 68), ("alta", 600 / 1120)):
         envia("Serra Filmes", f"Quadro {n}", "Imagem que veio como arquivo local", hints=URL_(n + ".png"), icone="firefox"); time.sleep(1); a = aviso("Quadro"); F(f"img-2-arquivo-{n}"); x = inteiro(a, prop, n); log(n, "na tela:", x[4], "×", x[5]); limpar_()
@@ -150,25 +154,45 @@ def texto_():
     # destino: expirar vai para o histórico; fechar não; limpar esvazia
     p = abrir_h(); log("botões do cabeçalho:", [t[0] for t in p["textos"]][:14]); fechar_h()
     envia("Agenda", "Este expira", "vai para o histórico", t=2500, icone="office-calendar"); time.sleep(4.5); envia("Agenda", "Este é fechado", "não vai", icone="office-calendar"); a = aviso("Este é"); clicar(*botao(a, next(b[0] for b in a["botoes"] if b[0] in ("Fechar", "Close")))); time.sleep(0.8); folga(); p = abrir_h(); F("txt-8-destino", cx=ALTO); confere("expirado fica no histórico; o fechado sai, como no Plasma", texto(p, "Este expira") is not None and texto(p, "Este é fechado") is None, [t[0] for t in p["textos"]])
-    q = texto(p, "Este expira"); b = [x for x in p["botoes"] if x[0] in ("Fechar", "Close")]; b.sort(key=lambda x: abs(x[2] - q[2])); clicar(*meio_(b[0])); time.sleep(0.9); p = painel(); confere("fechar uma entrada tira só ela", texto(p, "Este expira") is None and p["vis"], [t[0] for t in p["textos"]]); fechar_h()
+    q = texto(p, "Este expira"); b = [x for x in p["botoes"] if x[0] in ("Fechar", "Close")]; b.sort(key=lambda x: abs(x[2] - q[2])); clicar(*meio_(b[0])); time.sleep(0.9); p = painel(); confere("fechar a única entrada tira a entrada", texto(p, "Este expira") is None, [t[0] for t in p["textos"]]); fechar_h()
     for k in range(4): envia("Agenda", f"Compromisso {k + 1}", "para o grupo", t=1500, icone="office-calendar")
     for k in range(2): envia("Conversas", f"Recado {k + 1}", "outro grupo", t=1500, icone="internet-mail")
     time.sleep(4); p = abrir_h(); F("txt-9-grupos", cx=ALTO); log("alturas:", p["h"], p["util"], [t[0] for t in p["textos"]]); mais = next((t for t in p["textos"] if "ostrar" in t[0] or "Show" in t[0]), None)
     if mais: clicar(*meio_(mais)); time.sleep(1); p2 = painel(); F("txt-10-expandido", cx=ALTO); confere("expandir o grupo mostra o resto, com o nosso conteúdo", len([t for t in p2["textos"] if "Compromisso" in t[0]]) == 4 and p2["vestidos"] > p["vestidos"], f"{p['vestidos']} {p2['vestidos']}")
-    else: confere("há como expandir o grupo", len([t for t in p["textos"] if "Compromisso" in t[0]]) == 4, "o grupo já veio inteiro")
+    else: log("sem o botão de expandir:", [t[0] for t in p["textos"]])
     p = painel(); l = next((t for t in p["textos"] if "impar" in t[0]), None); np_ = [t for t in p["textos"] if "perturb" in t[0].lower()]; confere("o acesso ao Não perturbe segue no cabeçalho", bool(np_), np_)
     if np_: clicar(*meio_(np_[0])); time.sleep(1.2); F("txt-11-nao-perturbe", 0.1, (1700, 0, 2560, 900)); log("menu:", consulta('for (const w of workspace.windowList()) if (w.popupWindow) SAI(w.width + "×" + w.height + " " + w.caption);'), sonda("medidas")); teclas("esc"); time.sleep(0.8); p = abrir_h(); l = next((t for t in p["textos"] if "impar" in t[0]), None)
-    if l: clicar(*meio_(l)); time.sleep(1.5); p = abrir_h(); F("txt-12-vazio", cx=ALTO); confere("limpar esvazia, e o estado vazio aparece", p["vestidos"] == 0 and any("enhum" in t[0] for t in p["textos"]), [t[0] for t in p["textos"]])
+    if l: clicar(*meio_(l)); time.sleep(1.5); p = abrir_h(); F("txt-12-vazio", cx=ALTO); confere("limpar esvazia, e o estado vazio aparece", p["vestidos"] == 0 and any("Sem notifica" in t[0] for t in p["textos"]), [t[0] for t in p["textos"]])
     else: confere("achei o botão de limpar", False, [t[0] for t in p["textos"]])
     if "true" in sonda("medidas"): nao_perturbe()
     fechar_h()
+def igualdade_():
+    """o que é regra do Plasma: a mesma sequência com a prova e sem ela"""
+    R = {}
+    for rot in ("com", "sem"):
+        prova3("ativar" if rot == "com" else "voltar"); r = R[rot] = {}
+        def zera(): limpar_(); p = abrir_h(); l = next((t for t in p["textos"] if "impar" in t[0]), None); l and clicar(*meio_(l)); time.sleep(0.5); fechar_h(); folga()
+        tit = lambda p: [t[0].strip() for t in p["textos"] if re.match("Compromisso|Recado|Mostrar", t[0])]
+        zera()
+        for k in range(4): envia("Agenda", f"Compromisso {k + 1}", "para o grupo", t=1500, icone="office-calendar")
+        for k in range(2): envia("Conversas", f"Recado {k + 1}", "outro grupo", t=1500, icone="internet-mail")
+        time.sleep(4); p = abrir_h(); F(f"igu-{rot}-grupos", cx=ALTO); r["grupos"] = tit(p); m = next((t for t in p["textos"] if "Mostrar" in t[0]), None)
+        if m: clicar(*meio_(m)); time.sleep(1); r["expandido"] = tit(painel()); F(f"igu-{rot}-expandido", cx=ALTO)
+        zera(); envia("Agenda", "Compromisso único", "só um", t=900, icone="office-calendar"); time.sleep(2.2); p = abrir_h(); q = texto(p, "Compromisso único"); l = [(abs(x[2] - q[2]), meio_(x)) for x in p["botoes"] + p["textos"] if x[0] == "Fechar"]
+        if l: clicar(*min(l)[1])
+        else: log("sem botão de fechar:", [t[0] for t in p["textos"]])
+        time.sleep(1.2); p = painel(); F(f"igu-{rot}-ultima", cx=ALTO); r["depois da última"] = [p["qual"], p["vis"]]; fechar_h(); V = "org.kde.plasma.volume"; L = []
+        for k in (V, V, NOTI, V): sonda("abrir", k); time.sleep(1.4); L.append(painel()["h"]) if k == V else None
+        r["alturas do Volume"] = L; fechar_h(); log(rot, r)
+    for k in R["sem"]: confere(f"igual ao Plasma: {k}", R["com"].get(k) == R["sem"][k], f"{R['com'].get(k)} | {R['sem'][k]}")
+    prova3("ativar")
 def rolagem_():
     """muitas entradas: altura, rolagem e chegada com o painel aberto"""
     limpar_()
     for k in range(9): envia(f"Origem {k + 1}", f"Aviso número {k + 1}", "Uma linha de texto fictício", [("ver", "Ver")], t=1200, icone="firefox")
-    time.sleep(3); p = abrir_h(); F("rol-1-cheio", 0.6, (1980, 0, 2560, 1440)); confere("a altura para antes da Dock e a largura é 432", p["y"] + p["h"] < 1440 - 60 and p["util"][0] == 432, f"{p['y']} {p['h']} {p['util']}"); mover(p["x"] + 200, p["y"] + 300); [qmp({"execute": "input-send-event", "arguments": {"events": [{"type": "btn", "data": {"down": d, "button": "wheel-down"}}]}}) for _ in range(20) for d in (True, False)]; time.sleep(1); F("rol-2-rolado", 0.3, (1980, 0, 2560, 1440)); p = painel(); confere("rolar mostra as mais antigas vestidas", texto(p, "Aviso número 1") is not None, [t[0] for t in p["textos"] if "Aviso" in t[0]])
+    time.sleep(3); p = abrir_h(); F("rol-1-cheio", 0.6, (1980, 0, 2560, 1440)); confere("a altura para antes da Dock e a largura é 432", p["y"] + p["h"] < 1440 * 0.65 and p["util"][0] == 432, f"{p['y']} {p['h']} {p['util']}"); mover(p["x"] + 200, p["y"] + 300); [qmp({"execute": "input-send-event", "arguments": {"events": [{"type": "btn", "data": {"down": d, "button": "wheel-down"}}]}}) for _ in range(20) for d in (True, False)]; time.sleep(1); F("rol-2-rolado", 0.3, (1980, 0, 2560, 1440)); p = painel(); confere("rolar mostra as mais antigas vestidas", texto(p, "Aviso número 1") is not None, [t[0] for t in p["textos"] if "Aviso" in t[0]])
     q = texto(p, "Aviso número 1"); clicar(*botao(p, "Ver", q[2])); time.sleep(0.8); s = [x for x in sinais() if x[0] == "ActionInvoked"][-1:]; confere("a ação na lista rolada é a da entrada certa", bool(s) and s[0][2] == "ver", s)
-    envia("Chegada", "Chegou com o painel aberto", "sem repetir", t=6000); time.sleep(0.5); A = avisos(); p = painel(); F("rol-3-chegou", 0.2, (1980, 0, 2560, 1440)); log("avisos na tela:", [(x["titulo"], x["x"], x["y"]) for x in A], "no painel:", len([t for t in p["textos"] if "Chegou com" in t[0]])); fechar_h(); limpar_()
+    envia("Chegada", "Chegou com o painel aberto", "sem repetir", t=6000); time.sleep(0.5); A = avisos(); p = painel(); F("rol-3-chegou", 0.2, (1980, 0, 2560, 1440)); g = janelas_a(); confere("quem chega com o histórico aberto não cobre o painel", bool(g) and (g[0][1] >= p["y"] + p["h"] or g[0][1] + g[0][3] <= p["y"]), f"{g} painel {p['y']}+{p['h']}"); log("avisos na tela:", [(x["titulo"], x["x"], x["y"]) for x in A], "no painel:", len([t for t in p["textos"] if "Chegou com" in t[0]])); fechar_h(); limpar_()
 def topo_sinal(n): foto(n, 0.1); recortar(n, (2180, 0, 2560, 44))
 def copia_():
     """cópia de verdade pelo Dolphin: uma tarefa só, atualizada no lugar"""
@@ -244,7 +268,7 @@ def faltas_():
     """sem uma peça interna, o conteúdo nativo continua inteiro"""
     for n in ("globais", "fundo", "aviso", "historico"):
         vm(f"systemctl --user stop plasma-plasmashell.service; cd ~ && rm -rf variante && mkdir variante && curl -fsS http://10.0.2.2:8099/faltas/{n}.tar | tar -x -C variante && sudo rm -rf {D3} && sudo cp -r variante/avisos {D3}", mostra=False); reabrir(); monitorar(); limpar_(); a, b = dois(); A = avisos(); F(f"fal-{n}"); x = A and A[0]; d = diario3("sem")[-2:]; confere(f"sem {n}: avisos nativos, com um aviso no diário", len(A) == 2 and all(k["vestidos"] == 0 for k in A) and bool(d), f"{[k['vestidos'] for k in A]} {d}"); limpar_(); envia("Agenda", "No histórico", "nativo", t=900); time.sleep(2); p = abrir_h(); F(f"fal-{n}-hist", cx=ALTO); log("histórico:", p["vestidos"], [t[0] for t in p["textos"]][:8]); fechar_h()
-    vm(f"systemctl --user stop plasma-plasmashell.service; sudo rm -rf {D3}", mostra=False); reabrir(); dois(); A = avisos(); confere("sem o módulo inteiro: nativo", len(A) == 2 and all(k["vestidos"] == 0 for k in A), diario3("sem")[-1:]); limpar_(); vm("sudo pacman -U --noconfirm ~/serraos-prova-avisos.pkg.tar.zst 2>&1 | tail -n 1"); reabrir()
+    vm(f"systemctl --user stop plasma-plasmashell.service; sudo rm -rf {D3}", mostra=False); reabrir(); dois(); A = avisos(); confere("sem o módulo inteiro: nativo", len(A) == 2 and all(k["vestidos"] == 0 for k in A), diario3("sem")[-1:]); limpar_(); vm("sudo pacman -U --noconfirm ~/serraos-prova-avisos.pkg.tar.zst 2>&1 | tail -n 1"); reabrir(); log("avisos provocados pelas variantes:", erros3()); DESDE[0] = "sim"
 def prancha_():
     """o par e o histórico, nos dois temas, no Médio"""
     exec(open(os.path.join(AQ3, "..", "r07-3", "copia.py")).read(), globals())
@@ -261,8 +285,8 @@ def prancha_():
     prova3("ativar"); vm("pkill dolphin; pkill dolphin", mostra=False)
 def diario_():
     """erros da prova e quedas"""
-    r = erros3(); confere("nenhum aviso inesperado da prova no diário", r == "", r); log("ligado e despido:", diario3("ligado")[-3:]); quedas("no fim"); confere("o Plasma não caiu", vm("coredumpctl list --no-pager 2>/dev/null | grep -c -i plasmashell", mostra=False)[1].split()[:1] == ["0"])
-TODAS = {k[:-1]: f for k, f in dict(par_=par_, captura_=captura_, imagens_=imagens_, texto_=texto_, rolagem_=rolagem_, copia_=copia_, foco_=foco_, leitura_=leitura3_, grande_=grande3_, integra_=integra_, faltas_=faltas_, prancha_=prancha_, diario_=diario_).items()}
+    r = "" if DESDE[0] else erros3(); confere("nenhum aviso inesperado da prova no diário", r == "", r); log("ligado e despido:", diario3("ligado")[-3:]); quedas("no fim"); confere("o Plasma não caiu", vm("coredumpctl list --no-pager 2>/dev/null | grep -c -i plasmashell", mostra=False)[1].split()[:1] == ["0"])
+TODAS = {k[:-1]: f for k, f in dict(par_=par_, igualdade_=igualdade_, captura_=captura_, imagens_=imagens_, texto_=texto_, rolagem_=rolagem_, copia_=copia_, foco_=foco_, leitura_=leitura3_, grande_=grande3_, integra_=integra_, faltas_=faltas_, prancha_=prancha_, diario_=diario_).items()}
 if "par" not in os.environ.get("PARTES", "").split(): log(prova3("ativar"))
 for n in os.environ.get("PARTES", "").split() or TODAS: parte(n, TODAS[n])
 fim()

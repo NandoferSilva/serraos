@@ -6,7 +6,7 @@ from dbus.mainloop.glib import DBusGMainLoop
 from gi.repository import GLib
 DBusGMainLoop(set_as_default=True); bus = dbus.SessionBus()
 N = "org.freedesktop.Notifications"
-o = bus.get_object(N, "/org/freedesktop/Notifications"); srv = dbus.Interface(o, N)
+o = bus.get_object(N, "/org/freedesktop/Notifications", follow_name_owner_changes=True); srv = dbus.Interface(o, N)
 for s in ("ActionInvoked", "NotificationReplied", "NotificationClosed"):
     bus.add_signal_receiver(lambda i, t, s=s: open(os.path.expanduser("~/sinais"), "a").write(json.dumps([s, int(i), str(t)], ensure_ascii=False) + "\n"), signal_name=s, dbus_interface=N)
 T = {"s": dbus.String, "y": dbus.Byte, "b": dbus.Boolean, "as": lambda v: dbus.Array(v, signature="s")}

@@ -53,6 +53,7 @@ jobs:
       matrix:
         include:
           - { modo: prova, nome: par, partes: "par diario" }
+          - { modo: prova, nome: igu, partes: "igualdade diario" }
           - { modo: prova, nome: cap, partes: "captura diario" }
           - { modo: prova, nome: img, partes: "imagens diario" }
           - { modo: prova, nome: txt, partes: "texto rolagem diario" }
