@@ -21,10 +21,30 @@ jobs:
     container: archlinux:base-devel
     steps:
       - uses: actions/checkout@v4
-      # o mesmo pacote que passou na etapa curta: nada é montado de novo
-      - uses: actions/download-artifact@v4
-        with: { name: pacotes-piloto, path: /saida, run-id: 52508355419, github-token: "${{ github.token }}" }
-      - run: cd /saida && sha256sum *.zst && ls faltas
+      - name: Montar a candidata e a sonda
+        run: |
+          pacman -Syu --noconfirm --needed git cmake extra-cmake-modules qt6-base qt6-declarative kwindowsystem kconfig python python-pillow nodejs
+          node tests/piloto-01/tons.mjs
+          T=tests/piloto-01; cmake -B /tmp/b -S $T/ferramentas/olheiro -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DKDE_INSTALL_QMLDIR=lib/qt6/qml && cmake --build /tmp/b && DESTDIR=/tmp/i cmake --install /tmp/b
+          mkdir -p /tmp/ferr/qml /saida; cp -r /tmp/i/usr/lib/qt6/qml/* /tmp/ferr/qml/; cp -r $T/ferramentas/sonda /tmp/ferr/sonda; gcc -shared -fPIC -O2 -U_FORTIFY_SOURCE -o /tmp/ferr/rfk.so $T/ferramentas/rfk.c; tar -cf /saida/ferramentas.tar -C /tmp ferr
+          python3 $T/capas.py /saida; cp $T/tocadores.py $T/bluez_falso.py $T/rfkfalso.py /saida/
+          useradd -m construtor; echo 'construtor ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/construtor; cp -r . /tmp/repo; chown -R construtor /tmp/repo; install -d -o construtor /tmp/pg
+          (cd /tmp/repo/pacotes/serraos-pure-glass && sudo -u construtor env PKGDEST=/tmp/pg makepkg --syncdeps --noconfirm --cleanbuild)
+          rm -f /tmp/pg/*-debug-*; cp /tmp/pg/*.zst /saida/; tar -tf /tmp/pg/*.zst | grep -E "bandeja|estilos" | head -40
+          # variantes do módulo das miniaturas com uma peça a menos, só para o ensaio das faltas
+          mkdir -p /saida/faltas; m=pacotes/serraos-pure-glass/miniaturas
+          for v in inteiro windows janela midia; do
+            rm -rf /tmp/v /tmp/vb /tmp/vi; cp -r $m /tmp/v
+            case $v in
+              windows) sed -i 's/"windows", "isGroup"/"windowsX", "isGroup"/' /tmp/v/qml/Miniaturas.qml; grep -q windowsX /tmp/v/qml/Miniaturas.qml ;;
+              janela) sed -i 's/PlasmaQuick::DialogBackground")/PlasmaQuick::NaoExiste")/' /tmp/v/moldura.cpp; grep -q NaoExiste /tmp/v/moldura.cpp ;;
+              midia) sed -i 's/org.kde.plasma.private.mpris/org.kde.plasma.private.naoexiste/' /tmp/v/qml/Midia.qml; grep -q naoexiste /tmp/v/qml/Midia.qml ;;
+            esac
+            cmake -B /tmp/vb -S /tmp/v -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DKDE_INSTALL_QMLDIR=lib/qt6/qml > /dev/null
+            cmake --build /tmp/vb > /dev/null; DESTDIR=/tmp/vi cmake --install /tmp/vb > /dev/null
+            tar -cf /saida/faltas/$v.tar -C /tmp/vi/usr/lib/qt6/qml/org/serraos miniaturas
+          done
+          (cd /saida && sha256sum *.zst); ls -lR /saida
       - uses: actions/upload-artifact@v4
         with: { name: pacotes-piloto, path: /saida, retention-days: 7 }
 
@@ -36,7 +56,13 @@ jobs:
         include:
           - { modo: bateria, nome: vol, pasta: cand-078, partes: "v1 v2" }
           - { modo: bateria, nome: vol2, pasta: cand-078, partes: "v3 v4 v5 v6" }
-          - { modo: bateria, nome: larga, pasta: cand-078, partes: "l3" }
+          - { modo: bateria, nome: larga, pasta: cand-078, partes: "l1 l2 l3 l5" }
+          - { modo: prova, nome: i, partes: "integra erros" }
+          - { modo: bateria, nome: bat1, pasta: cand-078, partes: "b1 b2 b3 b4 b5" }
+          - { modo: bateria, nome: bat2, pasta: cand-078, partes: "b6 b7 b8 b9 aberturas" }
+          - { modo: bateria, nome: larga2, pasta: cand-078, partes: "l4 l6 l7" }
+          - { modo: clique, nome: clique, pasta: cand-078, partes: "" }
+          - { modo: candidata, nome: cand, pasta: cand-078, partes: "" }
     runs-on: ubuntu-latest
     timeout-minutes: 150
     env:

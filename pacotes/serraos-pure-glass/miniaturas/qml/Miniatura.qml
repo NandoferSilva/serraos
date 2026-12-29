@@ -101,6 +101,7 @@ Item {
         anchors.verticalCenter: simbolo.verticalCenter
         width: 24 * item.escala
         height: width
+        opacity: item.volumeAberto && !item.larga ? 0 : 1      // na forma estreita a coluna do volume passa por cima dele
         hoverEnabled: true
         onClicked: item.fechada()
         Accessible.role: Accessible.Button

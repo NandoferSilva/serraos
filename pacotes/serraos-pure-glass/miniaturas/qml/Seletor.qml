@@ -88,6 +88,10 @@ Item {
     // ---- o volume, sob demanda: uma coluna por vez, sobre a imagem da janela a que o som pertence. Com ela aberta não há
     // espiada, e o primeiro clique fora só a recolhe. Se o som ou a janela some, ela fecha
     property Item volumeEm: null
+    onVolumeEmChanged: if (!volumeEm) {      // também quando a miniatura deixa de existir com a coluna aberta
+        console.info(diario, "serraos-miniaturas: volume: fechado")
+        Qt.callLater(raiz.conferirFoco)
+    }
     function abrirVolume(m, peloTeclado) {
         if (!m || !m.comSom) return
         volumeEm = m
@@ -101,7 +105,6 @@ Item {
         volumeEm = null
         conter()
         if (parte === "vol" || parte === "mudo") { parte = m && m.comSom ? "som" : ""; console.info(diario, "serraos-miniaturas: foco:", escolhida, parte) }
-        console.info(diario, "serraos-miniaturas: volume: fechado")
     }
     function alternarVolume(m) { volumeEm === m ? fecharVolume() : abrirVolume(m, false) }
     function rodarSom(m, angulo) {
