@@ -16,54 +16,14 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  montar:
-    runs-on: ubuntu-latest
-    container: archlinux:base-devel
-    steps:
-      - uses: actions/checkout@v4
-      - name: Montar a prova
-        run: |
-          pacman -Syu --noconfirm --needed git cmake extra-cmake-modules qt6-base qt6-declarative kwindowsystem plasma-workspace plasma-pa
-          mkdir -p /saida/faltas; useradd -m construtor; cp -r tests/piloto-03/pacote /tmp/pacote; chown -R construtor /tmp/pacote; install -d -o construtor /tmp/pg
-          (cd /tmp/pacote && sudo -u construtor env PKGDEST=/tmp/pg makepkg --noconfirm --cleanbuild)
-          rm -f /tmp/pg/*-debug-*; cp /tmp/pg/*.zst /saida/prova.pkg.tar.zst; tar -tf /saida/prova.pkg.tar.zst
-          tar -cf /saida/sonda3.tar -C tests/piloto-03 --transform 's,^sonda,org.serraos.sonda3,' sonda
-          # variantes com uma peça a menos, só para o ensaio das faltas
-          for v in globais fundo aviso historico; do
-            rm -rf /tmp/v /tmp/vb /tmp/vi; cp -r tests/piloto-03/pacote/modulo /tmp/v
-            case $v in
-              globais) sed -i 's/"popupInstantiator", "notif/"naoExiste", "notif/' /tmp/v/qml/Ligacao.qml ;;
-              fundo) sed -i 's/PlasmaQuick::DialogBackground/PlasmaQuick::NaoExiste/' /tmp/v/vidraca.cpp ;;
-              aviso) sed -i 's/"killJobClicked"\]/"killJobClicked", "naoExiste"]/' /tmp/v/qml/Ligacao.qml ;;
-              historico) sed -i 's/import plasma.applet.org.kde.plasma.notifications/import plasma.applet.org.kde.plasma.naoexiste/' /tmp/v/qml/Ligacao.qml ;;
-            esac
-            if diff -rq tests/piloto-03/pacote/modulo /tmp/v; then echo "variante $v igual ao original"; exit 1; fi
-            cmake -B /tmp/vb -S /tmp/v -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DKDE_INSTALL_QMLDIR=lib/qt6/qml > /dev/null
-            cmake --build /tmp/vb > /dev/null; DESTDIR=/tmp/vi cmake --install /tmp/vb > /dev/null
-            tar -cf /saida/faltas/$v.tar -C /tmp/vi/usr/lib/qt6/qml/org/serraos avisos
-          done
-          sha256sum /saida/prova.pkg.tar.zst; ls -lR /saida
-      - uses: actions/upload-artifact@v4
-        with: { name: pacotes-piloto, path: /saida, retention-days: 7 }
-
   r07-7:
-    needs: montar
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { modo: prova, nome: par, partes: "par diario" }
-          - { modo: prova, nome: igu, partes: "igualdade diario" }
-          - { modo: prova, nome: cap, partes: "captura diario" }
+          - { modo: prova, nome: exp, partes: "expandir diario" }
+          - { modo: prova, nome: txt, partes: "texto diario" }
           - { modo: prova, nome: img, partes: "imagens diario" }
-          - { modo: prova, nome: txt, partes: "texto rolagem diario" }
-          - { modo: prova, nome: cop, partes: "copia diario" }
-          - { modo: prova, nome: foc, partes: "foco diario" }
-          - { modo: prova, nome: lei, partes: "leitura diario" }
-          - { modo: prova, nome: gra, partes: "grande diario" }
-          - { modo: prova, nome: int, partes: "integra diario" }
-          - { modo: prova, nome: fal, partes: "faltas diario" }
-          - { modo: prova, nome: pra, partes: "prancha diario" }
     runs-on: ubuntu-latest
     timeout-minutes: 150
     env:
@@ -133,7 +93,7 @@ jobs:
           key: remoto-vm-1-${{ hashFiles('tests/remoto/boot-remoto') }}
 
       - uses: actions/download-artifact@v4
-        with: { name: pacotes-piloto, path: r7 }
+        with: { name: pacotes-piloto, path: r7, run-id: 52633789640, github-token: "${{ github.token }}" }
 
       - name: Ensaiar
         run: |

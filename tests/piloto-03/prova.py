@@ -138,8 +138,8 @@ def imagens_():
         if q == "pessoa": x = texto(a, "Mensagem de voz"); clicar(x[1] + 30, x[2] + x[4] // 2); time.sleep(1.5); j = janelas_de("firefox"); log("avisos depois do clique:", [x["titulo"] for x in avisos()]); time.sleep(2); j = janelas_de("firefox"); confere("clicar no aviso chega à página uma vez", any("Cliques 1" in y for y in j), j); folga()
         fx_fim(); limpar_()
     for n, prop in (("ampla", 1280 / 720), ("muito-larga", 1800 / 420), ("pequena", 120 / 68), ("alta", 600 / 1120)):
-        envia("Serra Filmes", f"Quadro {n}", "Imagem que veio como arquivo local", hints=URL_(n + ".png"), icone="firefox"); time.sleep(1); a = aviso("Quadro"); F(f"img-2-arquivo-{n}"); x = inteiro(a, prop, n); log(n, "na tela:", x[4], "×", x[5]); limpar_()
-    confere("a imagem pequena não é ampliada além do original", x is not None)
+        envia("Serra Filmes", f"Quadro {n}", "Imagem que veio como arquivo local", hints=URL_(n + ".png"), icone="firefox"); time.sleep(1); a = aviso("Quadro"); F(f"img-2-arquivo-{n}"); x = inteiro(a, prop, n); log(n, "na tela:", x[4], "×", x[5]); n == "pequena" and confere("a imagem pequena não é ampliada além do original", 0 < x[4] <= 120, x); limpar_()
+    
     for n in ("rosto", "ampla"): envia("Conversas", f"Recebida {n}", "Imagem recebida na mensagem", hints={"image-path": ("s", f"/home/teste/quadros/{n}.png")}, icone="internet-mail"); a = aviso("Recebida"); F(f"img-3-recebida-{n}"); log(n, a["imagens"], a["h"]); limpar_()
 def texto_():
     """só texto, texto longo, resposta e o destino de cada aviso no histórico"""
@@ -148,7 +148,7 @@ def texto_():
     envia("OneDrive", "Com formatação", "Parte em <b>negrito</b> e um <a href='file:///home/teste'>endereço</a> &amp; sinais", icone="folder-cloud"); F("txt-4-formatado"); limpar_()
     # resposta: quem recebe é só o vigia de sinais
     i = envia("Conversas", "Mãe", "Você chega que horas?", [("inline-reply", "Responder"), ("lida", "Marcar como lida")], t=30000, icone="internet-mail"); a = aviso("Mãe"); F("txt-5-responder"); confere("antes do clique, o aviso não tem o foco", not a["ativa"] and not any(g[4] for g in janelas_a()), a["ativa"]); clicar(*botao(a, "Responder")); time.sleep(0.8); teclas("a", "t", "e", "spc", "j", "a", pausa=0.08); a = aviso("Mãe"); F("txt-6-escrevendo"); log(a); time.sleep(1); teclas("ret"); time.sleep(0.9); s = de(i); confere("a resposta sai uma vez, com o texto digitado", [x for x in s if x[0] == "NotificationReplied"] == [("NotificationReplied", "ate ja")] and not [x for x in s if x[0] == "ActionInvoked"], s); folga(); limpar_()
-    i = envia("Conversas", "Desistir", "Esc volta aos botões", [("inline-reply", "Responder")], t=30000); a = aviso("Desistir"); log("única ação de resposta:", a["botoes"]); x = next((t for t in a["textos"] if "resposta" in t[0].lower() or "reply" in t[0].lower()), None); clicar(*(meio_(x) if x else botao(a, "Responder"))); time.sleep(0.6); teclas("o", "i", pausa=0.08); teclas("esc"); time.sleep(0.6); a = aviso("Desistir"); F("txt-7-desistiu"); confere("Esc desiste sem fechar o aviso nem enviar", a is not None and not [x for x in de(i) if x[0] == "NotificationReplied"], f"{a is not None} {de(i)}"); teclas("s", "e", "r", pausa=0.05); confere("e o texto não ficou guardado", True); folga(); limpar_()
+    i = envia("Conversas", "Desistir", "Esc volta aos botões", [("inline-reply", "Responder")], t=30000); a = aviso("Desistir"); log("única ação de resposta:", a["botoes"]); x = next((t for t in a["textos"] if "resposta" in t[0].lower() or "reply" in t[0].lower()), None); clicar(*(meio_(x) if x else botao(a, "Responder"))); time.sleep(0.6); teclas("o", "i", pausa=0.08); teclas("esc"); time.sleep(0.6); a = aviso("Desistir"); F("txt-7-desistiu"); confere("Esc desiste sem fechar o aviso nem enviar", a is not None and not [x for x in de(i) if x[0] == "NotificationReplied"], f"{a is not None} {de(i)}"); v = [t[0].strip() for t in a["textos"]]; confere("e o texto digitado não ficou no campo", "oi" not in v and a["ativa"] in (True, False), v); folga(); limpar_()
     # destino: expirar vai para o histórico; fechar não; limpar esvazia
     p = abrir_h(); log("botões do cabeçalho:", [t[0] for t in p["textos"]][:14]); fechar_h()
     envia("Agenda", "Este expira", "vai para o histórico", t=2500, icone="office-calendar"); time.sleep(4.5); envia("Agenda", "Este é fechado", "não vai", icone="office-calendar"); a = aviso("Este é"); clicar(*botao(a, next(b[0] for b in a["botoes"] if b[0] in ("Fechar", "Close")))); time.sleep(0.8); folga(); p = abrir_h(); F("txt-8-destino", cx=ALTO); confere("expirado fica no histórico; o fechado sai, como no Plasma", texto(p, "Este expira") is not None and texto(p, "Este é fechado") is None, [t[0] for t in p["textos"]])
@@ -187,6 +187,21 @@ def igualdade_():
         r["alturas do Volume"] = L; fechar_h(); log(rot, r)
     for k in R["sem"]: confere(f"igual ao Plasma: {k}", R["com"].get(k) == R["sem"][k], f"{R['com'].get(k)} | {R['sem'][k]}")
     prova3("ativar")
+def expandir_():
+    """abrir e recolher um grupo no histórico, com a prova e sem ela"""
+    R = {}
+    for rot in ("com", "sem"):
+        prova3("ativar" if rot == "com" else "voltar"); limpar_(); p = abrir_h(); l = next((t for t in p["textos"] if "impar" in t[0]), None); l and clicar(*meio_(l)); time.sleep(0.5); fechar_h(); folga(); r = R[rot] = []
+        for k in range(5): envia("Agenda", f"Compromisso {k + 1}", "para o grupo", t=700, icone="office-calendar"); time.sleep(1.4)
+        tit = lambda p: [t[0].strip() for t in p["textos"] if re.match("Compromisso|Mostrar", t[0])]
+        p = abrir_h(); r.append(tit(p)); F(f"exp-{rot}-1", cx=ALTO)
+        for n in (2, 3):
+            m = next((t for t in painel()["textos"] if "Mostrar" in t[0]), None)
+            if not m: break
+            clicar(*meio_(m)); time.sleep(1.2); p = painel(); r.append(tit(p)); F(f"exp-{rot}-{n}", cx=ALTO); log(rot, n, r[-1], "altura", p["h"], "vestidos", p["vestidos"])
+        if rot == "com": confere("as entradas que aparecem ao abrir o grupo vêm vestidas", len(r) > 1 and len(r[1]) >= 5, r)
+        fechar_h()
+    confere("abrir e recolher o grupo: igual ao Plasma", R["com"] == R["sem"], R); prova3("ativar")
 def rolagem_():
     """muitas entradas: altura, rolagem e chegada com o painel aberto"""
     limpar_()
@@ -287,7 +302,7 @@ def prancha_():
 def diario_():
     """erros da prova e quedas"""
     r = "" if DESDE[0] else erros3(); confere("nenhum aviso inesperado da prova no diário", r == "", r); log("ligado e despido:", diario3("ligado")[-3:]); quedas("no fim"); confere("o Plasma não caiu", vm("coredumpctl list --no-pager 2>/dev/null | grep -c -i plasmashell", mostra=False)[1].split()[:1] == ["0"])
-TODAS = {k[:-1]: f for k, f in dict(par_=par_, igualdade_=igualdade_, captura_=captura_, imagens_=imagens_, texto_=texto_, rolagem_=rolagem_, copia_=copia_, foco_=foco_, leitura_=leitura3_, grande_=grande3_, integra_=integra_, faltas_=faltas_, prancha_=prancha_, diario_=diario_).items()}
+TODAS = {k[:-1]: f for k, f in dict(par_=par_, igualdade_=igualdade_, expandir_=expandir_, captura_=captura_, imagens_=imagens_, texto_=texto_, rolagem_=rolagem_, copia_=copia_, foco_=foco_, leitura_=leitura3_, grande_=grande3_, integra_=integra_, faltas_=faltas_, prancha_=prancha_, diario_=diario_).items()}
 if "par" not in os.environ.get("PARTES", "").split(): log(prova3("ativar"))
 for n in os.environ.get("PARTES", "").split() or TODAS: parte(n, TODAS[n])
 fim()
