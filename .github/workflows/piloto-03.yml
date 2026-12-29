@@ -151,7 +151,7 @@ jobs:
             pacotes+=("http://10.0.2.2:8099/$f")
           done
           python3 tests/r10/papeis.py papeis
-          cp tests/min-02/janelas.qml tests/piloto-01/tocadores.py papeis/; cp -r r7/* papeis/; python3 tests/piloto-03/quadros.py papeis; cp tests/piloto-03/*.html tests/piloto-03/*.webp papeis/ 2>/dev/null || true
+          cp tests/min-02/janelas.qml tests/piloto-01/tocadores.py papeis/; cp -r r7/* papeis/; python3 tests/piloto-03/quadros.py papeis; cp tests/piloto-03/emissor.py papeis/; cp tests/piloto-03/*.html tests/piloto-03/*.webp papeis/ 2>/dev/null || true
           truncate -s 64M pendrive.img && /usr/sbin/mkfs.fat -n PENDRIVE pendrive.img
           (cd papeis && nohup python3 -m http.server 8099 >/dev/null 2>&1 &)
           chmod 600 chave

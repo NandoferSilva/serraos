@@ -64,12 +64,13 @@ Item {
         Item {                                   // título e mensagem, com a imagem ao lado
             id: miolo
             width: parent.width
-            height: Math.max(textos.height, lado.visible ? lado.height : 0)
-            visible: textos.height > 0 || lado.visible
+            height: Math.max(textos.height, lado.mostra ? lado.height : 0)
+            // pelo que há para mostrar, e não pela altura: um item oculto mede zero e nunca voltaria a aparecer
+            visible: a.mi.body.length > 0 || (!a.agrupado && a.titulo !== "") || lado.mostra
             Column {
                 id: textos
                 anchors.verticalCenter: parent.verticalCenter
-                width: parent.width - (lado.visible ? lado.width + 12 * a.e : 0)
+                width: parent.width - (lado.mostra ? lado.width + 12 * a.e : 0)
                 spacing: 2 * a.e
                 Text {
                     width: parent.width
@@ -85,39 +86,40 @@ Item {
                     lineHeight: 1.06
                     Accessible.ignored: true
                 }
-                Flickable {                      // texto longo: até oito linhas no aviso, com rolagem; inteiro no histórico
-                    id: rolo
-                    readonly property real teto: a.flutuante ? 8 * 18.8 * a.e : Infinity
+                Item {
                     visible: a.mi.body.length > 0
                     width: parent.width
-                    height: visible ? Math.min(corpo.implicitHeight, teto) : 0
-                    contentHeight: corpo.implicitHeight
-                    clip: contentHeight > height
-                    interactive: contentHeight > height
-                    boundsBehavior: Flickable.StopAtBounds
-                    Kirigami.SelectableLabel {
-                        id: corpo
-                        width: rolo.width - (rolo.interactive ? 8 * a.e : 0)
-                        padding: 0
-                        leftPadding: 0
-                        rightPadding: 0
-                        topPadding: 0
-                        bottomPadding: 0
-                        wrapMode: TextEdit.Wrap
-                        text: "<style>a { color: " + a.cores.destaqueTexto + "; }</style><div style=\"line-height:114%\">" + a.mi.body + "</div>"
-                        textFormat: TextEdit.RichText
-                        color: a.cores.apoio
-                        font.pixelSize: Math.round(13.5 * a.e)
-                        selectByMouse: !Kirigami.Settings.tabletMode
-                        cursorShape: a.flutuante && a.mi.hasDefaultAction && !hoveredLink ? Qt.PointingHandCursor : undefined
-                        onLinkActivated: (l) => Qt.openUrlExternally(l)
-                        onClicked: a.mi.bodyClicked()
-                        Accessible.ignored: true
+                    height: visible ? Math.min(corpo.implicitHeight, a.flutuante ? 8 * 18.8 * a.e : Infinity) : 0
+                    Flickable {                      // texto longo: até oito linhas no aviso, com rolagem; inteiro no histórico
+                        id: rolo
+                        anchors.fill: parent
+                        contentHeight: corpo.implicitHeight
+                        clip: contentHeight > height
+                        interactive: contentHeight > height
+                        boundsBehavior: Flickable.StopAtBounds
+                        Kirigami.SelectableLabel {
+                            id: corpo
+                            width: rolo.width
+                            padding: 0
+                            leftPadding: 0
+                            rightPadding: 0
+                            topPadding: 0
+                            bottomPadding: 0
+                            wrapMode: TextEdit.Wrap
+                            text: "<style>a { color: " + a.cores.destaqueTexto + "; }</style><div style=\"line-height:114%\">" + a.mi.body + "</div>"
+                            textFormat: TextEdit.RichText
+                            color: a.cores.apoio
+                            font.pixelSize: Math.round(13.5 * a.e)
+                            selectByMouse: !Kirigami.Settings.tabletMode
+                            cursorShape: a.flutuante && a.mi.hasDefaultAction && !hoveredLink ? Qt.PointingHandCursor : undefined
+                            onLinkActivated: (l) => Qt.openUrlExternally(l)
+                            onClicked: a.mi.bodyClicked()
+                            Accessible.ignored: true
+                        }
                     }
-                    Rectangle {                  // onde o texto está, só quando há mais do que cabe
-                        parent: rolo
+                    Rectangle {                  // onde o texto está, só quando há mais do que cabe; na margem, para não mexer na largura do texto
                         visible: rolo.interactive
-                        anchors.right: parent.right
+                        x: parent.width + 5 * a.e
                         width: 3
                         radius: 1.5
                         color: a.cores.apoio
@@ -129,7 +131,8 @@ Item {
             }
             Item {
                 id: lado
-                visible: !a.comArquivo && !a.tarefa && !a.iconeRepetido && (a.imagemRecebida ? recorte.temImagem : icone.valid)
+                readonly property bool mostra: !a.comArquivo && !a.tarefa && !a.iconeRepetido && (a.imagemRecebida ? recorte.temImagem : icone.valid)
+                visible: mostra
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 width: a.imagemRecebida ? recorte.width : 40 * a.e

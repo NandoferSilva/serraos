@@ -29,8 +29,8 @@ PlasmoidItem {
         anda(r, (x) => {
             if (x.objectName === "serraos-aviso") ++o.vestidos
             if (("nome" in x) && ("acionado" in x)) o.botoes.push([x.nome, ...ret(w, x)])
-            else if (typeof x.text === "string" && x.text && x.opacity > 0 && x.width > 1) o.textos.push([x.text.slice(0, 90), ...ret(w, x), !!x.truncated])
-            if (("fatorDeForma" in x) || ("nativeWidth" in x)) o.imagens.push([x.nativeWidth ?? 0, x.nativeHeight ?? 0, ...ret(w, x)])
+            else if (typeof x.text === "string" && x.text && x.opacity > 0 && x.width > 1) o.textos.push([(typeof x.getText === "function" ? x.getText(0, 200) : x.text.indexOf("<") >= 0 ? x.text.replace(/<style>.*?<\/style>|<[^>]*>/g, "") : x.text).slice(0, 200), ...ret(w, x), !!x.truncated])
+            if (("temImagem" in x) && x.temImagem) { const i = [...x.children].find((k) => "nativeWidth" in k); o.imagens.push([i.nativeWidth, i.nativeHeight, ...ret(w, x)]) }
         }, 0)
         return o
     }

@@ -10,8 +10,8 @@ Acionavel {
     height: Math.round(30 * escala)
     raio: 9 * escala
     opacity: ligado ? 1 : 0.45
-    Rectangle { anchors.fill: parent; radius: b.raio; color: b.principal ? b.cores.acao : b.cores.sobre }
-    Rectangle { anchors.fill: parent; radius: b.raio; color: b.principal ? Qt.rgba(1, 1, 1, 0.14) : b.cores.sobre; visible: b.sobre }
+    Rectangle { anchors.fill: parent; radius: b.raio; color: !b.cores ? "transparent" : b.principal ? b.cores.acao : b.cores.sobre }
+    Rectangle { anchors.fill: parent; radius: b.raio; color: !b.cores ? "transparent" : b.principal ? Qt.rgba(1, 1, 1, 0.14) : b.cores.sobre; visible: b.sobre }
     Text {
         id: rotulo
         anchors.centerIn: parent
@@ -19,7 +19,7 @@ Acionavel {
         text: b.nome
         textFormat: Text.PlainText
         elide: Text.ElideRight
-        color: b.principal ? b.cores.sobreAcao : b.cores.texto
+        color: !b.cores ? "transparent" : b.principal ? b.cores.sobreAcao : b.cores.texto
         font.pixelSize: Math.round(13 * b.escala)
         font.weight: 600
         Accessible.ignored: true

@@ -22,7 +22,7 @@ Item {
     KQCA.QImageItem { id: img; anchors.fill: parent; visible: false; smooth: true; layer.enabled: true; layer.smooth: true }
     onImagemChanged: por()
     Component.onCompleted: por()
-    function por() { if (imagem) img.image = imagem; else img.resetImage() }
+    function por() { img.image = imagem || undefined }      // sem valor, a peça do KDE volta a ficar vazia
     Item { id: molde; anchors.fill: parent; visible: false; layer.enabled: true; Rectangle { anchors.fill: parent; radius: r.raio } }
     MultiEffect { anchors.fill: parent; visible: r.temImagem; source: img; maskEnabled: true; maskSource: molde; maskThresholdMin: 0.5; maskSpreadAtMin: 1 }
     Rectangle { anchors.fill: parent; radius: r.raio; color: "transparent"; border.width: 1; border.color: Qt.rgba(1, 1, 1, r.escuro ? 0.10 : 0.25) }
