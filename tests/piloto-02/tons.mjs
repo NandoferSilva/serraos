@@ -4,7 +4,7 @@ const raiz = new URL('../../pacotes/serraos-pure-glass/painel/qml/derivar.js', i
 const D = new Function(fs.readFileSync(raiz, 'utf8').replace('.pragma library', '') + ';return {tons,fundos,trilhos,razao,compor,TEMAS,EXTREMOS,COMUNS}')()
 const A = { claro: { off: 1, low: 1 - .65 * .24, medium: 1 - .65 * .38, high: 1 - .65 * .44 }, escuro: { off: 1, low: 1 - .65 * .24, medium: 1 - .65 * .32, high: 1 - .65 * .40 } }
 // as cores de alerta saem do próprio Indicador.qml
-const AL = eval('(' + fs.readFileSync(new URL('pacote/modulo/qml/Indicador.qml', import.meta.url), 'utf8').match(/alertas: \(([\s\S]*?)\)\n/)[1] + ')')
+const AL = eval('(' + fs.readFileSync(new URL('../../pacotes/serraos-pure-glass/indicadores/qml/Indicador.qml', import.meta.url), 'utf8').match(/alertas: \(([\s\S]*?)\)\n/)[1] + ')')
 const C = { claro: { texto: () => '#172635', aviso: (nv) => AL.claro[nv][0], perigo: (nv) => AL.claro[nv][1] }, escuro: { texto: () => '#F3F7FC', aviso: (nv) => AL.escuro[nv][0], perigo: (nv) => AL.escuro[nv][1] } }
 // o vidro puro, com e sem a luz do alto: o indicador não tem os cartões da Central
 const vidros = (t, o, tras) => tras.flatMap((a) => { const v = D.compor(D.TEMAS[t].solido, o, [a, a, a]); return o < 1 ? [v, D.compor([255, 255, 255], 0.05, v)] : [v] })
