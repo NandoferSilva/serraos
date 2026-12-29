@@ -132,6 +132,7 @@ Item {
         const t = delegado ? delegado.parentTask : null
         if (!c || !c.mover || !t || !t.toolTipOpen || !t.tasksRoot || t.tasksRoot.toolTipOpenedByClick !== t)
             return [Qt.Key_Return, Qt.Key_Enter, Qt.Key_Space].indexOf(k) >= 0 && abrirPeloTeclado()
+        if (k === Qt.Key_Escape && c.volumeEm) { c.fecharVolume(); return true }      // o primeiro Esc só recolhe o volume
         c.conter()                          // do mouse para o teclado: a espiada para
         if (k === Qt.Key_Tab) return c.percorrer(1)
         if (k === Qt.Key_Backtab) return c.percorrer(-1)

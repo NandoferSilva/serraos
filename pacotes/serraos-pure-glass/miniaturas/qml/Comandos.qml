@@ -1,6 +1,8 @@
 // SerraOS — miniaturas da Dock: os controles embaixo de uma janela (Estudo 03). A sessão e os fluxos já
 // chegam com o dono certo (Midia.qml). O pedido vai ao objeto da sessão, preso ao nome dela no sistema: se ela
 // some, o objeto some junto, e o pedido não tem como ir parar em outra janela.
+// Uma linha só: anterior, reproduzir ou pausar (no centro) e próximo; à direita, o alto-falante, que abre a coluna do
+// volume sobre a imagem (Volume.qml, posta pelo Seletor). O botão do meio nele silencia; a roda abre a coluna e ajusta.
 import QtQuick
 import QtQuick.Shapes
 import org.kde.plasma.private.mpris as Mpris
@@ -14,39 +16,32 @@ Item {
     property var sessao: null
     property var fluxos: []
     property int cheio: 65536
-    property string escolhida: ""                    // pelo teclado: ant, toca, prox, mudo, vol
+    property string escolhida: ""                    // pelo teclado: ant, toca, prox, som (e, com a coluna aberta, vol e mudo)
+    property bool volumeAberto: false
+    signal volumePedido()                            // abrir ou fechar a coluna
+    signal rodada(real angulo)                       // a roda sobre o alto-falante
 
     readonly property bool tocando: !!sessao && sessao.playbackStatus === Mpris.PlaybackStatus.Playing
     readonly property bool comSom: fluxos.length > 0
     readonly property var partes: {
         const l = []
         if (sessao) {
-            if (sessao.canGoPrevious && (!numaLinha || comFaixas)) l.push("ant")
+            if (sessao.canGoPrevious) l.push("ant")
             if (tocando ? sessao.canPause : sessao.canPlay) l.push("toca")
-            if (sessao.canGoNext && (!numaLinha || comFaixas)) l.push("prox")
+            if (sessao.canGoNext) l.push("prox")
         }
-        if (comSom) l.push("mudo", "vol")
+        if (comSom) l.push("som")
         return l
     }
-    // com sessão, a linha do volume tem lugar guardado: pausar pode encerrar o som, e os botões não devem andar
-    implicitHeight: (numaLinha ? (sessao || comSom ? 40 : 0) : sessao ? 75 : comSom ? 33 : 0) * escala
-    // numa linha só: anterior, tocar, próximo e volume. O lugar de anterior e próximo existe se a sessão os oferece, e fica
-    // guardado depois: um clique não muda o lugar do seguinte. Se chegarem com o ponteiro nos controles, esperam ele sair
-    property bool numaLinha: false
-    readonly property bool temFaixas: !!sessao && (sessao.canGoPrevious || sessao.canGoNext)
-    property bool comFaixas: false
-    function reservar() { if (temFaixas && !naLinha.hovered) comFaixas = true }
-    onTemFaixasChanged: reservar()
-    onSessaoChanged: { comFaixas = false; reservar() }
-    Component.onCompleted: reservar()
-    HoverHandler { id: naLinha; onHoveredChanged: raiz.reservar() }
-    readonly property real fimDoTransporte: (!sessao ? 9 : comFaixas ? 110 : 42) * escala
+    // cada botão tem o seu lugar, haja ou não os outros: pausar pode encerrar o som, e nada anda sob o ponteiro
+    implicitHeight: (sessao || comSom ? 40 : 0) * escala
 
     function acionar(p) {
-        if (partes.indexOf(p) < 0) return false
+        if (partes.concat(comSom ? ["vol", "mudo"] : []).indexOf(p) < 0) return false
         if (p === "ant") sessao.Previous()
         else if (p === "prox") sessao.Next()
         else if (p === "toca") tocando ? sessao.Pause() : sessao.Play()
+        else if (p === "som") volumePedido()
         else if (p === "mudo") { const m = mudo; for (const f of fluxos) m ? f.unmute() : f.mute() }
         return true
     }
@@ -58,37 +53,43 @@ Item {
     readonly property int mostrado: ensaio >= 0 ? ensaio : volume
     onVolumeChanged: if (assentar.running && volume === ensaio) { assentar.stop(); ensaio = -1 }
     Timer { id: assentar; interval: 900; onTriggered: raiz.ensaio = -1 }
+    // só o nível: quem está mudo continua mudo até reativar, e zero não é mudo. Acima de 100%, que outro programa pode ter
+    // posto, o valor aparece como é e daqui só desce
     function por(v) {
-        v = Math.max(0, Math.min(100, Math.round(v)))
+        v = Math.max(0, Math.min(Math.max(100, volume), Math.round(v)))
         if (!comSom || v === mostrado) return
         ensaio = v
         assentar.restart()
         const novo = Math.round(v / 100 * cheio), m = maior
-        for (const f of fluxos) {
-            f.model.Volume = m > 0 && novo > 0 ? Math.min(cheio, Math.round(f.volume / m * novo)) : novo
-            f.model.Muted = v === 0
-        }
+        for (const f of fluxos) f.model.Volume = m > 0 && novo > 0 ? Math.round(f.volume / m * novo) : novo
     }
     // um gesto vale para quem estava ali quando ele começou. Se a sessão ou o som mudou no meio, o gesto morre: nunca
     // passa para outra janela nem para outra mídia
-    function dono(p) { return p === "mudo" || p === "vol" ? fluxos.slice() : sessao }
+    function dono(p) { return p === "som" || p === "mudo" || p === "vol" ? fluxos.slice() : sessao }
     function aindaVale(p, d) {
-        if (p === "mudo" || p === "vol") return !!d && d.length > 0 && d.every(f => fluxos.indexOf(f) >= 0)
+        if (p === "som" || p === "mudo" || p === "vol") return !!d && d.length > 0 && d.every(f => fluxos.indexOf(f) >= 0)
         return !!d && d === sessao
     }
-    function ajustar(d) { por(Math.min(100, mostrado) + d); return true }
+    function ajustar(d) { if (d < 0 || mostrado < 100) por(d > 0 ? Math.min(100, mostrado + d) : mostrado + d); return true }
+    property real resto: 0                           // a roda fina de um touchpad soma até dar um passo
+    function rodar(angulo) {
+        resto += angulo / 60                         // 2% por estalo
+        const n = Math.trunc(resto)
+        if (n !== 0) { resto -= n; ajustar(n) }
+    }
 
     component Desenho: Shape {
         id: desenho
         property string nome
         property color cor
         property real tamanho: 19
-        readonly property bool linha: nome === "som" || nome === "som1" || nome === "mudo"
+        readonly property bool linha: nome === "som" || nome === "som1" || nome === "som0" || nome === "mudo"
         readonly property var formas: ({
             toca: "M7 4.8a1 1 0 0 1 1.53-.85l11 7.2a1 1 0 0 1 0 1.7l-11 7.2A1 1 0 0 1 7 19.2Z",
             pausa: "M6.9 4.5h2.3a1.1 1.1 0 0 1 1.1 1.1v12.8a1.1 1.1 0 0 1-1.1 1.1h-2.3a1.1 1.1 0 0 1-1.1-1.1v-12.8a1.1 1.1 0 0 1 1.1-1.1Z M14.8 4.5h2.3a1.1 1.1 0 0 1 1.1 1.1v12.8a1.1 1.1 0 0 1-1.1 1.1h-2.3a1.1 1.1 0 0 1-1.1-1.1v-12.8a1.1 1.1 0 0 1 1.1-1.1Z",
             prox: "M18.6 5h.8a.9.9 0 0 1 .9.9v12.2a.9.9 0 0 1-.9.9h-.8a.9.9 0 0 1-.9-.9v-12.2a.9.9 0 0 1 .9-.9Z M4 6a1 1 0 0 1 1.5-.86l10 6a1 1 0 0 1 0 1.72l-10 6A1 1 0 0 1 4 18Z",
             som: "M3 9v6h4l5 4V5L7 9Z M15.6 9q3 3 0 6 M18 6q6 6 0 12",
+            som0: "M3 9v6h4l5 4V5L7 9Z",
             som1: "M3 9v6h4l5 4V5L7 9Z M15.6 9q3 3 0 6",
             mudo: "M3 9v6h4l5 4V5L7 9Z M16 10l5 5 M21 10l-5 5"
         })
@@ -112,12 +113,15 @@ Item {
         property string desenho
         property real tamanhoDoDesenho: 19
         property bool cheia: false                   // a ação principal, destacada
+        property bool aberta: false
         readonly property bool vale: raiz.partes.indexOf(parte) >= 0
         visible: vale                                // sem botões inativos; o lugar dos outros não muda
         hoverEnabled: true
         property var doGesto: null
         onPressed: doGesto = raiz.dono(parte)
-        onClicked: { if (raiz.aindaVale(parte, doGesto)) raiz.acionar(parte); doGesto = null }
+        acceptedButtons: parte === "som" ? Qt.LeftButton | Qt.MiddleButton : Qt.LeftButton
+        onClicked: (m) => { if (raiz.aindaVale(parte, doGesto)) raiz.acionar(m.button === Qt.MiddleButton ? "mudo" : parte); doGesto = null }
+        onWheel: (w) => { if (parte === "som") raiz.rodada(w.angleDelta.y); else w.accepted = false }
         Accessible.role: Accessible.Button
         Accessible.name: rotulo + " · " + raiz.nome
         Accessible.onPressAction: raiz.acionar(parte)
@@ -125,7 +129,7 @@ Item {
             anchors.fill: parent
             radius: height / 2
             color: botao.cheia ? raiz.cores.acao : raiz.cores.trilho
-            visible: botao.cheia || botao.containsMouse
+            visible: botao.cheia || botao.aberta || botao.containsMouse
             opacity: botao.pressed ? 0.8 : 1
         }
         Rectangle {
@@ -147,21 +151,18 @@ Item {
     MouseArea { anchors.fill: parent; acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton }     // errar um botão não ativa a janela
 
     Item {
-        id: transporte
-        visible: raiz.sessao !== null
         width: parent.width
-        height: (raiz.numaLinha ? 37 : 39) * raiz.escala
+        height: 37 * raiz.escala
         Botao {
             anchors.verticalCenter: parent.verticalCenter
             anchors.right: principal.left
-            anchors.rightMargin: (raiz.numaLinha ? 4 : 8) * raiz.escala
+            anchors.rightMargin: 3 * raiz.escala
             width: 32 * raiz.escala; height: width
             parte: "ant"; rotulo: "Anterior"; desenho: "ant"
         }
         Botao {
             id: principal
-            x: raiz.numaLinha ? (raiz.comFaixas ? 41 : 9) * raiz.escala : (parent.width - width) / 2
-            anchors.verticalCenter: parent.verticalCenter
+            anchors.centerIn: parent
             width: 33 * raiz.escala; height: width
             cheia: true
             parte: "toca"; rotulo: raiz.tocando ? "Pausar" : "Reproduzir"
@@ -171,106 +172,22 @@ Item {
         Botao {
             anchors.verticalCenter: parent.verticalCenter
             anchors.left: principal.right
-            anchors.leftMargin: (raiz.numaLinha ? 4 : 8) * raiz.escala
+            anchors.leftMargin: 3 * raiz.escala
             width: 32 * raiz.escala; height: width
             parte: "prox"; rotulo: "Próximo"; desenho: "prox"
         }
-    }
-    Item {
-        id: som
-        visible: raiz.comSom
-        x: raiz.numaLinha ? raiz.fimDoTransporte + (raiz.sessao ? 8 * raiz.escala : 0) : 9 * raiz.escala
-        y: !raiz.numaLinha && raiz.sessao ? 42 * raiz.escala : 0
-        width: parent.width - x - 9 * raiz.escala
-        height: (raiz.numaLinha ? 37 : 28) * raiz.escala
         Botao {
-            id: alto
-            x: -4 * raiz.escala
+            id: som
             anchors.verticalCenter: parent.verticalCenter
-            width: 27 * raiz.escala; height: width
-            parte: "mudo"; rotulo: raiz.mudo ? "Restaurar som" : "Silenciar"
-            desenho: raiz.mudo || raiz.mostrado === 0 ? "mudo" : raiz.mostrado > 45 ? "som" : "som1"
-            tamanhoDoDesenho: 17
-        }
-        Text {
-            id: numero
             anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-            width: (raiz.numaLinha ? 31 : 34) * raiz.escala
-            horizontalAlignment: Text.AlignRight
-            text: raiz.mostrado + "%"
-            textFormat: Text.PlainText
-            color: raiz.cores.apoio
-            font.pixelSize: Math.round(11 * raiz.escala)
-            font.weight: 500
-            font.features: { "tnum": 1 }
-        }
-        Item {
-            id: pista
-            anchors.left: alto.right
-            anchors.leftMargin: 5 * raiz.escala
-            anchors.right: numero.left
-            anchors.rightMargin: 5 * raiz.escala
-            height: parent.height
-            opacity: raiz.mudo ? 0.5 : 1
-            readonly property real fracao: Math.max(0, Math.min(100, raiz.mostrado)) / 100
-            readonly property int value: raiz.mostrado
-            readonly property int minimumValue: 0
-            readonly property int maximumValue: 100
-            Accessible.role: Accessible.Slider
-            Accessible.name: "Volume · " + raiz.nome
-            Accessible.description: (raiz.mudo ? "Mudo, " : "") + raiz.mostrado + "%"
-            Rectangle {
-                anchors.verticalCenter: parent.verticalCenter
-                width: parent.width; height: 4 * raiz.escala; radius: height / 2
-                color: raiz.cores.trilhoBarra
-            }
-            Rectangle {
-                anchors.verticalCenter: parent.verticalCenter
-                width: cursor.x + cursor.width / 2; height: 4 * raiz.escala; radius: height / 2
-                color: raiz.cores.destaqueBarra
-            }
-            Rectangle {
-                id: cursor
-                x: pista.fracao * (parent.width - width)
-                anchors.verticalCenter: parent.verticalCenter
-                width: 13 * raiz.escala; height: width; radius: width / 2
-                color: "#F7FBFF"
-                border.width: 1
-                border.color: Qt.rgba(24 / 255, 55 / 255, 80 / 255, 0.16)
-            }
-            Rectangle {
-                anchors.fill: parent
-                anchors.topMargin: 4 * raiz.escala
-                anchors.bottomMargin: 4 * raiz.escala
-                anchors.leftMargin: -4
-                anchors.rightMargin: -4
-                radius: 8
-                color: "transparent"
-                border.width: 2
-                border.color: raiz.cores.destaque
-                visible: raiz.escolhida === "vol"
-            }
-            MouseArea {
-                anchors.fill: parent
-                preventStealing: true
-                property real folga: 0
-                function valor(x) { return 100 * (x - folga - cursor.width / 2) / (pista.width - cursor.width) }
-                property var doGesto: null
-                onPressed: (m) => {
-                    doGesto = raiz.dono("vol")
-                    const d = m.x - (cursor.x + cursor.width / 2)
-                    folga = Math.abs(d) <= cursor.width / 2 + 2 ? d : 0
-                    if (folga === 0 && d !== 0) raiz.por(valor(m.x))
-                }
-                onPositionChanged: (m) => {
-                    if (!doGesto) return
-                    if (raiz.aindaVale("vol", doGesto)) raiz.por(valor(m.x))
-                    else { doGesto = null; raiz.ensaio = -1 }
-                }
-                onReleased: doGesto = null
-                onCanceled: doGesto = null
-            }
+            anchors.rightMargin: 22 * raiz.escala    // no eixo da coluna que abre acima dele
+            width: 32 * raiz.escala; height: width
+            aberta: raiz.volumeAberto
+            parte: "som"; rotulo: (raiz.mudo ? "Mudo" : "Volume") + " · " + raiz.mostrado + "%"
+            desenho: raiz.mudo ? "mudo" : raiz.mostrado === 0 ? "som0" : raiz.mostrado > 45 ? "som" : "som1"
+            tamanhoDoDesenho: 17
+            Accessible.description: raiz.volumeAberto ? "Ajuste de volume aberto" : "Abre o ajuste de volume"
         }
     }
+    function noSom(x, y) { return som.visible && som.contains(raiz.mapToItem(som, x, y)) }
 }

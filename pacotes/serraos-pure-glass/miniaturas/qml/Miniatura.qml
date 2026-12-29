@@ -18,12 +18,19 @@ Item {
     property var midia: null
     property string parteEscolhida: ""
     property real altura: 162 * escala
-    property bool larga: false               // a forma com controles numa linha só (302 × 249): imagem maior, a mesma para o grupo todo
+    property bool larga: false               // a forma com controles (302 × 249): imagem maior, a mesma para o grupo todo
     readonly property real imagemL: (larga ? 272 : 195) * escala
     readonly property real imagemA: (larga ? 153 : 115) * escala
     // o que esta janela pode comandar com certeza (nada, se houver dúvida)
     readonly property var vinculo: midia ? midia.doProcesso(midia.pidDe(janela)) : null
-    readonly property var partes: comandos.item ? comandos.item.partes : []
+    readonly property var partes: comandos.item ? comandos.item.partes.concat(volumeAberto ? ["vol", "mudo"] : []) : []
+    // o volume: a coluna é do Seletor, uma por vez; o som é só o desta janela
+    property bool volumeAberto: false
+    readonly property var comando: comandos.item
+    readonly property bool comSom: comandos.item !== null && comandos.item.comSom
+    function noSom(x, y) { return comandos.item !== null && comandos.item.noSom(comandos.item.mapFromItem(item, x, y).x, comandos.item.mapFromItem(item, x, y).y) }
+    signal volumePedido()
+    signal rodada(real angulo)
     function acionar(p) { return comandos.item ? comandos.item.acionar(p) : false }
     function ajustar(d) { return comandos.item ? comandos.item.ajustar(d) : false }
     signal ativada()
@@ -160,7 +167,12 @@ Item {
         source: "Comandos.qml"
         Binding { target: comandos.item; property: "cores"; value: item.cores; when: comandos.item !== null }
         Binding { target: comandos.item; property: "escala"; value: item.escala; when: comandos.item !== null }
-        Binding { target: comandos.item; property: "numaLinha"; value: item.larga; when: comandos.item !== null }
+        Binding { target: comandos.item; property: "volumeAberto"; value: item.volumeAberto; when: comandos.item !== null }
+        Connections {
+            target: comandos.item
+            function onVolumePedido() { item.volumePedido() }
+            function onRodada(angulo) { item.rodada(angulo) }
+        }
         Binding { target: comandos.item; property: "nome"; value: item.completo; when: comandos.item !== null }
         Binding { target: comandos.item; property: "sessao"; value: item.vinculo ? item.vinculo.sessao : null; when: comandos.item !== null }
         Binding { target: comandos.item; property: "fluxos"; value: item.vinculo ? item.vinculo.fluxos : []; when: comandos.item !== null }

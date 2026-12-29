@@ -22,6 +22,7 @@ ecm_target_qml_sources(serraosminiaturas SOURCES
     qml/Miniatura.qml
     qml/Imagem.qml
     qml/Midia.qml
-    qml/Comandos.qml)
+    qml/Comandos.qml
+    qml/Volume.qml)
 target_link_libraries(serraosminiaturas PRIVATE Qt6::DBus Qt6::Quick Qt6::Qml KF6::ConfigCore KF6::WindowSystem)
 ecm_finalize_qml_module(serraosminiaturas DESTINATION ${KDE_INSTALL_QMLDIR})
