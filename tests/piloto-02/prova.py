@@ -11,7 +11,7 @@ MEIO = (1280, 930)
 OSD = "busctl --user call org.kde.plasmashell /org/kde/osdService org.kde.osdService "
 SH = "/home/teste/seq.sh"
 def tiro(nome): qmp({"execute": "screendump", "arguments": {"filename": f"{os.getcwd()}/{nome}.ppm", "format": "ppm"}})
-def P(nome, e=0.35, cx=CX): foto(nome, e); recortar(nome, cx)
+def P(nome, e=0.35, cx=None): foto(nome, e); recortar(nome, cx or CX)
 def tecla(q): teclas(q, pausa=0.02)
 def atalho(a, comp="kmix"): ui(f"busctl --user call org.kde.kglobalaccel /component/{comp} org.kde.kglobalaccel.Component invokeShortcut s '{a}'", mostra=False)
 def osd(m): ui(OSD + m, mostra=False)
@@ -60,7 +60,12 @@ NATIVO = {}
 def nativo_(pre):
     """o indicador do Plasma, sem a prova, nos mesmos casos"""
     vol_(45, False); sumir(); tecla("volumeup"); P(f"{pre}-volume"); NATIVO["geo"] = janelas_osd(); sumir(); tecla("audiomute"); P(f"{pre}-mudo"); sumir(); tecla("audiomute"); P(f"{pre}-reativado"); sumir()
-nativo_("0-nativo"); guardar("antes"); T0 = no_topo()
+def localizar():
+    """onde a janela está de verdade, antes de fotografar ou medir qualquer pixel"""
+    global MEIO, CX
+    vol_(45, False); sumir(); tecla("volumeup"); time.sleep(0.2); g = janelas_osd(); sumir(); x, y, w, h = [int(v) for v in g[0].split(" ")[0].split(",")]
+    MEIO = (x + w // 2, y + h // 2); CX = (MEIO[0] - 240, MEIO[1] - 80, MEIO[0] + 240, MEIO[1] + 80); log("janela do indicador:", g, "· centro", MEIO)
+localizar(); nativo_("0-nativo"); guardar("antes"); T0 = no_topo()
 r = vm("sudo pacman -U --noconfirm ~/prova.pkg.tar.zst 2>&1 | tail -n 2; pacman -Ql serraos-prova-indicadores | grep -v '/$'")[1]
 r = prova2("ativar"); confere("ligar, sem reiniciar o Plasma", "Prova ligada" in r, r); novas()
 
@@ -165,13 +170,33 @@ def volta():
     r = prova2("ativar"); vol_(45, False); sumir(); novas(); tecla("volumeup"); P("10-religada"); m = so(); confere("ligar de novo, com a janela já criada", any("50%" in x for x in m), m); sumir(); r2 = prova2("ativar"); confere("ligar duas vezes não repete", "já está ligada" in r2, r2)
     novo_login(); som(); mic(); novas(); som_do_kde("sessao-nova"); vol_(45, False); sumir(); novas(); tecla("volumeup"); P("10-sessao-nova"); m = so(); confere("numa sessão nova continua ligada", any("50%" in x for x in m), m); sumir()
     r = prova2("voltar"); r = vm("sudo pacman -R --noconfirm serraos-prova-indicadores 2>&1 | tail -n 1; pacman -Q | grep serraos-; LC_ALL=C pacman -Qkk serraos-pure-glass serraos-visual 2>&1 | tail -n 2")[1]; confere("pacote retirado e base íntegra", r.count("0 altered files") == 2 and "prova-indicadores" not in r.split("\n", 1)[1], r); time.sleep(3); guardar("depois"); d = compara("antes", "depois"); confere("preferências e topo iguais aos de antes da prova", d == "" and no_topo() == T0, d); reabrir(); som_do_kde("base"); vol_(45, False); sumir(); tecla("volumeup"); P("10-base"); confere("a base mostra o nativo", igual("0-nativo-volume", "10-base", (0, 0, 480, 160), 24)[0] < 120); sumir()
+DESDE = [""]
+def esperados(nome):
+    """os avisos provocados de propósito ficam aqui, à parte; o que vier depois conta como inesperado"""
+    r = avisos_da_prova(); log(f"avisos esperados · {nome}:", r); DESDE[0] = vm("sleep 1; date '+%Y-%m-%d %H:%M:%S'", mostra=False)[1].strip(); return r
+def avisos_da_prova(): return vm("journalctl --user -b --no-pager -o cat " + (f"--since '{DESDE[0]}' " if DESDE[0] else "") + "| grep -E 'serraos-indicadores:|org.serraos.indicadores|prova.indicadores|serraos/indicadores' | grep -v -E 'chegou|: mostra|janela vestida|Started|COMMAND|systemd' | sort | uniq -c | head -20", mostra=False)[1].strip()
+D_ = "/usr/lib/qt6/qml/org/serraos/indicadores"
+def variante(n): vm(f"cd ~ && mkdir -p variante-{n} && curl -fsS http://10.0.2.2:8099/faltas/{n}.tar | tar -x -C variante-{n} && sudo cp -r variante-{n}/indicadores/. {D_}/", mostra=False)
+def tocador():
+    """com um tocador aberto, o reprodutor de mídia do Plasma carrega antes: a falha vista no PC, com a versão antiga e com a nova"""
+    vm("sudo pacman -S --noconfirm --needed python-dbus python-gobject 2>&1 | tail -n 1; curl -fsS http://10.0.2.2:8099/tocadores.py -o ~/tocadores.py", 200); toca = lambda liga: vm("systemctl --user stop tocadores 2>/dev/null; " + ("systemd-run --user --collect -q --unit=tocadores python3 /home/teste/tocadores.py 'serraA=Tocador A=firefox=simples'; sleep 3" if liga else "true"), mostra=False)
+    def mudos():
+        vol_(50, False); vol_(80, False, "source"); sumir(); novas(); tecla("audiomute"); time.sleep(0.4); a = so(); sumir(); tecla("audiomute"); sumir(); novas(); atalho("mic_mute"); time.sleep(0.4); b = so(); sumir(); novas(); atalho("mic_mute"); time.sleep(0.4); c = so(); sumir(); return a[-1:] + b[-1:] + c[-1:]
+    BOM = ["som mudo 50/100 “Mudo”", "mic micMudo “Microfone silenciado”", "mic mic “Microfone ativado”"]
+    for v, rot in (("antigo", "0.1.0"), ("novo", "0.1.1")):
+        prova2("voltar"); variante(v); toca(True); reabrir(); prova2("ativar"); m = mudos(); av = avisos_da_prova(); ok_ = m == BOM and "sem o módulo" not in av
+        if v == "antigo": confere("0.1.0 com um tocador aberto ao ligar: a falha do PC se repete", not ok_ and "GlobalConfig" in av and "sem o módulo de som" in av, f"{m} {av}"); esperados("versão 0.1.0")
+        else: confere("0.1.1 com um tocador aberto ao ligar: mudo e microfone certos", ok_, f"{m} {av}")
+    reabrir(); m = mudos(); confere("0.1.1: o Plasma começa com o tocador já aberto", m == BOM, m)
+    toca(False); reabrir(); m = mudos(); toca(True); time.sleep(3); n = mudos(); confere("0.1.1: o tocador abre depois", m == BOM and n == BOM, f"{m} {n}")
+    novo_login(); som(); mic(); toca(True); m = mudos(); confere("0.1.1: sessão nova, com tocador", m == BOM, m); toca(False)
 def faltas():
     """sem uma peça interna, o indicador nativo continua funcionando"""
     D = "/usr/lib/qt6/qml/org/serraos/indicadores"; vol_(45, False)
     for n, diz_ in (("servico", "sem o serviço"), ("janela", "sem a janela do indicador"), ("fundo", "sem o fundo nativo"), ("som", "sem o módulo de som")):
         vm(f"cd ~ && rm -rf variante && mkdir variante && curl -fsS http://10.0.2.2:8099/faltas/{n}.tar | tar -x -C variante && sudo rm -rf {D} && sudo cp -r variante/indicadores {D}", mostra=False); reabrir(28 if n == "servico" else 20); vol_(45, False); sumir(); novas_antes = diario_i(); tecla("volumeup"); P(f"11-sem-{n}"); sumir(); tecla("audiomute"); P(f"11-sem-{n}-mudo"); l = diario_i()[-8:]; sumir(); tecla("audiomute"); sumir()
         q, x = igual("0-nativo-volume", f"11-sem-{n}", (0, 0, 480, 160), 24); confere(f"sem {n}: {'só o texto de zero e mudo fica o do Plasma' if n == 'som' else 'o indicador é o nativo'}, com um aviso no diário", (q < 120) == (n != "som") and any(diz_ in y for y in l + novas_antes[-8:]), f"{x} {l}")
-    vm(f"sudo rm -rf {D}", mostra=False); reabrir(); vol_(45, False); sumir(); tecla("volumeup"); P("11-sem-modulo"); q, x = igual("0-nativo-volume", "11-sem-modulo", (0, 0, 480, 160), 24); confere("sem o módulo inteiro: nativo", q < 120, x); foto("11-sem-modulo-topo", 0.2); recortar("11-sem-modulo-topo", (1100, 0, 2560, 44)); vm("sudo pacman -U --noconfirm ~/prova.pkg.tar.zst 2>&1 | tail -n 1"); reabrir(); LIDO[0] = len(diario_i())
+    vm(f"sudo rm -rf {D}", mostra=False); reabrir(); vol_(45, False); sumir(); tecla("volumeup"); P("11-sem-modulo"); q, x = igual("0-nativo-volume", "11-sem-modulo", (0, 0, 480, 160), 24); confere("sem o módulo inteiro: nativo", q < 120, x); foto("11-sem-modulo-topo", 0.2); recortar("11-sem-modulo-topo", (1100, 0, 2560, 44)); esperados("peças retiradas"); vm("sudo pacman -U --noconfirm ~/prova.pkg.tar.zst 2>&1 | tail -n 1"); reabrir(); LIDO[0] = len(diario_i())
 def bloqueio():
     """a tela de bloqueio usa a cópia dela, sem mudança"""
     def tela(n): ui("loginctl lock-session", mostra=False); time.sleep(5); teclas("shift"); time.sleep(1.5); tecla("volumeup"); P(n, 0.3, (900, 500, 1660, 1200)); time.sleep(2); vm("loginctl unlock-sessions || sudo loginctl unlock-sessions", mostra=False); time.sleep(4)
@@ -186,7 +211,7 @@ def prancha():
     log(novas())
 def diario_limpo():
     """erros de QML da prova no diário"""
-    r = vm("journalctl --user -b --no-pager -o cat | grep -E 'org.serraos.indicadores|prova.indicadores|serraos/indicadores' | grep -v -E 'chegou|mostra|naoexiste|is not installed|sem o|Started|COMMAND|systemd' | sort | uniq -c | head -20", mostra=False)[1]; confere("nenhum erro da prova no diário", r.strip() == "", r); confere("o Plasma não caiu", vm("coredumpctl list --no-pager 2>/dev/null | grep -c -i plasmashell", mostra=False)[1].split()[:1] == ["0"])
-TODAS = dict(estados=estados, simulados=simulados, acima=acima, rapida=rapida, foco=foco, preferencia=preferencia, repouso=repouso, leitura=leitura_, grande=grande, primeira=primeira, volta=volta, faltas=faltas, bloqueio=bloqueio, prancha=prancha, diario=diario_limpo)
+    r = avisos_da_prova(); confere("nenhum aviso inesperado da prova no diário", r == "", r); confere("o Plasma não caiu", vm("coredumpctl list --no-pager 2>/dev/null | grep -c -i plasmashell", mostra=False)[1].split()[:1] == ["0"])
+TODAS = dict(estados=estados, simulados=simulados, acima=acima, rapida=rapida, foco=foco, preferencia=preferencia, repouso=repouso, leitura=leitura_, grande=grande, primeira=primeira, volta=volta, tocador=tocador, faltas=faltas, bloqueio=bloqueio, prancha=prancha, diario=diario_limpo)
 for n in os.environ.get("PARTES", "").split() or TODAS: parte(n, TODAS[n])
 fim()

@@ -18,7 +18,9 @@ QtObject {
         onMudoChanged: { if (mudo) nivelEm = 0; else reativadoEm = Date.now(); raiz.mexeu(tipo) }
         onAlvoChanged: { nivelEm = 0; reativadoEm = 0; raiz.mexeu(tipo) }
     }
-    readonly property GlobalConfig ajustes: GlobalConfig { }
+    // sem o tipo na propriedade, como o KDE faz na barra de tarefas: o reprodutor de mídia tem outra classe com este mesmo nome,
+    // e, quando ele carrega antes, o Qt recusaria esta
+    readonly property QtObject ajustes: GlobalConfig { }
     readonly property int limite: ajustes.raiseMaximumVolume ? 150 : 100      // só para começar: cada mensagem traz o seu
     readonly property Fonte som: Fonte { tipo: "som"; alvo: PreferredDevice.sink }
     readonly property Fonte mic: Fonte { tipo: "mic"; alvo: PreferredDevice.source }

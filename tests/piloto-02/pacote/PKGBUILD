@@ -1,7 +1,7 @@
 # SerraOS — Piloto 02: PROVA reversível dos indicadores temporários, sobre o serraos-pure-glass 0.7.8. Montada só no ensaio, para a VM:
 # não faz parte de nenhum pacote publicado, e a instalação sozinha não muda nada (quem liga e desliga é serraos-prova-indicadores).
 pkgname=serraos-prova-indicadores
-pkgver=0.1.0
+pkgver=0.1.1
 pkgrel=1
 pkgdesc="SerraOS: prova dos indicadores temporários (só para a VM)"
 arch=(x86_64)

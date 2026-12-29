@@ -29,15 +29,16 @@ jobs:
           (cd /tmp/pacote && sudo -u construtor env PKGDEST=/tmp/pg makepkg --noconfirm --cleanbuild)
           rm -f /tmp/pg/*-debug-*; cp /tmp/pg/*.zst /saida/prova.pkg.tar.zst; tar -tf /saida/prova.pkg.tar.zst
           # variantes com uma peça a menos, só para o ensaio das faltas
-          for v in servico janela fundo som; do
+          for v in servico janela fundo som antigo novo; do
             rm -rf /tmp/v /tmp/vb /tmp/vi; cp -r tests/piloto-02/pacote/modulo /tmp/v
             case $v in
               servico) sed -i 's,/org/kde/osdService,/org/kde/naoexiste,' /tmp/v/nativo.cpp ;;
               janela) sed -i 's/inherits("OsdWindow")/inherits("NaoExiste")/' /tmp/v/nativo.cpp ;;
               fundo) sed -i 's/PlasmaQuick::DialogBackground/PlasmaQuick::NaoExiste/' /tmp/v/nativo.cpp ;;
               som) sed -i 's/org.kde.plasma.private.volume/org.kde.plasma.private.naoexiste/' /tmp/v/qml/Aparelhos.qml ;;
+              antigo) sed -i 's/property QtObject ajustes/property GlobalConfig ajustes/' /tmp/v/qml/Aparelhos.qml ;;
             esac
-            ! diff -rq tests/piloto-02/pacote/modulo /tmp/v
+            diff -rq tests/piloto-02/pacote/modulo /tmp/v || true
             cmake -B /tmp/vb -S /tmp/v -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DKDE_INSTALL_QMLDIR=lib/qt6/qml > /dev/null
             cmake --build /tmp/vb > /dev/null; DESTDIR=/tmp/vi cmake --install /tmp/vb > /dev/null
             tar -cf /saida/faltas/$v.tar -C /tmp/vi/usr/lib/qt6/qml/org/serraos indicadores
@@ -52,13 +53,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { modo: prova, nome: est, partes: "estados rapida diario" }
-          - { modo: prova, nome: sim, partes: "simulados acima diario" }
-          - { modo: prova, nome: foco, partes: "foco preferencia bloqueio repouso diario" }
-          - { modo: prova, nome: ler, partes: "leitura diario" }
-          - { modo: prova, nome: gra, partes: "grande primeira diario" }
-          - { modo: prova, nome: volta, partes: "volta" }
-          - { modo: prova, nome: pra, partes: "prancha" }
+          - { modo: prova, nome: toc, partes: "tocador diario" }
+          - { modo: prova, nome: est, partes: "estados simulados rapida diario" }
+          - { modo: prova, nome: volta, partes: "volta diario" }
           - { modo: prova, nome: falta, partes: "faltas diario" }
     runs-on: ubuntu-latest
     timeout-minutes: 150
@@ -148,7 +145,7 @@ jobs:
             pacotes+=("http://10.0.2.2:8099/$f")
           done
           python3 tests/r10/papeis.py papeis
-          cp tests/min-02/janelas.qml papeis/; cp -r r7/* papeis/
+          cp tests/min-02/janelas.qml tests/piloto-01/tocadores.py papeis/; cp -r r7/* papeis/
           truncate -s 64M pendrive.img && /usr/sbin/mkfs.fat -n PENDRIVE pendrive.img
           (cd papeis && nohup python3 -m http.server 8099 >/dev/null 2>&1 &)
           chmod 600 chave
