@@ -52,8 +52,9 @@ PlasmoidItem {
         case "fechar": s.expanded = false; return "ok"
         case "painel": return JSON.stringify(Object.assign({ x: w.x, y: w.y, w: w.width, h: w.height, vis: w.visible, util: [w.mainItem.width, w.mainItem.height], qual: s.activeApplet ? s.activeApplet.plasmoid.pluginName : "" }, ler(w, w.mainItem)))
         case "icone": { const l = []; anda(bandeja, (x) => { if (x.itemId === a) l.push(ret(x.Window.window, x)) }, 0); return JSON.stringify(l) }
-        case "moldura": { let m = null; for (const c of bandeja.parent.children) if (c.applet && c.applet.plasmoid.pluginName === "org.serraos.bandeja") for (const o of c.applet.children) if ("comLista" in o) m = o
-            return m ? JSON.stringify([m.qual, m.comLista, m.aplicada, m.limite, m.natural(), m.lista ? [String(m.lista), m.lista.contentHeight, m.lista.topMargin] : null]) : "sem moldura" }
+        case "moldura": { let p = raiz.parent, m = null; while (p && !(p instanceof GridLayout)) p = p.parent
+            for (const f of p.children) if (f.applet && f.applet.plasmoid && f.applet.plasmoid.pluginName === "org.serraos.bandeja") for (const o of f.applet.children) if ("comLista" in o) m = o
+            return m ? JSON.stringify([m.qual, m.comLista, m.aplicada, m.limite, m.natural(), m.lista ? [String(m.lista), m.lista.contentHeight, m.lista.count] : null]) : "sem moldura" }
         case "sinal": { const p = achar("org.kde.plasma.notifications"); return JSON.stringify([p.plasmoid.icon, p.toolTipMainText, p.toolTipSubText, p.plasmoid.status]) }
         }
         return "?"

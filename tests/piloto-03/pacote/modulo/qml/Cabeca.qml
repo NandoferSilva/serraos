@@ -101,7 +101,7 @@ RowLayout {
         }
         BotaoGlifo {
             visible: c.mi.closable
-            cores: c.cores; escala: c.e; glifo: "fechar"
+            cores: c.cores; escala: c.e; glifo: "fechar"; cheio: c.forte
             nome: c.dicaFechar || i18nd(c.dominio, "Close"); descricao: c.origem
             onAcionado: c.mi.closeClicked()
         }

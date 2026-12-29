@@ -69,7 +69,7 @@ Item {
         visible: !v.flutuante
         anchors.fill: parent
         radius: 13 * v.escala
-        color: Qt.alpha(v.cores.solido, v.cores.opacidade < 1 ? 0.4 : 0)
+        color: Qt.alpha(v.cores.solido, v.cores.opacidade < 1 ? 0.55 : 0)
     }
     Rectangle {
         visible: !v.flutuante

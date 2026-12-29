@@ -50,12 +50,19 @@ Item {
         const l = descer(p, (x) => ("contentHeight" in x) && ("section" in x) && ("currentIndex" in x) && ("contentItem" in x), 0)
         if (l === lista) { if (l) varrer(); return }
         lista = l
-        if (l) varrer(); else console.warn(registro, "serraos-avisos: sem a lista do histórico · ele continua nativo")
+        if (l) { varrer(); medir() } else console.warn(registro, "serraos-avisos: sem a lista do histórico · ele continua nativo")
     }
     Connections {
         target: h.lista ? h.lista.contentItem : null
         function onChildrenChanged() { Qt.callLater(h.varrer) }
     }
+    // na primeira abertura, a moldura pode medir antes de a lista existir e ficar na altura de reserva: quando a lista tem conteúdo, ela mede de novo
+    Connections {
+        target: h.lista
+        function onContentHeightChanged() { h.medir() }
+        function onVisibleChanged() { h.medir() }
+    }
+    function medir() { if (moldura && moldura.qual === id_ && moldura.lista !== lista) moldura.agendar() }
     Component { id: entradaComp; Entrada { } }
     component Entrada: Item {                    // acompanha uma linha: o Plasma pode trocar o conteúdo dela quando um grupo abre ou fecha
         id: en
