@@ -49,7 +49,8 @@ void Nativo::contornar()
 {
     if (!m_janela) return;
     QPainterPath p;
-    p.addRoundedRect(QRectF(QPointF(0, 0), QSizeF(m_janela->size())), m_raio, m_raio);
+    // 1 px para dentro: a borda do painel cobre a diferença, e nada desfocado escapa pelos cantos
+    p.addRoundedRect(QRectF(QPointF(0, 0), QSizeF(m_janela->size())).adjusted(1, 1, -1, -1), m_raio - 1, m_raio - 1);
     KWindowEffects::enableBlurBehind(m_janela, m_vidro, QRegion(p.toFillPolygon().toPolygon()));
 }
 void Nativo::despir()

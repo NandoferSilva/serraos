@@ -7,13 +7,13 @@ Item {
     id: fundo
     property Cores cores
     property real raio: 17
-    readonly property bool comVidro: Vidro.desfoque && cores.opacidade < 1
+    readonly property bool comVidro: Vidro.desfoque && cores !== null && cores.opacidade < 1
     anchors.fill: parent
     z: -1000
     Rectangle {
         anchors.fill: parent
         radius: fundo.raio
-        color: Qt.alpha(fundo.cores.solido, fundo.comVidro ? fundo.cores.opacidade : 1)
+        color: fundo.cores ? Qt.alpha(fundo.cores.solido, fundo.comVidro ? fundo.cores.opacidade : 1) : "transparent"
     }
     Rectangle {
         anchors.fill: parent
@@ -29,6 +29,6 @@ Item {
         radius: fundo.raio
         color: "transparent"
         border.width: 1
-        border.color: fundo.cores.moldura
+        border.color: fundo.cores ? fundo.cores.moldura : "transparent"
     }
 }

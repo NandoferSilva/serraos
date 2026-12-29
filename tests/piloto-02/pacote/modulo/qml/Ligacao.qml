@@ -56,7 +56,7 @@ Item {
         if (!c) return falta("o conteúdo do SerraOS")
         const f = material.createObject(j.contentItem, { cores: c.cores, raio: Qt.binding(() => c.raio) })
         const vidro = () => Vidro.desfoque && Vidro.nivel !== "off"
-        if (!f || !Nativo.vestir(j, c.raio, vidro())) { c.destroy(); if (f) f.destroy(); return falta("o fundo nativo") }
+        if (!f || !Nativo.vestir(j, c.raio, vidro())) { if (f) f.destroy(); c.destroy(); return falta("o fundo nativo") }
         c.leitura = Qt.binding(() => leitura.atual)
         c.margens = Qt.binding(() => ({ e: j.leftPadding, c: j.topPadding, d: j.rightPadding, b: j.bottomPadding }))
         c.animar = Qt.binding(() => raiz.assentado)
@@ -74,6 +74,7 @@ Item {
         janela = null
         j.mainItem = antigo
         Nativo.despir()
+        fundo.cores = null                   // sai antes do conteúdo, que é o dono das cores
         fundo.destroy()
         novo.destroy()
         antigo = novo = fundo = null

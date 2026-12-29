@@ -45,8 +45,10 @@ Item {
             traco: raiz.escuro ? 1.85 : 2.15
         }
         Kirigami.Icon {                      // o que não é da família continua com o ícone que o Plasma mandou
-            id: nativo
-            anchors.fill: parent
+            id: nativo                       // em 20 px o KDE arredondaria para o desenho de 16
+            anchors.centerIn: parent
+            width: 22 * raiz.escala
+            height: width
             source: raiz.m.simbolo ? "" : raiz.m.icone || ""
             visible: valid
         }
