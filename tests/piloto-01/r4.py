@@ -11,7 +11,7 @@ def acento(h, espera=2.5):
     ui(f"{k} true; busctl --user call org.kde.plasmashell.accentColor /AccentColor org.kde.plasmashell.accentColor setAccentColor u {0xff000000 + int(h[1:], 16)}; sleep 0.4; {k} false", mostra=False); time.sleep(espera)
 def cor_nova():
     """a cor vem no mesmo pacote da bandeja: aqui só se confere"""
-    r = vm("pacman -Q serraos-pure-glass", mostra=False)[1]; confere("cor e bandeja num pacote só", "0.7.8-1" in r, r)
+    r = vm("pacman -Q serraos-pure-glass", mostra=False)[1]; confere("cor e bandeja num pacote só", "0.7.9-1" in r, r)
 def recebido(): r = vm("journalctl --user -b --no-pager -o cat | grep 'serraos-painel: destaque' | tail -n 1", mostra=False)[1].split(); return (r[2], r[4]) if len(r) > 4 else ("", "")
 CX, CY = 2560 - 15 - 374, 44                                                                    # a Central
 def abre_central(): longe(); clicar(*BOTAO); time.sleep(1.1); parado_painel()
@@ -164,7 +164,7 @@ def HOJE():
     return round(1280 - 176 + 40 + n % 7 * 45.3), round(150 + n // 7 * 37)
 def pacote_():
     """a atualização como no PC: entra o pacote; sem ligar nada, só a cor muda; depois a bandeja, num passo; e a volta"""
-    guardar("base6"); tema("claro"); acento(CORES4["dourado"]); abre_central(); F("p-075-central", DIR); fecha_central(); guardar("base6"); r = prova_pacote(); confere("0.7.5-1 → 0.7.8-1, sem componente de prova", "0.7.8-1" in r and "prova" not in vm("pacman -Qlq serraos-pure-glass | grep -i prova; pacman -Qq | grep prova", mostra=False)[1], r); vm("echo 'serraos.painel.debug=true' >> ~/.config/QtProject/qtlogging.ini", mostra=False); reabrir()
+    guardar("base6"); tema("claro"); acento(CORES4["dourado"]); abre_central(); F("p-075-central", DIR); fecha_central(); guardar("base6"); r = prova_pacote(); confere("0.7.5-1 → 0.7.9-1, sem componente de prova", "0.7.9-1" in r and "prova" not in vm("pacman -Qlq serraos-pure-glass | grep -i prova; pacman -Qq | grep prova", mostra=False)[1], r); vm("echo 'serraos.painel.debug=true' >> ~/.config/QtProject/qtlogging.ini", mostra=False); reabrir()
     tocadores(SERRA); cena_t("video", pos=750); abre_(MI); F("p-so-pacote-midia", DIR); q = cmd("quem", MI); fecha_(); confere("só com o pacote novo a Mídia é a do Plasma, inteira", "serraos-midia" not in q, q); e = prova_b("estado"); confere("o estado diz como ligar", "bandeja ativar" in e, e)
 def fora_de_ordem():
     """voltar o pacote antes de desligar a bandeja (como ao iniciar uma cópia antiga do sistema): a cópia do comando desfaz"""

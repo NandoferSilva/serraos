@@ -46,4 +46,9 @@ PlasmoidItem {
         bandeja: raiz.bandeja
         registro: diario
     }
+    // e os indicadores no meio da tela (volume, brilho, microfone)
+    Loader {
+        source: Qt.resolvedUrl("Indicadores.qml")
+        onStatusChanged: if (status === Loader.Error) console.warn(diario, "serraos-bandeja: sem os indicadores do SerraOS; ficam os do Plasma")
+    }
 }
