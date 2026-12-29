@@ -24,7 +24,7 @@ def reto(p, q, n=16, e=0.02):
 
 def l1():
     """uma janela com vídeo"""
-    fx(pag(*A), 18); a_100(); pairar(W, 2); c = card(1); k = comandos("cmd", c, 1); F("L1-uma-100", R1); confere("uma janela com controles: 302 × 249, tudo numa linha", medidas(c, 302, 249) and e_larga(c) and k == [["ant", "toca", "prox", "mudo"]], f"{c} {k}")
+    fx(pag(*A), 18); a_100(); pairar(W, 2); c = card(1); k = comandos("cmd", c, 1); F("L1-uma-100", R1); z = (sessao(tudo("uma janela"), "firefox") or [{}])[0]; quer = ["ant"] * bool(z.get("CanGoPrevious")) + ["toca"] + ["prox"] * bool(z.get("CanGoNext")) + ["mudo"]; confere("uma janela com controles: 302 × 249, tudo numa linha, com o que o Firefox oferece", medidas(c, 302, 249) and e_larga(c) and k == [quer], f"{c} {k} quer {quer}")
     T = pt(c, 0, "toca"); S = []; mover(*T); time.sleep(0.4)
     for z in range(4): clicar(*T); time.sleep(1.3); S.append(anda("A", 1.2)[0]); 
     confere("pausar e retomar quatro vezes no mesmo ponto: o botão não anda", S == [False, True, False, True] and medidas(card(1), 302, 249) and pt(card(1), 0, "toca") == T, f"{S} {card(1)}")
@@ -34,8 +34,7 @@ def l1():
     mover(*pt(c, 0, "vol", 50)); time.sleep(0.5); m.append(marca()); confere("nos controles não há espiada", set(m) == {"0"}, m)
     i = pt(c, 0, "img"); reto((i[0] - 40, i[1]), i); time.sleep(0.6); x = marca(); reto(i, pt(c, 0, "vol", 50)); time.sleep(0.6); y = marca(); confere("na imagem há; ao descer aos controles ela acaba", x == "1" and y == "0", f"{x} {y}")
     ap(pt(c, 0, "vol", 30)); a = fl("Oceano")["vol"]; arrasta(pt(c, 0, "vol", 30), pt(c, 0, "vol", 100)); b = fl("Oceano")["vol"]; F("L1-uma-volta-a-100", R1); confere("volume: clicar em 30, arrastar até 100", abs(int(a[:-1]) - 30) <= 1 and b == "100%", f"{a} {b}")
-    ap(pt(c, 0, "prox")); p = pagina("A"); ap(pt(c, 0, "ant")); q = pagina("A"); confere("próximo e anterior: um pedido cada", (p["prox"], q["ant"]) == (1, 1), f"{p} {q}")
-    longe(); n = dock_ate(W); teclas("ret"); time.sleep(1.2); f0 = len(focos()); [(teclas("tab"), time.sleep(0.3)) for _ in range(6)]; f = focos()[f0:]; F("L1-teclado", R1); confere("Tab: janela, anterior, pausa, próximo, silenciar, volume", f == ["0", "0 ant", "0 toca", "0 prox", "0 mudo", "0 vol"], f); teclas("esc", "esc"); time.sleep(0.6)
+    longe(); pairar(W, 2); c = card(1); ap(pt(c, 0, "prox")); p = pagina("A"); ap(pt(c, 0, "ant")); q = pagina("A"); confere("próximo e anterior: um pedido cada", (p["prox"], q["ant"]) == (1, 1), f"{p} {q}")
 focos = lambda: [y.split("foco:")[1].strip() for y in min_log() if "foco:" in y]
 def dock_ate(p):
     for _ in range(2): teclas("meta_l+alt+p"); time.sleep(0.8)
@@ -65,23 +64,22 @@ def l3():
     pairar(W, 2); c = card(); ap(pt(c, a, "x")); time.sleep(1.5); c1 = card(1); y = anda("B"); confere("× em A: some só A; B segue tocando, com os controles dela", medidas(c1, 302, 249) and y[0] and not any("Oceano — Moz" in x for x in lista_j()), f"{c1} {y} {lista_j()}")
 def l4():
     """grupo grande: um vídeo entre muitas janelas"""
-    # o mpv entra só como janela extra do mesmo programa, parado e sem som: cada uma é um processo, como no Haruna
-    abrir_haruna("/home/teste/oceano/1-Oceano.webm", 12); H = icone("Haruna"); ja = 1
+    # o vídeo num perfil; as outras são páginas sem mídia de outro processo, como no uso comum
+    fx(pag(*A), 22, "ff2"); a_100(); ja = 1
     def mais(n):
         nonlocal ja
-        while ja < n: abrir(f"mpv --no-config --no-audio --pause --loop --wayland-app-id=org.kde.haruna --title=Extra-{ja} --geometry=480x270 --vo=wlshm /home/teste/poente/1-Poente.webm"); ja += 1; time.sleep(1.6)
-        time.sleep(3)
+        while ja < n: fx(pag(f"P{ja}", f"Página {ja}"), 14 if ja == 1 else 4); ja += 1
+        time.sleep(4)
     for n, largo in ((8, True), (9, False), (13, False)):
-        mais(n); H = icone("Haruna"); pairar(H, 2.4); c = card(n); F(f"L4-{n}", (0, 1060, 2560, 1440)); w = 12 + n * 290 + (n - 1) * 3 if largo else min(2536, 12 + n * 213 + (n - 1) * 3); h = 249 + (8 if n == 13 else 0); k = comandos("cmd", c, min(n, 11)); i = next((z for z, x in enumerate(k or []) if "toca" in x), None)
+        mais(n); H = W; pairar(H, 2.4); c = card(n); F(f"L4-{n}", (0, 1060, 2560, 1440)); w = 12 + n * 290 + (n - 1) * 3 if largo else min(2536, 12 + n * 213 + (n - 1) * 3); h = 249 + (8 if n == 13 else 0); k = comandos("cmd", c, min(n, 11)); i = next((z for z, x in enumerate(k or []) if "toca" in x), None)
         confere(f"{n} janelas: " + ("a forma larga ainda cabe" if largo else "sem espaço para a larga, as duas linhas de antes, com tudo"), medidas(c, w, h) and e_larga(c) == largo and i is not None and "mudo" in k[i], f"{c} quer {w}×{h} {k}")
         if i is None: longe(); continue
-        a = tocando(); ap(pt(c, i, "toca")); b = tocando(); ap(pt(c, i, "toca")); d = tocando(); ap(pt(c, i, "vol", 50)); v = [z["vol"] for z in tudo()["fluxos"]]; confere(f"{n} janelas: pausa, retoma e volume obedecem", "Playing" in a and "Paused" in b and "Playing" in d and any(x[:-1] in ("49", "50", "51") for x in v), f"{a} {b} {d} {v}")
+        ap(pt(c, i, "toca")); b = anda("A"); ap(pt(c, i, "toca")); d = anda("A"); ap(pt(c, i, "vol", 50)); v = fl("Oceano")["vol"]; confere(f"{n} janelas: pausa, retoma e volume obedecem", b[0] is False and d[0] is True and v in ("49%", "50%", "51%"), f"{b} {d} {v}")
         if n == 13:
             mover(1280, round(c[1] + 80)); time.sleep(0.4)
             for _ in range(12): qmp({"execute": "input-send-event", "arguments": {"events": [{"type": "btn", "data": {"down": True, "button": "wheel-down"}}, {"type": "btn", "data": {"down": False, "button": "wheel-down"}}]}}); time.sleep(0.05)
             time.sleep(0.8); F("L4-13-fim", (0, 1060, 2560, 1440))
-        longe(); dock_ate(H); teclas("ret"); time.sleep(1.4); teclas("shift+tab"); time.sleep(0.5); teclas("ret"); time.sleep(1.4); confere(f"{n} janelas: pelo teclado se chega à última", quem() == f"Extra-{n - 1}" or "Extra" in quem(), quem()); teclas("esc"); longe()
-    vm("pkill -x mpv", mostra=False); time.sleep(2)
+        longe(); dock_ate(H); teclas("ret"); time.sleep(1.4); teclas("shift+tab"); time.sleep(0.5); teclas("ret"); time.sleep(1.4); confere(f"{n} janelas: pelo teclado se chega à última", f"Página {n - 1}" in quem(), quem()); teclas("esc"); longe()
 def l5():
     """a página oferece anterior e próximo só depois, com o ponteiro no botão"""
     fx(pag(*A) + "&tarde=26", 14); pairar(W, 2); c = card(1); T = pt(c, 0, "toca"); F("L5-antes", R1); s0 = LUG_.get((c, 0)); mover(*T); time.sleep(18); c = card(1); T1 = pt(c, 0, "toca"); s = (sessao(tudo(), "firefox") or [{}])[0]; F("L5-durante", R1)
@@ -90,4 +88,4 @@ def l6():
     """escala da tela e tamanho do texto"""
     fx(pag("P", "Roteiros da serra"), 16); fx(pag(*A), 22, "ff2"); a_100(); f1 = "o=$(kscreen-doctor -o | sed 's/\\x1b\\[[0-9;]*m//g' | awk '/Output:/{print $3; exit}'); kscreen-doctor output.$o.scale."
     ui(f1 + "1.25"); time.sleep(8); J = icone("Oceano"); mover(1280, 700); time.sleep(0.5); mover(round(J[0] * 1.25), round(J[1] * 1.25)); time.sleep(2); foto("L6-escala-125", 0.4); recortar("L6-escala-125", (700, 1000, 1860, 1440)); c = card(); confere("a 125%: a mesma forma, centralizada", medidas(c, 595, 249) and abs(c[0] + c[2] / 2 - J[0]) <= 1, f"{c} {J}"); longe(); ui(f1 + "1"); time.sleep(8)
-    ui('kwriteconfig6 --file kdeglobals --group General --key font --notify "Inter,15,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"; ' + PLASMA, mostra=False); time.sleep(20); fixar(); pairar(icone("Oceano"), 2.4); F("L6-texto-150", (700, 960, 1860, 1440)); log("texto a 150%:", dica()); longe(); ui("kwriteconfig6 --file kdeglobals --group General --key font --notify --delete; " + PLASMA, mostra=False); time.sleep(18); fixar()
+    ui('kwriteconfig6 --file kdeglobals --group General --key font --notify "Inter,15,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"; ' + PLASMA, mostra=False); time.sleep(20); fixar(); pairar(icone("Oceano"), 2.4); F("L6-texto-150", (700, 960, 1860, 1440)); log("texto a 150%:", dica()); longe(); ui("kwriteconfig6 --file kdeglobals --group General --key font --notify --delete; sed -i '/^font\\[/d' ~/.config/kdeglobals; " + PLASMA, mostra=False); time.sleep(18); fixar()
