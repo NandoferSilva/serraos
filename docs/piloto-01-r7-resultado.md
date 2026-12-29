@@ -47,7 +47,7 @@ O valor sem o fundo é a mesma letra contra o cartão ao lado. Ele só faz falta
 
 ### 2. "Pausar" e "Reproduzir" por escrito na Mídia
 
-A lembrança dele procede. Na prévia aprovada, o botão com texto só aparecia no exemplo **"Ao vivo"**. Eu o estendi a toda fonte que só oferece pausar, como um vídeo avulso, e isso não ficou claro nos relatórios (VM/01).
+A lembrança dele procede. Na prévia aprovada, o botão com texto só aparecia no exemplo **"Ao vivo"**. Eu o estendi a toda fonte que só oferece pausar, como um vídeo avulso, e não avisei isso nos relatórios (VM/01).
 
 **Recomendo o botão redondo só com o símbolo em todos os casos**, como na miniatura. O nome continua na dica e para o leitor de tela.
 
