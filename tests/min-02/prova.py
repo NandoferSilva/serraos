@@ -5,14 +5,27 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from base2 import *
 PL = lambda: (ui(PLASMA, mostra=False), time.sleep(18), fixar())
 def sit(): r = [x for x in min_log() if "mídia:" in x]; return r[-1].split("mídia:")[1].strip() if r else "?"
+LUG_ = {}
 def card(n=2):
-    """cartão da prova com n janelas: x, y, largura, altura (a janela tem 40 px dos lados, 20 em cima, 52 embaixo e uma folga do estilo)"""
-    d = dica()
+    """cartão da prova com n janelas: x, y, largura, altura (a janela tem 40 px dos lados, 20 em cima, 52 embaixo e uma folga do estilo).
+    Desde a 0.7.7, com controles, as janelas do grupo usam a forma larga (290 no lugar de 213), se ela couber na tela"""
+    d = dica(); LUG_.clear()
     if not d: return None
-    w = min(2536, 12 + n * 213 + (n - 1) * 3); f = (d[2] - w - 80) / 2
+    larga = 12 + n * 290 + (n - 1) * 3; w = larga if d[2] - 80 >= larga else min(2536, 12 + n * 213 + (n - 1) * 3); f = (d[2] - w - 80) / 2
     return d[0] + 40 + f, d[1] + 20 + f, w, d[3] - 72 - 2 * f
+def e_larga(c): return bool(c) and round(c[2] - 9) % 293 == 0
 def pt(c, i, o, vol=None, som_so=False):
     if not c: return 1280, 700
+    if e_larga(c):
+        x, y = c[0] + 6 + 293 * i, c[1] + 6; yc = y + 215.5
+        if o in ("img", "x", "vazio"): return tuple(round(v) for v in {"x": (x + 273, y + 18), "img": (x + 145, y + 114), "vazio": (x + 145, y + 216)}[o])
+        if (c, i) not in LUG_:      # o botão cheio está em 41 (com anterior e próximo) ou em 9: é o que se vê na tela
+            foto("lug", 0.05); im = abrir_img("lug"); q = lambda dx: im.getpixel((round(x + dx), round(yc))); dif = lambda a, b: max(abs(a[k] - b[k]) for k in range(3)); fundo = q(3)
+            LUG_[c, i] = "faixas" if dif(q(44.5), fundo) > 40 else "so" if dif(q(12.5), fundo) > 40 else "som"
+        m = LUG_[c, i]
+        if m == "som" and not som_so and o in ("toca", "ant", "prox") or m == "so" and o in ("ant", "prox"): return round(x + 145), round(c[1] + c[3] + 1)     # não há
+        t = 57.5 if m == "faixas" else 25.5; s = 9 if som_so or m == "som" else 118 if m == "faixas" else 50; l, r = s + 28 + 6.5, 245 - 6.5
+        return tuple(round(v) for v in {"toca": (x + t, yc), "ant": (x + 21, yc), "prox": (x + 94, yc), "mudo": (x + s + 9.5, yc), "vol": (x + l + (vol or 0) / 100 * (r - l), yc)}[o])
     x, y = c[0] + 6 + 216 * i, c[1] + 6; ys = y + 162 + (14 if som_so else 56)
     return tuple(round(v) for v in {"toca": (x + 106.5, y + 181.5), "ant": (x + 66, y + 181.5), "prox": (x + 147, y + 181.5), "mudo": (x + 18.5, ys), "vol": (x + 43.5 + (vol or 0) / 100 * 115, ys), "x": (x + 196, y + 18), "img": (x + 106, y + 95), "vazio": (x + 106, y + 200)}[o])
 def ap(p): mover(*p); time.sleep(0.3); clicar(*p); time.sleep(1.1)

@@ -21,15 +21,26 @@ Item {
     readonly property var partes: {
         const l = []
         if (sessao) {
-            if (sessao.canGoPrevious) l.push("ant")
+            if (sessao.canGoPrevious && (!numaLinha || comFaixas)) l.push("ant")
             if (tocando ? sessao.canPause : sessao.canPlay) l.push("toca")
-            if (sessao.canGoNext) l.push("prox")
+            if (sessao.canGoNext && (!numaLinha || comFaixas)) l.push("prox")
         }
         if (comSom) l.push("mudo", "vol")
         return l
     }
     // com sessão, a linha do volume tem lugar guardado: pausar pode encerrar o som, e os botões não devem andar
-    implicitHeight: (sessao ? 75 : comSom ? 33 : 0) * escala
+    implicitHeight: (numaLinha ? (sessao || comSom ? 40 : 0) : sessao ? 75 : comSom ? 33 : 0) * escala
+    // numa linha só: anterior, tocar, próximo e volume. O lugar de anterior e próximo existe se a sessão os oferece, e fica
+    // guardado depois: um clique não muda o lugar do seguinte. Se chegarem com o ponteiro nos controles, esperam ele sair
+    property bool numaLinha: false
+    readonly property bool temFaixas: !!sessao && (sessao.canGoPrevious || sessao.canGoNext)
+    property bool comFaixas: false
+    function reservar() { if (temFaixas && !naLinha.hovered) comFaixas = true }
+    onTemFaixasChanged: reservar()
+    onSessaoChanged: { comFaixas = false; reservar() }
+    Component.onCompleted: reservar()
+    HoverHandler { id: naLinha; onHoveredChanged: raiz.reservar() }
+    readonly property real fimDoTransporte: (!sessao ? 9 : comFaixas ? 110 : 42) * escala
 
     function acionar(p) {
         if (partes.indexOf(p) < 0) return false
@@ -139,17 +150,18 @@ Item {
         id: transporte
         visible: raiz.sessao !== null
         width: parent.width
-        height: 39 * raiz.escala
+        height: (raiz.numaLinha ? 37 : 39) * raiz.escala
         Botao {
             anchors.verticalCenter: parent.verticalCenter
             anchors.right: principal.left
-            anchors.rightMargin: 8 * raiz.escala
+            anchors.rightMargin: (raiz.numaLinha ? 4 : 8) * raiz.escala
             width: 32 * raiz.escala; height: width
             parte: "ant"; rotulo: "Anterior"; desenho: "ant"
         }
         Botao {
             id: principal
-            anchors.centerIn: parent
+            x: raiz.numaLinha ? (raiz.comFaixas ? 41 : 9) * raiz.escala : (parent.width - width) / 2
+            anchors.verticalCenter: parent.verticalCenter
             width: 33 * raiz.escala; height: width
             cheia: true
             parte: "toca"; rotulo: raiz.tocando ? "Pausar" : "Reproduzir"
@@ -159,7 +171,7 @@ Item {
         Botao {
             anchors.verticalCenter: parent.verticalCenter
             anchors.left: principal.right
-            anchors.leftMargin: 8 * raiz.escala
+            anchors.leftMargin: (raiz.numaLinha ? 4 : 8) * raiz.escala
             width: 32 * raiz.escala; height: width
             parte: "prox"; rotulo: "Próximo"; desenho: "prox"
         }
@@ -167,10 +179,10 @@ Item {
     Item {
         id: som
         visible: raiz.comSom
-        x: 9 * raiz.escala
-        y: raiz.sessao ? 42 * raiz.escala : 0
-        width: parent.width - 18 * raiz.escala
-        height: 28 * raiz.escala
+        x: raiz.numaLinha ? raiz.fimDoTransporte + (raiz.sessao ? 8 * raiz.escala : 0) : 9 * raiz.escala
+        y: !raiz.numaLinha && raiz.sessao ? 42 * raiz.escala : 0
+        width: parent.width - x - 9 * raiz.escala
+        height: (raiz.numaLinha ? 37 : 28) * raiz.escala
         Botao {
             id: alto
             x: -4 * raiz.escala
@@ -184,7 +196,7 @@ Item {
             id: numero
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
-            width: 34 * raiz.escala
+            width: (raiz.numaLinha ? 31 : 34) * raiz.escala
             horizontalAlignment: Text.AlignRight
             text: raiz.mostrado + "%"
             textFormat: Text.PlainText

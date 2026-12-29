@@ -18,6 +18,9 @@ Item {
     property var midia: null
     property string parteEscolhida: ""
     property real altura: 162 * escala
+    property bool larga: false               // a forma com controles numa linha só (302 × 249): imagem maior, a mesma para o grupo todo
+    readonly property real imagemL: (larga ? 272 : 195) * escala
+    readonly property real imagemA: (larga ? 153 : 115) * escala
     // o que esta janela pode comandar com certeza (nada, se houver dúvida)
     readonly property var vinculo: midia ? midia.doProcesso(midia.pidDe(janela)) : null
     readonly property var partes: comandos.item ? comandos.item.partes : []
@@ -36,7 +39,7 @@ Item {
     }
     readonly property bool sobre: ponteiro.hovered
 
-    implicitWidth: 213 * escala
+    implicitWidth: imagemL + 18 * escala
     implicitHeight: altura
     Accessible.role: Accessible.Button
     Accessible.name: completo + (minimizada ? ", minimizada" : "")
@@ -53,7 +56,7 @@ Item {
     MouseArea {
         id: area
         width: parent.width
-        height: (10 + 17 + 11 + 115 + 9) * item.escala      // a janela; embaixo ficam os controles, que não a ativam
+        height: (10 + 17 + 11 + (item.larga ? 6 : 9)) * item.escala + item.imagemA      // a janela; embaixo ficam os controles, que não a ativam
         hoverEnabled: true
         acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
         onClicked: (e) => {
@@ -122,8 +125,8 @@ Item {
         id: quadro
         x: 9 * item.escala
         y: 38 * item.escala
-        width: item.width - 18 * item.escala
-        height: 115 * item.escala
+        width: item.imagemL
+        height: item.imagemA
         radius: 7 * item.escala
         color: item.cores.escuro ? Qt.rgba(14 / 255, 23 / 255, 31 / 255, 0.47) : Qt.rgba(23 / 255, 41 / 255, 60 / 255, 0.10)
         HoverHandler {
@@ -157,6 +160,7 @@ Item {
         source: "Comandos.qml"
         Binding { target: comandos.item; property: "cores"; value: item.cores; when: comandos.item !== null }
         Binding { target: comandos.item; property: "escala"; value: item.escala; when: comandos.item !== null }
+        Binding { target: comandos.item; property: "numaLinha"; value: item.larga; when: comandos.item !== null }
         Binding { target: comandos.item; property: "nome"; value: item.completo; when: comandos.item !== null }
         Binding { target: comandos.item; property: "sessao"; value: item.vinculo ? item.vinculo.sessao : null; when: comandos.item !== null }
         Binding { target: comandos.item; property: "fluxos"; value: item.vinculo ? item.vinculo.fluxos : []; when: comandos.item !== null }

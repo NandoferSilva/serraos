@@ -17,7 +17,6 @@ Acionavel {
     opacity: ligado ? 1 : 0.38
     Accessible.checkable: marcado
     Accessible.checked: marcado
-    Rectangle { anchors.fill: parent; radius: botao.raio; color: botao.cores.calcoSinal; visible: botao.marcado && !botao.cheio }
     Rectangle {
         anchors.fill: parent
         radius: botao.raio

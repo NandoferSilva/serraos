@@ -258,15 +258,14 @@ Item {
             // ---- comandos
             Secao {
                 id: comandos
-                readonly property bool so: !m.temFaixas && !m.temAleatorio && !m.temRepetir     // só tocar e pausar
-                alto: 4 + (so ? 36 : 46) * m.escala + 15
+                alto: 4 + 46 * m.escala + 15
               RowLayout {
                 y: 4
                 width: parent.width
                 height: parent.height - 19
                 spacing: 0
                 Botao {
-                    visible: m.temAleatorio && !comandos.so
+                    visible: m.temAleatorio
                     cores: tons; escala: m.escala; glifo: "aleatorio"
                     marcado: m.app !== null && m.app.shuffle === Mpris.ShuffleStatus.On
                     nome: marcado ? "Aleatório ligado" : "Aleatório"
@@ -274,7 +273,7 @@ Item {
                 }
                 Item { Layout.fillWidth: true }
                 Botao {
-                    visible: !comandos.so && m.temFaixas
+                    visible: m.temFaixas
                     cores: tons; escala: m.escala; glifo: "anterior"; tamanho: 23
                     nome: "Anterior"
                     ligado: m.app !== null && m.app.canGoPrevious
@@ -282,7 +281,6 @@ Item {
                 }
                 Item { Layout.fillWidth: true }
                 Botao {
-                    visible: !comandos.so
                     cores: tons; escala: m.escala; cheio: true; tamanho: 23
                     Layout.preferredWidth: 46 * m.escala; Layout.preferredHeight: 46 * m.escala
                     glifo: m.tocando ? "pausar" : "tocar"
@@ -290,30 +288,9 @@ Item {
                     ligado: m.podeTocar
                     onAcionado: m.app.togglePlaying()
                 }
-                Acionavel {                                 // com texto, quando é a única ação
-                    id: unico
-                    visible: comandos.so
-                    cores: tons
-                    nome: m.tocando ? "Pausar" : "Reproduzir"
-                    ligado: m.podeTocar
-                    raio: height / 2
-                    opacity: ligado ? 1 : 0.38
-                    Layout.preferredWidth: rotuloUnico.width + 48 * m.escala
-                    Layout.preferredHeight: 36 * m.escala
-                    onAcionado: m.app.togglePlaying()
-                    Rectangle { anchors.fill: parent; radius: unico.raio; color: tons.destaque }
-                    Rectangle { anchors.fill: parent; radius: unico.raio; color: Qt.rgba(1, 1, 1, 0.14); visible: unico.sobre }
-                    Row {
-                        id: rotuloUnico
-                        anchors.centerIn: parent
-                        spacing: 8
-                        Desenho { anchors.verticalCenter: parent.verticalCenter; nome: m.tocando ? "pausar" : "tocar"; cor: tons.sobreAcao; tamanho: 16 * m.escala }
-                        Text { anchors.verticalCenter: parent.verticalCenter; text: unico.nome; color: tons.sobreAcao; font.pixelSize: 13 * m.escala; font.weight: 600 }
-                    }
-                }
                 Item { Layout.fillWidth: true }
                 Botao {
-                    visible: !comandos.so && m.temFaixas
+                    visible: m.temFaixas
                     cores: tons; escala: m.escala; glifo: "proximo"; tamanho: 23
                     nome: "Próximo"
                     ligado: m.app !== null && m.app.canGoNext
@@ -322,7 +299,7 @@ Item {
                 Item { Layout.fillWidth: true }
                 Botao {
                     id: repetir
-                    visible: m.temRepetir && !comandos.so
+                    visible: m.temRepetir
                     readonly property int modo: m.app ? m.app.loopStatus : 0
                     cores: tons; escala: m.escala; glifo: "repetir"
                     marcado: modo === Mpris.LoopStatus.Playlist || modo === Mpris.LoopStatus.Track

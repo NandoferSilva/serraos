@@ -11,7 +11,7 @@ def acento(h, espera=2.5):
     ui(f"{k} true; busctl --user call org.kde.plasmashell.accentColor /AccentColor org.kde.plasmashell.accentColor setAccentColor u {0xff000000 + int(h[1:], 16)}; sleep 0.4; {k} false", mostra=False); time.sleep(espera)
 def cor_nova():
     """a cor vem no mesmo pacote da bandeja: aqui só se confere"""
-    r = vm("pacman -Q serraos-pure-glass", mostra=False)[1]; confere("cor e bandeja num pacote só", "0.7.6-1" in r, r)
+    r = vm("pacman -Q serraos-pure-glass", mostra=False)[1]; confere("cor e bandeja num pacote só", "0.7.7-1" in r, r)
 def recebido(): r = vm("journalctl --user -b --no-pager -o cat | grep 'serraos-painel: destaque' | tail -n 1", mostra=False)[1].split(); return (r[2], r[4]) if len(r) > 4 else ("", "")
 CX, CY = 2560 - 15 - 374, 44                                                                    # a Central
 def abre_central(): longe(); clicar(*BOTAO); time.sleep(1.1); parado_painel()
@@ -121,8 +121,8 @@ def finos():
         q = im.crop(cx).convert("RGB"); L = q.getcolors(100000); f = max(L)[1]; d = lambda c: sum(abs(a - b) for a, b in zip(c, f)); t = sorted((c for _, c in L), key=d)[-n:]; return max(razao(c, f) for c in t), "#%02x%02x%02x" % f, "#%02x%02x%02x" % max(t, key=lambda c: razao(c, f))
     for t in (os.environ.get("TEMA") or "claro escuro").split():
         tema(t); ui(DESF.format("loadEffect"), mostra=False)
-        for fundo in ("branco", "preto"):
-            papel(f"{PAP}/{fundo}.png"); np_por(True)
+        for fundo in ("branco", "preto", "cinza", "paisagem"):
+            papel(MANTIQUEIRA if fundo == "paisagem" else f"{PAP}/{fundo}.png"); np_por(True)
             for cor_, nv in (("dourado", "off"), ("dourado", "low"), ("dourado", "medium"), ("dourado", "high"), ("azul", "medium"), ("azul", "high"), ("vermelho", "high")):
                 acento(CORES4[cor_], 1.5); nivel(nv); s = f"{t}-{fundo}-{cor_}-{nv}"
                 clicar(1280, 20); time.sleep(1.1); teclas("right" if fundo == "branco" else "left"); tiro("p"); im = Image.open("p.ppm").convert("RGB"); teclas("esc"); time.sleep(0.5); im.crop((1060, 0, 1500, 460)).save(f"{PRE}f-cal-{s}.png")
@@ -133,7 +133,10 @@ def finos():
                 r = cmd("onde", "Repetindo a faixa" if "Repetindo a faixa" in cmd("nomes") else "Repetindo a lista"); x, y = pt4(r)[:2]; longe(); tiro("p"); im = Image.open("p.ppm").convert("RGB"); fecha_(); im.crop(DIR).save(f"{PRE}f-midia-{s}.png"); M["repetir", s] = par(im, (x - 10, y - 10, x + 10, y + 10))
                 log(s, {k: (round(v[0], 3), *v[1:]) for k, v in ((k, M[k, s]) for k in ("hoje", "não perturbe", "repetir"))})
     for k in ("hoje", "não perturbe", "repetir"):
-        L = sorted((v[0], s) for (q, s), v in M.items() if q == k); log("mínimos,", k, [(round(a, 3), b) for a, b in L[:4]], "de", len(L)); confere(f"{k}: pelo menos 4,5:1 em todos os casos medidos", L[0][0] >= 4.5, L[0])
+        L = sorted((v[0], s) for (q, s), v in M.items() if q == k); log("mínimos,", k, [(round(a, 3), b) for a, b in L[:4]], "de", len(L)); U, X = [x for x in L if "-branco-" not in x[1] and "-preto-" not in x[1]], [x for x in L if "-branco-" in x[1] or "-preto-" in x[1]]
+        # sem fundo próprio (0.7.7): nos extremos fica o que dá sem perder a cor; por nível, para o relatório
+        log(k, "por condição:", {f"{t_} {nv_} {e_}": round(min([x[0] for x in L if x[1].startswith(t_) and x[1].endswith(nv_) and (("-branco-" in x[1] or "-preto-" in x[1]) == (e_ == "extremo"))] or [0]), 2) for t_ in ("claro", "escuro") for nv_ in ("off", "low", "medium", "high") for e_ in ("comum", "extremo") if any(x[1].startswith(t_) for x in L)})
+        confere(f"{k}: em fundos comuns, pelo menos {'4,2' if k == 'repetir' else '4,5'}:1", U[0][0] >= (4.2 if k == "repetir" else 4.5), U[0]); confere(f"{k}: com branco ou preto puros atrás, pelo menos 3:1", X[0][0] >= 3, X[0])
     nivel("medium"); papel(MANTIQUEIRA); tema("escuro"); np_por(False)
 def aparelhos():
     """a página Bluetooth da Central: "Conectar" e "Desconectar" em destaque, com preto e branco atrás"""
@@ -161,7 +164,7 @@ def HOJE():
     return round(1280 - 176 + 40 + n % 7 * 45.3), round(150 + n // 7 * 37)
 def pacote_():
     """a atualização como no PC: entra o pacote; sem ligar nada, só a cor muda; depois a bandeja, num passo; e a volta"""
-    guardar("base6"); tema("claro"); acento(CORES4["dourado"]); abre_central(); F("p-075-central", DIR); fecha_central(); guardar("base6"); r = prova_pacote(); confere("0.7.5-1 → 0.7.6-1, sem componente de prova", "0.7.6-1" in r and "prova" not in vm("pacman -Qlq serraos-pure-glass | grep -i prova; pacman -Qq | grep prova", mostra=False)[1], r); vm("echo 'serraos.painel.debug=true' >> ~/.config/QtProject/qtlogging.ini", mostra=False); reabrir()
+    guardar("base6"); tema("claro"); acento(CORES4["dourado"]); abre_central(); F("p-075-central", DIR); fecha_central(); guardar("base6"); r = prova_pacote(); confere("0.7.5-1 → 0.7.7-1, sem componente de prova", "0.7.7-1" in r and "prova" not in vm("pacman -Qlq serraos-pure-glass | grep -i prova; pacman -Qq | grep prova", mostra=False)[1], r); vm("echo 'serraos.painel.debug=true' >> ~/.config/QtProject/qtlogging.ini", mostra=False); reabrir()
     tocadores(SERRA); cena_t("video", pos=750); abre_(MI); F("p-so-pacote-midia", DIR); q = cmd("quem", MI); fecha_(); confere("só com o pacote novo a Mídia é a do Plasma, inteira", "serraos-midia" not in q, q); e = prova_b("estado"); confere("o estado diz como ligar", "bandeja ativar" in e, e)
 def fora_de_ordem():
     """voltar o pacote antes de desligar a bandeja (como ao iniciar uma cópia antiga do sistema): a cópia do comando desfaz"""

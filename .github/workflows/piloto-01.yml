@@ -3,7 +3,7 @@ name: Piloto 01
 
 on:
   push:
-    branches: [candidata-076]
+    branches: [candidata-077]
     paths: [".github/workflows/piloto-01.yml", "tests/piloto-01/**", "pacotes/serraos-pure-glass/**"]
   workflow_dispatch:
 
@@ -21,10 +21,30 @@ jobs:
     container: archlinux:base-devel
     steps:
       - uses: actions/checkout@v4
-      # o mesmo pacote que passou na etapa curta: nada é montado de novo
-      - uses: actions/download-artifact@v4
-        with: { name: pacotes-piloto, path: /saida, run-id: 52391483752, github-token: "${{ github.token }}" }
-      - run: cd /saida && sha256sum *.zst && ls faltas
+      - name: Montar a candidata e a sonda
+        run: |
+          pacman -Syu --noconfirm --needed git cmake extra-cmake-modules qt6-base qt6-declarative kwindowsystem kconfig python python-pillow nodejs
+          node tests/piloto-01/tons.mjs
+          T=tests/piloto-01; cmake -B /tmp/b -S $T/ferramentas/olheiro -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DKDE_INSTALL_QMLDIR=lib/qt6/qml && cmake --build /tmp/b && DESTDIR=/tmp/i cmake --install /tmp/b
+          mkdir -p /tmp/ferr/qml /saida; cp -r /tmp/i/usr/lib/qt6/qml/* /tmp/ferr/qml/; cp -r $T/ferramentas/sonda /tmp/ferr/sonda; gcc -shared -fPIC -O2 -U_FORTIFY_SOURCE -o /tmp/ferr/rfk.so $T/ferramentas/rfk.c; tar -cf /saida/ferramentas.tar -C /tmp ferr
+          python3 $T/capas.py /saida; cp $T/tocadores.py $T/bluez_falso.py $T/rfkfalso.py /saida/
+          useradd -m construtor; echo 'construtor ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/construtor; cp -r . /tmp/repo; chown -R construtor /tmp/repo; install -d -o construtor /tmp/pg
+          (cd /tmp/repo/pacotes/serraos-pure-glass && sudo -u construtor env PKGDEST=/tmp/pg makepkg --syncdeps --noconfirm --cleanbuild)
+          rm -f /tmp/pg/*-debug-*; cp /tmp/pg/*.zst /saida/; tar -tf /tmp/pg/*.zst | grep -E "bandeja|estilos" | head -40
+          # variantes do módulo das miniaturas com uma peça a menos, só para o ensaio das faltas
+          mkdir -p /saida/faltas; m=pacotes/serraos-pure-glass/miniaturas
+          for v in inteiro windows janela midia; do
+            rm -rf /tmp/v /tmp/vb /tmp/vi; cp -r $m /tmp/v
+            case $v in
+              windows) sed -i 's/"windows", "isGroup"/"windowsX", "isGroup"/' /tmp/v/qml/Miniaturas.qml; grep -q windowsX /tmp/v/qml/Miniaturas.qml ;;
+              janela) sed -i 's/PlasmaQuick::DialogBackground")/PlasmaQuick::NaoExiste")/' /tmp/v/moldura.cpp; grep -q NaoExiste /tmp/v/moldura.cpp ;;
+              midia) sed -i 's/org.kde.plasma.private.mpris/org.kde.plasma.private.naoexiste/' /tmp/v/qml/Midia.qml; grep -q naoexiste /tmp/v/qml/Midia.qml ;;
+            esac
+            cmake -B /tmp/vb -S /tmp/v -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DKDE_INSTALL_QMLDIR=lib/qt6/qml > /dev/null
+            cmake --build /tmp/vb > /dev/null; DESTDIR=/tmp/vi cmake --install /tmp/vb > /dev/null
+            tar -cf /saida/faltas/$v.tar -C /tmp/vi/usr/lib/qt6/qml/org/serraos miniaturas
+          done
+          (cd /saida && sha256sum *.zst); ls -lR /saida
       - uses: actions/upload-artifact@v4
         with: { name: pacotes-piloto, path: /saida, retention-days: 7 }
 
@@ -34,20 +54,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { modo: prova, nome: p, partes: "pacote ligar cara erros volta4 fora" }
-          - { modo: prova, nome: mc, tema: claro, partes: "ligar leitura finos erros" }
-          - { modo: prova, nome: me, tema: escuro, partes: "ligar leitura finos erros" }
-          - { modo: prova, nome: q, partes: "ligar troca4 estados4 erros" }
-          - { modo: prova, nome: x, partes: "ligar externo temas aparelhos erros" }
-          - { modo: prova, nome: a, partes: "ligar opacidade desfoque janela comandos lugares rastro erros" }
-          - { modo: prova, nome: b, partes: "ligar conteudo bluetooth recriacao grande reais longa erros" }
-          - { modo: prova, nome: d, partes: "tam ligar volta erros desligar depois ausente" }
-          - { modo: prova, nome: t, partes: "ligar forcas ciclos perda entrada erros" }
-          - { modo: prova, nome: n, partes: "aviso0 ligar aviso1 grade rotulos erros" }
-          - { modo: regressao, nome: r, partes: "" }
-          - { modo: clique, nome: clique, pasta: cand-076, partes: "" }
-          - { modo: candidata, nome: cand, pasta: cand-076, partes: "" }
-          - { modo: bateria, nome: bat, pasta: cand-076, partes: "" }
+          - { modo: prova, nome: u, partes: "ligar unica aparelhos erros integra" }
+          - { modo: prova, nome: fc, tema: claro, partes: "ligar finos erros" }
+          - { modo: prova, nome: fe, tema: escuro, partes: "ligar finos erros" }
+          - { modo: bateria, nome: larga, pasta: cand-077, partes: "l1 l2 l3 l5 l6 l4" }
     runs-on: ubuntu-latest
     timeout-minutes: 150
     env:
@@ -136,7 +146,7 @@ jobs:
             pacotes+=("http://10.0.2.2:8099/$f")
           done
           # a que está no PC; o ensaio do clique parte dela
-          gh release download repo -R "$GITHUB_REPOSITORY" -p serraos-pure-glass-0.7.5-1-x86_64.pkg.tar.zst -D papeis --clobber
+          gh release download repo -R "$GITHUB_REPOSITORY" -p serraos-pure-glass-0.7.5-1-x86_64.pkg.tar.zst -p serraos-pure-glass-0.7.6-1-x86_64.pkg.tar.zst -D papeis --clobber
           gh release download repo -R "$GITHUB_REPOSITORY" -p serraos-pure-glass-0.7.3-2-x86_64.pkg.tar.zst -D papeis --clobber
           python3 tests/r10/papeis.py papeis
           cp tests/min-02/janelas.qml tests/min-02/*.webm papeis/
