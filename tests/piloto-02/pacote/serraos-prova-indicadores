@@ -1,0 +1,24 @@
+#!/bin/bash
+# SerraOS — Piloto 02 (prova): liga e desliga, neste usuário, o desenho do SerraOS nos indicadores de volume, brilho e microfone.
+#   serraos-prova-indicadores ativar | voltar | estado
+# Só acrescenta ou retira um miniaplicativo invisível do topo. Não grava preferência, não reinicia o Plasma e não edita arquivo do KDE.
+set -u
+mini=org.serraos.prova.indicadores
+[ "$(id -u)" -eq 0 ] && { echo "Rode sem sudo, como o seu usuário."; exit 1; }
+plasma() { dbus-send --session --type=method_call --print-reply --dest=org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "string:$1" 2>&1; }
+no_topo() { plasma 'var n = 0; panels().forEach(function (p) { n += p.widgets("'$mini'").length; }); print("N" + n);' | grep -o 'N[0-9]*' | tr -d N; }
+n=$(no_topo); [ -n "$n" ] || { echo "O Plasma não respondeu. Nada foi alterado."; exit 1; }
+case "${1:-}" in
+estado) pacman -Q serraos-pure-glass serraos-prova-indicadores plasma-workspace plasma-pa kwin qt6-base 2>/dev/null; [ "$n" -gt 0 ] && echo "prova: ligada" || echo "prova: desligada" ;;
+ativar)
+    [ "$n" -gt 0 ] && { echo "A prova já está ligada."; exit 0; }
+    [ -f /usr/lib/qt6/qml/org/serraos/painel/qmldir ] && [ -f /usr/lib/qt6/qml/org/serraos/topo/qmldir ] || { echo "Falta o serraos-pure-glass 0.7.8. Nada foi alterado."; exit 1; }
+    if ldd /usr/lib/qt6/qml/org/serraos/indicadores/*.so 2>/dev/null | grep "not found"; then echo "A prova foi compilada para outra versão do sistema. Nada foi alterado."; exit 1; fi
+    r=$(plasma 'var n = 0; panels().forEach(function (p) { if (!n && p.location === "top" && p.widgets("org.kde.plasma.systemtray").length) { p.addWidget("'$mini'"); n = 1; } }); if (!n) throw new Error("sem topo");') || { echo "O Plasma recusou. Nada foi alterado."; echo "$r"; exit 1; }
+    echo "Prova ligada: vale já no próximo ajuste de volume." ;;
+voltar)
+    [ "$n" -gt 0 ] || { echo "A prova não está ligada."; exit 0; }
+    plasma 'panels().forEach(function (p) { p.widgets("'$mini'").forEach(function (w) { w.remove(); }); });' >/dev/null
+    echo "Prova desligada: o indicador voltou a ser o do Plasma." ;;
+*) echo "uso: serraos-prova-indicadores ativar|voltar|estado"; exit 1 ;;
+esac

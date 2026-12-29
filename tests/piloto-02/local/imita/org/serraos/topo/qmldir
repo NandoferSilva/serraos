@@ -1,0 +1,3 @@
+module org.serraos.topo
+singleton Vidro 1.0 Vidro.qml
+singleton Destaque 1.0 Destaque.qml

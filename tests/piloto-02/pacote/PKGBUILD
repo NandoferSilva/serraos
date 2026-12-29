@@ -1,0 +1,27 @@
+# SerraOS — Piloto 02: PROVA reversível dos indicadores temporários, sobre o serraos-pure-glass 0.7.8. Montada só no ensaio, para a VM:
+# não faz parte de nenhum pacote publicado, e a instalação sozinha não muda nada (quem liga e desliga é serraos-prova-indicadores).
+pkgname=serraos-prova-indicadores
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="SerraOS: prova dos indicadores temporários (só para a VM)"
+arch=(x86_64)
+url="https://github.com/NandoferSilva/serraos"
+license=(GPL-3.0-or-later)
+depends=(plasma-workspace plasma-pa kwindowsystem qt6-declarative)
+makedepends=(cmake extra-cmake-modules)
+source=()
+sha256sums=()
+build() {
+  cmake -B build -S "$startdir/modulo" -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DKDE_INSTALL_QMLDIR=lib/qt6/qml
+  cmake --build build
+}
+check() {
+  # só lê: nada de pedir volume, brilho ou mudo, nem de gravar configuração
+  if grep -rnE 'writeConfig|Plasmoid.configuration|\.save\(|setVolume|setMuted|\.muted *= |\.volume *= |busctl|asyncCall|createMethodCall' "$startdir/modulo" "$startdir/plasmoide"; then return 1; fi
+}
+package() {
+  DESTDIR="$pkgdir" cmake --install build
+  install -Dm755 "$startdir/serraos-prova-indicadores" "$pkgdir/usr/bin/serraos-prova-indicadores"
+  install -d "$pkgdir/usr/share/plasma/plasmoids"
+  cp -r "$startdir/plasmoide" "$pkgdir/usr/share/plasma/plasmoids/org.serraos.prova.indicadores"
+}
