@@ -11,7 +11,7 @@ def claro(img, p, r=7): return max(min(img.getpixel((p[0] + dx, p[1] + dy))) for
 def comandos(nome, c, n):
     """os botões que estão à vista embaixo de cada janela: pelo brilho no lugar deles (tema escuro)"""
     foto(nome, 0.3); im = abrir_img(nome)
-    return [[o for o in ("ant", "toca", "prox", "mudo") if pt(c, i, o)[1] < c[1] + c[3] - 4 and claro(im, pt(c, i, o)) > 150] for i in range(n)] if c else None
+    return [[o for o in ("ant", "toca", "prox", "som") if pt(c, i, o)[1] < c[1] + c[3] - 4 and claro(im, pt(c, i, o)) > 150] for i in range(n)] if c else None
 def est(): return {k: (round(pagina(k)["t"], 1), pagina(k)["parado"], pagina(k)["vol"]) for k in ("A", "B") if pagina(k)}
 def meio(p):
     mover(*p); time.sleep(0.5)
@@ -129,8 +129,8 @@ def b4():
     ap(pt(c3, 0, "toca")); a = anda("A"); ap(pt(c3, 0, "toca")); b = anda("A"); confere("fechar a segunda: os controles voltam e obedecem", s2 == "janela" and a[0] is False and b[0] is True, f"{s2} {a} {b}")
 def b5():
     """um gesto pela metade quando o vínculo se perde"""
-    fx(pag(*A), 18); pairar(W, 2); c = card(1); ap(pt(c, 0, "vol", 80)); mover(*pt(c, 0, "vol", 80)); time.sleep(0.2); botao(True); mover(*pt(c, 0, "vol", 60)); time.sleep(0.6); v0 = fl("Oceano")["vol"]
-    fx(pag(*B), 10); s1 = sit(); mover(*pt(c, 0, "vol", 20)); time.sleep(0.3); mover(*pt(c, 0, "vol", 10)); time.sleep(0.6); botao(False); time.sleep(1); x, y = fl("Oceano"), fl("Poente"); confere("arraste do volume no meio: para no valor de antes e não atinge a outra janela", s1 == "compacto" and x["vol"] == v0 and y["vol"] not in ("10%", "20%") and not x["mudo"] and not y["mudo"], f"{v0} → {x['vol']} · Poente {y['vol']} · {s1}")
+    fx(pag(*A), 18); pairar(W, 2); c = card(1); P8, P6, P2, P1 = (pt(c, 0, "vol", z) for z in (80, 60, 20, 10)); ap(P8); time.sleep(0.2); botao(True); mover(*P6); time.sleep(0.6); v0 = fl("Oceano")["vol"]
+    fx(pag(*B), 10); s1 = sit(); mover(*P2); time.sleep(0.3); mover(*P1); time.sleep(0.6); botao(False); time.sleep(1); x, y = fl("Oceano"), fl("Poente"); confere("arraste do volume no meio: para no valor de antes e não atinge a outra janela", s1 == "compacto" and x["vol"] == v0 and y["vol"] not in ("10%", "20%") and not x["mudo"] and not y["mudo"], f"{v0} → {x['vol']} · Poente {y['vol']} · {s1}")
     longe(); janela("Poente", "w.closeWindow();"); time.sleep(2.5); pairar(W, 2); c = card(1); s0 = sit(); mover(*pt(c, 0, "toca")); time.sleep(0.4); botao(True); time.sleep(0.2); fx(pag(*B), 10); s1 = sit(); botao(False); time.sleep(1); a, b = anda("A"), anda("B"); confere("botão de pausa apertado no meio: soltar não pausa ninguém", s0 == "janela" and s1 == "compacto" and a[0] and b[0], f"{s0} {s1} {a} {b}")
 def b6():
     """como o Plasma conta: outra área de trabalho e vídeo flutuante"""

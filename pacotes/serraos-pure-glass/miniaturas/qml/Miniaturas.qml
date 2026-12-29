@@ -144,5 +144,10 @@ Item {
         if (k === Qt.Key_Return || k === Qt.Key_Enter || k === Qt.Key_Space) return c.ativarEscolhida()
         return false
     }
+    function recolherVolume() {              // o Esc da Dock passa primeiro por aqui (lançador)
+        if (!conteudo || !conteudo.volumeEm) return false
+        conteudo.fecharVolume()
+        return true
+    }
     onConteinerChanged: if (conteiner) moldura.aoTeclar(conteiner, raiz.tecla)
 }
