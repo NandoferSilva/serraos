@@ -16,15 +16,50 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  montar:
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    steps:
+      - uses: actions/checkout@v4
+      - name: Montar a prova
+        run: |
+          pacman -Syu --noconfirm --needed git cmake extra-cmake-modules qt6-base qt6-declarative kwindowsystem plasma-workspace plasma-pa nodejs
+          node tests/piloto-02/tons.mjs
+          mkdir -p /saida/faltas; useradd -m construtor; cp -r tests/piloto-02/pacote /tmp/pacote; chown -R construtor /tmp/pacote; install -d -o construtor /tmp/pg
+          (cd /tmp/pacote && sudo -u construtor env PKGDEST=/tmp/pg makepkg --noconfirm --cleanbuild)
+          rm -f /tmp/pg/*-debug-*; cp /tmp/pg/*.zst /saida/prova.pkg.tar.zst; tar -tf /saida/prova.pkg.tar.zst
+          # variantes com uma peça a menos, só para o ensaio das faltas
+          for v in servico janela fundo som; do
+            rm -rf /tmp/v /tmp/vb /tmp/vi; cp -r tests/piloto-02/pacote/modulo /tmp/v
+            case $v in
+              servico) sed -i 's,/org/kde/osdService,/org/kde/naoexiste,' /tmp/v/nativo.cpp ;;
+              janela) sed -i 's/inherits("OsdWindow")/inherits("NaoExiste")/' /tmp/v/nativo.cpp ;;
+              fundo) sed -i 's/PlasmaQuick::DialogBackground/PlasmaQuick::NaoExiste/' /tmp/v/nativo.cpp ;;
+              som) sed -i 's/org.kde.plasma.private.volume/org.kde.plasma.private.naoexiste/' /tmp/v/qml/Aparelhos.qml ;;
+            esac
+            ! diff -rq tests/piloto-02/pacote/modulo /tmp/v
+            cmake -B /tmp/vb -S /tmp/v -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DKDE_INSTALL_QMLDIR=lib/qt6/qml > /dev/null
+            cmake --build /tmp/vb > /dev/null; DESTDIR=/tmp/vi cmake --install /tmp/vb > /dev/null
+            tar -cf /saida/faltas/$v.tar -C /tmp/vi/usr/lib/qt6/qml/org/serraos indicadores
+          done
+          sha256sum /saida/prova.pkg.tar.zst; ls -lR /saida
+      - uses: actions/upload-artifact@v4
+        with: { name: pacotes-piloto, path: /saida, retention-days: 7 }
+
   r07-7:
+    needs: montar
     strategy:
       fail-fast: false
       matrix:
         include:
+          - { modo: prova, nome: est, partes: "estados rapida diario" }
+          - { modo: prova, nome: sim, partes: "simulados acima diario" }
+          - { modo: prova, nome: foco, partes: "foco preferencia bloqueio repouso diario" }
+          - { modo: prova, nome: ler, partes: "leitura diario" }
+          - { modo: prova, nome: gra, partes: "grande primeira diario" }
           - { modo: prova, nome: volta, partes: "volta" }
-          - { modo: prova, nome: volta2, partes: "volta" }
           - { modo: prova, nome: pra, partes: "prancha" }
-          - { modo: prova, nome: volta3, partes: "volta diario" }
+          - { modo: prova, nome: falta, partes: "faltas diario" }
     runs-on: ubuntu-latest
     timeout-minutes: 150
     env:
@@ -94,7 +129,7 @@ jobs:
           key: remoto-vm-1-${{ hashFiles('tests/remoto/boot-remoto') }}
 
       - uses: actions/download-artifact@v4
-        with: { name: pacotes-piloto, path: r7, run-id: 52542464678, github-token: "${{ github.token }}" }
+        with: { name: pacotes-piloto, path: r7 }
 
       - name: Ensaiar
         run: |
