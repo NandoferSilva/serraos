@@ -23,6 +23,7 @@ jobs:
         include:
           - { modo: prova, nome: volta, partes: "volta" }
           - { modo: prova, nome: volta2, partes: "volta" }
+          - { modo: prova, nome: pra, partes: "prancha" }
           - { modo: prova, nome: volta3, partes: "volta diario" }
     runs-on: ubuntu-latest
     timeout-minutes: 150

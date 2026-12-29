@@ -176,9 +176,17 @@ def bloqueio():
     """a tela de bloqueio usa a cópia dela, sem mudança"""
     def tela(n): ui("loginctl lock-session", mostra=False); time.sleep(5); teclas("shift"); time.sleep(1.5); tecla("volumeup"); P(n, 0.3, (900, 500, 1660, 1200)); time.sleep(2); vm("loginctl unlock-sessions || sudo loginctl unlock-sessions", mostra=False); time.sleep(4)
     vol_(45, False); sumir(); tela("12-bloqueio-com"); prova2("voltar"); vol_(45, False); sumir(); tela("12-bloqueio-sem"); q, x = igual("12-bloqueio-com", "12-bloqueio-sem", (0, 0, 760, 700), 24); log("bloqueio com e sem a prova:", x); prova2("ativar"); confere("os arquivos da tela de bloqueio são os do Plasma", "0 altered files" in vm("LC_ALL=C pacman -Qkk plasma-desktop kscreenlocker 2>&1 | tail -n 2", mostra=False)[1])
+def prancha():
+    """o mesmo conjunto nos dois temas, no Médio, para a prancha em tamanho real"""
+    for t in ("escuro", "claro"):
+        tema(t); ui(DESF.format("loadEffect"), mostra=False); time.sleep(1); acento(CORES4["dourado"])
+        for n, antes, faz in (("volume", lambda: vol_(45, False), lambda: tecla("volumeup")), ("zero", lambda: vol_(5, False), lambda: vol_(0)), ("mudo", lambda: vol_(50, False), lambda: tecla("audiomute")), ("som-reativado", lambda: None, lambda: tecla("audiomute")), ("brilho", lambda: None, lambda: monitor(70, i="Virtual-1")),
+                              ("mic", lambda: vol_(70, False, "source"), lambda: atalho("increase_microphone_volume")), ("mic-silenciado", lambda: None, lambda: atalho("mic_mute")), ("mic-ativado", lambda: None, lambda: atalho("mic_mute"))): antes(); mover(1200, 700); sumir(); longe(); faz(); P(f"14-{t}-{n}"); sumir()
+        prova2("voltar"); vol_(45, False); sumir(); longe(); tecla("volumeup"); P(f"14-{t}-nativo-volume"); sumir(); tecla("audiomute"); P(f"14-{t}-nativo-mudo"); sumir(); tecla("audiomute"); sumir(); atalho("mic_mute"); P(f"14-{t}-nativo-mic"); sumir(); atalho("mic_mute"); sumir(); prova2("ativar")
+    log(novas())
 def diario_limpo():
     """erros de QML da prova no diário"""
     r = vm("journalctl --user -b --no-pager -o cat | grep -E 'org.serraos.indicadores|prova.indicadores|serraos/indicadores' | grep -v -E 'chegou|mostra|naoexiste|is not installed|sem o|Started|COMMAND|systemd' | sort | uniq -c | head -20", mostra=False)[1]; confere("nenhum erro da prova no diário", r.strip() == "", r); confere("o Plasma não caiu", vm("coredumpctl list --no-pager 2>/dev/null | grep -c -i plasmashell", mostra=False)[1].split()[:1] == ["0"])
-TODAS = dict(estados=estados, simulados=simulados, acima=acima, rapida=rapida, foco=foco, preferencia=preferencia, repouso=repouso, leitura=leitura_, grande=grande, primeira=primeira, volta=volta, faltas=faltas, bloqueio=bloqueio, diario=diario_limpo)
+TODAS = dict(estados=estados, simulados=simulados, acima=acima, rapida=rapida, foco=foco, preferencia=preferencia, repouso=repouso, leitura=leitura_, grande=grande, primeira=primeira, volta=volta, faltas=faltas, bloqueio=bloqueio, prancha=prancha, diario=diario_limpo)
 for n in os.environ.get("PARTES", "").split() or TODAS: parte(n, TODAS[n])
 fim()
