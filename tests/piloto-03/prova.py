@@ -195,11 +195,13 @@ def expandir_():
         for k in range(5): envia("Agenda", f"Compromisso {k + 1}", "para o grupo", t=700, icone="office-calendar"); time.sleep(1.4)
         tit = lambda p: [t[0].strip() for t in p["textos"] if re.match("Compromisso|Mostrar", t[0])]
         p = abrir_h(); r.append(tit(p)); F(f"exp-{rot}-1", cx=ALTO)
-        for n in (2, 3):
-            m = next((t for t in painel()["textos"] if "Mostrar" in t[0]), None)
-            if not m: break
-            clicar(*meio_(m)); time.sleep(1.2); p = painel(); r.append(tit(p)); F(f"exp-{rot}-{n}", cx=ALTO); log(rot, n, r[-1], "altura", p["h"], "vestidos", p["vestidos"])
-        if rot == "com": confere("as entradas que aparecem ao abrir o grupo vêm vestidas", len(r) > 1 and len(r[1]) >= 5, r)
+        # o botão "Mostrar mais" não aparece neste caso nem no Plasma (visto na rodada anterior); o caminho pelo teclado é o mesmo comando
+        V_ = [0]
+        for n, q in ((2, "right"), (3, "left")):
+            teclas("down", "down", q); time.sleep(1.2); p = painel(); r.append(tit(p)); F(f"exp-{rot}-{n}", cx=ALTO); V_[0] = max(V_[0], p["vestidos"]); log(rot, n, r[-1], "altura", p["h"], "vestidos", p["vestidos"])
+            m = next((t for t in p["textos"] if "Mostrar" in t[0]), None)
+            if m and q == "right": clicar(*meio_(m)); time.sleep(1.2); p = painel(); r.append(tit(p)); log(rot, "pelo botão:", r[-1]); teclas("down", "down", "right"); time.sleep(1)
+        if rot == "com": confere("as entradas que aparecem ao abrir o grupo vêm vestidas", len(r) > 1 and len(r[1]) >= 5 and V_[0] >= 6, r)
         fechar_h()
     confere("abrir e recolher o grupo: igual ao Plasma", R["com"] == R["sem"], R); prova3("ativar")
 def rolagem_():

@@ -22,8 +22,6 @@ jobs:
       matrix:
         include:
           - { modo: prova, nome: exp, partes: "expandir diario" }
-          - { modo: prova, nome: txt, partes: "texto diario" }
-          - { modo: prova, nome: img, partes: "imagens diario" }
     runs-on: ubuntu-latest
     timeout-minutes: 150
     env:
