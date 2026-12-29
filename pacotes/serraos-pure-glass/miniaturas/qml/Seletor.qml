@@ -29,11 +29,23 @@ Item {
     property string parte: ""                // o controle escolhido pelo teclado, dentro da janela escolhida
 
     readonly property real margem: 6 * escala
-    readonly property real larguraDaMiniatura: 213 * escala
+    // com controles, o grupo todo usa a forma larga, para títulos e imagens ficarem alinhados. Se ela não couber na tela, vale
+    // a estreita, com os controles em duas linhas: antes de encolher um botão ou perder o número do volume
+    readonly property bool larga: alturaEmDuasLinhas > 0 && quantas * 290 * escala + (quantas - 1) * 3 * escala + 2 * margem <= larguraMaxima
+    readonly property real larguraDaMiniatura: (larga ? 290 : 213) * escala
     // a linha de controles tem a altura da janela que mais pede; as imagens ficam alinhadas pelo alto
     readonly property var vinculos: midia ? Array.from(delegado.windows).map(j => midia.doProcesso(midia.pidDe(j))) : []
-    readonly property real alturaDosComandos: vinculos.reduce((m, v) => Math.max(m, v.sessao ? 75 : v.fluxos.length ? 33 : 0), 0) * escala
-    readonly property real alturaDaMiniatura: 162 * escala + alturaDosComandos
+    // uma sessão conta pelo que deixa fazer. Depois de contar, conta até o seletor fechar: um tocador que troca de faixa pode
+    // ficar um instante sem ações, e a janela não deve mudar de tamanho sob o ponteiro
+    property var contadas: []
+    function comAcoes(s) {
+        if (!s) return false
+        if (!(s.canPlay || s.canPause || s.canGoPrevious || s.canGoNext)) return contadas.indexOf(s) >= 0
+        if (contadas.indexOf(s) < 0) contadas.push(s)
+        return true
+    }
+    readonly property real alturaEmDuasLinhas: vinculos.reduce((m, v) => Math.max(m, comAcoes(v.sessao) ? 75 : v.fluxos.length ? 33 : 0), 0) * escala
+    readonly property real alturaDaMiniatura: larga ? 237 * escala : 162 * escala + alturaEmDuasLinhas
     readonly property real larguraTotal: quantas * larguraDaMiniatura + (quantas - 1) * 3 * escala
     readonly property real larguraMaxima: Screen.width - 24
     // a janela inteira, com a folga do estilo (4 px de cada lado), tem de caber na tela, ou o KWin a empurra de lado
@@ -67,7 +79,7 @@ Item {
         else if (Math.abs(p.x - partida.x) + Math.abs(p.y - partida.y) >= 6) contida = false
     }
     function conter() { partida = null; contida = true }
-    onNaTelaChanged: if (naTela) conter()    // aberto pelo teclado com o mouse parado ali: também espera ele andar
+    onNaTelaChanged: if (naTela) conter(); else contadas = []    // aberto pelo teclado com o mouse parado ali: também espera ele andar
     onWidthChanged: partida = null           // a janela do seletor mudou de lugar sob o ponteiro: isso não é andar
     readonly property string aVer: espia && naTela && !contida ? apontada : ""
     onAVerChanged: if (realce) realce.mostrar(aVer)
@@ -162,6 +174,7 @@ Item {
                 parteEscolhida: raiz.escolhida === index ? raiz.parte : ""
                 midia: raiz.midia
                 altura: raiz.alturaDaMiniatura
+                larga: raiz.larga
                 onAtivada: raiz.ativar(index)
                 onFechada: raiz.fechar(index)
                 onMenuPedido: raiz.menu(index)
@@ -221,6 +234,7 @@ Item {
                 parteEscolhida: raiz.escolhida === 0 ? raiz.parte : ""
                 midia: raiz.midia
                 altura: raiz.alturaDaMiniatura
+                larga: raiz.larga
                 onAtivada: raiz.ativar(0)
                 onFechada: raiz.fechar(0)
                 onMenuPedido: raiz.menu(0)

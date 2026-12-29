@@ -12,10 +12,12 @@ if (fila.length) {
   V.volume = 1; por(0)
   if ('mediaSession' in navigator) {
     navigator.mediaSession.metadata = new MediaMetadata({ title: document.title, artist: 'Ensaio', artwork: q.get('capa') ? [{ src: '/capa-' + n + '.png', sizes: '256x256', type: 'image/png' }] : [] })
-    if (fila.length > 1) {
+    const oferecer = () => {
       navigator.mediaSession.setActionHandler('previoustrack', () => { ant++; por(i - 1) })
       navigator.mediaSession.setActionHandler('nexttrack', () => { prox++; por(i + 1) })
     }
+    // tarde: a página só oferece anterior e próximo depois de N segundos
+    if (fila.length > 1) q.get('tarde') ? setTimeout(oferecer, 1000 * q.get('tarde')) : oferecer()
   }
 } else V.remove()
 setInterval(() => fetch('/e?' + new URLSearchParams({ n, t: V.currentTime || 0, p: V.paused ? 1 : 0, vol: V.volume, m: V.muted ? 1 : 0, i, ant, prox, h: document.hidden ? 1 : 0 })), 400)

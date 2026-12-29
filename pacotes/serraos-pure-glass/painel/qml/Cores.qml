@@ -20,10 +20,8 @@ QtObject {
     function de(t) { return rgba(t[0], t[1], t[2], 255) }
     readonly property color destaque: de(tons.cheio)            // anel de foco e chave ligada: 3:1 com o painel
     readonly property color destaqueBarra: de(tons.barra)       // barras: 3:1 com o painel e com o trilho
-    readonly property color destaqueTexto: de(tons.texto)       // textos e símbolos finos: 4,5:1, com o calço atrás
-    readonly property color calco: Qt.rgba(solido.r, solido.g, solido.b, tons.calco)
-    readonly property color destaqueSinal: de(tons.noSinal)     // o mesmo, num botão marcado
-    readonly property color calcoSinal: Qt.rgba(solido.r, solido.g, solido.b, tons.calcoSinal)
+    readonly property color destaqueTexto: de(tons.texto)       // textos e símbolos finos: 4,5:1
+    readonly property color destaqueSinal: de(tons.noSinal)     // o mesmo, sobre o fundo de um botão marcado
     readonly property color acao: destaque                      // botão principal, disco ligado, dia escolhido
     readonly property color sobreAcao: de(tons.sobre)           // o símbolo ou o texto em cima deles: 4,5:1
     readonly property color simbolo: escuro ? "#DFEBFA" : "#233745"
