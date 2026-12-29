@@ -46,7 +46,7 @@
 
 ## Comportamento conferido na VM
 
-- **Sequência rápida:** 29 mensagens alternadas em cerca de 2 s, uma janela só. Nenhum quadro misturou estados. Os estados mais curtos passaram entre dois quadros, mas estão no registro.
+- **Sequência rápida:** 29 mensagens alternadas, uma logo após a outra, numa janela só. Nenhum quadro misturou estados. Os estados mais curtos passaram entre dois quadros, mas estão no registro.
 - **Tecla segurada:** de 25% a 100%, o número nunca voltou atrás.
 - **Foco e clique:** em janela e em tela cheia, o clique no meio do indicador chegou à janela de baixo. O teclado continuou nela.
 - **Posição e duração:** as do Plasma. O centro é o mesmo do nativo.
