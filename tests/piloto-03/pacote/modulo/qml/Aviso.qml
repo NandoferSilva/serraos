@@ -1,0 +1,177 @@
+// SerraOS — avisos: o conteúdo, o mesmo no aviso flutuante e no histórico. Só desenha o que o Plasma informa e devolve cada gesto a ele.
+import QtQuick
+import org.kde.kirigami as Kirigami
+import org.kde.notificationmanager as Gerente
+import plasma.applet.org.kde.plasma.notifications as Nativas
+import org.serraos.painel
+
+Item {
+    id: a
+    property var mi
+    property Cores cores
+    property real escala: 1
+    property bool flutuante: false
+    property real raio: 18
+    readonly property real e: escala
+    readonly property bool agrupado: !flutuante && mi.inGroup
+    readonly property bool tarefa: mi.notificationType === Gerente.Notifications.JobType
+    readonly property bool critico: !tarefa && mi.urgency === Gerente.Notifications.CriticalUrgency
+    readonly property bool comArquivo: !tarefa && mi.urls.length > 0
+    readonly property bool iconeRepetido: mi.icon === mi.applicationIconSource
+    readonly property bool imagemRecebida: !!mi.icon && typeof mi.icon !== "string"
+    readonly property bool menuAberto: (arquivo.item?.menuAberto ?? false) || (acaoDeTarefa.item?.menuAberto ?? false)
+    readonly property bool arrastando: (arquivo.item?.arrastando ?? false) || (acaoDeTarefa.item?.arrastando ?? false)
+    readonly property real esq: (flutuante ? 15 : 13) * e
+    readonly property real dir: (flutuante ? 15 : 13) * e
+    implicitHeight: (flutuante ? 9 : 8) * e + coluna.height + (flutuante ? 15 : 12) * e
+
+    readonly property string titulo: {
+        const s = mi.summary
+        if (!tarefa) return s
+        const dom = "plasma_applet_org.kde.plasma.notifications"
+        if (mi.jobState === Gerente.Notifications.JobStateSuspended) return s ? i18ndc(dom, "Job name, e.g. Copying is paused", "%1 (Paused)", s) : s
+        if (mi.jobState === Gerente.Notifications.JobStateStopped) {
+            if (mi.jobError) return s ? i18ndc(dom, "Job name, e.g. Copying has failed", "%1 (Failed)", s) : i18nd(dom, "Job Failed")
+            return s ? i18ndc(dom, "Job name, e.g. Copying has finished", "%1 (Finished)", s) : i18nd(dom, "Job Finished")
+        }
+        return s
+    }
+    Accessible.role: flutuante ? Accessible.Notification : Accessible.ListItem
+    Accessible.name: (critico ? "Importante. " : "") + mi.applicationName + ". " + titulo
+    Accessible.description: mi.accessibleDescription || ""
+
+    Column {
+        id: coluna
+        x: a.esq
+        y: (a.flutuante ? 9 : 8) * a.e
+        width: a.width - a.esq - a.dir
+        spacing: 0
+
+        Cabeca {
+            id: cabeca
+            width: parent.width + 6 * a.e
+            mi: a.mi
+            cores: a.cores
+            escala: a.e
+            flutuante: a.flutuante
+            critico: a.critico
+            titulo: a.agrupado ? a.titulo : ""
+            comMenu: arquivo.item?.ampla ?? false
+            menuAberto: arquivo.item?.menuAberto ?? false
+            onPediuMenu: (b) => arquivo.item.abrirMenu(b)
+        }
+        Item { width: 1; height: a.agrupado ? 1 : 5 * a.e }
+        Item {                                   // título e mensagem, com a imagem ao lado
+            id: miolo
+            width: parent.width
+            height: Math.max(textos.height, lado.visible ? lado.height : 0)
+            visible: textos.height > 0 || lado.visible
+            Column {
+                id: textos
+                anchors.verticalCenter: parent.verticalCenter
+                width: parent.width - (lado.visible ? lado.width + 12 * a.e : 0)
+                spacing: 2 * a.e
+                Text {
+                    width: parent.width
+                    visible: text !== "" && !a.agrupado
+                    text: a.titulo
+                    textFormat: Text.PlainText
+                    wrapMode: Text.Wrap
+                    maximumLineCount: 3
+                    elide: Text.ElideRight
+                    color: a.cores.texto
+                    font.pixelSize: Math.round(15 * a.e)
+                    font.weight: 650
+                    lineHeight: 1.06
+                    Accessible.ignored: true
+                }
+                Flickable {                      // texto longo: até oito linhas no aviso, com rolagem; inteiro no histórico
+                    id: rolo
+                    readonly property real teto: a.flutuante ? 8 * 18.8 * a.e : Infinity
+                    visible: a.mi.body.length > 0
+                    width: parent.width
+                    height: visible ? Math.min(corpo.implicitHeight, teto) : 0
+                    contentHeight: corpo.implicitHeight
+                    clip: contentHeight > height
+                    interactive: contentHeight > height
+                    boundsBehavior: Flickable.StopAtBounds
+                    Kirigami.SelectableLabel {
+                        id: corpo
+                        width: rolo.width - (rolo.interactive ? 8 * a.e : 0)
+                        padding: 0
+                        leftPadding: 0
+                        rightPadding: 0
+                        topPadding: 0
+                        bottomPadding: 0
+                        wrapMode: TextEdit.Wrap
+                        text: "<style>a { color: " + a.cores.destaqueTexto + "; }</style><div style=\"line-height:114%\">" + a.mi.body + "</div>"
+                        textFormat: TextEdit.RichText
+                        color: a.cores.apoio
+                        font.pixelSize: Math.round(13.5 * a.e)
+                        selectByMouse: !Kirigami.Settings.tabletMode
+                        cursorShape: a.flutuante && a.mi.hasDefaultAction && !hoveredLink ? Qt.PointingHandCursor : undefined
+                        onLinkActivated: (l) => Qt.openUrlExternally(l)
+                        onClicked: a.mi.bodyClicked()
+                        Accessible.ignored: true
+                    }
+                    Rectangle {                  // onde o texto está, só quando há mais do que cabe
+                        parent: rolo
+                        visible: rolo.interactive
+                        anchors.right: parent.right
+                        width: 3
+                        radius: 1.5
+                        color: a.cores.apoio
+                        opacity: 0.6
+                        height: Math.max(18, rolo.height * rolo.height / Math.max(1, rolo.contentHeight))
+                        y: (rolo.height - height) * rolo.contentY / Math.max(1, rolo.contentHeight - rolo.height)
+                    }
+                }
+            }
+            Item {
+                id: lado
+                visible: !a.comArquivo && !a.tarefa && !a.iconeRepetido && (a.imagemRecebida ? recorte.temImagem : icone.valid)
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                width: a.imagemRecebida ? recorte.width : 40 * a.e
+                height: a.imagemRecebida ? recorte.height : 40 * a.e
+                // imagem recebida: inteira, com cantos suaves. O Plasma não diz se é um retrato, então nada de círculo nem de corte
+                Recorte { id: recorte; imagem: a.imagemRecebida ? a.mi.icon : undefined; maxW: 78 * a.e; maxH: 48 * a.e; minimo: 48 * a.e; raio: 10 * a.e; escuro: a.cores.escuro }
+                Kirigami.Icon { id: icone; anchors.fill: parent; roundToIconSize: false; source: a.imagemRecebida || a.iconeRepetido ? "" : a.mi.icon || ""; visible: !a.imagemRecebida && valid }
+            }
+        }
+        Loader {
+            id: arquivo
+            width: parent.width
+            active: a.comArquivo
+            visible: active
+            sourceComponent: Arquivo { mi: a.mi; cores: a.cores; escala: a.e; flutuante: a.flutuante; largura: coluna.width }
+        }
+        Loader {
+            id: acaoDeTarefa
+            width: parent.width
+            active: a.tarefa
+            visible: active
+            sourceComponent: Tarefa { mi: a.mi; cores: a.cores; escala: a.e; largura: coluna.width }
+        }
+        Loader {
+            id: acoes
+            width: parent.width
+            active: !a.tarefa && !a.comArquivo && (a.mi.actionNames.length > 0 || a.mi.hasReplyAction || (!a.flutuante && a.mi.addDefaultAction))
+            visible: active
+            sourceComponent: Item {
+                implicitHeight: lista.height + 11 * a.e
+                Acoes { id: lista; y: 11 * a.e; width: coluna.width; mi: a.mi; cores: a.cores; escala: a.e; historico: !a.flutuante }
+            }
+        }
+    }
+    // quanto falta para o aviso sair: a contagem é a do Plasma, que para com o ponteiro em cima
+    Item {
+        visible: a.flutuante && !a.critico && !a.tarefa && Nativas.Globals.notificationSettings.showPopupTimeout && a.mi.timeout > 0
+        anchors.left: parent.left
+        anchors.bottom: parent.bottom
+        width: Math.round(a.width * Math.max(0, Math.min(1, a.mi.remainingTime / Math.max(1, a.mi.timeout))))
+        height: 2
+        clip: true
+        Rectangle { y: parent.height - height; width: a.width; height: a.height; radius: a.raio; color: a.cores.escuro ? "#a7d5ff" : "#155e99" }
+    }
+}

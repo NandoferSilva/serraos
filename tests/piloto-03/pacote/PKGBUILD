@@ -1,0 +1,29 @@
+# SerraOS — Piloto 03: PROVA reversível dos avisos flutuantes e do histórico, sobre o serraos-pure-glass 0.7.9. Montada só no ensaio, para a VM:
+# não faz parte de nenhum pacote publicado, e a instalação sozinha não muda nada (quem liga e desliga é serraos-prova-avisos).
+pkgname=serraos-prova-avisos
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="SerraOS: prova dos avisos e do histórico (só para a VM)"
+arch=(x86_64)
+url="https://github.com/NandoferSilva/serraos"
+license=(GPL-3.0-or-later)
+depends=(plasma-workspace kwindowsystem qt6-declarative)
+makedepends=(cmake extra-cmake-modules)
+source=()
+sha256sums=()
+build() {
+  cmake -B build -S "$startdir/modulo" -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DKDE_INSTALL_QMLDIR=lib/qt6/qml
+  cmake --build build
+}
+check() {
+  # nada de gravar configuração, falar com o servidor de avisos por fora ou buscar imagem na rede: tudo passa pelo modelo do próprio Plasma
+  if grep -rnE 'writeConfig|Plasmoid.configuration|\.save\(|busctl|asyncCall|createMethodCall|XMLHttpRequest|notificationsInhibitedUntil *=|revokeInhibitions' "$startdir/modulo" "$startdir/plasmoide"; then return 1; fi
+  # o único endereço permitido é o nome do formato dos desenhos, que não é buscado por ninguém
+  if grep -rnE 'https?:' "$startdir/modulo" "$startdir/plasmoide" | grep -v 'http://www.w3.org/2000/svg'; then return 1; fi
+}
+package() {
+  DESTDIR="$pkgdir" cmake --install build
+  install -Dm755 "$startdir/serraos-prova-avisos" "$pkgdir/usr/bin/serraos-prova-avisos"
+  install -d "$pkgdir/usr/share/plasma/plasmoids"
+  cp -r "$startdir/plasmoide" "$pkgdir/usr/share/plasma/plasmoids/org.serraos.prova.avisos"
+}
