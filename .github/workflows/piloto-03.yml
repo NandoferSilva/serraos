@@ -53,6 +53,16 @@ jobs:
       matrix:
         include:
           - { modo: prova, nome: par, partes: "par diario" }
+          - { modo: prova, nome: cap, partes: "captura diario" }
+          - { modo: prova, nome: img, partes: "imagens diario" }
+          - { modo: prova, nome: txt, partes: "texto rolagem diario" }
+          - { modo: prova, nome: cop, partes: "copia diario" }
+          - { modo: prova, nome: foc, partes: "foco diario" }
+          - { modo: prova, nome: lei, partes: "leitura diario" }
+          - { modo: prova, nome: gra, partes: "grande diario" }
+          - { modo: prova, nome: int, partes: "integra diario" }
+          - { modo: prova, nome: fal, partes: "faltas diario" }
+          - { modo: prova, nome: pra, partes: "prancha diario" }
     runs-on: ubuntu-latest
     timeout-minutes: 150
     env:

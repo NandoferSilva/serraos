@@ -49,7 +49,7 @@ def envia(app, titulo, corpo="", acoes=(), hints=None, t=20000, icone="firefox")
     h = hints or {}; a = [x for p in acoes for x in p]
     c = ["busctl", "--user", "call", "org.freedesktop.Notifications", "/org/freedesktop/Notifications", "org.freedesktop.Notifications", "Notify", "susssasa{sv}i", app, "0", icone, titulo, corpo, str(len(a)), *a, str(len(h))]
     for k, (s, v) in h.items(): c += [k, s] + ([str(len(v)), *v] if s == "as" else [str(v)])
-    r = vm("export XDG_RUNTIME_DIR=/run/user/$(id -u); " + " ".join(shlex.quote(x) for x in c + ["--expect-reply=true"][:0]), mostra=False)[1]
+    r = vm("export XDG_RUNTIME_DIR=/run/user/$(id -u); " + " ".join(shlex.quote(x) for x in c + [str(t)]), mostra=False)[1]
     m = re.search(r"u (\d+)", r)
     if not m: log("envio recusado:", r)
     time.sleep(0.7); return int(m.group(1)) if m else 0
