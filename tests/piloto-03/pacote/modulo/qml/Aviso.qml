@@ -87,13 +87,22 @@ Item {
                     lineHeight: 1.06
                     Accessible.ignored: true
                 }
-                KQCA.MouseEventListener {        // como no Plasma: a mensagem é selecionável, e um clique nela vale como ação padrão do aviso
-                    onClicked: if (a.flutuante && a.mi.hasDefaultAction && !corpo.hoveredLink) a.mi.defaultActionInvoked()
+                Item {
+                    id: lugar
                     visible: a.mi.body.length > 0
                     width: parent.width
                     height: visible ? Math.min(corpo.implicitHeight, a.flutuante ? 8 * 18.8 * a.e : Infinity) : 0
+                    // como no Plasma: a mensagem é selecionável, e um clique nela vale como ação padrão do aviso. Só no flutuante: no histórico
+                    // este item ficaria com a roda do mouse, que é da lista
+                    KQCA.MouseEventListener {
+                        id: ouvinte
+                        anchors.fill: parent
+                        enabled: a.flutuante
+                        onClicked: if (a.mi.hasDefaultAction && !corpo.hoveredLink) a.mi.defaultActionInvoked()
+                    }
                     Item {                       // texto longo: até oito linhas no aviso, e a roda leva ao resto; inteiro no histórico
                         id: rolo
+                        parent: a.flutuante ? ouvinte : lugar
                         anchors.fill: parent
                         readonly property real sobra: Math.max(0, corpo.implicitHeight - height)
                         readonly property bool interactive: sobra > 0.5
