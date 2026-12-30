@@ -1,0 +1,5 @@
+{
+    "KPlugin": { "Id": "org.serraos.prova.mare", "Name": "Prova: Maré na Dock", "Icon": "system-run", "Authors": [{ "Name": "SerraOS" }], "License": "GPL-3.0-or-later", "Category": "Miscellaneous", "Version": "0.1.0" },
+    "KPackageStructure": "Plasma/Applet",
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

@@ -1,0 +1,5 @@
+{
+    "KPlugin": { "Id": "org.serraos.sonda4", "Name": "Sonda da Dock", "Icon": "system-run", "Authors": [{ "Name": "SerraOS" }], "License": "GPL-3.0-or-later", "Category": "Miscellaneous", "Version": "0.1.0" },
+    "KPackageStructure": "Plasma/Applet",
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

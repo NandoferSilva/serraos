@@ -1,0 +1,25 @@
+#!/bin/bash
+# SerraOS — prova da Maré: liga e desliga, neste usuário, o progresso da Dock com o desenho do SerraOS.
+#   serraos-prova-mare ativar | parada | voltar | estado
+# Só acrescenta ou retira um miniaplicativo invisível da Dock. Não reinicia o Plasma e não edita arquivo do KDE.
+set -u
+mini=org.serraos.prova.mare
+[ "$(id -u)" -eq 0 ] && { echo "Rode sem sudo, como o seu usuário."; exit 1; }
+plasma() { dbus-send --session --type=method_call --print-reply --dest=org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "string:$1" 2>&1; }
+na_dock() { plasma 'var n = 0; panels().forEach(function (p) { n += p.widgets("'$mini'").length; }); print("N" + n);' | grep -o 'N[0-9]*' | tr -d N; }
+n=$(na_dock); [ -n "$n" ] || { echo "O Plasma não respondeu. Nada foi alterado."; exit 1; }
+modo() { plasma 'panels().forEach(function (p) { p.widgets("'$mini'").forEach(function (w) { w.currentConfigGroup = ["General"]; w.writeConfig("modo", "'$1'"); w.writeConfig("passo", '${2:-33}'); }); });' >/dev/null; }
+case "${1:-}" in
+estado) pacman -Q serraos-pure-glass serraos-prova-mare plasma-desktop kwin qt6-base 2>/dev/null; [ "$n" -gt 0 ] && echo "prova: ligada" || echo "prova: desligada" ;;
+ativar|parada)
+    if [ "$n" -eq 0 ]; then
+        ldd /usr/lib/qt6/qml/org/serraos/mare/*.so 2>/dev/null | grep "not found" && { echo "A prova foi compilada para outra versão do sistema. Nada foi alterado."; exit 1; }
+        r=$(plasma 'var n = 0; panels().forEach(function (p) { if (!n && p.widgets("org.serraos.lancador").length) { p.addWidget("'$mini'"); n = 1; } }); if (!n) throw new Error("sem Dock");') || { echo "O Plasma recusou. Nada foi alterado."; echo "$r"; exit 1; }
+        sleep 1
+    fi
+    [ "$1" = parada ] && modo parada "${2:-33}" || modo animada "${2:-33}"; echo "Prova ligada ($1)." ;;
+voltar)
+    [ "$n" -gt 0 ] || { echo "A prova não está ligada."; exit 0; }
+    plasma 'panels().forEach(function (p) { p.widgets("'$mini'").forEach(function (w) { w.remove(); }); });' >/dev/null; echo "Prova desligada: o progresso da Dock voltou a ser o do Plasma." ;;
+*) echo "uso: serraos-prova-mare ativar|parada|voltar|estado"; exit 1 ;;
+esac

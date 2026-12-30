@@ -1,0 +1,43 @@
+// SerraOS — a Maré em cada tarefa da Dock. Recebe os itens do gerenciador de tarefas do Plasma, sem alterar nenhum arquivo dele.
+import QtQuick
+import QtQml
+
+Item {
+    id: raiz
+    visible: false
+    property var tarefas: []
+    property bool escuro: false
+    property bool parada: false
+    property int passo: 33
+    readonly property bool alguma: { for (const t of tarefas) if (t && t.smartLauncherItem && t.smartLauncherItem.progressVisible) return true; return false }
+    // a lista de tarefas do Plasma só é lida enquanto algum progresso está à vista
+    Loader { id: estados; active: raiz.alguma || espera.running; source: "Tarefas.qml"
+        onStatusChanged: if (status === Loader.Error) console.warn("serraos-mare: sem a lista de tarefas do Plasma: não se sabe da pausa") }
+    onAlgumaChanged: if (!alguma) espera.restart()
+    Timer { id: espera; interval: 800 }
+    function carregador(t) {
+        for (const f of t.children) if (("sourceComponent" in f) && ("status" in f) && String(f.source).endsWith("TaskProgressOverlay.qml")) return f
+        return null
+    }
+    Component { id: feitio; Mare { } }
+    Instantiator {
+        model: raiz.tarefas
+        delegate: QtObject {
+            id: vaga
+            required property var modelData
+            property Item mare: null
+            property Binding b1: Binding { target: vaga.mare; property: "escuro"; value: raiz.escuro; when: vaga.mare !== null }
+            property Binding b2: Binding { target: vaga.mare; property: "parada"; value: raiz.parada; when: vaga.mare !== null }
+            property Binding b3: Binding { target: vaga.mare; property: "passo"; value: raiz.passo; when: vaga.mare !== null }
+            property Binding b4: Binding { target: vaga.mare; property: "tarefas"; value: estados.item; when: vaga.mare !== null }
+            Component.onCompleted: {
+                const t = modelData
+                if (!t) return
+                const falta = ["smartLauncherItem", "appId"].find(p => !(p in t)), c = raiz.carregador(t)
+                if (falta || !c) { console.warn("serraos-mare: a tarefa deste Plasma não tem", falta || "a barra de progresso", "- fica a nativa"); return }
+                mare = feitio.createObject(t, { tarefa: t, carregador: c })
+            }
+            Component.onDestruction: if (mare) mare.destroy()
+        }
+    }
+}

@@ -1,0 +1,26 @@
+# SerraOS — PROVA reversível da Maré no progresso da Dock, sobre o serraos-pure-glass 0.7.11. Montada só no ensaio, para a VM: não faz parte de
+# nenhum pacote publicado, e a instalação sozinha não muda nada (quem liga e desliga é serraos-prova-mare).
+pkgname=serraos-prova-mare
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="SerraOS: prova da Maré na Dock (só para a VM)"
+arch=(x86_64)
+url="https://github.com/NandoferSilva/serraos"
+license=(GPL-3.0-or-later)
+depends=(plasma-desktop plasma-workspace qt6-declarative kirigami)
+makedepends=(cmake extra-cmake-modules qt6-shadertools)
+source=()
+sha256sums=()
+build() {
+  cmake -B build -S "$startdir/modulo" -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DKDE_INSTALL_QMLDIR=lib/qt6/qml
+  cmake --build build
+}
+check() {
+  # só leitura: nada de gravar configuração, falar com outro serviço ou mandar na tarefa
+  if grep -rnE 'writeConfig|\.save\(|busctl|asyncCall|createMethodCall|XMLHttpRequest|suspendJob|resumeJob|killJob|https?:' "$startdir/modulo" "$startdir/plasmoide/contents/ui"; then return 1; fi
+}
+package() {
+  DESTDIR="$pkgdir" cmake --install build
+  install -Dm755 "$startdir/serraos-prova-mare" "$pkgdir/usr/bin/serraos-prova-mare"
+  install -d "$pkgdir/usr/share/plasma/plasmoids"; cp -r "$startdir/plasmoide" "$pkgdir/usr/share/plasma/plasmoids/org.serraos.prova.mare"
+}
