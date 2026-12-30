@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"><kcfgfile name=""/><group name="General">
-  <entry name="modo" type="String"><default>animada</default></entry>
-  <entry name="passo" type="Int"><default>33</default></entry>
-  <entry name="calmo" type="Int"><default>50</default></entry>
-</group></kcfg>

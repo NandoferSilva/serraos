@@ -282,6 +282,14 @@ PlasmoidItem {
         transparencia: raiz.transparencia
         escala: raiz.escala
     }
+    // ---- 0.7.12: o progresso das tarefas, com o desenho do SerraOS
+    Loader {
+        id: progresso
+        source: Qt.resolvedUrl("Progresso.qml")
+        onStatusChanged: if (status === Loader.Error) console.warn("serraos-mare: sem o módulo do SerraOS: o progresso da Dock continua o do Plasma")
+        Binding { target: progresso.item; property: "tarefas"; value: raiz.tarefas; when: progresso.item !== null }
+        Binding { target: progresso.item; property: "escuro"; value: raiz.escuro; when: progresso.item !== null }
+    }
     // Esc com o seletor aberto por clique ou Enter: fecha o seletor pelo método público da
     // própria tarefa e mantém o foco nela. Sem seletor aberto, o Esc segue para o Plasma.
     function fecharSeletor() {

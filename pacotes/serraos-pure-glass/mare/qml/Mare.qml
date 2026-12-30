@@ -13,10 +13,9 @@ Item {
     property Item carregador: null
     property var tarefas: null                // Tarefas.qml, ou null: sem ela não se sabe da pausa
     property bool escuro: false
-    property bool parada: false               // só para a medida de custo: o preenchimento, sem movimento
-    property int passo: 33                    // milissegundos entre quadros: 30 por segundo, como na referência, com o reflexo ou o nível em movimento
-    property int calmo: 50                    // e 20 por segundo quando só a onda anda: ela avança menos de um ponto por quadro
-    readonly property bool sereno: parada || Kirigami.Units.longDuration < 2      // animações desligadas no Plasma
+    readonly property int passo: 33                    // milissegundos entre quadros: 30 por segundo, como na referência, com o reflexo ou o nível em movimento
+    readonly property int calmo: 50                    // e 20 por segundo quando só a onda anda: ela avança menos de um ponto por quadro
+    readonly property bool sereno: Kirigami.Units.longDuration < 2      // animações desligadas no Plasma
 
     readonly property QtObject dados: tarefa.smartLauncherItem || null
     readonly property int valor: dados ? dados.progress : -1

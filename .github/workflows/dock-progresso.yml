@@ -1,10 +1,10 @@
-# Maré no progresso da Dock: prova separada sobre a 0.7.11-1, só na VM. Nada vai para o canal do PC.
+# Dock, rodada 2: a candidata Pure Glass 0.7.12 com a Maré no progresso da Dock, só na VM. Nada vai para o canal do PC.
 name: Dock progresso
 
 on:
   push:
-    branches: [mare-01]
-    paths: [".github/workflows/dock-progresso.yml", "tests/dock-progresso/**"]
+    branches: [candidata-0712]
+    paths: [".github/workflows/dock-progresso.yml", "tests/dock-progresso/**", "pacotes/serraos-pure-glass/**"]
   workflow_dispatch:
 
 permissions:
@@ -21,15 +21,19 @@ jobs:
     container: archlinux:base-devel
     steps:
       - uses: actions/checkout@v4
-      - name: Montar a prova e as sondas
+      - name: Montar a candidata e a sonda
         run: |
-          pacman -Syu --noconfirm --needed git cmake extra-cmake-modules qt6-base qt6-declarative qt6-shadertools plasma-workspace plasma-desktop kirigami
-          mkdir -p /saida; useradd -m construtor; D=tests/dock-progresso; cp -r $D/pacote /tmp/pacote; chown -R construtor /tmp/pacote; install -d -o construtor /tmp/pg
-          (cd /tmp/pacote && sudo -u construtor env PKGDEST=/tmp/pg makepkg --noconfirm --cleanbuild)
-          rm -f /tmp/pg/*-debug-*; cp /tmp/pg/*.zst /saida/serraos-prova-mare.pkg.tar.zst; tar -tf /saida/serraos-prova-mare.pkg.tar.zst
+          pacman -Syu --noconfirm --needed git cmake extra-cmake-modules qt6-base qt6-declarative kwindowsystem kconfig qt6-shadertools python python-pillow nodejs plasma-workspace plasma-pa
+          node tests/piloto-01/tons.mjs; node tests/piloto-02/tons.mjs
+          T=tests/piloto-01; cmake -B /tmp/b -S $T/ferramentas/olheiro -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DKDE_INSTALL_QMLDIR=lib/qt6/qml && cmake --build /tmp/b && DESTDIR=/tmp/i cmake --install /tmp/b
+          mkdir -p /tmp/ferr/qml /saida; cp -r /tmp/i/usr/lib/qt6/qml/* /tmp/ferr/qml/; cp -r $T/ferramentas/sonda /tmp/ferr/sonda; gcc -shared -fPIC -O2 -U_FORTIFY_SOURCE -o /tmp/ferr/rfk.so $T/ferramentas/rfk.c; tar -cf /saida/ferramentas.tar -C /tmp ferr
+          python3 $T/capas.py /saida; cp $T/tocadores.py $T/bluez_falso.py $T/rfkfalso.py /saida/
+          useradd -m construtor; echo 'construtor ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/construtor; cp -r . /tmp/repo; chown -R construtor /tmp/repo; install -d -o construtor /tmp/pg
+          (cd /tmp/repo/pacotes/serraos-pure-glass && sudo -u construtor env PKGDEST=/tmp/pg CMAKE_BUILD_PARALLEL_LEVEL=4 makepkg --syncdeps --noconfirm --cleanbuild)
+          rm -f /tmp/pg/*-debug-*; cp /tmp/pg/*.zst /saida/; tar -tf /tmp/pg/*.zst | grep -E "mare|lancador|avisos" | head -60
           tar -cf /saida/sonda3.tar -C tests/piloto-03 --transform 's,^sonda,org.serraos.sonda3,' sonda
-          tar -cf /saida/sonda4.tar -C $D --transform 's,^sonda,org.serraos.sonda4,' sonda; cp $D/obreiro.py /saida/
-          cd /saida && sha256sum *.zst
+          tar -cf /saida/sonda4.tar -C tests/dock-progresso --transform 's,^sonda,org.serraos.sonda4,' sonda; cp tests/dock-progresso/obreiro.py /saida/
+          (cd /saida && sha256sum *.zst); ls -lR /saida
       - uses: actions/upload-artifact@v4
         with: { name: pacotes-piloto, path: /saida, retention-days: 7 }
 
@@ -39,9 +43,16 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { modo: prova, nome: cop, partes: "ligar copia diario" }
-          - { modo: prova, nome: usa, partes: "duas usar diario" }
-          - { modo: prova, nome: fal, partes: "ligar falta" }
+          - { modo: prova, nome: atu, partes: "atualiza diario" }
+          - { modo: prova, nome: cop, partes: "copia diario" }
+          - { modo: prova, nome: min, partes: "miniaturas duas diario" }
+          - { modo: prova, nome: usa, partes: "usar diario" }
+          - { modo: prova, nome: cus, partes: "custo diario" }
+          - { modo: prova, nome: fal, partes: "falta" }
+          - { modo: prova, nome: p3c, pasta: piloto-03, base: 0.7.9-1, partes: "copia minimizar diario" }
+          - { modo: prova, nome: p3i, pasta: piloto-03, base: 0.7.9-1, partes: "integra diario" }
+          - { modo: clique, nome: clique, pasta: cand-078, base: 0.7.2-1, partes: "" }
+          - { modo: candidata, nome: cand, pasta: cand-078, base: 0.7.2-1, partes: "" }
     runs-on: ubuntu-latest
     timeout-minutes: 150
     env:
@@ -129,9 +140,16 @@ jobs:
             done
             pacotes+=("http://10.0.2.2:8099/$f")
           done
+          # a que está no PC; o ensaio do clique parte dela
+          gh release download repo -R "$GITHUB_REPOSITORY" -p serraos-pure-glass-0.7.5-1-x86_64.pkg.tar.zst -p serraos-pure-glass-0.7.8-1-x86_64.pkg.tar.zst -p serraos-pure-glass-0.7.9-1-x86_64.pkg.tar.zst -p serraos-pure-glass-0.7.7-1-x86_64.pkg.tar.zst -p serraos-pure-glass-0.7.3-2-x86_64.pkg.tar.zst -D papeis --clobber
+          # as baterias antigas procuram a versão que ensaiavam: aqui, a candidata de agora
+          sed -i 's/0\.7\.8-1/0.7.12-1/g' tests/cand-078/*.py; sed -i 's/0\.7\.11/0.7.12/g' tests/piloto-03/prova.py
           python3 tests/r10/papeis.py papeis
           cp tests/min-02/janelas.qml tests/min-02/*.webm papeis/
-          cp r7/* papeis/; cp r7/*.zst previa/
+          cp $(find r7 -maxdepth 1 -type f ! -name '*.zst') papeis/; cp r7/serraos-pure-glass-*.pkg.tar.zst papeis/serraos-pure-glass-candidata.pkg.tar.zst; cp r7/*.zst previa/
+          # as baterias de publicação atualizam por um repositório local, como no PC
+          mkdir -p papeis/r7 && cp r7/*.pkg.tar.zst papeis/r7/ && ls papeis/r7 > papeis/r7/lista
+          python3 tests/piloto-03/quadros.py papeis; cp tests/piloto-03/emissor.py tests/piloto-03/pc/avisa.py papeis/; cp tests/piloto-03/*.html tests/piloto-03/*.webp papeis/ 2>/dev/null || true
           truncate -s 64M pendrive.img && /usr/sbin/mkfs.fat -n PENDRIVE pendrive.img
           (cd papeis && nohup python3 -m http.server 8099 >/dev/null 2>&1 &)
           chmod 600 chave

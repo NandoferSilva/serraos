@@ -13,6 +13,7 @@
 #   serraos-pure-glass miniaturas ativar|voltar      Dock: ver a janela na miniatura, clique na última janela usada, sem ícone de som
 #   serraos-pure-glass indicadores ativar|voltar     volume, brilho e microfone no meio da tela: do SerraOS ou do Plasma
 #   serraos-pure-glass avisos ativar|voltar          avisos na tela e histórico de notificações: do SerraOS ou do Plasma
+#   serraos-pure-glass progresso ativar|voltar       progresso das tarefas no ícone da Dock: do SerraOS ou do Plasma
 #
 # Antes de ativar, guarda os painéis em ~/.local/share/serraos-pure-glass/copia; antes de
 # consolidar, a base inteira em ~/.local/share/serraos-pure-glass/base-0.5.
@@ -376,6 +377,21 @@ indicadores() {
     esac
 }
 
+# ---- Progresso das tarefas na Dock (0.7.12): vem com a Dock do SerraOS. O valor, a soma e a contagem são sempre do Plasma. Vale na hora, até no
+# meio de uma cópia. Uma versão anterior do pacote ignora a chave.
+progresso_do_plasma() { [ "$(kreadconfig6 --file serraos-pure-glassrc --group Progresso --key DoPlasma --default false)" = true ]; }
+progresso() {
+    case "${1:-}" in
+        ativar)
+            [ -f "$dados/ativo" ] || { echo "O progresso vem com a Dock do SerraOS: serraos-pure-glass ativar"; exit 1; }
+            kwriteconfig6 --file serraos-pure-glassrc --group Progresso --key DoPlasma --notify --delete
+            echo "O progresso na Dock é o do SerraOS." ;;
+        voltar) kwriteconfig6 --file serraos-pure-glassrc --group Progresso --key DoPlasma --notify --type bool true
+            echo "O progresso na Dock voltou a ser o do Plasma." ;;
+        *) echo "uso: serraos-pure-glass progresso ativar|voltar"; exit 1 ;;
+    esac
+}
+
 # ---- Avisos e histórico de notificações (0.7.10): do mesmo jeito. O histórico, o Não perturbe e as preferências continuam os do Plasma
 avisos_do_plasma() { [ "$(kreadconfig6 --file serraos-pure-glassrc --group Avisos --key DoPlasma --default false)" = true ]; }
 avisos() {
@@ -509,6 +525,7 @@ estado() {
     if [ "$(bandeja_no_topo)" -gt 0 ] 2>/dev/null; then echo "Painéis da bandeja: do SerraOS"; else echo "Painéis da bandeja: do Plasma (serraos-pure-glass bandeja ativar)"; fi
     if [ "$(bandeja_no_topo)" -gt 0 ] 2>/dev/null && ! indicadores_do_plasma; then echo "Volume, brilho e microfone na tela: do SerraOS"; else echo "Volume, brilho e microfone na tela: do Plasma"; fi
     if [ "$(bandeja_no_topo)" -gt 0 ] 2>/dev/null && ! avisos_do_plasma; then echo "Avisos e histórico: do SerraOS"; else echo "Avisos e histórico: do Plasma"; fi
+    if [ -f "$dados/ativo" ] && ! progresso_do_plasma; then echo "Progresso na Dock: do SerraOS"; else echo "Progresso na Dock: do Plasma"; fi
     local c m; read -r c m < <(tarefas_da_dock)
     [ -n "${m:-}" ] && echo "Dock: ver a janela na miniatura: $([ "$(da_dock "$c" "$m" highlightWindows)" = valor:true ] && echo sim || echo não) · ícone de som: $([ "$(da_dock "$c" "$m" indicateAudioStreams)" = valor:false ] && echo não || echo sim) · clique: $(case "$(da_dock "$c" "$m" groupedTaskVisualization)" in valor:0|ausente) echo última janela usada ;; valor:1) echo miniaturas ;; *) echo outra escolha ;; esac)"
     echo "Tema em uso: $(tema_em_uso) · estilo da Dock: $(estilo_em_uso) · troca automática: $(kreadconfig6 --file kdeglobals --group KDE --key AutomaticLookAndFeel --default false)"
@@ -554,5 +571,6 @@ case "${1:-}" in
     miniaturas) miniaturas "${2:-}" ;;
     indicadores) indicadores "${2:-}" ;;
     avisos) avisos "${2:-}" ;;
-    *) sed -n '4,14s/^# *//p' "$0"; exit 1 ;;
+    progresso) progresso "${2:-}" ;;
+    *) sed -n '4,16s/^# *//p' "$0"; exit 1 ;;
 esac

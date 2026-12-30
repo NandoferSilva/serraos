@@ -1,4 +1,4 @@
-# SerraOS — org.serraos.mare: o progresso na Dock com o desenho da Maré. Só QML e um desenho para a placa de vídeo.
+# SerraOS — org.serraos.mare: o progresso na Dock com o desenho da Maré. O movimento é QML, e o desenho roda na placa de vídeo.
 cmake_minimum_required(VERSION 3.20)
 project(serraos-mare LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 20)
@@ -10,8 +10,10 @@ include(KDEInstallDirs)
 include(KDECMakeSettings)
 include(ECMQmlModule)
 find_package(Qt6 REQUIRED COMPONENTS Core Gui Quick Qml ShaderTools)
+find_package(KF6 REQUIRED COMPONENTS Config)
 ecm_add_qml_module(serraosmare URI "org.serraos.mare" VERSION 1.0 GENERATE_PLUGIN_SOURCE DEPENDENCIES QtQuick)
+target_sources(serraosmare PRIVATE escolha.cpp escolha.h)
 ecm_target_qml_sources(serraosmare SOURCES qml/Mares.qml qml/Mare.qml qml/Agua.qml qml/Tarefas.qml)
 qt_add_shaders(serraosmare "desenho" PREFIX "/org/serraos/mare" FILES mare.frag)
-target_link_libraries(serraosmare PRIVATE Qt6::Quick Qt6::Qml)
+target_link_libraries(serraosmare PRIVATE Qt6::Quick Qt6::Qml KF6::ConfigCore)
 ecm_finalize_qml_module(serraosmare DESTINATION ${KDE_INSTALL_QMLDIR})
