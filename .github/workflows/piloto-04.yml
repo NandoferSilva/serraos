@@ -47,6 +47,10 @@ jobs:
       matrix:
         include:
           - { modo: prova, nome: vis, partes: "visual diario volta" }
+          - { modo: prova, nome: vol, partes: "volume teclado diario" }
+          - { modo: prova, nome: btr, partes: "bt diario" }
+          - { modo: prova, nome: red, partes: "redes diario" }
+          - { modo: prova, nome: bri, partes: "brilho diario" }
     runs-on: ubuntu-latest
     timeout-minutes: 150
     env:
@@ -138,7 +142,7 @@ jobs:
           gh release download repo -R "$GITHUB_REPOSITORY" -p serraos-pure-glass-0.7.5-1-x86_64.pkg.tar.zst -p serraos-pure-glass-0.7.8-1-x86_64.pkg.tar.zst -p serraos-pure-glass-0.7.9-1-x86_64.pkg.tar.zst -p serraos-pure-glass-0.7.7-1-x86_64.pkg.tar.zst -p serraos-pure-glass-0.7.3-2-x86_64.pkg.tar.zst -D papeis --clobber
           python3 tests/r10/papeis.py papeis
           cp tests/min-02/janelas.qml tests/min-02/*.webm papeis/
-          cp $(find r7 -maxdepth 1 -type f ! -name '*.zst') papeis/; cp r7/*.zst previa/ 2>/dev/null || true
+          cp $(find r7 -maxdepth 1 -type f ! -name '*.zst') papeis/; cp r7/*.zst previa/ 2>/dev/null || true; cp r7/*.zst papeis/ 2>/dev/null || true
           # as baterias de publicação atualizam por um repositório local, como no PC
           mkdir -p papeis/r7 && cp r7/*.pkg.tar.zst papeis/r7/ 2>/dev/null && ls papeis/r7 > papeis/r7/lista || true
           python3 tests/piloto-03/quadros.py papeis; cp tests/piloto-03/emissor.py tests/piloto-03/pc/avisa.py papeis/; cp tests/piloto-03/*.html tests/piloto-03/*.webp papeis/ 2>/dev/null || true
