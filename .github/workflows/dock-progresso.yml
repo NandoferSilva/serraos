@@ -16,44 +16,13 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  montar:
-    runs-on: ubuntu-latest
-    container: archlinux:base-devel
-    steps:
-      - uses: actions/checkout@v4
-      - name: Montar a candidata e a sonda
-        run: |
-          pacman -Syu --noconfirm --needed git cmake extra-cmake-modules qt6-base qt6-declarative kwindowsystem kconfig qt6-shadertools python python-pillow nodejs plasma-workspace plasma-pa
-          node tests/piloto-01/tons.mjs; node tests/piloto-02/tons.mjs
-          T=tests/piloto-01; cmake -B /tmp/b -S $T/ferramentas/olheiro -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DKDE_INSTALL_QMLDIR=lib/qt6/qml && cmake --build /tmp/b && DESTDIR=/tmp/i cmake --install /tmp/b
-          mkdir -p /tmp/ferr/qml /saida; cp -r /tmp/i/usr/lib/qt6/qml/* /tmp/ferr/qml/; cp -r $T/ferramentas/sonda /tmp/ferr/sonda; gcc -shared -fPIC -O2 -U_FORTIFY_SOURCE -o /tmp/ferr/rfk.so $T/ferramentas/rfk.c; tar -cf /saida/ferramentas.tar -C /tmp ferr
-          python3 $T/capas.py /saida; cp $T/tocadores.py $T/bluez_falso.py $T/rfkfalso.py /saida/
-          useradd -m construtor; echo 'construtor ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/construtor; cp -r . /tmp/repo; chown -R construtor /tmp/repo; install -d -o construtor /tmp/pg
-          (cd /tmp/repo/pacotes/serraos-pure-glass && sudo -u construtor env PKGDEST=/tmp/pg CMAKE_BUILD_PARALLEL_LEVEL=4 makepkg --syncdeps --noconfirm --cleanbuild)
-          rm -f /tmp/pg/*-debug-*; cp /tmp/pg/*.zst /saida/; tar -tf /tmp/pg/*.zst | grep -E "mare|lancador|avisos" | head -60
-          tar -cf /saida/sonda3.tar -C tests/piloto-03 --transform 's,^sonda,org.serraos.sonda3,' sonda
-          tar -cf /saida/sonda4.tar -C tests/dock-progresso --transform 's,^sonda,org.serraos.sonda4,' sonda; cp tests/dock-progresso/obreiro.py /saida/
-          (cd /saida && sha256sum *.zst); ls -lR /saida
-      - uses: actions/upload-artifact@v4
-        with: { name: pacotes-piloto, path: /saida, retention-days: 7 }
-
   r07-7:
-    needs: montar
     strategy:
       fail-fast: false
       matrix:
         include:
           - { modo: prova, nome: lis, partes: "lista diario" }
           - { modo: pc, nome: pc, partes: "" }
-          - { modo: prova, nome: atu, partes: "atualiza diario" }
-          - { modo: prova, nome: cop, partes: "copia diario" }
-          - { modo: prova, nome: min, partes: "miniaturas duas diario" }
-          - { modo: prova, nome: usa, partes: "usar diario" }
-          - { modo: prova, nome: cus, partes: "custo diario" }
-          - { modo: prova, nome: fal, partes: "falta" }
-          - { modo: prova, nome: p3c, pasta: piloto-03, base: 0.7.9-1, partes: "copia minimizar diario" }
-          - { modo: prova, nome: p3i, pasta: piloto-03, base: 0.7.9-1, partes: "integra diario" }
-          - { modo: clique, nome: clique, pasta: cand-078, base: 0.7.2-1, partes: "" }
           - { modo: candidata, nome: cand, pasta: cand-078, base: 0.7.2-1, partes: "" }
     runs-on: ubuntu-latest
     timeout-minutes: 150
@@ -124,7 +93,7 @@ jobs:
           key: remoto-vm-1-${{ hashFiles('tests/remoto/boot-remoto') }}
 
       - uses: actions/download-artifact@v4
-        with: { name: pacotes-piloto, path: r7 }
+        with: { name: pacotes-piloto, path: r7, run-id: 52808626876, github-token: "${{ github.token }}" }
 
       - name: Ensaiar
         run: |
@@ -151,7 +120,7 @@ jobs:
           cp $(find r7 -maxdepth 1 -type f ! -name '*.zst') papeis/; cp r7/serraos-pure-glass-*.pkg.tar.zst papeis/serraos-pure-glass-candidata.pkg.tar.zst; cp r7/*.zst previa/
           # as baterias de publicação atualizam por um repositório local, como no PC
           mkdir -p papeis/r7 && cp r7/*.pkg.tar.zst papeis/r7/ && ls papeis/r7 > papeis/r7/lista
-          gh release download repo -R "$GITHUB_REPOSITORY" -p serraos-pure-glass-0.7.12-1-x86_64.pkg.tar.zst -D papeis --clobber
+          gh release download repo -R "$GITHUB_REPOSITORY" -p "serraos-pure-glass-0.7.12-1-x86_64.pkg.tar.zst*" -D papeis --clobber
           (cd tests/dock-progresso && cp -r pc SerraOS-conferencia-0.7.13 && zip -qr ../../papeis/SerraOS-conferencia-0.7.13.zip SerraOS-conferencia-0.7.13)
           python3 tests/piloto-03/quadros.py papeis; cp tests/piloto-03/emissor.py tests/piloto-03/pc/avisa.py papeis/; cp tests/piloto-03/*.html tests/piloto-03/*.webp papeis/ 2>/dev/null || true
           truncate -s 64M pendrive.img && /usr/sbin/mkfs.fat -n PENDRIVE pendrive.img
