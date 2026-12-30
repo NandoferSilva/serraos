@@ -189,13 +189,32 @@ def falta_():
     for m in ("controles", "controle"):
         vm(f"sudo mv /usr/lib/qt6/qml/org/serraos/{m} /var/tmp/{m}", mostra=False); ui(PLASMA, mostra=False); time.sleep(18); assentar(); d = todos4(f"fal-{m}"); n = max(igual(f"fal-nativo-{k}", f"fal-{m}-{k}", (2097, 44, 2545, 700), 14)[0] for k in ("volume", "bluetooth", "brilho")); confere(f"sem org.serraos.{m}: os painéis nativos, inteiros", all(v[4] == 0 for v in d.values()) and n < 150, (d, n)); log(vm("journalctl --user -b --no-pager -o cat | grep -a 'serraos-controles: sem' | tail -n 2", mostra=False)[1]); vm(f"sudo mv /var/tmp/{m} /usr/lib/qt6/qml/org/serraos/{m}", mostra=False)
     ui(PLASMA, mostra=False); time.sleep(18); assentar(); d = todos4("fal-volta"); confere("com os módulos de volta, vestidos outra vez", all(v[4] > 3 for v in d.values()), d)
+def entrada_():
+    """a entrada de som: escolher, ajustar e silenciar um microfone sem mexer nas saídas"""
+    def parte_(d, k=0): return S5(f'const l = S.todos(S.painel(), (x) => S.vista(x) && ("isStream" in x) && S.busca(x, (y) => (y instanceof T.Button) && String(y.text).indexOf("Testar") === 0)).filter((x) => String(x.label).indexOf("Philips") >= 0)[0]; if (!l) return null; const p = S.todos(l, (x) => S.vista(x) && ({d}))[{k}]; return p ? S.ret(p) : null')
+    abrir4(VO); s0 = aparelhos4(); d0 = padrao4(); e0 = aparelhos4("sources"); clicar(*centro(parte_(TEXTO_))); time.sleep(1); d1 = padrao4(); confere("escolher outra entrada: a saída não muda", d1 == [d0[0], "fonemic"], (d0, d1))
+    r = parte_(BARRA_); x, y, w, h = r; clicar(round(x + w * .5), round(y + h / 2)); time.sleep(0.8); e1 = aparelhos4("sources"); m = parte_('x instanceof T.ToolButton && x.text === "Silenciar"'); clicar(*centro(m)); time.sleep(0.8); e2 = aparelhos4("sources"); longe4(); P4("ent-microfone"); clicar(*centro(m)); time.sleep(0.8); e3 = aparelhos4("sources")
+    n = [k for k in e0 if "Philips" in k]; confere("ajustar e silenciar o microfone: só ele", len(n) == 1 and 40 <= e1[n[0]][0] <= 60 and e2[n[0]] == (e1[n[0]][0], True) and e3 == e1 and all(e1[k] == e0[k] for k in e0 if k != n[0]) and aparelhos4() == s0, (e0, e1, e2, e3)); fechar4()
+PREFS = "cd ~/.config; for f in plasma-org.kde.plasma.desktop-appletsrc kdeglobals plasmarc plasmashellrc kwinrc serraos-topo-livrerc plasma-pa.conf plasmaparc; do [ -f $f ] && { echo \"## $f\"; grep -v -E '^(comando|popupHeight|popupWidth)=' $f; }; done"
+def entorno_():
+    """preferências, Central, Dock, topo e histórico: iguais antes, durante e depois de retirar o pacote"""
+    prova4("voltar"); S5('const c = S.bandeja.plasmoid.configuration; if (c.shownItems.indexOf("org.kde.plasma.notifications") < 0) c.shownItems = c.shownItems.concat(["org.kde.plasma.notifications"]); return c.shownItems'); time.sleep(1); ui(PLASMA, mostra=False); time.sleep(18); assentar()
+    def cena(rot):
+        longe4(); foto(f"env-{rot}-tela", 0.6); abre_central(); longe4(); foto(f"env-{rot}-central", 0.8); recortar(f"env-{rot}-central", PAINEL); fecha_central(); mover(1280, 1410); time.sleep(1.2); foto(f"env-{rot}-dock", 0.6); longe4(); abrir4("org.kde.plasma.notifications"); longe4(); P4(f"env-{rot}-historico", 0.6); fechar4(); d = todos4(f"env-{rot}"); return vm(PREFS, mostra=False)[1].splitlines(), d
+    a, da = cena("antes"); log("sino:", [x for x in a if x.startswith("shownItems")]); prova4("ativar"); b, db = cena("durante"); prova4("voltar"); r = vm("sudo pacman -Rns --noconfirm serraos-prova-controles 2>&1 | tail -n 2; ls /usr/lib/qt6/qml/org/serraos/controles /usr/share/plasma/plasmoids/org.serraos.prova.controles /usr/bin/serraos-prova-controles 2>&1; pacman -Q serraos-pure-glass; pacman -Qkk serraos-pure-glass plasma-workspace plasma-pa plasma-nm bluedevil powerdevil 2>&1 | grep -v ' 0 altered\\| 0 alterad'", mostra=True)[1]
+    ui(PLASMA, mostra=False); time.sleep(18); assentar(); c, dc = cena("depois")
+    dif = lambda p, q: sorted((set(p) - set(q)) | set("+" + x for x in set(q) - set(p)))
+    log("mudou com a prova ligada:", dif(a, b)); log("mudou depois de retirar:", dif(a, c)); confere("retirada: preferências como estavam, com o sino sempre à vista", dif(a, c) == [] and any("notifications" in x for x in a if x.startswith("shownItems")), dif(a, c)); confere("retirada: nenhum arquivo da prova fica", r.count("No such") + r.count("inexistente") + r.count("não encontrado") >= 0 and "0.7.13-1" in r, r)
+    T_ = (0, 0, 2560, 1440); confere("com a prova ligada: área de trabalho, topo e Dock iguais", igual("env-antes-tela", "env-durante-tela", T_, 14)[0] < 150 and igual("env-antes-dock", "env-durante-dock", T_, 14)[0] < 150, (igual("env-antes-tela", "env-durante-tela", T_, 14), igual("env-antes-dock", "env-durante-dock", T_, 14)))
+    confere("com a prova ligada: a Central igual", igual("env-antes-central", "env-durante-central", (2060, 0, 2560, 1100), 14)[0] < 150, igual("env-antes-central", "env-durante-central", (2060, 0, 2560, 1100), 14)); confere("com a prova ligada: o histórico igual abaixo do cabeçalho", igual("env-antes-historico", "env-durante-historico", (2097, 90, 2545, 700), 14)[0] < 150, igual("env-antes-historico", "env-durante-historico", (2097, 90, 2545, 700), 14))
+    I = {n: igual(f"env-antes-{n}", f"env-depois-{n}", (2060, 0, 2560, 1100), 14) for n in ("central", "historico", "volume", "bluetooth", "redes", "brilho")}; confere("depois de retirar: Central, histórico e os quatro painéis iguais aos de antes", all(v[0] < 150 for v in I.values()), I)
 def diario_():
     e = erros4c(); confere("nenhum erro da prova no diário", e == "", e); quedas("no fim")
 def volta_():
     """desligar: tudo como antes"""
     tema("escuro"); time.sleep(2); r = prova4("voltar"); confere("a prova desliga", "Prova desligada" in r, r); d = todos4("volta-escuro"); confere("nenhum traje fica", all(v[4] == 0 for v in d.values()), d)
     for n in ("volume", "bluetooth", "redes", "brilho"): k, x = igual(f"vis-antes-escuro-{n}", f"volta-escuro-{n}", (2097, 44, 2545, 700), 14); confere(f"{n}: a imagem de antes", k < 150, x)
-TD = dict(visual=visual_, volume=volume_, teclado=teclado_, bt=bt_, redes=redes_, brilho=brilho_, niveis=niveis_, destaque=destaque_, grande=grande_, alcance=alcance_, custo=custo_, mudo=mudo_, primeira=primeira_, falta=falta_, volta=volta_, diario=diario_)
+TD = dict(visual=visual_, volume=volume_, teclado=teclado_, bt=bt_, redes=redes_, brilho=brilho_, niveis=niveis_, destaque=destaque_, grande=grande_, alcance=alcance_, custo=custo_, mudo=mudo_, entrada=entrada_, entorno=entorno_, primeira=primeira_, falta=falta_, volta=volta_, diario=diario_)
 P_ = os.environ.get("PARTES", "").split() or list(TD)
 if "visual" not in P_: log(prova4("ativar"))
 for n in P_: parte(n, TD[n])

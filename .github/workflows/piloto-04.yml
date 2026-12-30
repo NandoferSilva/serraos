@@ -55,6 +55,7 @@ jobs:
           - { modo: prova, nome: gra, partes: "grande diario" }
           - { modo: prova, nome: alc, partes: "alcance custo diario" }
           - { modo: prova, nome: pri, partes: "primeira falta" }
+          - { modo: prova, nome: env, partes: "entrada diario entorno" }
     runs-on: ubuntu-latest
     timeout-minutes: 150
     env:
