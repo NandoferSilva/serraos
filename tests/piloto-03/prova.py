@@ -204,6 +204,64 @@ def expandir_():
         if rot == "com": confere("as entradas que aparecem ao abrir o grupo vêm vestidas", len(r) > 1 and len(r[1]) >= 5 and V_[0] >= 6, r)
         fechar_h()
     confere("abrir e recolher o grupo: igual ao Plasma", R["com"] == R["sem"], R); prova3("ativar")
+def critico_():
+    """o aviso crítico ao lado de um comum, nos dois temas, e a mesma foto sem cor"""
+    for t in ("escuro", "claro"):
+        tema(t); ui(DESF.format("loadEffect"), mostra=False); time.sleep(1); acento(CORES4["dourado"]); folga(); limpar_()
+        envia("Sistema", "Disco quase cheio", "Restam 2 GB na pasta do usuário.", [("abrir", "Abrir"), ("depois", "Depois")], {"urgency": ("y", 2)}, t=0, icone="drive-harddisk"); envia("Agenda", "Reunião às 15h", "Sala da varanda", t=20000, icone="office-calendar"); time.sleep(0.6); A = avisos(); F(f"cri-{t}", 0.3); im = abrir_img(f"cri-{t}"); im.convert("L").convert("RGB").save(f"previa/r07-7-cri-{t}-cinza.png"); log(t, [(x["titulo"], x["h"], x["tempo"]) for x in A])
+        prova3("voltar"); limpar_(); envia("Sistema", "Disco quase cheio", "Restam 2 GB na pasta do usuário.", [("abrir", "Abrir"), ("depois", "Depois")], {"urgency": ("y", 2)}, t=0, icone="drive-harddisk"); envia("Agenda", "Reunião às 15h", "Sala da varanda", t=20000, icone="office-calendar"); F(f"cri-{t}-nativo", 1); prova3("ativar"); limpar_()
+    tema("escuro")
+def puxar(a, b):
+    """aperta, anda aos poucos e solta"""
+    ev = lambda d: qmp({"execute": "input-send-event", "arguments": {"events": [{"type": "btn", "data": {"down": d, "button": "left"}}]}})
+    mover(*a); time.sleep(0.5); ev(True); time.sleep(0.25)
+    for k in range(1, 26): mover(round(a[0] + (b[0] - a[0]) * k / 25), round(a[1] + (b[1] - a[1]) * k / 25)); time.sleep(0.06)
+    time.sleep(0.8); foto("arr-no-ar", 0.05); ev(False); time.sleep(1.5)
+def arraste_():
+    """arrastar o arquivo de uma cópia concluída: o Plasma e a prova, com o mesmo arquivo"""
+    exec(open(os.path.join(AQ3, "..", "r07-3", "copia.py")).read(), globals()); vm("mkdir -p ~/alvo"); abrir("dolphin --new-window /home/teste/alvo"); time.sleep(6); janela("alvo", f"w.frameGeometry = {G('200, 120, 800, 500')};")
+    for rot in ("sem", "com"):
+        prova3("ativar" if rot == "com" else "voltar"); limpar_(); vm("rm -f ~/alvo/*", mostra=False); copiar(); ok = esperar_copia(); time.sleep(3); folga(); a = next((x for x in avisos() if "opia" in x["titulo"]), None); F(f"arr-{rot}-1-concluida")
+        if not a: confere(f"{rot}: a cópia concluída avisou", False, ok); continue
+        log(rot, "arrastáveis no aviso:", a["arrasta"]); d = a["arrasta"][0][1:] if a["arrasta"] else None; de_ = (d[0] + d[2] // 2, d[1] + d[3] // 2) if d else meio_(texto(a, "arquivo-de-teste")); puxar(de_, (600, 420)); foto(f"arr-{rot}-2-solto", 0.1); m = consulta('for (const w of workspace.windowList()) if (w.popupWindow) SAI(w.width + "×" + w.height);'); log(rot, "menu ao soltar:", m)
+        if m: teclas("down", "down", "ret"); time.sleep(4)
+        n = vm("ls -l ~/alvo ~/copias | grep -v total", mostra=False)[1]; log(rot, "depois de soltar:", n); RA[rot] = (bool(a["arrasta"]), bool(m), "arquivo-de-teste" in vm("ls ~/alvo", mostra=False)[1]); teclas("esc"); p = abrir_h(); log(rot, "arrastáveis no histórico:", p["arrasta"]); F(f"arr-{rot}-3-historico", cx=ALTO); fechar_h(); limpar_()
+    log("ARRASTE (há superfície, há menu ao soltar, chegou ao destino):", RA); vm("pkill dolphin; pkill dolphin", mostra=False)
+RA = {}
+def voltinha(onde_, n, k="tab"):
+    r = []
+    for _ in range(n):
+        teclas(k, pausa=0.1); f = js(sonda("foco", *onde_)); r.append(f)
+    return r
+def teclado_():
+    """Tab e Shift+Tab no histórico com uma cópia em andamento, e no aviso"""
+    exec(open(os.path.join(AQ3, "..", "r07-3", "copia.py")).read(), globals())
+    for rot in ("com", "sem"):
+        prova3("ativar" if rot == "com" else "voltar"); limpar_(); p = abrir_h(); l = next((t for t in p["textos"] if "impar" in t[0]), None); l and clicar(*meio_(l)); fechar_h(); envia("Agenda", "Reunião às 15h", "Sala da varanda", [("ver", "Ver"), ("adiar", "Adiar")], t=700, icone="office-calendar"); time.sleep(1.5); copiar(); janela("lento", "w.minimized = true;"); janela("copias", "w.minimized = true;"); time.sleep(4); folga(); abrir_h(); L = voltinha((), 18); [log(rot, "tab", k + 1, x) for k, x in enumerate(L)]; B = voltinha((), 6, "shift+tab"); [log(rot, "volta", k + 1, x) for k, x in enumerate(B)]
+        if rot == "com":
+            nomes = [x[1] for x in L if x]; confere("Tab alcança Detalhes, Pausar e Cancelar, com foco visível", all(any(q in n for n in nomes) for q in ("Detalhes", "Pausar", "Cancelar")) and all(x[2] for x in L if x and x[1] in ("Detalhes", "Pausar", "Cancelar")), nomes); confere("Shift+Tab volta pelo mesmo caminho", [x[1] for x in B if x][:3] == [x[1] for x in L if x][-2:-5:-1], [x[1] for x in B if x])
+            for q in ("Detalhes", "Pausar", "Cancelar"):
+                for _ in range(22):
+                    f = js(sonda("foco"))
+                    if f and f[1] == q: break
+                    teclas("tab", pausa=0.1)
+                time.sleep(1.2); F(f"tec-foco-{q}", 0.1, ALTO)
+                if q == "Pausar": teclas("spc"); time.sleep(1.5); f = js(sonda("foco")); p = painel(); pc_ = [t[0] for t in p["textos"] if re.fullmatch(r"\d+%", t[0])]; time.sleep(3); q2 = [t[0] for t in painel()["textos"] if re.fullmatch(r"\d+%", t[0])]; F("tec-pausado", 0.1, ALTO); confere("Espaço em Pausar para a cópia, e o foco fica no mesmo botão, agora Continuar", pc_ == q2 and f[1] in ("Continuar", "Retomar"), f"{pc_} {q2} {f}"); teclas("spc"); time.sleep(1)
+        fechar_h(); time.sleep(1); A = avisos(); log(rot, "avisos:", [(x["titulo"], x["ativa"]) for x in A])
+        if A: x = A[0]; clicar(x["x"] + 120, x["y"] + x["h"] - 6); time.sleep(0.6); L = voltinha(("aviso", 0), 7); [log(rot, "no aviso, tab", k + 1, y) for k, y in enumerate(L)]; F(f"tec-aviso-{rot}", 0.2)
+        teclas("esc"); folga(); esperar_copia(); limpar_()
+    vm("pkill dolphin; pkill dolphin", mostra=False); prova3("ativar")
+def ponteiro_():
+    """cinco avisos do mesmo aplicativo: o ponteiro consegue ver todos?"""
+    for rot in ("com", "sem"):
+        prova3("ativar" if rot == "com" else "voltar"); limpar_(); p = abrir_h(); l = next((t for t in p["textos"] if "impar" in t[0]), None); l and clicar(*meio_(l)); fechar_h(); folga(); tit = lambda p: [t[0].strip() for t in p["textos"] if re.match("Compromisso|Mostrar", t[0])]
+        for k in range(5): envia("Agenda", f"Compromisso {k + 1}", "para o grupo", t=700, icone="office-calendar"); time.sleep(1.3)
+        log(rot, "ao abrir:", tit(abrir_h())); fechar_h(); log(rot, "ao reabrir:", tit(abrir_h())); envia("Conversas", "Recado", "outro grupo", t=700, icone="internet-mail"); time.sleep(1.6); p = painel(); log(rot, "com outro grupo depois:", tit(p)); fechar_h(); p = abrir_h(); log(rot, "reaberto com dois grupos:", tit(p)); m = next((t for t in p["textos"] if "Mostrar" in t[0]), None)
+        if m: clicar(*meio_(m)); time.sleep(1.2); p = painel(); log(rot, "pelo ponteiro:", tit(p))
+        q = texto(p, "Compromisso 5"); l = [(abs(x[2] - q[2]), meio_(x)) for x in p["botoes"] + p["textos"] if x[0] == "Fechar"] if q else []
+        if l: clicar(*min(l)[1]); time.sleep(1); log(rot, "depois de fechar o primeiro:", tit(painel()))
+        F(f"pon-{rot}", cx=ALTO); fechar_h()
+    prova3("ativar")
 def rolagem_():
     """muitas entradas: altura, rolagem e chegada com o painel aberto"""
     limpar_()
@@ -306,7 +364,7 @@ def prancha_():
 def diario_():
     """erros da prova e quedas"""
     r = "" if DESDE[0] else erros3(); confere("nenhum aviso inesperado da prova no diário", r == "", r); log("ligado e despido:", diario3("ligado")[-3:]); quedas("no fim"); confere("o Plasma não caiu", vm("coredumpctl list --no-pager 2>/dev/null | grep -c -i plasmashell", mostra=False)[1].split()[:1] == ["0"])
-TODAS = {k[:-1]: f for k, f in dict(par_=par_, igualdade_=igualdade_, expandir_=expandir_, captura_=captura_, imagens_=imagens_, texto_=texto_, rolagem_=rolagem_, copia_=copia_, foco_=foco_, leitura_=leitura3_, grande_=grande3_, integra_=integra_, faltas_=faltas_, prancha_=prancha_, diario_=diario_).items()}
+TODAS = {k[:-1]: f for k, f in dict(par_=par_, igualdade_=igualdade_, expandir_=expandir_, critico_=critico_, arraste_=arraste_, teclado_=teclado_, ponteiro_=ponteiro_, captura_=captura_, imagens_=imagens_, texto_=texto_, rolagem_=rolagem_, copia_=copia_, foco_=foco_, leitura_=leitura3_, grande_=grande3_, integra_=integra_, faltas_=faltas_, prancha_=prancha_, diario_=diario_).items()}
 if "par" not in os.environ.get("PARTES", "").split(): log(prova3("ativar"))
 for n in os.environ.get("PARTES", "").split() or TODAS: parte(n, TODAS[n])
 fim()

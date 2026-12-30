@@ -25,11 +25,12 @@ PlasmoidItem {
     function anda(i, f, n) { if (!i || n > 50 || !i.visible) return; f(i); for (const c of i.children) anda(c, f, n + 1) }
     function ret(w, i) { const a = i.mapToItem(null, 0, 0); return [Math.round(w.x + a.x), Math.round(w.y + a.y), Math.round(i.width), Math.round(i.height)] }
     function ler(w, r) {
-        const o = { botoes: [], textos: [], imagens: [], vestidos: 0 }
+        const o = { botoes: [], textos: [], imagens: [], vestidos: 0, arrasta: [] }
         anda(r, (x) => {
             if (x.objectName === "serraos-aviso") ++o.vestidos
             if (("nome" in x) && ("acionado" in x)) o.botoes.push([x.nome, ...ret(w, x)])
             else if (typeof x.text === "string" && x.text && (x.text.indexOf("<style>") < 0 || typeof x.getText === "function") && x.opacity > 0 && x.width > 1) o.textos.push([(typeof x.getText === "function" ? x.getText(0, 200) : x.text.indexOf("<") >= 0 ? x.text.replace(/<style>.*?<\/style>|<[^>]*>/g, "") : x.text).slice(0, 200), ...ret(w, x), !!x.truncated])
+            if ("dragUrl" in x) o.arrasta.push([String(x.dragUrl), ...ret(w, x)])
             if (("temImagem" in x) && x.temImagem) { const i = [...x.children].find((k) => "nativeWidth" in k); o.imagens.push([i.nativeWidth, i.nativeHeight, ...ret(w, x)]) }
         }, 0)
         return o
@@ -51,6 +52,11 @@ PlasmoidItem {
         case "abrir": { const p = achar(a); p.expanded = true; return p.expanded }
         case "fechar": s.expanded = false; return "ok"
         case "painel": return JSON.stringify(Object.assign({ x: w.x, y: w.y, w: w.width, h: w.height, vis: w.visible, util: [w.mainItem.width, w.mainItem.height], qual: s.activeApplet ? s.activeApplet.plasmoid.pluginName : "" }, ler(w, w.mainItem)))
+        case "foco": {
+            const jan = a === "aviso" ? g.popupInstantiator.objectAt(Number(b || 0)) : w, i = jan ? jan.activeFocusItem : null
+            if (!i) return JSON.stringify(["nenhum", "", false, jan ? jan.active : false])
+            return JSON.stringify([String(i).split("(")[0].replace(/_QML.*/, ""), i.nome || i.Accessible.name || i.text || "", !!(i.focoVisivel ?? i.visualFocus ?? false), jan.active, i.Accessible.description || "", ...ret(jan, i)])
+        }
         case "icone": { const l = []; anda(bandeja, (x) => { if (x.itemId === a) l.push(ret(x.Window.window, x)) }, 0); return JSON.stringify(l) }
         case "moldura": { let p = raiz.parent, m = null; while (p && !(p instanceof GridLayout)) p = p.parent
             for (const f of p.children) if (f.applet && f.applet.plasmoid && f.applet.plasmoid.pluginName === "org.serraos.bandeja") for (const o of f.applet.children) if ("comLista" in o) m = o
