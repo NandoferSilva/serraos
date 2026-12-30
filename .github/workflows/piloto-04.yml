@@ -47,7 +47,7 @@ jobs:
       matrix:
         include:
           - { modo: prova, nome: vis, partes: "visual diario volta" }
-          - { modo: prova, nome: vol, partes: "volume teclado diario" }
+          - { modo: prova, nome: vol, partes: "volume mudo teclado diario" }
           - { modo: prova, nome: btr, partes: "bt diario" }
           - { modo: prova, nome: red, partes: "redes diario" }
           - { modo: prova, nome: bri, partes: "brilho destaque diario" }
