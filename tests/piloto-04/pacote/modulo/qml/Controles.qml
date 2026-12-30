@@ -15,7 +15,6 @@ Item {
     readonly property var estado: bandeja && ("systemTrayState" in bandeja) ? bandeja.systemTrayState : null
     readonly property Item ativo: estado ? estado.activeApplet : null
     readonly property Item painel: ativo ? ativo.fullRepresentationItem : null
-    readonly property string qual: ativo && ativo.plasmoid ? ativo.plasmoid.pluginName : ""
     property var roupas: ({})
 
     Component { id: roupaComp; Roupa { } }
@@ -27,6 +26,8 @@ Item {
     }
     function conferir() {
         if (!ligado || !estado) return
+        // lidos agora, e não por propriedades: quando uma muda, a outra ainda pode trazer o painel de antes
+        const a = estado.activeApplet, qual = a && a.plasmoid ? a.plasmoid.pluginName : "", painel = a ? a.fullRepresentationItem : null
         if (painel && alvos.indexOf(qual) >= 0) try { vestir(qual, painel) } catch (e) { console.warn(diario, "serraos-controles: como vestir", qual, "(" + e + ")") }
         const j = bandeja.hiddenLayout ? bandeja.hiddenLayout.Window.window : null, c = j ? j.mainItem : null
         const cab = c && c.plasmoidContainer && c.plasmoidContainer.parent ? c.plasmoidContainer.parent.children[0] : null
