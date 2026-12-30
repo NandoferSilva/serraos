@@ -30,7 +30,7 @@ FAIXA = (960, 1350, 1600, 1440)
 def D4(n, e=0.0, cx=FAIXA): foto(n, e); recortar(n, cx)
 def fora(): mover(900, 500); time.sleep(0.5)
 def instala():
-    r = vm("sudo pacman -U --noconfirm ~/serraos-prova-mare.pkg.tar.zst 2>&1 | tail -n 2; pacman -Q serraos-prova-mare serraos-pure-glass plasma-desktop; ls /usr/lib/qt6/qml/org/serraos/mare")[1]; confere("prova instalada ao lado da 0.7.11-1", "serraos-prova-mare 0.1.2-1" in r and "serraos-pure-glass 0.7.11-1" in r, r)
+    r = vm("sudo pacman -U --noconfirm ~/serraos-prova-mare.pkg.tar.zst 2>&1 | tail -n 2; pacman -Q serraos-prova-mare serraos-pure-glass plasma-desktop; ls /usr/lib/qt6/qml/org/serraos/mare")[1]; confere("prova instalada ao lado da 0.7.11-1", "serraos-prova-mare 0.1.3-1" in r and "serraos-pure-glass 0.7.11-1" in r, r)
 def copiar_(): janela("copias", "w.minimized = false;"); time.sleep(0.6); copiar()
 def tudo_fora(): janela("lento", "w.minimized = true;"); janela("copias", "w.minimized = true;")
 def erros4(): return vm("journalctl --user -b --no-pager -o cat | grep -a -E 'serraos-mare|serraos/mare|prova.mare' | grep -v -a -E 'tarefas da Dock:|SONDA|COMMAND|pacman|systemd|loaded library|checking directory|looking at|Found metadata|keys' | sort | uniq -c | sort -rn | head -20", mostra=False)[1].strip()
@@ -86,7 +86,7 @@ def usar_():
     janela("lento", "w.minimized = true;"); janela("copias", "w.minimized = true;"); time.sleep(1); D4("usa-5-minimizada"); janela("copias", "w.minimized = false;"); time.sleep(0.8); clicar(1300, 900); D4("usa-6-segundo-plano", 1)
     tema("escuro"); time.sleep(4); fora(); D4("usa-7-escuro"); mover(*p); time.sleep(0.3); D4("usa-8-escuro-ponteiro"); fora(); foto("usa-9-antes", 0.1)
     # Dock escondida
-    PL_('panels().forEach(function (p) { if (p.widgets("org.serraos.lancador").length) p.hiding = "autohide"; });'); time.sleep(3); mover(900, 400); time.sleep(4); foto("usa-10-escondida", 0.1); ob("Anda suu", "u", 90, 1000); time.sleep(3); q = quadros(6); t = dock(); confere("com a Dock escondida: nenhum quadro, mesmo com a tarefa andando", t["mare"]["oculta"] and q <= 1, f"{q} {t['mare']}")
+    PL_('panels().forEach(function (p) { if (p.widgets("org.serraos.lancador").length) p.hiding = "autohide"; });'); time.sleep(3); mover(900, 400); time.sleep(4); foto("usa-10-escondida", 0.1); ob("Anda suu", "u", 98, 2000); time.sleep(4); q = quadros(6); t = dock(); confere("com a Dock escondida: nenhum quadro, mesmo com a tarefa andando", t["mare"]["oculta"] and q <= 1, f"{q} {t['mare']}")
     for _ in range(14): mover(1280, 1425); mover(1280, 1439); time.sleep(0.05)
     time.sleep(1.5); mover(1280, 1425); time.sleep(0.5); q = quadros(4); t = dock(); foto("usa-11-revelada", 0.1); confere("ao aparecer, volta com o valor certo", not t["mare"]["oculta"] and q > 5 and abs(t["mare"]["nivel"] * 100 - t["valor"]) <= 2, f"{q} {t['mare']} {t['valor']}")
     PL_('panels().forEach(function (p) { if (p.widgets("org.serraos.lancador").length) p.hiding = "none"; });'); time.sleep(3); fora()

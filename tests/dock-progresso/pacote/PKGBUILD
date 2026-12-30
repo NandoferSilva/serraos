@@ -1,7 +1,7 @@
 # SerraOS — PROVA reversível da Maré no progresso da Dock, sobre o serraos-pure-glass 0.7.11. Montada só no ensaio, para a VM: não faz parte de
 # nenhum pacote publicado, e a instalação sozinha não muda nada (quem liga e desliga é serraos-prova-mare).
 pkgname=serraos-prova-mare
-pkgver=0.1.2
+pkgver=0.1.3
 pkgrel=1
 pkgdesc="SerraOS: prova da Maré na Dock (só para a VM)"
 arch=(x86_64)

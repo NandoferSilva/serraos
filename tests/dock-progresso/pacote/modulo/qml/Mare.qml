@@ -60,7 +60,10 @@ Item {
     Connections { target: raiz.tarefas; function onMudou() { if (raiz.estado !== "nada") raiz.conferir() } }
 
     // O Plasma manda o zero e o "não mostrar" na mesma mensagem, um depois do outro: espera-se a mensagem inteira
-    onValorChanged: Qt.callLater(ler)
+    onValorChanged: {
+        if ((sereno || longe) && estado === "cheia" && pedida) nivel = alvo = valor / 100      // sem movimento, na mesma hora que a do Plasma: um quadro só
+        Qt.callLater(ler)
+    }
     onPedidaChanged: Qt.callLater(ler)
     onServeChanged: Qt.callLater(ler)
     Component.onCompleted: Qt.callLater(ler)
@@ -69,7 +72,8 @@ Item {
         if (pedida && serve) {
             const v = valor / 100
             if (estado !== "cheia") { estado = "cheia"; sumico = 0; nivel = v; onda = 0; volta = travessia; ate = agora + 4500 }
-            else if (v !== alvo) ate = agora + 4500
+            else if (v !== lido) ate = agora + 4500
+            lido = v
             alvo = v
             ultimoAvanco = agora
             conferir()
@@ -81,6 +85,7 @@ Item {
         }
     }
     property double ultimoAvanco: 0
+    property real lido: 0
     // Com o estado da tarefa conhecido, move-se enquanto ela anda, e repousa se passar meio minuto sem avanço. Sem ele, só por 4,5 s depois de cada avanço
     function movendo(agora) { return !sereno && !longe && estado === "cheia" && situacao !== "pausada" && (agora < ate || (situacao === "andando" && agora - ultimoAvanco < 30000)) }
 
