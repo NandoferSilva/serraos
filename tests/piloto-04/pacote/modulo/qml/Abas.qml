@@ -1,0 +1,28 @@
+// SerraOS — controles: a escolha entre abas, como um trilho com a aba atual por cima.
+import QtQuick
+
+Traje {
+    id: raiz
+    anchors.fill: parent
+    z: -1
+    readonly property Item lista: alvo.contentItem
+    readonly property Item realce: lista && lista.highlightItem ? lista.highlightItem : null
+    Encobre { de: raiz; target: raiz.realce }
+    Rectangle {
+        anchors.fill: parent
+        radius: 11
+        color: raiz.cores.trilhoBarra
+    }
+    Rectangle {
+        visible: raiz.realce !== null
+        x: raiz.realce ? raiz.lista.x - raiz.lista.contentX + raiz.realce.x + 3 : 0
+        y: 3
+        width: raiz.realce ? raiz.realce.width - 6 : 0
+        height: parent.height - 6
+        radius: 8
+        color: raiz.cores.escuro ? Qt.rgba(1, 1, 1, 0.13) : Qt.rgba(1, 1, 1, 0.62)
+        border.width: 1
+        border.color: raiz.cores.cartaoBorda
+        Anel { cores: raiz.cores; anchors.fill: parent; radius: 8; visible: raiz.alvo.visualFocus || (raiz.alvo.currentItem !== null && raiz.alvo.currentItem.activeFocus && (raiz.alvo.currentItem.visualFocus || raiz.alvo.currentItem.focusReason === Qt.OtherFocusReason)) }
+    }
+}

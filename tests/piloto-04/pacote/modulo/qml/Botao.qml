@@ -1,0 +1,31 @@
+// SerraOS — controles: botões. Só com símbolo: fundo discreto ao passar. Com texto: a ação em destaque, sem caixa.
+import QtQuick
+import QtQuick.Templates as T
+
+Traje {
+    id: raiz
+    anchors.fill: parent
+    z: -1
+    property bool emDestaque: comTexto
+    readonly property bool comTexto: alvo.text !== "" && alvo.display !== T.AbstractButton.IconOnly
+    readonly property bool cheio: !alvo.flat
+    readonly property Item escrita: comTexto ? roupa.texto(alvo.contentItem) : null
+    readonly property Item simbolo: roupa.icone(alvo.contentItem)
+    readonly property color tinta: alvo.checked && comTexto ? cores.destaqueSinal : cores.destaqueTexto
+    Encobre { de: raiz; target: raiz.alvo.background }
+    Troca { de: raiz; target: raiz.emDestaque ? raiz.escrita : null; property: "color"; value: raiz.tinta }
+    Troca { de: raiz; target: raiz.emDestaque ? raiz.escrita : null; property: "font.weight"; value: 590 }
+    Troca { de: raiz; target: raiz.emDestaque ? raiz.simbolo : null; property: "color"; value: raiz.tinta }
+    Troca { de: raiz; target: raiz.emDestaque ? raiz.simbolo : null; property: "isMask"; value: true }
+    Rectangle {
+        anchors.fill: parent
+        radius: Math.min(9, height / 2)
+        opacity: raiz.alvo.enabled ? 1 : 0.5
+        color: raiz.alvo.down ? raiz.cores.trilho : raiz.alvo.checked || raiz.cheio || (raiz.alvo.enabled && raiz.alvo.hovered) ? raiz.cores.sobre : "transparent"
+        Rectangle {                           // no botão de fundo próprio, o ponteiro ainda precisa aparecer
+            anchors.fill: parent; radius: parent.radius; color: raiz.cores.sobre
+            visible: (raiz.cheio || raiz.alvo.checked) && raiz.alvo.enabled && raiz.alvo.hovered && !raiz.alvo.down
+        }
+    }
+    Anel { cores: raiz.cores; anchors.fill: parent; radius: Math.min(9, height / 2); visible: raiz.alvo.visualFocus }
+}

@@ -1,0 +1,29 @@
+# SerraOS — Piloto 04: PROVA reversível dos controles compartilhados da bandeja, sobre o serraos-pure-glass 0.7.13. Montada só no ensaio, para a VM:
+# não faz parte de nenhum pacote publicado, e a instalação sozinha não muda nada (quem liga e desliga é serraos-prova-controles).
+pkgname=serraos-prova-controles
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="SerraOS: prova dos controles da bandeja (só para a VM)"
+arch=(x86_64)
+url="https://github.com/NandoferSilva/serraos"
+license=(GPL-3.0-or-later)
+depends=(plasma-workspace kwindowsystem qt6-declarative)
+makedepends=(cmake extra-cmake-modules)
+source=()
+sha256sums=()
+build() {
+  cmake -B build -S "$startdir/modulo" -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DKDE_INSTALL_QMLDIR=lib/qt6/qml
+  cmake --build build
+}
+check() {
+  # só desenho: nada de gravar configuração, falar com outro serviço ou acionar um controle
+  if grep -rnE 'writeConfig|Plasmoid.configuration|\.save\(|busctl|asyncCall|createMethodCall|XMLHttpRequest|\.toggle\(|\.trigger\(|\.click\(|\.clicked\(|setBrightness|PulseObject' "$startdir/modulo" "$startdir/plasmoide"; then return 1; fi
+  # o único endereço permitido é o nome do formato dos desenhos, que não é buscado por ninguém
+  if grep -rnE 'https?:' "$startdir/modulo" "$startdir/plasmoide" | grep -v 'http://www.w3.org/2000/svg'; then return 1; fi
+}
+package() {
+  DESTDIR="$pkgdir" cmake --install build
+  install -Dm755 "$startdir/serraos-prova-controles" "$pkgdir/usr/bin/serraos-prova-controles"
+  install -d "$pkgdir/usr/share/plasma/plasmoids"
+  cp -r "$startdir/plasmoide" "$pkgdir/usr/share/plasma/plasmoids/org.serraos.prova.controles"
+}

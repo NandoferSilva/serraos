@@ -30,6 +30,11 @@ jobs:
           python3 $T/capas.py /saida; cp $T/tocadores.py $T/bluez_falso.py $T/rfkfalso.py /saida/
           useradd -m construtor; echo 'construtor ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/construtor; cp -r . /tmp/repo; chown -R construtor /tmp/repo; install -d -o construtor /tmp/pg
           if [ -f tests/piloto-04/pacote/PKGBUILD ]; then (cd /tmp/repo/tests/piloto-04/pacote && sudo -u construtor env PKGDEST=/tmp/pg CMAKE_BUILD_PARALLEL_LEVEL=4 makepkg --syncdeps --noconfirm --cleanbuild); rm -f /tmp/pg/*-debug-*; cp /tmp/pg/*.zst /saida/; fi
+          # um rádio Wi-Fi simulado, para a VM ter redes de verdade: o módulo de teste do próprio kernel, compilado para o que está na VM
+          K=7.3.8-4; mkdir -p /tmp/hw && (cd /tmp/hw && curl -fsSLO https://github.com/NandoferSilva/serraos/releases/download/repo/linux-serraos-headers-$K-x86_64.pkg.tar.zst && pacman -U --noconfirm linux-serraos-headers-$K-x86_64.pkg.tar.zst 2>&1 | tail -n 2
+            for f in mac80211_hwsim_main.c mac80211_hwsim_nan.c mac80211_hwsim.h mac80211_hwsim_i.h mac80211_hwsim_nan.h; do curl -fsSLO https://raw.githubusercontent.com/gregkh/linux/v${K%-*}/drivers/net/wireless/virtual/$f; done
+            printf 'obj-m := mac80211_hwsim.o\nmac80211_hwsim-objs := mac80211_hwsim_main.o mac80211_hwsim_nan.o\n' > Makefile
+            make LLVM=1 LLVM_IAS=1 -C /usr/lib/modules/$K-serraos/build M=/tmp/hw modules 2>&1 | tail -n 15; cp mac80211_hwsim.ko /saida/) || echo "SEM O RADIO SIMULADO"
           tar -cf /saida/sonda5.tar -C tests/piloto-04 --transform 's,^sonda,org.serraos.sonda5,' sonda
           (cd /saida && sha256sum *.zst || true); ls -lR /saida
       - uses: actions/upload-artifact@v4
@@ -41,7 +46,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { modo: recon, nome: recon, partes: "" }
+          - { modo: prova, nome: vis, partes: "visual diario volta" }
     runs-on: ubuntu-latest
     timeout-minutes: 150
     env:

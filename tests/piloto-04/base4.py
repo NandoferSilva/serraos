@@ -28,6 +28,13 @@ def onde4(cond, base="S.popup().mainItem"):
     """o centro do primeiro item à vista que satisfaz a condição (em x)"""
     r = S5(f'const i = S.busca({base}, (x) => S.vista(x) && ({cond})); return i ? S.ret(i) : null'); return (round(r[0] + r[2] / 2), round(r[1] + r[3] / 2)) if isinstance(r, list) else None
 def toca4(cond, e=0.7, **k): p = onde4(cond, **k); clicar(*p) if p else log("não achei:", cond); time.sleep(e); return p
+def prova4(a): r = ui("serraos-prova-controles " + a, 60)[1]; time.sleep(3); return r
+def diario4(f=""): return [x for x in vm("journalctl --user -b --no-pager -o cat | grep -a 'serraos-controles:'", mostra=False)[1].splitlines() if f in x]
+def erros4c(): return vm("journalctl --user -b --no-pager -o cat | grep -a -E 'org.serraos.controles|serraos/controles|prova.controles|serraos-controles: (sem|não|como)' | grep -v -a -E 'passada|SONDA5|loaded library|checking directory|looking at|Found metadata|keys|systemd|COMMAND|pacman' | sort | uniq -c | sort -rn | head -25", mostra=False)[1].strip()
+def cenario4():
+    """tudo no lugar: a base do PC, som, Wi-Fi e Bluetooth de teste, a sonda, e a prova instalada mas desligada"""
+    base_pc(); wifi4(); vm(f"printf 'serraos.controles=true\n' >> ~/.config/QtProject/qtlogging.ini; cd ~ && curl -fsSO {WEB}/serraos-prova-controles-0.1.0-1-x86_64.pkg.tar.zst && sudo pacman -U --noconfirm serraos-prova-controles-0.1.0-1-x86_64.pkg.tar.zst 2>&1 | tail -n 2; pacman -Q serraos-prova-controles")
+    novo_login(); audio4(); time.sleep(1); tocar4(); PL_('panels().forEach(function (p) { if (p.location === "top") p.addWidget("org.serraos.sonda5"); });'); time.sleep(5); assentar()
 def base_pc():
     """como o PC está hoje"""
     preparar(com_prova=False); som(); papel(MANTIQUEIRA); fixar()
@@ -37,13 +44,13 @@ def base_pc():
     vm("sudo cp /tmp/ferr/rfk.so /usr/lib/rfk.so; sudo systemctl mask --now bluetooth; sudo systemd-run --collect -q --unit=rfkfalso python3 /home/teste/rfkfalso.py; mkdir -p ~/.config/systemd/user/plasma-plasmashell.service.d; printf '[Service]\\nEnvironment=LD_PRELOAD=/usr/lib/rfk.so\\n' > ~/.config/systemd/user/plasma-plasmashell.service.d/rfk.conf; systemctl --user daemon-reload; systemctl is-active rfkfalso")
     log(bluez4(3))
 def bluez4(n): return vm(f"sudo systemctl stop bluezfalso 2>/dev/null; sudo systemd-run --collect -q --unit=bluezfalso python3 /home/teste/bluez_falso.py {n}; sleep 4; systemctl is-active bluezfalso || sudo journalctl -u bluezfalso -b --no-pager -o cat | tail -n 6", 60, True)[1]
-def wifi4():
-    """rádios simulados pelo próprio kernel: a conversa de Wi-Fi é a verdadeira, e as redes têm nomes inventados. A rede da VM, por cabo, fica como está"""
-    vm("sudo pacman -S --noconfirm --needed hostapd iw 2>&1 | tail -n 2; sudo modprobe mac80211_hwsim radios=2 && sleep 2; iw dev; nmcli -t device")
-    c = "interface=wlan1\\ndriver=nl80211\\nssid=Casa da Serra\\nhw_mode=g\\nchannel=6\\nwpa=2\\nwpa_key_mgmt=WPA-PSK\\nrsn_pairwise=CCMP\\nwpa_passphrase=mantiqueira\\nutf8_ssid=1\\n"
-    for k, (s, pw) in enumerate((("Casa da Serra 5 GHz", 1), ("Estúdio", 1), ("Visitantes", 0), ("Pousada Vale das Araucárias, bloco 3", 1))):
-        c += f"bss=wlan1_{k}\\nssid={s}\\nutf8_ssid=1\\n" + ("wpa=2\\nwpa_key_mgmt=WPA-PSK\\nrsn_pairwise=CCMP\\nwpa_passphrase=mantiqueira\\n" if pw else "")
-    vm(f"sudo mkdir -p /etc/NetworkManager/conf.d; printf '[keyfile]\\nunmanaged-devices=interface-name:wlan1*\\n' | sudo tee /etc/NetworkManager/conf.d/teste.conf >/dev/null; sudo nmcli general reload; sleep 1; printf '{c}' | sudo tee /root/ap.conf >/dev/null; sudo systemd-run --collect -q --unit=pontos hostapd /root/ap.conf; sleep 4; systemctl is-active pontos || sudo journalctl -u pontos --no-pager -o cat | tail -n 12; sudo nmcli device wifi rescan ifname wlan0; sleep 5; nmcli -f SSID,SIGNAL,SECURITY device wifi list; nmcli -t device")
+REDES4 = (("Casa da Serra", 1), ("Casa da Serra 5 GHz", 1), ("Estúdio", 1), ("Visitantes", 0), ("Pousada Vale das Araucárias", 1))
+def wifi4(ligada="Casa da Serra"):
+    """rádios simulados pelo próprio kernel (mac80211_hwsim): a conversa de Wi-Fi é a verdadeira, e as redes têm nomes inventados. A rede da VM, por cabo, fica como está"""
+    vm(f"sudo pacman -S --noconfirm --needed hostapd iw dnsmasq 2>&1 | tail -n 1; curl -fsS {WEB}/mac80211_hwsim.ko -o ~/hwsim.ko; sudo mkdir -p /etc/NetworkManager/conf.d; printf '[keyfile]\nunmanaged-devices=interface-name:wlan1;interface-name:wlan2;interface-name:wlan3;interface-name:wlan4;interface-name:wlan5\n' | sudo tee /etc/NetworkManager/conf.d/teste.conf >/dev/null; sudo nmcli general reload; sudo modprobe -a cfg80211 mac80211; sudo insmod ~/hwsim.ko radios=6 || sudo dmesg | tail -n 5; sleep 2; iw dev | grep Interface")
+    c = "; ".join(f"printf 'interface=wlan{k + 1}\ndriver=nl80211\nssid={n}\nutf8_ssid=1\nhw_mode=g\nchannel={1 + 5 * (k % 3)}\n" + ("wpa=2\nwpa_key_mgmt=WPA-PSK\nrsn_pairwise=CCMP\nwpa_passphrase=mantiqueira\n" if pw else "") + f"' | sudo tee /root/ap{k + 1}.conf >/dev/null" for k, (n, pw) in enumerate(REDES4))
+    vm(c + "; sudo systemd-run --collect -q --unit=pontos hostapd /root/ap1.conf /root/ap2.conf /root/ap3.conf /root/ap4.conf /root/ap5.conf; sleep 4; systemctl is-active pontos || sudo journalctl -u pontos --no-pager -o cat | tail -n 8; sudo ip addr add 10.77.0.1/24 dev wlan1; sudo systemd-run --collect -q --unit=enderecos dnsmasq -k -C /dev/null --port=0 -i wlan1 --bind-interfaces --dhcp-range=10.77.0.10,10.77.0.50 --dhcp-option=3 --dhcp-option=6; sudo nmcli device wifi rescan ifname wlan0; sleep 5; nmcli -f SSID,SIGNAL,SECURITY device wifi list")
+    if ligada: vm(f"sudo nmcli device wifi connect '{ligada}' password mantiqueira ifname wlan0; nmcli -t -f DEVICE,STATE,CONNECTION device | head -4")
 def audio4():
     """três saídas e duas entradas com nomes de aparelho, e dois aplicativos tocando"""
     vm("pactl unload-module module-null-sink; sleep 1; for x in 'ryzen|Ryzen HD Audio Controller Estéreo analógico' 'dell|Navi 31 HDMI/DP (HDMI 4) [DELL S2721DGF]' 'fone|Philips TAH1108'; do pactl load-module module-null-sink sink_name=${x%%|*} \"sink_properties='device.description=\\\"${x#*|}\\\" node.virtual=false'\"; done; "
