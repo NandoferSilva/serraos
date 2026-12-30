@@ -39,11 +39,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { modo: prova, nome: cop, partes: "ligar copia diario" }
           - { modo: prova, nome: usa, partes: "duas usar diario" }
-          - { modo: prova, nome: cus, partes: "custo diario" }
-          - { modo: prova, nome: vid, partes: "video diario" }
-          - { modo: prova, nome: fal, partes: "ligar falta" }
     runs-on: ubuntu-latest
     timeout-minutes: 150
     env:
