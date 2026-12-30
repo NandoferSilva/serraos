@@ -22,6 +22,12 @@ Rectangle {
     }
     Tarefa { id: t1; appId: "org.kde.dolphin" }
     Tarefa { id: t2; x: 80; appId: "firefox"; comBarra: false }
+    Tarefa { id: t3; x: 160; appId: "outro.app" }
+    Component { id: nova; Tarefa { x: 240; appId: "org.kde.haruna" } }
+    property Item t4: null
+    function quantas() { let n = 0; for (const l of t1.children) for (const f of l.children) if ("nivel" in f && "sumico" in f) ++n; return n }
+    function nascer() { t4 = nova.createObject(cena); t4.smartLauncherItem.progress = 60; t4.smartLauncherItem.progressVisible = true; mares.tarefas = [t1, t4, t2, t3] }
+    function morrer() { t4.destroy(); t4 = null; mares.tarefas = [t1, t2, t3] }
     function mensagem(p, v) { t1.smartLauncherItem.progress = p; t1.smartLauncherItem.progressVisible = v }
     function nada(p, v) { t2.smartLauncherItem.progress = p; t2.smartLauncherItem.progressVisible = v }
     function mare() { for (const l of t1.children) for (const f of l.children) if ("nivel" in f && "sumico" in f) return f; return null }

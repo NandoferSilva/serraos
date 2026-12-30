@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Maré na Dock, rodada 2: a candidata 0.7.12-1, atualizada sobre a 0.7.11-1 publicada, só na VM. PARTES escolhe os trechos."""
+"""Maré na Dock, rodada 3: a candidata 0.7.13-1, atualizada sobre a 0.7.11-1 publicada, só na VM. PARTES escolhe os trechos."""
 import os
 AQD = os.path.dirname(os.path.abspath(__file__)); P3 = os.path.join(AQD, "..", "piloto-03", "prova.py"); FD = open(P3).read()
 exec(compile(FD[:FD.index("\npreparar(com_prova=False)")], P3, "exec"))
@@ -32,7 +32,7 @@ def D4(n, e=0.0, cx=FAIXA): foto(n, e); recortar(n, cx)
 def fora(): mover(900, 500); time.sleep(0.5)
 def pronta():
     """para as outras partes: a candidata já instalada, numa sessão nova"""
-    r = candidata(); confere("0.7.11-1 → 0.7.12-1 pelo pacman, sem o pacote da prova", "serraos-pure-glass 0.7.12-1" in r and "prova" not in vm("pacman -Qq | grep serraos", mostra=False)[1], r[-300:]); novo_login(); som(); assentar(); fora()
+    r = candidata(); confere("0.7.11-1 → 0.7.13-1 pelo pacman, sem o pacote da prova", "serraos-pure-glass 0.7.13-1" in r and "prova" not in vm("pacman -Qq | grep serraos", mostra=False)[1], r[-300:]); novo_login(); som(); assentar(); fora()
     t = js(sonda4()); confere("na sessão nova, sem ligar nada: uma água por tarefa", bool(t) and all(k["mare"] and k["mare"]["serve"] for k in t) and estado_() == "Progresso na Dock: do SerraOS", f"{len(t or [])} {estado_()}")
 def copiar_(): janela("copias", "w.minimized = false;"); time.sleep(0.6); copiar()
 def tudo_fora(): janela("lento", "w.minimized = true;"); janela("copias", "w.minimized = true;")
@@ -42,7 +42,7 @@ def tarefa_teste(n, p, app=DK): ob("Nova ssu", n, app, p); time.sleep(1.2); fora
 def atualiza_():
     """a atualização como no PC, a escolha da barra do Plasma no meio de uma tarefa, e a volta à 0.7.11-1"""
     obreiro(); fora(); D4("atu-0-base", 1); q0 = quadros(); guardar("u0"); t = tarefa_teste("a", 45); D4("atu-1-base-tarefa"); confere("na 0.7.11-1: a barra do Plasma", t["nativa"] == 1 and t["mare"] is None and t["valor"] == 45, t)
-    r = candidata(); confere("0.7.11-1 → 0.7.12-1 pelo pacman, sem o pacote da prova", "serraos-pure-glass 0.7.12-1" in r and "prova" not in vm("pacman -Qq | grep serraos", mostra=False)[1], r[-300:]); t = dock(); confere("entre atualizar e entrar de novo: a barra do Plasma segue", t["nativa"] == 1 and t["valor"] == 45, t); ob("Fim su", "a", 0); limpar_()
+    r = candidata(); confere("0.7.11-1 → 0.7.13-1 pelo pacman, sem o pacote da prova", "serraos-pure-glass 0.7.13-1" in r and "prova" not in vm("pacman -Qq | grep serraos", mostra=False)[1], r[-300:]); t = dock(); confere("entre atualizar e entrar de novo: a barra do Plasma segue", t["nativa"] == 1 and t["valor"] == 45, t); ob("Fim su", "a", 0); limpar_()
     novo_login(); som(); assentar(); fora(); D4("atu-2-nova", 1); q1 = quadros(); t = js(sonda4()); n, x = igual("atu-0-base", "atu-2-nova", (0, 1340, 2560, 1440), 10); confere("sessão nova, sem progresso: a Dock é a mesma", n < 40, x); confere("sem ligar nada: uma água por tarefa, todas em repouso", bool(t) and all(k["mare"] and k["mare"]["serve"] and k["mare"]["estado"] == "nada" for k in t) and estado_() == "Progresso na Dock: do SerraOS", f"{len(t or [])} {estado_()}"); confere("em repouso, nenhum redesenho a mais", q1 <= q0 + 1, f"{q0} {q1}")
     guardar("u1"); d = prefs4("u0", "u1"); confere("a atualização não muda nenhuma preferência", d == "", d); r = vm("LC_ALL=C pacman -Qkk serraos-pure-glass plasma-desktop plasma-workspace 2>&1 | tail -n 3", mostra=False)[1]; confere("arquivos íntegros", r.count(" 0 altered files") == 3, r)
     obreiro(); t = tarefa_teste("b", 45); D4("atu-3-nova-tarefa"); confere("com tarefa: a água, e a barra verde não aparece", t["nativa"] == 0 and t["mare"]["estado"] == "cheia" and t["mare"]["nivel"] == 0.45, t)
@@ -156,11 +156,26 @@ def falta_():
     for rot, faz, quer in (("sem a peça do Plasma", f"sudo sed -i '/^prefer/d' {Q}/qmldir; sudo sed -i 's/\"TaskProgressOverlay.qml\"/\"NaoExiste.qml\"/' {Q}/Mares.qml", "fica a nativa"), ("sem o desenho", f"sudo sed -i '/^prefer/d' {Q}/qmldir; sudo sed -i 's/mare.frag.qsb/naoexiste.qsb/' {Q}/Agua.qml", "recusou o desenho"), ("sem o módulo inteiro", f"sudo rm -rf {Q}", "sem o módulo do SerraOS")):
         obreiro(); limpar_(); desde = vm("date +%s", mostra=False)[1].strip(); vm(f"systemctl --user stop plasma-plasmashell.service; sudo rm -rf {Q}; sudo cp -r /var/tmp/mare {Q}; {faz}", mostra=False); reabrir(); t = tarefa_teste("f", 50); time.sleep(1); t = dock(); D4("fal-" + re.sub(r"\W+", "-", rot)); d = vm(f"journalctl --user --since @{desde} --no-pager -o cat | grep -a serraos-mare | sort -u | tail -n 3", mostra=False)[1].strip()
         confere(f"{rot}: a barra do Plasma, como sempre", t["nativa"] == 1 and t["valor"] == 50 and (t["mare"] is None or t["mare"]["estado"] == "nada"), t); confere(f"{rot}: com um aviso no diário", quer in d, d); ob("Fim su", "f", 0); limpar_(); fora(); D4("fal-x", 1); n, x = igual("fal-0-antes", "fal-x", FAIXA, 14); confere(f"{rot}: o resto da Dock inteiro", n < 60, x)
-    vm("systemctl --user stop plasma-plasmashell.service; sudo pacman -U --noconfirm ~/r7/serraos-pure-glass-0.7.12*.zst 2>&1 | tail -n 1"); reabrir(); obreiro(); t = tarefa_teste("g", 50); confere("com o módulo de volta: a água", t["mare"] and t["nativa"] == 0, t); ob("Fim su", "g", 0); limpar_()
+    vm("systemctl --user stop plasma-plasmashell.service; sudo pacman -U --noconfirm ~/r7/serraos-pure-glass-0.7.13*.zst 2>&1 | tail -n 1"); reabrir(); obreiro(); t = tarefa_teste("g", 50); confere("com o módulo de volta: a água", t["mare"] and t["nativa"] == 0, t); ob("Fim su", "g", 0); limpar_()
 def diario_():
     e = erros4(); confere("nenhum erro da prova no diário", e == "" or "falta" in os.environ.get("PARTES", ""), e); quedas("no fim"); q = vm("coredumpctl list --no-legend --no-pager 2>/dev/null | grep -cE 'plasmashell|kwin'", mostra=False)[1].strip(); confere("nem o Plasma nem o KWin caíram", q in ("0", ""), q)
-TD = dict(atualiza=atualiza_, copia=copia_, duas=duas_, miniaturas=miniaturas_, usar=usar_, animacao=animacao_, custo=custo_, falta=falta_, diario=diario_)
+def lista_():
+    """a lista de ícones muda no meio de uma tarefa: um aplicativo abre, fecha, ganha outra janela. Primeiro na 0.7.12-1 publicada, para ver o defeito; depois na candidata"""
+    for v in ("0.7.12-1", "0.7.13-1"):
+        r = candidata() if v == "0.7.13-1" else vm("sudo pacman -U --noconfirm http://10.0.2.2:8099/serraos-pure-glass-0.7.12-1-x86_64.pkg.tar.zst 2>&1 | tail -n 2; pacman -Q serraos-pure-glass")[1]; confere(f"instalada a {v}", f"serraos-pure-glass {v}" in r, r[-300:]); novo_login(); som(); assentar(); obreiro(); fora(); k = v[:-2]; R = []
+        tarefa_teste("l", 50); ob("Anda suu", "l", 90, 1000); time.sleep(1.5); a = dock(); D4(f"lis-{k}-0")
+        def olha(rot):
+            t = dock(); n = 0
+            for f in range(3): D4(f"lis-{k}-{rot}-{f}", 0.15)
+            R.append((rot, t["nativa"], t["mare"] and t["mare"]["estado"], t["valor"], t["mare"] and round(t["mare"]["nivel"] * 100), t["mare"] and t["mare"]["onda"])); log(k, *R[-1])
+        olha("antes"); abrir_j("Outra janela"); fora(); time.sleep(1); olha("aplicativo-novo"); fechar_j(); fora(); olha("aplicativo-fechado")
+        abrir("dolphin --new-window /home/teste"); time.sleep(5); fora(); olha("dolphin-aberto"); abrir("dolphin --new-window /home/teste/Documentos"); time.sleep(5); fora(); olha("dolphin-duas-janelas"); vm("pkill dolphin; pkill dolphin", mostra=False); time.sleep(3); fora(); olha("dolphin-fechado")
+        boa = all(x[1] == 0 and x[2] == "cheia" and abs(x[3] - x[4]) <= 2 for x in R)
+        if v == "0.7.12-1": confere("na 0.7.12-1: o defeito aparece (a barra do Plasma junto com a água)", not boa, R)
+        else: confere("na candidata: sempre a água sozinha, no valor de agora", boa, R); o = [x[5] for x in R[:3]]; confere("e a onda segue de onde estava quando outro aplicativo abre e fecha", o[0] < o[1] < o[2], o); mareia("voltar"); fora(); t = dock(); confere("a do Plasma no meio da tarefa: na hora", t["nativa"] == 1 and t["mare"] is None, t); mareia("ativar"); fora(); t = dock(); confere("e a água de volta", t["nativa"] == 0 and t["mare"]["estado"] == "cheia", t)
+        ob("Fim su", "l", 0); limpar_(); time.sleep(1); t = dock(); confere(f"{v}: no fim, nada à vista", t["mare"] is None or t["mare"]["estado"] == "nada", t)
+TD = dict(lista=lista_, atualiza=atualiza_, copia=copia_, duas=duas_, miniaturas=miniaturas_, usar=usar_, animacao=animacao_, custo=custo_, falta=falta_, diario=diario_)
 P_ = os.environ.get("PARTES", "").split() or list(TD)
-if "atualiza" not in P_: pronta()
+if "atualiza" not in P_ and "lista" not in P_: pronta()
 for n in P_: parte(n, TD[n])
 fim()

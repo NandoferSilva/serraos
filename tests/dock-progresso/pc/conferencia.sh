@@ -1,5 +1,5 @@
 #!/bin/bash
-# SerraOS — ajudante da conferência da 0.7.12-1 no PC do Fernando (Maré, rodada 3). No Konsole, sem sudo na frente:
+# SerraOS — ajudante da conferência da 0.7.13-1 no PC do Fernando (Maré, rodada 3). No Konsole, sem sudo na frente:
 #   conferencia.sh antes       antes de atualizar: anota versão e preferências
 #   conferencia.sh mesa        teste 1: a cópia com a Dock à vista
 #   conferencia.sh jogo        teste 2: a mesma cópia com um jogo aberto
@@ -8,7 +8,7 @@
 set -u
 [ "$(id -u)" = 0 ] && { echo "Rode sem sudo na frente."; exit 1; }
 [ -d "${HOME:-}" ] || { echo "Pasta do usuário não encontrada."; exit 1; }
-R="$HOME/SerraOS-0.7.12"; aqui="$(cd "$(dirname "$0")" && pwd)"; cfg="$HOME/.config"; pg=serraos-pure-glass; velha=0.7.11-1; nova=0.7.12-1; porta=8765; MB=400
+R="$HOME/SerraOS-0.7.13"; aqui="$(cd "$(dirname "$0")" && pwd)"; cfg="$HOME/.config"; pg=serraos-pure-glass;  nova=0.7.13-1; porta=8765; MB=400
 TRECHO=${TRECHO:-15}; TRECHO_JOGO=${TRECHO_JOGO:-20}; ASSENTA=5
 arquivos="plasma-org.kde.plasma.desktop-appletsrc plasmashellrc serraos-topo-livrerc serraos-pure-glassrc plasmarc plasmaparc kdedefaults/plasmarc kdeglobals kwinrc kglobalshortcutsrc plasmanotifyrc"
 versao() { pacman -Q "$1" 2>/dev/null | cut -d' ' -f2; }
@@ -56,14 +56,14 @@ S=""; MODO0=""; ANIM0=""; MEXEU=""
 ao_sair() {
     trap '' INT TERM HUP
     [ -n "$MODO0" ] && [ "$(modo)" != "$MODO0" ] && serraos-pure-glass progresso "$MODO0" >/dev/null
-    [ -n "$MEXEU" ] && { animar "$ANIM0"; rm -f "$HOME/SerraOS-0.7.12/animacao-antes"; }
+    [ -n "$MEXEU" ] && { animar "$ANIM0"; rm -f "$HOME/SerraOS-0.7.13/animacao-antes"; }
     [ -n "$S" ] && kill "$S" 2>/dev/null
 }
 trap ao_sair EXIT; trap 'exit 130' INT TERM HUP
 
 ritmo() { echo "$1" > "$R/ritmo.novo"; mv -f "$R/ritmo.novo" "$R/ritmo"; }
 abrir_copia() {
-    mkdir -p "$R/copia"; rm -f "$HOME/SerraOS-0.7.12/andando"; rm -f "$HOME/SerraOS-0.7.12/copia/arquivo-de-teste.bin" "$HOME/SerraOS-0.7.12/copia/arquivo-de-teste.bin.part"
+    mkdir -p "$R/copia"; rm -f "$HOME/SerraOS-0.7.13/andando"; rm -f "$HOME/SerraOS-0.7.13/copia/arquivo-de-teste.bin" "$HOME/SerraOS-0.7.13/copia/arquivo-de-teste.bin.part"
     ritmo "$1"; python3 -I "$aqui/lento.py" $porta $MB "$R/ritmo" "$R/andando" & S=$!; sleep 1; kill -0 "$S" 2>/dev/null || { echo "A porta $porta está ocupada. Nada foi feito. Me avise."; S=""; exit 1; }
     dolphin --new-window --split "webdav://127.0.0.1:$porta/" "$R/copia" >/dev/null 2>&1 & disown
     echo "Abri o Dolphin com dois lados. À esquerda, um arquivo de mentira que só existe neste teste."
@@ -93,7 +93,7 @@ registro() { find "$HOME" -maxdepth 1 -name '*_20??-??-??_??-??-??.csv' -newer "
 
 case "${1:-}" in
 antes)
-    v=$(versao $pg); [ "$v" = "$velha" ] || { echo "O Pure Glass instalado é o ${v:-?}, e não o $velha. Nada foi feito. Me avise antes de seguir."; exit 1; }
+    v=$(versao $pg); case "$v" in 0.7.11-1|0.7.12-1) ;; *) echo "O Pure Glass instalado é o ${v:-?}, e não o 0.7.11-1 nem o 0.7.12-1. Nada foi feito. Me avise antes de seguir."; exit 1 ;; esac
     for x in python3 dolphin pw-play; do command -v $x >/dev/null || { echo "Falta o programa $x, usado nos testes. Me avise."; exit 1; }; done
     for x in lento.py resumo.py; do [ -f "$aqui/$x" ] || { echo "Falta o $x ao lado deste arquivo. Extraia o zip inteiro e tente de novo."; exit 1; }; done
     mkdir -p "$R"; [ "$aqui" = "$R" ] || cp "$aqui/conferencia.sh" "$aqui/lento.py" "$aqui/resumo.py" "$R/"
@@ -109,7 +109,7 @@ mesa)
     echo; echo "Continue a cópia no mesmo aviso."; pausa "Enter quando tiver olhado… "; sn "A água voltou a se mexer, sem salto?"
     echo; echo "Vou desligar as animações do Plasma por alguns segundos e ligar de novo. Olhe a Dock."; ANIM0=$(animacao); echo "$ANIM0" > "$R/animacao-antes"; MEXEU=1; desl=$(date '+%H:%M:%S'); animar 0; sleep 4; medir parada 1 10
     nota "Animações desligadas às $desl; nos 10 s seguintes, Plasma e KWin (ms/s): $(awk '$1 == "parada" {p = $6; k = $7} END {print p, k}' "$R/medidas.txt")"
-    sn "Sem animações: a onda e o reflexo pararam?"; animar "$ANIM0"; MEXEU=""; rm -f "$HOME/SerraOS-0.7.12/animacao-antes"; sleep 2; nota "Animações de volta: $(animacao | grep . || echo 'padrão')"; sn "A água voltou a se mexer?"
+    sn "Sem animações: a onda e o reflexo pararam?"; animar "$ANIM0"; MEXEU=""; rm -f "$HOME/SerraOS-0.7.13/animacao-antes"; sleep 2; nota "Animações de volta: $(animacao | grep . || echo 'padrão')"; sn "A água voltou a se mexer?"
     fim_da_copia; echo "Pronto. Pode fechar a janela do Dolphin." ;;
 jogo)
     precisa; MODO0=ativar; nota "== jogo · $(date '+%H:%M:%S') · tema $(tema)"; serraos-pure-glass progresso ativar >/dev/null
@@ -123,15 +123,15 @@ jogo)
     [ -n "$log" ] || { nota "O registro dos quadros não apareceu em 15 minutos. Nada foi medido."; fim_da_copia; exit 0; }
     sleep 1; som 660 880; ritmo 2; sleep 3; serie jogo "$TRECHO_JOGO"; sleep 1; cp -p "$log" "$R/quadros.csv"; ritmo 0.4; som 660 880 1100
     gamemoded -s 2>/dev/null | head -n 1 >> "$R/testes.txt"; echo; echo "Medi. Responda quando voltar:"
-    sn "A cópia aparece na Dock no ponto certo (igual à porcentagem do aviso)?"; sn "Houve travada ou engasgo no jogo?"; sn "Os controles responderam normalmente?"; frase "Algo diferente? (Enter se não)"
+    sn "Na Dock está só a Maré, sem a barra verde?"; sn "A cópia aparece na Dock no ponto certo (igual à porcentagem do aviso)?"; sn "Houve travada ou engasgo no jogo?"; sn "Os controles responderam normalmente?"; frase "Algo diferente? (Enter se não)"
     fim_da_copia; echo "Pronto. Pode fechar o jogo e a janela do Dolphin." ;;
 fim)
     [ -f "$R/antes/estado.txt" ] || { echo "Não achei o registro do \"antes\"."; exit 1; }
-    desde=$(cat "$R/desde"); rm -f "$HOME/SerraOS-0.7.12/copia/arquivo-de-teste.bin" "$HOME/SerraOS-0.7.12/som.wav"
+    desde=$(cat "$R/desde"); rm -f "$HOME/SerraOS-0.7.13/copia/arquivo-de-teste.bin" "$HOME/SerraOS-0.7.13/som.wav"
     # o registro do MangoHud nasce na pasta pessoal: vai para a pasta do teste, que é apagada no fim
     find "$HOME" -maxdepth 1 -name '*_20??-??-??_??-??-??*.csv' -newer "$R/desde" -exec mv -t "$R" {} + 2>/dev/null
     # só existe se o teste foi interrompido com as animações desligadas e a volta não chegou a acontecer
-    [ -f "$R/animacao-antes" ] && { animar "$(cat "$R/animacao-antes")"; rm -f "$HOME/SerraOS-0.7.12/animacao-antes"; nota "O fim devolveu as animações."; }
+    [ -f "$R/animacao-antes" ] && { animar "$(cat "$R/animacao-antes")"; rm -f "$HOME/SerraOS-0.7.13/animacao-antes"; nota "O fim devolveu as animações."; }
     serraos-pure-glass progresso ativar >/dev/null; sleep 1; anotar depois; mudou=$(comparar)
     quedas=$(coredumpctl list --since "$desde" --no-legend --no-pager 2>/dev/null | grep -E 'plasmashell|kwin|kded6|krunner|dolphin|serraos')
     D=$(journalctl --user -b --no-pager -o short 2>/dev/null | grep -E 'serraos-mare:|serraos/mare' | grep -v COMMAND | tail -n 40)

@@ -42,6 +42,11 @@ ev("mensagem(52,true)"); esp(300); ev("janela(true,true)"); esp(100); n = conta(
 ev("unidades.longDuration = 0"); esp(300); ok("animações desligadas: só o nível", conta(900) == 0 and E()[1] == 0.51, E()); ev("mensagem(80,true)"); esp(80); ok("e o nível acompanha na hora", E()[1] == 0.8, E()); ev("mensagem(0,false)"); esp(80); ok("e o fim é seco", E()[0] == "nada", E()); ev("unidades.longDuration = 200")
 ev("mensagem(120,true)"); esp(200); ok("valor fora da régua: fica o do Plasma", ev("nativa(t1)") == 1 and E()[0] == "nada", ev("nativa(t1)")); ev("mensagem(0,false)")
 ev("nada(50,true)"); esp(200); ok("onde falta a peça, o Plasma aparece", ev("nativa(t2)") == 1); ev("nada(0,false)")
+ev("banco.guardadas = []; mensagem(50,true); tarefa('org.kde.dolphin',1,50)"); esp(900); o = E()[5]; R = []
+for faz in ("mares.tarefas = [t1, t2, t3]", "mares.tarefas = [t3, t1, t2]", "nascer()", "morrer()", "mares.tarefas = [t1, t2]"): ev(faz); esp(400); e = E(); R.append((faz, ev("nativa(t1)"), ev("quantas()"), e and e[0], e and e[1], bool(e) and e[5] > o)); o = e[5] if e else 0
+ok("abrir, mover e fechar outro ícone no meio de uma tarefa: a mesma água, sem a barra do Plasma", all(x[1:] == (0, 1, "cheia", 0.5, True) for x in R), R)
+ev("mares.tarefas = []"); esp(300); a = (ev("nativa(t1)"), ev("quantas()")); ev("mares.tarefas = [t1, t2]"); esp(300); ok("desligar e ligar no meio: a do Plasma, e depois a água", a == (1, 0) and ev("nativa(t1)") == 0 and ev("quantas()") == 1, (a, ev("nativa(t1)"), ev("quantas()")))
+ev("mares.tarefas = []; mares.tarefas = [t1, t2]"); esp(300); ok("e também na mesma hora", ev("nativa(t1)") == 0 and ev("quantas()") == 1, (ev("nativa(t1)"), ev("quantas()"))); ev("mensagem(0,false)"); esp(600)
 if not os.environ.get("FOTOS"): ev("mensagem(50,true)"); esp(300); ev("mares.destroy()"); esp(200); ok("desligada no meio de uma tarefa, devolve a barra do Plasma", ev("nativa(t1)") == 1, ev("nativa(t1)"))
 # fotos para comparar com a referência, com QT_SCALE_FACTOR=4
 if os.environ.get("FOTOS"):

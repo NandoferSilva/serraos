@@ -35,23 +35,37 @@ Item {
         return null
     }
     Component { id: feitio; Mare { } }
-    Instantiator {
-        model: raiz.tarefas
-        delegate: QtObject {
-            id: vaga
-            required property var modelData
+    // Uma água por tarefa, e a mesma enquanto a tarefa existir. A lista chega inteira de novo sempre que um ícone entra, sai ou muda de lugar: refazer
+    // todas (como um Instantiator faz) recomeçava a onda, e a água antiga, ao sair, devolvia a barra do Plasma por cima da nova (0.7.12)
+    property var vagas: []
+    Component {
+        id: vaga
+        QtObject {
+            id: esta
+            property Item tarefa: null            // vira null sozinha se o Plasma destruir o item
             property Item mare: null
-            property Binding b1: Binding { target: vaga.mare; property: "escuro"; value: raiz.escuro; when: vaga.mare !== null }
-            property Binding b2: Binding { target: vaga.mare; property: "coberta"; value: raiz.coberta; when: vaga.mare !== null }
-            property Binding b3: Binding { target: vaga.mare; property: "tarefas"; value: estados.item; when: vaga.mare !== null }
-            Component.onCompleted: {
-                const t = modelData
-                if (!t) return
-                const falta = ["smartLauncherItem", "appId"].find(p => !(p in t)), c = raiz.carregador(t)
-                if (falta || !c) { console.warn("serraos-mare: a tarefa deste Plasma não tem", falta || "a barra de progresso", "- fica a nativa"); return }
-                mare = feitio.createObject(t, { tarefa: t, carregador: c })
-            }
-            Component.onDestruction: if (mare) mare.destroy()
+            property Binding b1: Binding { target: esta.mare; property: "escuro"; value: raiz.escuro; when: esta.mare !== null }
+            property Binding b2: Binding { target: esta.mare; property: "coberta"; value: raiz.coberta; when: esta.mare !== null }
+            property Binding b3: Binding { target: esta.mare; property: "tarefas"; value: estados.item; when: esta.mare !== null }
+            function sair() { if (mare) { mare.soltar(); mare.destroy(); mare = null } }
+            Component.onDestruction: sair()
         }
+    }
+    onTarefasChanged: arrumar()
+    Component.onCompleted: arrumar()
+    function arrumar() {
+        const novas = []
+        for (const t of tarefas) {
+            if (!t) continue
+            const ja = vagas.find((v) => v.tarefa === t)
+            if (ja) { if (!novas.includes(ja)) novas.push(ja); continue }
+            const falta = ["smartLauncherItem", "appId"].find(p => !(p in t)), c = carregador(t), v = vaga.createObject(raiz, { tarefa: t })
+            novas.push(v)
+            if (falta || !c) { console.warn("serraos-mare: a tarefa deste Plasma não tem", falta || "a barra de progresso", "- fica a nativa"); continue }
+            v.mare = feitio.createObject(t, { tarefa: t, carregador: c })
+        }
+        const velhas = vagas.filter((v) => !novas.includes(v))
+        vagas = novas
+        for (const v of velhas) { v.sair(); v.destroy() }
     }
 }
