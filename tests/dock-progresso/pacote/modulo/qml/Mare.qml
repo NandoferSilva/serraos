@@ -46,6 +46,9 @@ Item {
     property real sumico: 0
     property double ate: 0                    // até quando o movimento vale, depois do último avanço de verdade
     property bool oculta: false
+    property bool coberta: false              // uma janela em tela cheia na frente: o KWin ainda pede quadros, mas ninguém vê
+    readonly property bool longe: oculta || coberta
+    onCobertaChanged: coberta ? recolher() : acordar()
     readonly property int travessia: 1060
     readonly property int volteio: 3150
 
@@ -72,14 +75,14 @@ Item {
             conferir()
         } else if (estado === "cheia") {
             // o fim: some do ponto em que está. Só vai a 100% se o Plasma disser que acabou sem erro
-            if (sereno || oculta || !serve || nivel <= 0) { estado = "nada"; brilho = 0; return }
+            if (sereno || longe || !serve || nivel <= 0) { estado = "nada"; brilho = 0; return }
             estado = "saindo"; sumico = 0
             conferir()
         }
     }
     property double ultimoAvanco: 0
     // Com o estado da tarefa conhecido, move-se enquanto ela anda, e repousa se passar meio minuto sem avanço. Sem ele, só por 4,5 s depois de cada avanço
-    function movendo(agora) { return !sereno && !oculta && estado === "cheia" && situacao !== "pausada" && (agora < ate || (situacao === "andando" && agora - ultimoAvanco < 30000)) }
+    function movendo(agora) { return !sereno && !longe && estado === "cheia" && situacao !== "pausada" && (agora < ate || (situacao === "andando" && agora - ultimoAvanco < 30000)) }
 
     // ---- um relógio só. Para quando não há o que mover
     property double antes: 0
@@ -89,8 +92,13 @@ Item {
             nivel = alvo; brilho = 0
             return
         }
-        if (oculta) nivel = alvo
+        if (longe) nivel = alvo
         else if (!relogio.running && (movendo(Date.now()) || estado === "saindo" || nivel !== alvo || brilho > 0)) { antes = quadro = Date.now(); relogio.start() }
+    }
+    function recolher() {
+        relogio.stop()
+        nivel = alvo; brilho = 0; volta = travessia
+        if (estado === "saindo") estado = "nada"
     }
     onSerenoChanged: if (estado === "saindo") estado = "nada"; else acordar()
     Timer { id: relogio; interval: raiz.brilho > 0 || raiz.nivel !== raiz.alvo || raiz.estado === "saindo" ? raiz.passo : raiz.calmo; repeat: true; onTriggered: raiz.andar() }
@@ -104,8 +112,8 @@ Item {
         const agora = Date.now(), dt = Math.min(agora - antes, 90)
         antes = agora
         if (agora - quadro > 1000) {
-            oculta = true; relogio.stop(); nivel = alvo; brilho = 0; volta = travessia
-            if (estado === "saindo") estado = "nada"
+            oculta = true
+            recolher()
             return
         }
         const falta = alvo - nivel

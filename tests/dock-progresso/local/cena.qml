@@ -12,6 +12,7 @@ Rectangle {
     property var unidades: Kirigami.Units
     component Tarefa: Item {
         id: task
+        property var model: ({ IsActive: false, IsFullScreen: false }); property Item tasksRoot: null
         property string appId; property bool comBarra: true
         property QtObject smartLauncherItem: QtObject { property int progress: 0; property bool progressVisible: false }
         width: 70; height: 64
@@ -26,6 +27,7 @@ Rectangle {
     function mare() { for (const l of t1.children) for (const f of l.children) if ("nivel" in f && "sumico" in f) return f; return null }
     function nativa(t) { for (const l of t.children) if (l.item && l.item.objectName === "nativa") return l.item.opacity; return -1 }
     function tarefa(q, e, p, r) { const o = { desktopEntry: q, jobState: e, percentage: p, jobError: r || 0, updated: new Date(), created: new Date() }; if (Banco.lista) Banco.lista.append(o); else Banco.guardadas = [...Banco.guardadas, o] }
+    function janela(a, c) { t2.model = { IsActive: a, IsFullScreen: c, ScreenGeometry: Qt.rect(0, 0, 0, 0) } }
     function muda(i, n, v) { Banco.lista.setProperty(i, n, v) }
     Mares { id: mares; tarefas: [t1, t2]; escuro: cena.escuro }
 }

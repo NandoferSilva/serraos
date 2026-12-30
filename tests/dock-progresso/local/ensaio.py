@@ -38,6 +38,7 @@ i = ev("banco.lista.count") - 1; ev(f"muda({i},'jobState',0); muda({i},'updated'
 for _ in range(12): esp(25); mx = max(mx, E()[1])
 esp(300); ok("concluída: completa e some", mx > 0.9 and E()[0] == "nada", (mx, E()))
 ev("mensagem(50,true)"); esp(300); ok("sem tarefa conhecida: não se sabe", E()[2] == "?", E()); esp(5200); ok("e o movimento repousa depois do último avanço", conta(1000) == 0, E()); ev("mensagem(51,true)"); ok("e volta com um avanço", conta(1000) > 15)
+ev("mensagem(52,true)"); esp(300); ev("janela(true,true)"); esp(100); n = conta(1000); ev("mensagem(53,true)"); esp(100); e = E(); ok("com uma janela em tela cheia na frente: parada, com o valor em dia", n == 0 and e[1] == 0.53 and e[3] == 0, (n, e)); ev("janela(true,false)"); ev("mensagem(51,true)"); ok("sem ela, volta", conta(800) > 10)
 ev("unidades.longDuration = 0"); esp(300); ok("animações desligadas: só o nível", conta(900) == 0 and E()[1] == 0.51, E()); ev("mensagem(80,true)"); esp(80); ok("e o nível acompanha na hora", E()[1] == 0.8, E()); ev("mensagem(0,false)"); esp(80); ok("e o fim é seco", E()[0] == "nada", E()); ev("unidades.longDuration = 200")
 ev("mensagem(120,true)"); esp(200); ok("valor fora da régua: fica o do Plasma", ev("nativa(t1)") == 1 and E()[0] == "nada", ev("nativa(t1)")); ev("mensagem(0,false)")
 ev("nada(50,true)"); esp(200); ok("onde falta a peça, o Plasma aparece", ev("nativa(t2)") == 1); ev("nada(0,false)")
