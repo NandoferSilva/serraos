@@ -19,6 +19,7 @@ def sino():
     """um aviso que passou sem ser visto: é o que deixa o sino no topo"""
     vm("mkdir -p ~/.local/share/applications; printf '[Desktop Entry]\\nType=Application\\nName=Agenda\\nIcon=office-calendar\\nExec=true\\nNoDisplay=true\\n' > ~/.local/share/applications/teste-agenda.desktop; export XDG_RUNTIME_DIR=/run/user/$(id -u); kbuildsycoca6 >/dev/null 2>&1; busctl --user call org.freedesktop.Notifications /org/freedesktop/Notifications org.freedesktop.Notifications Notify 'susssasa{sv}i' Agenda 0 office-calendar 'Reunião' 'Sala da varanda' 0 1 desktop-entry s teste-agenda 1500", mostra=False); folga(); time.sleep(5)
 R = {}
+def janelas_de(c): return consulta('for (const w of workspace.windowList()) if (w.normalWindow && w.resourceClass.indexOf("%s") >= 0) SAI(w.caption);' % c)
 def dolphins():
     """entrar de novo na sessão fecha as janelas da cópia"""
     if len(janelas_de("dolphin")) >= 2: return
