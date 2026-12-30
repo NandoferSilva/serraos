@@ -16,12 +16,58 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  montar:
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    steps:
+      - uses: actions/checkout@v4
+      - name: Montar a candidata e a sonda
+        run: |
+          pacman -Syu --noconfirm --needed git cmake extra-cmake-modules qt6-base qt6-declarative kwindowsystem kconfig python python-pillow nodejs plasma-workspace plasma-pa
+          node tests/piloto-01/tons.mjs; node tests/piloto-02/tons.mjs
+          T=tests/piloto-01; cmake -B /tmp/b -S $T/ferramentas/olheiro -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DKDE_INSTALL_QMLDIR=lib/qt6/qml && cmake --build /tmp/b && DESTDIR=/tmp/i cmake --install /tmp/b
+          mkdir -p /tmp/ferr/qml /saida; cp -r /tmp/i/usr/lib/qt6/qml/* /tmp/ferr/qml/; cp -r $T/ferramentas/sonda /tmp/ferr/sonda; gcc -shared -fPIC -O2 -U_FORTIFY_SOURCE -o /tmp/ferr/rfk.so $T/ferramentas/rfk.c; tar -cf /saida/ferramentas.tar -C /tmp ferr
+          python3 $T/capas.py /saida; cp $T/tocadores.py $T/bluez_falso.py $T/rfkfalso.py /saida/
+          useradd -m construtor; echo 'construtor ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/construtor; cp -r . /tmp/repo; chown -R construtor /tmp/repo; install -d -o construtor /tmp/pg
+          (cd /tmp/repo/pacotes/serraos-pure-glass && sudo -u construtor env PKGDEST=/tmp/pg CMAKE_BUILD_PARALLEL_LEVEL=4 makepkg --syncdeps --noconfirm --cleanbuild)
+          rm -f /tmp/pg/*-debug-*; cp /tmp/pg/*.zst /saida/; tar -tf /tmp/pg/*.zst | grep -E "bandeja|avisos" | head -60
+          tar -cf /saida/sonda3.tar -C tests/piloto-03 --transform 's,^sonda,org.serraos.sonda3,' sonda
+          mkdir -p /saida/faltas
+          # variantes com uma peça a menos, só para o ensaio das faltas
+          juntos=
+          for v in globais fundo aviso historico grafico icone; do (set -e
+            rm -rf /tmp/v-$v /tmp/vb-$v /tmp/vi-$v; cp -r pacotes/serraos-pure-glass/avisos /tmp/v-$v
+            case $v in
+              globais) sed -i 's/"popupInstantiator", "notif/"naoExiste", "notif/' /tmp/v-$v/qml/Ligacao.qml ;;
+              fundo) sed -i 's/PlasmaQuick::DialogBackground/PlasmaQuick::NaoExiste/' /tmp/v-$v/vidraca.cpp ;;
+              aviso) sed -i 's/"killJobClicked"\]/"killJobClicked", "naoExiste"]/' /tmp/v-$v/qml/Ligacao.qml ;;
+              grafico) sed -i 's/Nativas.SpeedChart/Nativas.NaoExiste/' /tmp/v-$v/qml/Grafico.qml ;;
+              icone) sed -i 's/Nativas.JobIconItem/Nativas.NaoExiste/' /tmp/v-$v/qml/IconeDoArquivo.qml ;;
+              historico) sed -i 's/import plasma.applet.org.kde.plasma.notifications/import plasma.applet.org.kde.plasma.naoexiste/' /tmp/v-$v/qml/Ligacao.qml ;;
+            esac
+            if diff -rq pacotes/serraos-pure-glass/avisos /tmp/v-$v; then echo "variante $v igual ao original"; exit 1; fi
+            cmake -B /tmp/vb-$v -S /tmp/v-$v -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DKDE_INSTALL_QMLDIR=lib/qt6/qml > /dev/null
+            cmake --build /tmp/vb-$v > /dev/null; DESTDIR=/tmp/vi-$v cmake --install /tmp/vb-$v > /dev/null
+            tar -cf /saida/faltas/$v.tar -C /tmp/vi-$v/usr/lib/qt6/qml/org/serraos avisos
+          ) & juntos="$juntos $!"; done
+          for k in $juntos; do wait $k; done
+          (cd /saida && sha256sum *.zst); ls -lR /saida
+      - uses: actions/upload-artifact@v4
+        with: { name: pacotes-piloto, path: /saida, retention-days: 7 }
+
   r07-7:
+    needs: montar
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { modo: pc, nome: pc, base: 0.7.10-1, partes: "" }
+          - { modo: r5, nome: anel, base: 0.7.10-1, partes: "" }
+          - { modo: prova, nome: par, partes: "par ajudante diario" }
+          - { modo: prova, nome: cop, partes: "copia minimizar diario" }
+          - { modo: prova, nome: foc, partes: "foco diario" }
+          - { modo: prova, nome: int, partes: "integra diario" }
+          - { modo: prova, nome: p1, pasta: piloto-01, base: 0.7.2-1, partes: "integra erros" }
+          - { modo: prova, nome: p2, pasta: piloto-02, base: 0.7.8-1, partes: "preferencia acima primeira diario" }
     runs-on: ubuntu-latest
     timeout-minutes: 150
     env:
@@ -91,7 +137,7 @@ jobs:
           key: remoto-vm-1-${{ hashFiles('tests/remoto/boot-remoto') }}
 
       - uses: actions/download-artifact@v4
-        with: { name: pacotes-piloto, path: r7, run-id: 52719260110, github-token: "${{ github.token }}" }
+        with: { name: pacotes-piloto, path: r7 }
 
       - name: Ensaiar
         run: |
@@ -117,7 +163,6 @@ jobs:
           # as baterias de publicação atualizam por um repositório local, como no PC
           mkdir -p papeis/r7 && cp r7/*.pkg.tar.zst papeis/r7/ && ls papeis/r7 > papeis/r7/lista && cp -r r7/faltas papeis/
           python3 tests/piloto-03/quadros.py papeis; cp tests/piloto-03/emissor.py tests/piloto-03/pc/avisa.py papeis/; cp tests/piloto-03/*.html tests/piloto-03/*.webp papeis/ 2>/dev/null || true
-          d=SerraOS-conferencia-0.7.11; mkdir -p $d; cp tests/piloto-03/pc/conferencia.sh tests/piloto-03/pc/avisa.py tests/piloto-03/pc/lento.py $d/; zip -qr papeis/$d.zip $d
           truncate -s 64M pendrive.img && /usr/sbin/mkfs.fat -n PENDRIVE pendrive.img
           (cd papeis && nohup python3 -m http.server 8099 >/dev/null 2>&1 &)
           chmod 600 chave
