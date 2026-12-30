@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Piloto 03, rodada 3: os avisos flutuantes e o histórico dentro da candidata 0.7.10-1, atualizada sobre a 0.7.9-1 publicada. Só na VM, com dados fictícios.
+"""Piloto 03, rodada 3: os avisos flutuantes e o histórico dentro da candidata 0.7.11-1, atualizada sobre a 0.7.9-1 publicada. Só na VM, com dados fictícios.
 PARTES escolhe os trechos; cada VM parte da mesma base do PC (Central, miniaturas, bandeja e indicadores ativos, vidro Médio, destaque dourado) e atualiza por um repositório local."""
 import os, sys, json, shlex
 AQ3 = os.path.dirname(os.path.abspath(__file__)); B2 = os.path.join(AQ3, "..", "piloto-02", "prova.py"); FB = open(B2).read()
@@ -75,7 +75,7 @@ confere("a base é a 0.7.9-1 publicada, como no PC", "serraos-pure-glass 0.7.9-1
 def dois(ta=25000, tb=25000):
     a = envia("Mensagens", "Mãe", "Mensagem de voz (1:15)", [("abrir", "Abrir"), ("calar", "Silenciar")], t=ta, icone="internet-mail"); b = envia("Agenda", "Reunião às 15h", "Sala da varanda", [("ver", "Ver"), ("adiar", "Adiar")], t=tb, icone="office-calendar"); return a, b
 # ---- a atualização, como no PC
-NOVO, ANTIGO = "serraos-pure-glass 0.7.10-1", "serraos-pure-glass 0.7.9-1"
+NOVO, ANTIGO = "serraos-pure-glass 0.7.11-1", "serraos-pure-glass 0.7.9-1"
 dois(); A = avisos(); F("atu-0-base"); confere("na 0.7.9-1 os avisos são os do Plasma", len(A) == 2 and all(x["vestidos"] == 0 for x in A)); limpar_(); guardar("u0")
 r = candidata(); confere("0.7.9-1 → candidata pelo pacman, sem o pacote da prova", NOVO in r and "serraos-prova-avisos" not in vm("pacman -Qq", mostra=False)[1], r[-400:])
 dois(); A = avisos(); confere("entre atualizar e entrar de novo: o Plasma aberto segue com os avisos nativos", len(A) == 2 and all(x["vestidos"] == 0 for x in A)); limpar_()
@@ -479,7 +479,7 @@ def faltas_():
     """sem uma peça interna, o conteúdo nativo continua inteiro"""
     for n in ("globais", "fundo", "aviso", "historico"):
         vm(f"systemctl --user stop plasma-plasmashell.service; cd ~ && rm -rf variante && mkdir variante && curl -fsS http://10.0.2.2:8099/faltas/{n}.tar | tar -x -C variante && sudo rm -rf {D3} && sudo cp -r variante/avisos {D3}", mostra=False); reabrir(); monitorar(); limpar_(); a, b = dois(); A = avisos(); F(f"fal-{n}"); x = A and A[0]; d = diario3("sem")[-2:]; confere(f"sem {n}: avisos nativos, com um aviso no diário", len(A) == 2 and all(k["vestidos"] == 0 for k in A) and bool(d), f"{[k['vestidos'] for k in A]} {d}"); limpar_(); envia("Agenda", "No histórico", "nativo", t=900); time.sleep(2); p = abrir_h(); F(f"fal-{n}-hist", cx=ALTO); log("histórico:", p["vestidos"], [t[0] for t in p["textos"]][:8]); fechar_h()
-    vm(f"systemctl --user stop plasma-plasmashell.service; sudo rm -rf {D3}", mostra=False); reabrir(); dois(); A = avisos(); confere("sem o módulo inteiro: nativo", len(A) == 2 and all(k["vestidos"] == 0 for k in A), diario3("sem")[-1:]); limpar_(); sonda("abrir", "org.kde.plasma.volume"); time.sleep(1.2); confere("e a bandeja e os indicadores seguem do SerraOS", painel()["util"][0] == 432 and not vm("journalctl --user -b --no-pager -o cat | grep -a 'sem os indicadores do SerraOS'", mostra=False)[1].strip()); fechar_h(); vm("systemctl --user stop plasma-plasmashell.service; sudo pacman -U --noconfirm ~/r7/serraos-pure-glass-0.7.10*.zst 2>&1 | tail -n 1"); reabrir(); log("avisos provocados pelas variantes:", erros3()); DESDE[0] = "sim"
+    vm(f"systemctl --user stop plasma-plasmashell.service; sudo rm -rf {D3}", mostra=False); reabrir(); dois(); A = avisos(); confere("sem o módulo inteiro: nativo", len(A) == 2 and all(k["vestidos"] == 0 for k in A), diario3("sem")[-1:]); limpar_(); sonda("abrir", "org.kde.plasma.volume"); time.sleep(1.2); confere("e a bandeja e os indicadores seguem do SerraOS", painel()["util"][0] == 432 and not vm("journalctl --user -b --no-pager -o cat | grep -a 'sem os indicadores do SerraOS'", mostra=False)[1].strip()); fechar_h(); vm("systemctl --user stop plasma-plasmashell.service; sudo pacman -U --noconfirm ~/r7/serraos-pure-glass-0.7.11*.zst 2>&1 | tail -n 1"); reabrir(); log("avisos provocados pelas variantes:", erros3()); DESDE[0] = "sim"
 def prancha_():
     """o par e o histórico, nos dois temas, no Médio"""
     exec(open(os.path.join(AQ3, "..", "r07-3", "copia.py")).read(), globals())
