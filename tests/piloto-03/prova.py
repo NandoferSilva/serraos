@@ -284,30 +284,44 @@ def dolphins(de_novo=False):
     l = " ".join(janelas_de("dolphin"))
     if "lento" in l and "copias" in l and not de_novo: return
     vm("pkill dolphin; pkill dolphin", mostra=False); time.sleep(2); abrir("dolphin --new-window /mnt/lento"); time.sleep(6); abrir("dolphin --new-window /home/teste/copias"); time.sleep(6); janela("lento", f"w.frameGeometry = {G('200, 700, 800, 500')};"); janela("copias", f"w.frameGeometry = {G('1050, 700, 800, 500')};"); janela("lento", "workspace.activeWindow = w;"); clicar(900, 1120); teclas("ctrl+a", "ctrl+c"); time.sleep(1.5); parado()
+def ritmo(mb):
+    """o disco de teste mais lento, para a cópia durar o ensaio inteiro, ou solto, para ela acabar logo"""
+    vm("n=$(cut -d' ' -f1 /sys/fs/cgroup/user.slice/io.max | head -n 1); echo \"$n rbps=%d\" | sudo tee /sys/fs/cgroup/user.slice/io.max" % (mb * 1000000), mostra=False)
+def acabar(): ritmo(60); esperar_copia(); time.sleep(2.5); ritmo(6)
+def estados_(n, passo=0.4):
+    """o que a tarefa mostra, quadro a quadro: Pausar ou Continuar, e a porcentagem"""
+    r = []; t0 = time.time()
+    for _ in range(n):
+        a = tarefa_(); nomes = [b[0].strip() for b in a["botoes"] + a["textos"]] if a else []; r.append((round(time.time() - t0, 1), next((q for q in ("Continuar", "Pausar") if q in nomes), "?"), pct(a) if a else -1)); time.sleep(passo)
+    return r
 def pct(o): return next((int(t[0][:-1]) for t in o["textos"] if re.fullmatch(r"\d+%", t[0])), -1)
 def tarefa_(): return next((x for x in avisos() if "opia" in x["titulo"]), None)
 def minimizar_():
     """minimizar recolhe só o aviso: no histórico, a mesma tarefa anda, para e continua. Mostrar detalhes não esconde nada"""
     dolphins()
-    limpar_(); copiar(); time.sleep(5); folga(); a = tarefa_(); F("min-1-compacta"); h0 = a["h"]; n = [b[0] for b in a["botoes"]]; confere("um traço de Minimizar em cima e uma seta só, a de Mostrar detalhes", n.count("Minimizar") == 1 and n.count("Mostrar detalhes") == 1 and "Detalhes" not in n, n); mover(*botao(a, "Minimizar")); time.sleep(1.2); F("min-2-dica", 0.1)
+    limpar_(); ritmo(3); copiar(); time.sleep(5); folga(); a = tarefa_(); F("min-1-compacta"); h0 = a["h"]; n = [b[0] for b in a["botoes"]]; confere("um traço de Minimizar em cima e uma seta só, a de Mostrar detalhes", n.count("Minimizar") == 1 and n.count("Mostrar detalhes") == 1 and "Detalhes" not in n, n); mover(*botao(a, "Minimizar")); time.sleep(1.2); F("min-2-dica", 0.1)
     clicar(*botao(a, "Mostrar detalhes")); time.sleep(0.8); a = tarefa_(); confere("mostrar detalhes mantém o aviso", a is not None and a["h"] > h0 + 25 and botao(a, "Ocultar detalhes") is not None, a and a["h"]); clicar(*botao(a, "Ocultar detalhes")); time.sleep(0.8); a = tarefa_(); confere("ocultar também, na mesma altura de antes", a is not None and a["h"] == h0 and botao(a, "Mostrar detalhes") is not None, a and a["h"])
     p0 = pct(a); clicar(*botao(a, "Minimizar")); time.sleep(1.2); confere("minimizar recolhe o aviso", tarefa_() is None); folga(); p = abrir_h(); p1 = pct(p); F("min-3-historico", 0.2, ALTO); time.sleep(4); p2 = pct(painel()); confere("no histórico, a mesma tarefa continua andando", p2 > p1 >= p0 >= 0 and sum(bool(re.fullmatch(r"\d+%", t[0])) for t in p["textos"]) == 1, f"{p0} → {p1} → {p2}")
     clicar(*botao(painel(), "Pausar")); time.sleep(2); p3 = pct(painel()); time.sleep(4); p = painel(); p4 = pct(p); clicar(*botao(p, "Continuar")); time.sleep(5); p5 = pct(painel()); confere("e pode ser pausada e retomada por ali", p3 == p4 < p5, f"{p3} {p4} → {p5}"); p = painel(); b = botao(p, "Restaurar"); log("restaurar:", [x[0] for x in p["botoes"]])
     if b: clicar(*b); time.sleep(1.5); a = tarefa_(); F("min-4-de-volta"); confere("restaurar traz o aviso de volta, na mesma tarefa", a is not None and pct(a) >= p5, a and pct(a))
-    fechar_h(); nao_perturbe(); topo_sinal("min-5-np-andando"); s1 = sonda("sinal"); esperar_copia(); time.sleep(3); topo_sinal("min-6-np-concluida"); s2 = sonda("sinal"); log("Não perturbe com a cópia:", s1, "·", s2, [x["titulo"] for x in avisos()]); confere("com Não perturbe, a tarefa segue no topo, e o indicador dele volta quando ela acaba", "Copiando" in s1 and "Copiando" not in s2 and "notifications-disabled" in s2, s2); nao_perturbe(); time.sleep(1); limpar_()
+    fechar_h(); nao_perturbe(); topo_sinal("min-5-np-andando"); s1 = sonda("sinal"); acabar(); topo_sinal("min-6-np-concluida"); s2 = sonda("sinal"); log("Não perturbe com a cópia:", s1, "·", s2, [x["titulo"] for x in avisos()]); confere("com Não perturbe, a tarefa segue no topo, e o indicador dele volta quando ela acaba", "Copiando" in s1 and "Copiando" not in s2 and "notifications-disabled" in s2, s2); nao_perturbe(); time.sleep(1); limpar_()
 def grafico_():
     """o gráfico de velocidade do Plasma dentro dos detalhes: altura, custo e o cartão compacto"""
     dolphins()
     gasto = lambda n=8: int(vm(f"p=$(systemctl --user show -p MainPID --value plasma-plasmashell.service); a=$(awk '{{print $14+$15}}' /proc/$p/stat); sleep {n}; b=$(awk '{{print $14+$15}}' /proc/$p/stat); echo $(( (b-a)*10/{n} ))", 60, False)[1].split()[-1]); T = {}
     for rot in ("com", "sem"):
-        prova3("ativar" if rot == "com" else "voltar"); limpar_(); copiar(); time.sleep(3); folga(); a = tarefa_(); h0 = a["h"]; F(f"gfc-{rot}-1-fechado"); g0 = a["graficos"]; c0 = gasto(); b = botao(a, "Mostrar detalhes") if rot == "com" else meio_(texto(a, "Detalhes")); clicar(*b); time.sleep(0.6); folga(); H = []; time.sleep(1); F(f"gfc-{rot}-2-aberto")
+        prova3("ativar" if rot == "com" else "voltar"); limpar_(); ritmo(3); copiar(); time.sleep(3); folga(); a = tarefa_(); h0 = a["h"]; F(f"gfc-{rot}-1-fechado"); g0 = a["graficos"]; c0 = gasto(); b = botao(a, "Mostrar detalhes") if rot == "com" else meio_(texto(a, "Detalhes")); clicar(*b); time.sleep(0.6); folga(); H = []; time.sleep(1); F(f"gfc-{rot}-2-aberto")
         for _ in range(6): H.append(tarefa_()["h"]); time.sleep(0.5)
         c1 = gasto(); F(f"gfc-{rot}-3-aberto-depois"); a = tarefa_(); g1 = a["graficos"]; H.append(a["h"]); T[rot] = (c0, c1); log(rot, "fechado, aberto (ms de processador por segundo):", c0, c1, "alturas:", h0, H, "gráficos:", g0, g1)
-        X = [b for b in a["botoes"] + a["textos"] if b[0].strip() == "Pausar"][-1]; clicar(*meio_(X)); time.sleep(4); a = tarefa_(); X = [b for b in a["botoes"] + a["textos"] if b[0].strip() == "Continuar"][-1]; clicar(*meio_(X)); vm("for k in $(seq 14); do echo $(date +%s.%N | cut -c7-14) $(du -k ~/copias | cut -f1); sleep 0.3; done > ~/ritmo", mostra=False); folga(); F(f"gfc-{rot}-5-depois-da-pausa"); R_ = [(float(p[0]), int(p[1])) for p in (l.split() for l in vm("cat ~/ritmo", mostra=False)[1].splitlines())]; log(rot, "MiB/s gravados logo depois de continuar:", [round((b1 - b0) / 1024 / max(0.05, t1 - t0), 1) for (t0, b0), (t1, b1) in zip(R_, R_[1:])]); a = tarefa_()
+        alvo = lambda q: meio_([b for b in tarefa_()["botoes"] + tarefa_()["textos"] if b[0].strip() == q][-1])
+        for k_ in (1, 2):
+            clicar(*alvo("Pausar")); E1 = estados_(12); log(rot, "com os detalhes abertos, depois de Pausar:", E1)
+            if E1[-1][1] == "Continuar": clicar(*alvo("Continuar")); E2 = estados_(12); log(rot, "depois de Continuar:", E2); confere(f"{rot}: pausa e continua com os detalhes abertos ({k_})", E2[-1][1] == "Pausar" and E2[-1][2] > E1[-1][2], f"{E1[-1]} {E2[-1]}")
+        folga(); F(f"gfc-{rot}-5-depois-da-pausa"); a = tarefa_()
         if rot == "com": confere("fechado não há gráfico; aberto há um, sem pular de altura", g0 == 0 and g1 == 1 and len(set(H)) == 1, f"{g0} {g1} {H}"); clicar(*botao(a, "Ocultar detalhes")); time.sleep(0.8); a = tarefa_(); confere("fechar volta ao cartão de antes, sem gráfico", a["h"] == h0 and a["graficos"] == 0, f"{h0} {a['h']} {a['graficos']}")
         folga(); p = abrir_h(); q = botao(p, "Mostrar detalhes") if rot == "com" else None
         if q: clicar(*q); time.sleep(1); p = painel(); F("gfc-com-4-historico", 0.1, ALTO); confere("no histórico, os detalhes ficam só com o número", p["graficos"] == 0 and any("/s" in t[0] for t in p["textos"]), p["graficos"])
-        fechar_h(); esperar_copia(); time.sleep(2); limpar_()
+        fechar_h(); acabar(); limpar_()
     log("CUSTO", T); confere("fechado, o gráfico não custa mais que o do Plasma", T["com"][0] <= T["sem"][0] + 40, T); prova3("ativar")
 def faltas2_():
     """sem o gráfico ou sem o ícone do Plasma: o resto do aviso continua"""
@@ -335,7 +349,7 @@ def teclado_():
     dolphins()
     TF = {}
     for rot in ("com", "sem"):
-        prova3("ativar" if rot == "com" else "voltar"); limpar_(); p = abrir_h(); l = next((t for t in p["textos"] if "impar" in t[0]), None); l and clicar(*meio_(l)); fechar_h(); i = envia("Agenda", "Reunião às 15h", "Sala da varanda", [("ver", "Ver"), ("adiar", "Adiar"), ("depois", "Depois")], t=700, icone="office-calendar"); time.sleep(1.5); copiar(); janela("lento", "w.minimized = true;"); janela("copias", "w.minimized = true;"); time.sleep(4); folga(); abrir_h(); L = voltinha((), 13); [log(rot, "tab", k + 1, x) for k, x in enumerate(L)]
+        prova3("ativar" if rot == "com" else "voltar"); limpar_(); p = abrir_h(); l = next((t for t in p["textos"] if "impar" in t[0]), None); l and clicar(*meio_(l)); fechar_h(); i = envia("Agenda", "Reunião às 15h", "Sala da varanda", [("ver", "Ver"), ("adiar", "Adiar"), ("depois", "Depois")], t=700, icone="office-calendar"); time.sleep(1.5); ritmo(1.5); copiar(); janela("lento", "w.minimized = true;"); janela("copias", "w.minimized = true;"); time.sleep(4); folga(); abrir_h(); L = voltinha((), 13); [log(rot, "tab", k + 1, x) for k, x in enumerate(L)]
         def ir(q):
             """do começo: no fim da lista o próprio Plasma prende o Tab entre o último botão e o Não perturbe"""
             fechar_h(); abrir_h()
@@ -354,7 +368,7 @@ def teclado_():
                 if q == "Mostrar detalhes": teclas("spc"); time.sleep(0.8); f = js(sonda("foco")); teclas("spc"); time.sleep(0.6); f2 = js(sonda("foco")); confere("Espaço abre e fecha os detalhes, com o foco no mesmo botão", f[1] == "Ocultar detalhes" and f2[1] == "Mostrar detalhes", f"{f} {f2}")
                 if q == "Pausar": teclas("spc"); time.sleep(1.5); f = js(sonda("foco")); p3 = pct(painel()); time.sleep(3); p4 = pct(painel()); F("tec-pausado", 0.1, ALTO); confere("Espaço em Pausar para a cópia, e o foco fica no mesmo botão, agora Continuar", p3 == p4 and f[1] == "Continuar", f"{p3} {p4} {f}"); teclas("spc"); time.sleep(3); p5 = pct(painel()); f = js(sonda("foco")); confere("Espaço de novo retoma, sem cancelar nada", p5 > p4 and f[1] == "Pausar", f"{p4} → {p5} {f}")
             ir("Adiar"); teclas("spc"); time.sleep(1); s = de(i, None, "ActionInvoked"); confere("Espaço numa ação do histórico: uma vez, a certa", s == [("ActionInvoked", "adiar")], s)
-        fechar_h(); time.sleep(1); esperar_copia(); time.sleep(2); limpar_()
+        fechar_h(); time.sleep(1); acabar(); limpar_()
         # um aviso flutuante sozinho, com o foco no aplicativo em uso
         abrir_j("Alvo"); janela("Alvo", "w.frameGeometry = {x: 600, y: 500, width: 960, height: 640};"); ativar_j("Alvo"); time.sleep(1); folga(); limpar_(); j0 = envia("Agenda", "Teclado no aviso", "Sala da varanda", [("ver", "Ver"), ("adiar", "Adiar")], t=0, icone="office-calendar"); A = avisos(); g = janelas_a(); confere(f"{rot}: um aviso só na tela", len(A) == 1 and len(g) == 1, [x["titulo"] for x in A])
         r = []; teclas("tab", "tab", "tab", pausa=0.15); f = js(sonda("foco", "aviso", 0)); r.append(["com o foco no aplicativo", "Alvo" in quem(), f[0] != "nenhum" and f[3], any(k[4] for k in janelas_a())]); x = avisos()[0]; clicar(x["x"] + 120, x["y"] + x["h"] - 6); time.sleep(0.6); teclas("tab", "tab", pausa=0.15); f = js(sonda("foco", "aviso", 0)); r.append(["depois de clicar no aviso", "Alvo" in quem(), f[0] != "nenhum" and f[3], any(k[4] for k in janelas_a())]); teclas("spc"); time.sleep(0.6); r.append(["ações chamadas", [t for _, t in de(j0, None, "ActionInvoked")]]); TF[rot] = r; log(rot, "aviso sozinho:", r); F(f"tec-aviso-{rot}", 0.2); vm("pkill -f janelas.qml", mostra=False); folga(); limpar_()
