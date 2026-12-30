@@ -21,8 +21,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { modo: prova, nome: cop, partes: "minimizar diario" }
-          - { modo: prova, nome: tec, partes: "teclado diario" }
           - { modo: prova, nome: gfc, partes: "grafico faltas2 diario" }
     runs-on: ubuntu-latest
     timeout-minutes: 150

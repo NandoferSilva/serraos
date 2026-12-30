@@ -313,7 +313,7 @@ def grafico_():
         prova3("ativar" if rot == "com" else "voltar"); limpar_(); ritmo(3); copiar(); time.sleep(3); folga(); a = tarefa_(); h0 = a["h"]; F(f"gfc-{rot}-1-fechado"); g0 = a["graficos"]; c0 = gasto(); b = botao(a, "Mostrar detalhes") if rot == "com" else meio_(texto(a, "Detalhes")); clicar(*b); time.sleep(0.6); folga(); H = []; time.sleep(1); F(f"gfc-{rot}-2-aberto")
         for _ in range(6): H.append(tarefa_()["h"]); time.sleep(0.5)
         c1 = gasto(); F(f"gfc-{rot}-3-aberto-depois"); a = tarefa_(); g1 = a["graficos"]; H.append(a["h"]); T[rot] = (c0, c1); log(rot, "fechado, aberto (ms de processador por segundo):", c0, c1, "alturas:", h0, H, "gráficos:", g0, g1)
-        alvo = lambda q: meio_([b for b in tarefa_()["botoes"] + tarefa_()["textos"] if b[0].strip() == q][-1])
+        alvo = lambda q: meio_(next(b for b in tarefa_()["botoes" if rot == "com" else "textos"] if b[0].strip() == q))      # o texto da dica tem o mesmo nome e fica em outro lugar
         for k_ in (1, 2):
             clicar(*alvo("Pausar")); E1 = estados_(12); log(rot, "com os detalhes abertos, depois de Pausar:", E1)
             if E1[-1][1] == "Continuar": clicar(*alvo("Continuar")); E2 = estados_(12); log(rot, "depois de Continuar:", E2); confere(f"{rot}: pausa e continua com os detalhes abertos ({k_})", E2[-1][1] == "Pausar" and E2[-1][2] > E1[-1][2], f"{E1[-1]} {E2[-1]}")
