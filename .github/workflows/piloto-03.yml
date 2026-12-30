@@ -18,18 +18,33 @@ concurrency:
 jobs:
   montar:
     runs-on: ubuntu-latest
+    container: archlinux:base-devel
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with: { name: pacotes-piloto, path: r7, run-id: 52633789640, github-token: "${{ github.token }}" }
-      - name: O pacote da bateria final da rodada 1, com o ajudante do PC
+      - name: Montar a prova
         run: |
-          d=SerraOS-prova-avisos; k=serraos-prova-avisos-0.1.0-1-x86_64.pkg.tar.zst; mkdir -p $d
-          echo "f6467e4480bf23889c8e00ff08c4492c877e564a87229c65208df372824e7628  r7/prova.pkg.tar.zst" | sha256sum -c
-          cp r7/prova.pkg.tar.zst $d/$k; cp tests/piloto-03/pc/prova.sh tests/piloto-03/pc/lento.py tests/piloto-03/pc/avisa.py $d/; (cd $d && sha256sum $k > pacote.sha256 && cat pacote.sha256); zip -qr r7/$d.zip $d
-          tar -cf r7/sonda3.tar -C tests/piloto-03 --transform 's,^sonda,org.serraos.sonda3,' sonda; ls -l r7
+          pacman -Syu --noconfirm --needed git cmake extra-cmake-modules qt6-base qt6-declarative kwindowsystem plasma-workspace plasma-pa
+          mkdir -p /saida/faltas; useradd -m construtor; cp -r tests/piloto-03/pacote /tmp/pacote; chown -R construtor /tmp/pacote; install -d -o construtor /tmp/pg
+          (cd /tmp/pacote && sudo -u construtor env PKGDEST=/tmp/pg makepkg --noconfirm --cleanbuild)
+          rm -f /tmp/pg/*-debug-*; cp /tmp/pg/*.zst /saida/prova.pkg.tar.zst; tar -tf /saida/prova.pkg.tar.zst
+          tar -cf /saida/sonda3.tar -C tests/piloto-03 --transform 's,^sonda,org.serraos.sonda3,' sonda
+          # variantes com uma peça a menos, só para o ensaio das faltas
+          for v in globais fundo aviso historico; do
+            rm -rf /tmp/v /tmp/vb /tmp/vi; cp -r tests/piloto-03/pacote/modulo /tmp/v
+            case $v in
+              globais) sed -i 's/"popupInstantiator", "notif/"naoExiste", "notif/' /tmp/v/qml/Ligacao.qml ;;
+              fundo) sed -i 's/PlasmaQuick::DialogBackground/PlasmaQuick::NaoExiste/' /tmp/v/vidraca.cpp ;;
+              aviso) sed -i 's/"killJobClicked"\]/"killJobClicked", "naoExiste"]/' /tmp/v/qml/Ligacao.qml ;;
+              historico) sed -i 's/import plasma.applet.org.kde.plasma.notifications/import plasma.applet.org.kde.plasma.naoexiste/' /tmp/v/qml/Ligacao.qml ;;
+            esac
+            if diff -rq tests/piloto-03/pacote/modulo /tmp/v; then echo "variante $v igual ao original"; exit 1; fi
+            cmake -B /tmp/vb -S /tmp/v -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DKDE_INSTALL_QMLDIR=lib/qt6/qml > /dev/null
+            cmake --build /tmp/vb > /dev/null; DESTDIR=/tmp/vi cmake --install /tmp/vb > /dev/null
+            tar -cf /saida/faltas/$v.tar -C /tmp/vi/usr/lib/qt6/qml/org/serraos avisos
+          done
+          sha256sum /saida/prova.pkg.tar.zst; ls -lR /saida
       - uses: actions/upload-artifact@v4
-        with: { name: pacotes-pc, path: r7, retention-days: 7 }
+        with: { name: pacotes-piloto, path: /saida, retention-days: 7 }
 
   r07-7:
     needs: montar
@@ -37,9 +52,18 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { modo: pc, nome: pc, partes: "" }
-          - { modo: prova, nome: arr, partes: "arraste diario" }
-          - { modo: prova, nome: tec, partes: "teclado diario" }
+          - { modo: prova, nome: par, partes: "par diario" }
+          - { modo: prova, nome: igu, partes: "igualdade expandir diario" }
+          - { modo: prova, nome: cap, partes: "captura diario" }
+          - { modo: prova, nome: img, partes: "imagens diario" }
+          - { modo: prova, nome: txt, partes: "texto rolagem diario" }
+          - { modo: prova, nome: cop, partes: "copia diario" }
+          - { modo: prova, nome: foc, partes: "foco diario" }
+          - { modo: prova, nome: lei, partes: "leitura diario" }
+          - { modo: prova, nome: gra, partes: "grande diario" }
+          - { modo: prova, nome: int, partes: "integra diario" }
+          - { modo: prova, nome: fal, partes: "faltas diario" }
+          - { modo: prova, nome: pra, partes: "prancha diario" }
     runs-on: ubuntu-latest
     timeout-minutes: 150
     env:
@@ -109,7 +133,7 @@ jobs:
           key: remoto-vm-1-${{ hashFiles('tests/remoto/boot-remoto') }}
 
       - uses: actions/download-artifact@v4
-        with: { name: pacotes-pc, path: r7 }
+        with: { name: pacotes-piloto, path: r7 }
 
       - name: Ensaiar
         run: |
@@ -128,7 +152,7 @@ jobs:
             pacotes+=("http://10.0.2.2:8099/$f")
           done
           python3 tests/r10/papeis.py papeis
-          cp tests/min-02/janelas.qml tests/piloto-01/tocadores.py papeis/; cp -r r7/* papeis/; python3 tests/piloto-03/quadros.py papeis; cp tests/piloto-03/emissor.py papeis/; cp r7/SerraOS-prova-avisos.zip previa/; cp tests/piloto-03/*.html tests/piloto-03/*.webp papeis/ 2>/dev/null || true
+          cp tests/min-02/janelas.qml tests/piloto-01/tocadores.py papeis/; cp -r r7/* papeis/; python3 tests/piloto-03/quadros.py papeis; cp tests/piloto-03/emissor.py papeis/; cp tests/piloto-03/*.html tests/piloto-03/*.webp papeis/ 2>/dev/null || true
           truncate -s 64M pendrive.img && /usr/sbin/mkfs.fat -n PENDRIVE pendrive.img
           (cd papeis && nohup python3 -m http.server 8099 >/dev/null 2>&1 &)
           chmod 600 chave
