@@ -1,0 +1,191 @@
+# Dock, rodada 2: a candidata Pure Glass 0.7.12 com a Maré no progresso da Dock, só na VM. Nada vai para o canal do PC.
+name: Dock progresso
+
+on:
+  push:
+    branches: [candidata-0712]
+    paths: [".github/workflows/dock-progresso.yml", "tests/dock-progresso/**", "pacotes/serraos-pure-glass/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: dock-progresso
+  cancel-in-progress: true
+
+jobs:
+  montar:
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    steps:
+      - uses: actions/checkout@v4
+      - name: Montar a candidata e a sonda
+        run: |
+          pacman -Syu --noconfirm --needed git cmake extra-cmake-modules qt6-base qt6-declarative kwindowsystem kconfig qt6-shadertools python python-pillow nodejs plasma-workspace plasma-pa
+          node tests/piloto-01/tons.mjs; node tests/piloto-02/tons.mjs
+          T=tests/piloto-01; cmake -B /tmp/b -S $T/ferramentas/olheiro -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DKDE_INSTALL_QMLDIR=lib/qt6/qml && cmake --build /tmp/b && DESTDIR=/tmp/i cmake --install /tmp/b
+          mkdir -p /tmp/ferr/qml /saida; cp -r /tmp/i/usr/lib/qt6/qml/* /tmp/ferr/qml/; cp -r $T/ferramentas/sonda /tmp/ferr/sonda; gcc -shared -fPIC -O2 -U_FORTIFY_SOURCE -o /tmp/ferr/rfk.so $T/ferramentas/rfk.c; tar -cf /saida/ferramentas.tar -C /tmp ferr
+          python3 $T/capas.py /saida; cp $T/tocadores.py $T/bluez_falso.py $T/rfkfalso.py /saida/
+          useradd -m construtor; echo 'construtor ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/construtor; cp -r . /tmp/repo; chown -R construtor /tmp/repo; install -d -o construtor /tmp/pg
+          (cd /tmp/repo/pacotes/serraos-pure-glass && sudo -u construtor env PKGDEST=/tmp/pg CMAKE_BUILD_PARALLEL_LEVEL=4 makepkg --syncdeps --noconfirm --cleanbuild)
+          rm -f /tmp/pg/*-debug-*; cp /tmp/pg/*.zst /saida/; tar -tf /tmp/pg/*.zst | grep -E "mare|lancador|avisos" | head -60
+          tar -cf /saida/sonda3.tar -C tests/piloto-03 --transform 's,^sonda,org.serraos.sonda3,' sonda
+          tar -cf /saida/sonda4.tar -C tests/dock-progresso --transform 's,^sonda,org.serraos.sonda4,' sonda; cp tests/dock-progresso/obreiro.py /saida/
+          (cd /saida && sha256sum *.zst); ls -lR /saida
+      - uses: actions/upload-artifact@v4
+        with: { name: pacotes-piloto, path: /saida, retention-days: 7 }
+
+  r07-7:
+    needs: montar
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { modo: prova, nome: atu, partes: "atualiza diario" }
+          - { modo: prova, nome: cop, partes: "copia diario" }
+          - { modo: prova, nome: min, partes: "miniaturas duas diario" }
+          - { modo: prova, nome: usa, partes: "usar diario" }
+          - { modo: prova, nome: cus, partes: "custo diario" }
+          - { modo: prova, nome: fal, partes: "falta" }
+          - { modo: prova, nome: p3c, pasta: piloto-03, base: 0.7.9-1, partes: "copia minimizar diario" }
+          - { modo: prova, nome: p3i, pasta: piloto-03, base: 0.7.9-1, partes: "integra diario" }
+          - { modo: clique, nome: clique, pasta: cand-078, base: 0.7.2-1, partes: "" }
+          - { modo: candidata, nome: cand, pasta: cand-078, base: 0.7.2-1, partes: "" }
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      GH_TOKEN: ${{ github.token }}
+      OVMF_CODE: /usr/share/OVMF/OVMF_CODE_4M.secboot.fd
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Ferramentas
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          # o espelho do Ubuntu às vezes trava (36 min na rodada 4): tempo curto e nova tentativa
+          printf 'Acquire::http::Timeout "20";\nAcquire::Retries "3";\n' | sudo tee /etc/apt/apt.conf.d/99-serraos >/dev/null
+          for k in 1 2 3; do sudo timeout 120 apt-get update -q && break; done
+          sudo apt-get install -yq qemu-system-x86 qemu-utils ovmf swtpm swtpm-tools mtools dosfstools \
+            openssh-client python3-pil
+          mkdir -p previa
+
+      - name: VM já instalada (de um ensaio anterior)
+        id: guardada
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            disco.qcow2
+            vars.fd
+            tpm
+            chave
+            chave.pub
+          key: remoto-vm-1-${{ hashFiles('tests/remoto/boot-remoto') }}
+
+      - name: Instalar o SerraOS e a área de trabalho
+        if: steps.guardada.outputs.cache-hit != 'true'
+        run: |
+          gh release download iso -R "$GITHUB_REPOSITORY" -p 'serraos-instalador.iso*'
+          sha256sum -c serraos-instalador.iso.sha256
+          cp /usr/share/OVMF/OVMF_VARS_4M.fd vars.fd
+          qemu-img create -f qcow2 disco.qcow2 40G
+          ssh-keygen -q -t ed25519 -N '' -f chave
+          dd if=/dev/zero of=respostas.img bs=1M count=8
+          /usr/sbin/mkfs.fat -n SERRARESP respostas.img
+          mcopy -i respostas.img tests/respostas-teste.conf ::/respostas.conf
+          mcopy -i respostas.img tests/remoto/boot-remoto ::/serraos-teste-boot
+          mcopy -i respostas.img tests/serraos-teste-boot.service ::/serraos-teste-boot.service
+          mkdir -p servir && cp chave.pub servir/
+          (cd servir && nohup python3 -m http.server 8099 >/dev/null 2>&1 &)
+          tests/vm-qemu.sh serial-instalacao.log 60 \
+            -drive file=respostas.img,if=virtio,format=raw \
+            -drive file=serraos-instalador.iso,media=cdrom,readonly=on -boot order=d
+          grep -q SERRAOS_INSTALACAO_OK serial-instalacao.log
+          rm -f serraos-instalador.iso
+          DIGITAR_FRASE="frase de teste do serraos" tests/vm-qemu.sh serial-desktop.log 40
+          cp serial-desktop.log previa/remoto-serial-desktop.log
+          grep -aq SERRAOS_REMOTO_PRONTO serial-desktop.log
+          rm -f tpm/sock
+
+      - name: Guardar a VM para os próximos ensaios
+        if: steps.guardada.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            disco.qcow2
+            vars.fd
+            tpm
+            chave
+            chave.pub
+          key: remoto-vm-1-${{ hashFiles('tests/remoto/boot-remoto') }}
+
+      - uses: actions/download-artifact@v4
+        with: { name: pacotes-piloto, path: r7 }
+
+      - name: Ensaiar
+        run: |
+          senha=$(sed -n 's/^SENHA=//p' tests/respostas-teste.conf)
+          # os pacotes vão pela rede local da VM (o endereço público do GitHub guarda o 404 por minutos)
+          mkdir -p papeis; pacotes=()
+          # o que está no PC
+          lista="serraos-onedrive-painel-0.1.8-1-x86_64 serraos-visual-0.8.0-1-any serraos-pure-glass-${{ matrix.base || '0.7.11-1' }}-x86_64"
+          for f in $lista; do
+            f="$f.pkg.tar.zst"
+            for _ in $(seq 80); do
+              gh release download repo -R "$GITHUB_REPOSITORY" -p "$f" -p "$f.sig" -D papeis --clobber 2>/dev/null || true
+              if [ -s "papeis/$f" ] && [ -s "papeis/$f.sig" ]; then break; fi
+              sleep 15
+            done
+            pacotes+=("http://10.0.2.2:8099/$f")
+          done
+          # a que está no PC; o ensaio do clique parte dela
+          gh release download repo -R "$GITHUB_REPOSITORY" -p serraos-pure-glass-0.7.5-1-x86_64.pkg.tar.zst -p serraos-pure-glass-0.7.8-1-x86_64.pkg.tar.zst -p serraos-pure-glass-0.7.9-1-x86_64.pkg.tar.zst -p serraos-pure-glass-0.7.7-1-x86_64.pkg.tar.zst -p serraos-pure-glass-0.7.3-2-x86_64.pkg.tar.zst -D papeis --clobber
+          # as baterias antigas procuram a versão que ensaiavam: aqui, a candidata de agora
+          sed -i 's/0\.7\.8-1/0.7.12-1/g' tests/cand-078/*.py; sed -i 's/0\.7\.11/0.7.12/g' tests/piloto-03/prova.py
+          python3 tests/r10/papeis.py papeis
+          cp tests/min-02/janelas.qml tests/min-02/*.webm papeis/
+          cp $(find r7 -maxdepth 1 -type f ! -name '*.zst') papeis/; cp r7/serraos-pure-glass-*.pkg.tar.zst papeis/serraos-pure-glass-candidata.pkg.tar.zst; cp r7/*.zst previa/
+          # as baterias de publicação atualizam por um repositório local, como no PC
+          mkdir -p papeis/r7 && cp r7/*.pkg.tar.zst papeis/r7/ && ls papeis/r7 > papeis/r7/lista
+          python3 tests/piloto-03/quadros.py papeis; cp tests/piloto-03/emissor.py tests/piloto-03/pc/avisa.py papeis/; cp tests/piloto-03/*.html tests/piloto-03/*.webp papeis/ 2>/dev/null || true
+          truncate -s 64M pendrive.img && /usr/sbin/mkfs.fat -n PENDRIVE pendrive.img
+          (cd papeis && nohup python3 -m http.server 8099 >/dev/null 2>&1 &)
+          chmod 600 chave
+          rm -f tpm/sock
+          DIGITAR_FRASE="frase de teste do serraos" REDE=",hostfwd=tcp:127.0.0.1:2222-:2222" \
+          tests/vm-qemu.sh serial-r07-7.log 90 -action reboot=reset \
+            -global ICH9-LPC.disable_s3=0 -vga none -device virtio-vga,xres=2560,yres=1440 -device qemu-xhci -device usb-tablet \
+            -monitor unix:"$PWD/monitor.sock",server,nowait -qmp unix:"$PWD/qmp.sock",server,nowait > qemu.log 2>&1 &
+          vm=$!
+          PARTES="${{ matrix.partes }}" TEMA="${{ matrix.tema }}" ABERTURAS=2 timeout 100m python3 tests/${{ matrix.pasta || 'dock-progresso' }}/${{ matrix.modo }}.py "$senha" "${pacotes[@]}" || true
+          sleep 15
+          echo quit | timeout 5 nc -U monitor.sock || true
+          wait $vm || true
+
+      - name: Publicar o resultado
+        if: always()
+        run: |
+          shopt -s nullglob
+          for f in serial-r07-7.log qemu.log; do [ -s "$f" ] && cp "$f" "previa/r07-7-$f"; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "previa-${{ matrix.nome }}", path: previa, retention-days: 7 }
+
+  juntar:
+    needs: r07-7
+    if: always()
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { pattern: "previa-*", path: p }
+      - run: |
+          (cd p && zip -qr ../dock-progresso.zip .)
+          # a página "previas" está no limite de 1000 arquivos: um zip só, no lugar do ensaio anterior
+          id=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/previas" -q .id)
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases/$id/assets?per_page=100" -q '.[] | select(.name == "dock-progresso.zip" or .name == "piloto-03.zip") | .id' |
+            while read -r a; do gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$a"; done
+          gh release upload previas -R "$GITHUB_REPOSITORY" --clobber dock-progresso.zip

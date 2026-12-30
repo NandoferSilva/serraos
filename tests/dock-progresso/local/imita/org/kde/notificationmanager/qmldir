@@ -1,0 +1,3 @@
+module org.kde.notificationmanager
+Notifications 1.0 Notifications.qml
+singleton Banco 1.0 Banco.qml

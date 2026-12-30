@@ -1,0 +1,2 @@
+module org.kde.taskmanager
+AbstractTasksModel 1.0 AbstractTasksModel.qml
