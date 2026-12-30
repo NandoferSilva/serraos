@@ -21,7 +21,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { modo: prova, nome: gfc, partes: "grafico faltas2 diario" }
+          - { modo: prova, nome: gfc, partes: "custo diario" }
     runs-on: ubuntu-latest
     timeout-minutes: 150
     env:

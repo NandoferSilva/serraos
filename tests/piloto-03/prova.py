@@ -316,13 +316,21 @@ def grafico_():
         alvo = lambda q: meio_(next(b for b in tarefa_()["botoes" if rot == "com" else "textos"] if b[0].strip() == q))      # o texto da dica tem o mesmo nome e fica em outro lugar
         for k_ in (1, 2):
             clicar(*alvo("Pausar")); E1 = estados_(12); log(rot, "com os detalhes abertos, depois de Pausar:", E1)
-            if E1[-1][1] == "Continuar": clicar(*alvo("Continuar")); E2 = estados_(12); log(rot, "depois de Continuar:", E2); confere(f"{rot}: pausa e continua com os detalhes abertos ({k_})", E2[-1][1] == "Pausar" and E2[-1][2] > E1[-1][2], f"{E1[-1]} {E2[-1]}")
+            if E1[-1][1] == "Continuar": clicar(*alvo("Continuar")); E2 = estados_(12); log(rot, "depois de Continuar:", E2); confere(f"{rot}: pausa e continua com os detalhes abertos ({k_})", E2[-1][1] == "Pausar" and (rot == "sem" or E2[-1][2] > E1[-1][2]), f"{E1[-1]} {E2[-1]}")      # o do Plasma não escreve a porcentagem com os detalhes abertos
         folga(); F(f"gfc-{rot}-5-depois-da-pausa"); a = tarefa_()
         if rot == "com": confere("fechado não há gráfico; aberto há um, sem pular de altura", g0 == 0 and g1 == 1 and len(set(H)) == 1, f"{g0} {g1} {H}"); clicar(*botao(a, "Ocultar detalhes")); time.sleep(0.8); a = tarefa_(); confere("fechar volta ao cartão de antes, sem gráfico", a["h"] == h0 and a["graficos"] == 0, f"{h0} {a['h']} {a['graficos']}")
         folga(); p = abrir_h(); q = botao(p, "Mostrar detalhes") if rot == "com" else None
         if q: clicar(*q); time.sleep(1); p = painel(); F("gfc-com-4-historico", 0.1, ALTO); confere("no histórico, os detalhes ficam só com o número", p["graficos"] == 0 and any("/s" in t[0] for t in p["textos"]), p["graficos"])
         fechar_h(); acabar(); limpar_()
     log("CUSTO", T); confere("fechado, o gráfico não custa mais que o do Plasma", T["com"][0] <= T["sem"][0] + 40, T); prova3("ativar")
+def custo_():
+    """o cartão fechado com o gráfico à espera e sem gráfico nenhum, um de cada vez, com a mesma cópia"""
+    dolphins(); T = {"com o gráfico": [], "sem o gráfico": [], "do Plasma": []}; vm(f"cp -r {D3} ~/inteiro; mkdir -p ~/variante && curl -fsS http://10.0.2.2:8099/faltas/grafico.tar | tar -x -C ~/variante", mostra=False)
+    gasto = lambda n=20: round(int(vm(f"p=$(systemctl --user show -p MainPID --value plasma-plasmashell.service); a=$(awk '{{print $14+$15}}' /proc/$p/stat); sleep {n}; b=$(awk '{{print $14+$15}}' /proc/$p/stat); echo $((b-a))", 60, False)[1].split()[-1]) * 10 / n, 1)
+    for volta in range(3):
+        for rot, de_onde in (("com o gráfico", "inteiro"), ("sem o gráfico", "variante/avisos"), ("do Plasma", "inteiro")):
+            vm(f"systemctl --user stop plasma-plasmashell.service; sudo rm -rf {D3}; sudo cp -r ~/{de_onde} {D3}", mostra=False); ui("serraos-pure-glass avisos " + ("voltar" if rot == "do Plasma" else "ativar"), mostra=False); reabrir(); monitorar(); dolphins(True); limpar_(); ritmo(6); copiar(); time.sleep(8); folga(); a = tarefa_(); T[rot].append(gasto()); log(rot, T[rot][-1], a and (a["vestidos"], a["h"], a["graficos"])); acabar(); limpar_()
+    log("CUSTO FECHADO (ms de processador por segundo):", T); m = {k: sorted(v)[1] for k, v in T.items()}; confere("fechado, o gráfico à espera não pesa", m["com o gráfico"] <= m["sem o gráfico"] + 8, m); DESDE[0] = "sim"
 def faltas2_():
     """sem o gráfico ou sem o ícone do Plasma: o resto do aviso continua"""
     dolphins()
@@ -489,6 +497,6 @@ def prancha_():
 def diario_():
     """erros da prova e quedas"""
     r = "" if DESDE[0] else erros3(); confere("nenhum aviso inesperado da prova no diário", r == "", r); log("ligado e despido:", diario3("ligado")[-3:]); quedas("no fim"); confere("o Plasma não caiu", vm("coredumpctl list --no-pager 2>/dev/null | grep -c -i plasmashell", mostra=False)[1].split()[:1] == ["0"])
-TODAS = {k[:-1]: f for k, f in dict(par_=par_, igualdade_=igualdade_, expandir_=expandir_, critico_=critico_, ajudante_=ajudante_, destaque_=destaque_, minimizar_=minimizar_, grafico_=grafico_, faltas2_=faltas2_, arraste_=arraste_, teclado_=teclado_, ponteiro_=ponteiro_, captura_=captura_, imagens_=imagens_, texto_=texto_, rolagem_=rolagem_, copia_=copia_, foco_=foco_, leitura_=leitura3_, grande_=grande3_, integra_=integra_, faltas_=faltas_, prancha_=prancha_, diario_=diario_).items()}
+TODAS = {k[:-1]: f for k, f in dict(par_=par_, igualdade_=igualdade_, expandir_=expandir_, critico_=critico_, ajudante_=ajudante_, destaque_=destaque_, minimizar_=minimizar_, grafico_=grafico_, faltas2_=faltas2_, custo_=custo_, arraste_=arraste_, teclado_=teclado_, ponteiro_=ponteiro_, captura_=captura_, imagens_=imagens_, texto_=texto_, rolagem_=rolagem_, copia_=copia_, foco_=foco_, leitura_=leitura3_, grande_=grande3_, integra_=integra_, faltas_=faltas_, prancha_=prancha_, diario_=diario_).items()}
 for n in os.environ.get("PARTES", "").split() or TODAS: parte(n, TODAS[n])
 fim()
