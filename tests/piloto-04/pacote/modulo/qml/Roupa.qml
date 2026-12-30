@@ -2,6 +2,7 @@
 // Qt e põe o traje correspondente. Itens que nascem depois (listas, abas, detalhes) avisam pela lista de filhos: nada de consulta periódica.
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Window
 import QtQuick.Templates as T
 import org.kde.kirigami as Kirigami
 import org.serraos.painel
@@ -74,8 +75,19 @@ Item {
     Component { id: vigia; Connections { function onChildrenChanged() { roupa.agendar() } } }
     // um traje sai junto com o controle em que mora; o que sobra na lista é só o invólucro, sem as funções
     function vivo(t) { return typeof t.despir === "function" }
-    function agendar() { if (ligada) Qt.callLater(varrer) }
+    // As linhas de uma lista nascem no acerto que o Qt faz logo antes de cada quadro. Vesti-las no fim desse acerto, e só quando há algo novo,
+    // evita que um quadro saia com o desenho nativo. Sem janela à vista não há quadro: vale a chamada comum.
+    property bool pendente: false
+    function agendar() { if (ligada) { pendente = true; Qt.callLater(varrerSePendente) } }
+    function varrerSePendente() { if (pendente) varrer() }
+    Connections {
+        target: roupa.painel ? roupa.painel.Window.window : null
+        enabled: roupa.pendente
+        ignoreUnknownSignals: true
+        function onAfterAnimating() { roupa.varrerSePendente() }
+    }
     function varrer() {
+        pendente = false
         if (!ligada || !painel) return
         ++passadas
         const t0 = Date.now()

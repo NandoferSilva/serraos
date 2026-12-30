@@ -129,7 +129,7 @@ def grande_():
     """texto a 150%"""
     texto_150(True); time.sleep(2); audio4(); tocar4()
     for i in (VO, BT, NM, BR): abrir4(i, 2); longe4(); P4(f"150-{NOMES4[i]}", 0.5, (1900, 0, 2560, 1400)); log(NOMES4[i], S5("const w = S.popup(); return [w.x, w.y, w.width, w.height]"), "cortados:", S5('return S.todos(S.painel(), (x) => S.vista(x) && ("elide" in x) && x.truncated).map((x) => x.text)')); fechar4()
-    bluez4(16); time.sleep(4); abrir4(BT); longe4(); roda4((2300, 700), 30, "wheel-down"); longe4(); P4("150-muitos-fim", 0.5, (1900, 0, 2560, 1400)); y = S5('const l = S.busca(S.painel(), (x) => ("contentHeight" in x) && ("section" in x)); return [l.contentHeight, l.height, l.count, l.atYEnd]'); confere("16 aparelhos com o texto a 150%: rola até o fim", y[2] == 16 and y[3], y); fechar4()
+    bluez4(30); time.sleep(5); abrir4(BT); longe4(); roda4((2300, 700), 40, "wheel-down"); longe4(); P4("150-muitos-fim", 0.5, (1900, 0, 2560, 1400)); y = S5('const l = S.busca(S.painel(), (x) => ("contentHeight" in x) && ("section" in x)); return [l.contentHeight, l.height, l.count, l.atYEnd]'); confere("30 aparelhos com o texto a 150%: a lista passa da tela e rola até o fim", y[2] == 30 and y[3] and y[0] > y[1], y); fechar4()
     abas4("150"); texto_150(False)
 def alcance_():
     """quem mais mora na bandeja: igual antes e depois, a não ser o título e os botões do cabeçalho"""
@@ -147,9 +147,9 @@ def mudo_():
     """silenciar e voltar, muitas vezes, com e sem a prova: algum clique se perde?"""
     N = {}
     for m in ("voltar", "ativar", "ativar", "voltar"):
-        prova4(m); abrir4(VO); toca4('x instanceof T.TabButton && x.text === "Aplicativos"', 1.2); e = fluxos4()["Navegador"][1]
+        prova4(m); abrir4(VO); toca4('x instanceof T.TabButton && x.text === "Aplicativos"', 1.2); e = fluxos4()["Navegador"][1]; p = centro(linha4("Navegador", 'x instanceof T.ToolButton && x.text === "Silenciar"'))
         for k in range(10):
-            p = centro(linha4("Navegador", 'x instanceof T.ToolButton && x.text === "Silenciar"')); longe4(); clicar(*p); time.sleep(0.8); n = fluxos4()["Navegador"][1]; t = 0.8
+            longe4(); clicar(*p); time.sleep(0.8); n = fluxos4()["Navegador"][1]; t = 0.8
             while n == e and t < 3: time.sleep(0.4); t += 0.4; n = fluxos4()["Navegador"][1]
             N.setdefault(m, []).append(t if n != e else None); e = n
         fechar4()
@@ -177,7 +177,9 @@ def tiras4(nome, i, seg=1.6):
     Q, T = Q[:12], T[:12]; M = Image.new("RGB", (460 * len(Q), 600)); [M.paste(q, (460 * k, 0)) for k, q in enumerate(Q)]; M.save(PRE4 + nome + ".png"); log(nome, "quadros diferentes em:", T); longe4(); fechar4()
 def primeira_():
     """a primeira abertura de cada painel na sessão, e a prova depois de reiniciar o Plasma"""
-    novo_login(); audio4(); assentar()
+    prova4("voltar"); novo_login(); audio4(); assentar()
+    for i in (VO, NM, BR): tiras4(f"pri0-{NOMES4[i]}", i)
+    prova4("ativar"); novo_login(); audio4(); assentar()
     for i in (VO, BT, NM, BR): tiras4(f"pri-{NOMES4[i]}", i)
     for i in (VO, BT, NM, BR): tiras4(f"pri2-{NOMES4[i]}", i, 1.0)
     ui(PLASMA, mostra=False); time.sleep(18); assentar(); d = todos4("pri-reinicio"); confere("depois de reiniciar o Plasma, os quatro vestidos na primeira abertura", all(v[4] > 3 for v in d.values()), d); log("\n".join(x for x in diario4("passada")[-14:]))
