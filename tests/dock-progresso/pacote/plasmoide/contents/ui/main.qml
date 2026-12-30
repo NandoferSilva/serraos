@@ -24,5 +24,6 @@ PlasmoidItem {
         escuro: Kirigami.ColorUtils.brightnessForColor(Kirigami.Theme.backgroundColor) === Kirigami.ColorUtils.Dark
         parada: Plasmoid.configuration.modo === "parada"
         passo: Plasmoid.configuration.passo
+        calmo: Plasmoid.configuration.calmo
     }
 }

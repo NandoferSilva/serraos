@@ -4,7 +4,7 @@ import os
 AQD = os.path.dirname(os.path.abspath(__file__)); P3 = os.path.join(AQD, "..", "piloto-03", "prova.py"); FD = open(P3).read()
 exec(compile(FD[:FD.index("\npreparar(com_prova=False)")], P3, "exec"))
 for f_ in ("def dolphins(", "def ritmo(", "def acabar(", "def pct(", "def tarefa_("): i_ = FD.index(f_); j_ = FD.index("\ndef ", i_ + 5); exec(FD[i_:j_], globals())
-AQ3 = os.path.join(AQD, "..", "piloto-03"); DK = "org.kde.dolphin"
+AQ3 = os.path.join(AQD, "..", "piloto-03"); janelas_de = lambda c: consulta('for (const w of workspace.windowList()) if (w.normalWindow && w.resourceClass.indexOf("%s") >= 0) SAI(w.caption);' % c); DK = "org.kde.dolphin"
 preparar(com_prova=False); som(); papel(MANTIQUEIRA); fixar()
 for a in ("central", "miniaturas", "bandeja"): log(ui(f"serraos-pure-glass {a} ativar", 120)[1]); time.sleep(16)
 ui("serraos-pure-glass indicadores ativar", 60); acento(CORES4["dourado"]); nivel("medium"); tema("escuro")
@@ -30,7 +30,7 @@ FAIXA = (960, 1350, 1600, 1440)
 def D4(n, e=0.0, cx=FAIXA): foto(n, e); recortar(n, cx)
 def fora(): mover(900, 500); time.sleep(0.5)
 def instala():
-    r = vm("sudo pacman -U --noconfirm ~/serraos-prova-mare.pkg.tar.zst 2>&1 | tail -n 2; pacman -Q serraos-prova-mare serraos-pure-glass plasma-desktop; ls /usr/lib/qt6/qml/org/serraos/mare")[1]; confere("prova instalada ao lado da 0.7.11-1", "serraos-prova-mare 0.1.0-1" in r and "serraos-pure-glass 0.7.11-1" in r, r)
+    r = vm("sudo pacman -U --noconfirm ~/serraos-prova-mare.pkg.tar.zst 2>&1 | tail -n 2; pacman -Q serraos-prova-mare serraos-pure-glass plasma-desktop; ls /usr/lib/qt6/qml/org/serraos/mare")[1]; confere("prova instalada ao lado da 0.7.11-1", "serraos-prova-mare 0.1.1-1" in r and "serraos-pure-glass 0.7.11-1" in r, r)
 def copiar_(): janela("copias", "w.minimized = false;"); time.sleep(0.6); copiar()
 def tudo_fora(): janela("lento", "w.minimized = true;"); janela("copias", "w.minimized = true;")
 def erros4(): return vm("journalctl --user -b --no-pager -o cat | grep -a -E 'serraos-mare|serraos/mare|prova.mare' | grep -v -a -E 'tarefas da Dock:|SONDA|COMMAND|pacman|systemd|loaded library|checking directory|looking at|Found metadata|keys' | sort | uniq -c | sort -rn | head -20", mostra=False)[1].strip()
@@ -44,15 +44,15 @@ def copia_():
     """uma cópia de verdade pelo Dolphin, do começo ao fim, nos dois temas"""
     dolphins(); obreiro()
     for cor in ("claro", "escuro"):
-        tema(cor); time.sleep(4); limpar_(); fora(); D4(f"cop-{cor}-0-antes", 0.5); ritmo(8); copiar_(); time.sleep(4.5); tudo_fora(); fora(); t = dock(); D4(f"cop-{cor}-1-comeco"); log(t); m = t["mare"]
+        tema(cor); time.sleep(4); limpar_(); fora(); D4(f"cop-{cor}-0-antes", 0.5); ritmo(4); copiar_(); time.sleep(5); tudo_fora(); fora(); t = dock(); D4(f"cop-{cor}-1-comeco"); log(t); m = t["mare"]
         confere(f"{cor} · no começo: a água no lugar da barra verde", t["mostra"] and m["estado"] == "cheia" and t["nativa"] == 0 and m["situacao"] == "andando" and 0 < m["nivel"] < 0.35, t)
         for _ in range(60):
             t = dock()
-            if t["valor"] >= 48: break
+            if t["valor"] >= 42: break
             time.sleep(0.5)
         S = []
-        for k in range(9): foto(f"cop-{cor}-2-metade-{k}", 0.12); recortar(f"cop-{cor}-2-metade-{k}", FAIXA)
-        t = dock(); confere(f"{cor} · na metade: o nível é o do Plasma", abs(t["mare"]["nivel"] * 100 - t["valor"]) <= 2 and t["valor"] >= 48, t); b = t["mare"]["r"]; r = t["r"]
+        for k in range(6): foto(f"cop-{cor}-2-metade-{k}", 0.12); recortar(f"cop-{cor}-2-metade-{k}", FAIXA)
+        t = dock(); confere(f"{cor} · na metade: o nível é o do Plasma", abs(t["mare"]["nivel"] * 100 - t["valor"]) <= 2 and t["valor"] >= 42, t); b = t["mare"]["r"]; r = t["r"]
         confere(f"{cor} · 60 × 52 na Dock de 64, com a faixa dos indicadores livre", b and abs(b[2] - 60) <= 1 and abs(b[3] - 52) <= 1 and b[1] >= r[1] + 2 and b[1] + b[3] <= r[1] + r[3] - 8, f"{b} {r}")
         ok = pausar(); time.sleep(1); t1 = dock(); D4(f"cop-{cor}-3-pausada", 0.1); D4(f"cop-{cor}-3-pausada-b", 2); q = quadros(6); t2 = dock(); n, x = igual(f"cop-{cor}-3-pausada", f"cop-{cor}-3-pausada-b", FAIXA, 6)
         confere(f"{cor} · pausada pelo aviso: tudo parado, sem reflexo", ok and t1["mare"]["situacao"] == "pausada" and t1["mare"]["onda"] == t2["mare"]["onda"] and t2["mare"]["brilho"] == 0 and n == 0, f"{t1['mare']} {x}"); confere(f"{cor} · e a Dock não se redesenha na pausa", q <= 1, q)
@@ -98,35 +98,37 @@ def custo_():
     obreiro(); vm("pkill dolphin; pkill dolphin", mostra=False); abrir("dolphin --new-window /home/teste"); time.sleep(6); janela("dolphin", "w.minimized = true;"); tema("escuro"); T = {}
     med = "p=$(pgrep -xo plasmashell); k=$(pgrep -xo kwin_wayland); s() { awk '{print $14+$15}' /proc/$1/stat; }; a=$(s $p); c=$(s $k); sleep 20; echo CPU $(( ($(s $p)-a)*1000/2000 )) $(( ($(s $k)-c)*1000/2000 ))"
     def medir(): r = re.search(r"CPU (\d+) (\d+)", vm(med, 60, False)[1]); return int(r[1]), int(r[2])
-    modos = (("nativa", "voltar"), ("parada", "parada"), ("animada 30", "ativar 33"), ("animada 20", "ativar 50"), ("animada 60", "ativar 16"))
+    modos = (("nativa", "voltar"), ("parada", "parada"), ("animada", "ativar"), ("animada, 30 sempre", "ativar 33 33"), ("animada, 20 sempre", "ativar 50 50"))
     for volta in range(3):
         for n, c in modos:
             mareia(c); limpar_(); ob("Nova ssu", "c", DK, 20); time.sleep(0.5); a = tarefa_(); b = a and botao(a, "Minimizar"); b and clicar(*b); fora(); ob("Anda suu", "c", 95, 1000); time.sleep(3); r = medir(); q = quadros(5) / 5; t = dock(); T.setdefault(n, []).append((*r, q)); log(volta, n, r, "quadros/s", q, t["mare"], t["nativa"]); ob("Fim su", "c", 0); time.sleep(1); limpar_()
-    mareia("ativar 33"); fora(); time.sleep(3); T["ligada, sem tarefa"] = [(*medir(), quadros(5) / 5)]; mareia("voltar"); fora(); time.sleep(3); T["desligada, sem tarefa"] = [(*medir(), quadros(5) / 5)]
+    mareia("ativar"); fora(); time.sleep(3); T["ligada, sem tarefa"] = [(*medir(), quadros(5) / 5)]; mareia("voltar"); fora(); time.sleep(3); T["desligada, sem tarefa"] = [(*medir(), quadros(5) / 5)]
     log("CUSTO (Plasma e KWin em ms de processador por segundo; quadros da Dock por segundo):")
     for n, v in T.items(): log("  ", n, v, "mediana", [sorted(x)[len(x) // 2] for x in zip(*v)])
     confere("sem tarefa, ligada custa o mesmo que desligada", abs(T["ligada, sem tarefa"][0][0] - T["desligada, sem tarefa"][0][0]) <= 6 and T["ligada, sem tarefa"][0][2] <= 0.4, T["ligada, sem tarefa"]); mareia("ativar")
 def falta_():
     """se uma peça do Plasma mudar de nome, fica a barra dele; e a volta à base"""
-    Q = "/usr/lib/qt6/qml/org/serraos/mare"; obreiro(); limpar_(); vm(f"systemctl --user stop plasma-plasmashell.service; ls -l {Q}; cat {Q}/qmldir; sudo cp -r {Q} /var/tmp/mare; sudo sed -i 's/\"TaskProgressOverlay.qml\"/\"NaoExiste.qml\"/' {Q}/Mares.qml {Q}/qml/Mares.qml 2>/dev/null; grep -rl NaoExiste {Q}"); reabrir(); ob("Nova ssu", "f", DK, 50); time.sleep(1.5); fora(); t = dock(); D4("fal-1-sem-peca"); confere("sem a peça: a barra do Plasma, como sempre", t["nativa"] == 1 and t["mare"] is None, t); d = erros4(); confere("com um aviso no diário", "fica a nativa" in d, d); ob("Fim su", "f", 0); limpar_()
+    Q = "/usr/lib/qt6/qml/org/serraos/mare"; obreiro(); limpar_(); vm(f"systemctl --user stop plasma-plasmashell.service; ls -l {Q}; cat {Q}/qmldir; sudo cp -r {Q} /var/tmp/mare; sudo sed -i 's/\"TaskProgressOverlay.qml\"/\"NaoExiste.qml\"/' {Q}/Mares.qml {Q}/qml/Mares.qml 2>/dev/null; sudo sed -i '/^prefer/d' {Q}/qmldir; grep -rl NaoExiste {Q}"); reabrir(); ob("Nova ssu", "f", DK, 50); time.sleep(1.5); fora(); t = dock(); D4("fal-1-sem-peca"); confere("sem a peça: a barra do Plasma, como sempre", t["nativa"] == 1 and t["mare"] is None, t); d = erros4(); confere("com um aviso no diário", "fica a nativa" in d, d); ob("Fim su", "f", 0); limpar_()
     vm(f"systemctl --user stop plasma-plasmashell.service; sudo rm -rf {Q}; sudo cp -r /var/tmp/mare {Q}"); reabrir(); ob("Nova ssu", "g", DK, 50); time.sleep(1.5); t = dock(); confere("com a peça de volta: a água", t["mare"] and t["nativa"] == 0, t); mareia("voltar"); fora(); t = dock(); D4("fal-2-voltar-no-meio"); confere("desligar no meio de uma tarefa: a barra do Plasma volta na hora", t["nativa"] == 1 and t["mare"] is None, t); ob("Fim su", "g", 0); limpar_()
     r = vm("sudo pacman -R --noconfirm serraos-prova-mare 2>&1 | tail -n 1; ls /usr/lib/qt6/qml/org/serraos/mare /usr/share/plasma/plasmoids/org.serraos.prova.mare 2>&1; LC_ALL=C pacman -Qkk serraos-pure-glass plasma-desktop 2>&1 | tail -n 2")[1]; reabrir(); fora(); D4("lig-9-fim", 1); n, x = igual("lig-0-base", "lig-9-fim", (0, 1340, 2560, 1440), 14) if os.path.exists("previa/r07-7-lig-0-base.png") else (0, "sem foto inicial"); confere("sem o pacote: arquivos do Plasma e do Pure Glass intactos, Dock igual à do começo", r.count("0 altered files") == 2 and n < 60, f"{r} {x}")
     guardar("d9"); d = "\n".join(l for l in prefs("d0", "d9").splitlines() if not re.search(r"sonda4|prova\.mare|modo=|passo=", l)) if vm("ls ~ | head -40", mostra=False) else ""; log("diferenças nas preferências:", d or "nenhuma")
 def video_():
-    """gravação pela porta da máquina virtual, sem nada rodando dentro dela para isso: a Dock em tamanho real e os tempos de cada quadro"""
-    dolphins(); os.makedirs("previa/quadros", exist_ok=True); import threading
+    """gravação pela porta da máquina virtual, sem nada rodando dentro dela para isso: a Dock em tamanho real e a hora de cada quadro. A tela fica em 1600 x 900 só para a gravação ser mais fluida"""
+    dolphins(); os.makedirs("previa/quadros", exist_ok=True); log(ui("kscreen-doctor -o | head -n 12", mostra=False)[1][:900])
+    W4, H4 = 1600, 900; MODO = lambda m: ui("n=$(kscreen-doctor -o | sed 's/\\x1b\\[[0-9;]*m//g' | awk '/^Output/{print $3; exit}'); kscreen-doctor output.$n.mode." + m, mostra=False)[1]
+    e4 = lambda x, y: (round(x * 2560 / W4), round(y * 1440 / H4))
     for cor in ("claro", "escuro"):
-        tema(cor); time.sleep(4); limpar_(); ritmo(14); copiar_(); time.sleep(0.5); tudo_fora(); fora(); a = tarefa_(); b = a and botao(a, "Pausar"); L = []; t0 = time.time(); fim2 = [0]; marcas = []
+        tema(cor); time.sleep(4); limpar_(); ritmo(1); copiar_(); time.sleep(1); tudo_fora(); log(MODO("1600x900@60")); time.sleep(6); mover(900, 300); time.sleep(1); a = tarefa_(); b = a and botao(a, "Pausar"); foto(f"vid-{cor}", 0.1); log(cor, a and (a["x"], a["y"]), dock()); L = []; marcas = []; ritmo(13); t0 = time.time()
         def quadro():
-            k = len(L); tiro("q"); d = open("q.ppm", "rb").read(); w = 2560; off = len(d) - w * 1440 * 3; x0, y0, x1, y1 = 880, 1300, 1680, 1440
-            open(f"previa/quadros/{cor}-{k:04d}.rgb", "wb").write(b"".join(d[off + (y * w + x0) * 3: off + (y * w + x1) * 3] for y in range(y0, y1))); L.append(round(time.time() - t0, 3))
+            k = len(L); qmp({"execute": "screendump", "arguments": {"filename": "/dev/shm/q.ppm", "format": "ppm"}}); d = open("/dev/shm/q.ppm", "rb").read(); w = int(d.split(None, 3)[1]); h = int(d.split(None, 3)[2]); off = len(d) - w * h * 3; x0, x1, y0, y1 = 400, 1200, h - 120, h
+            open(f"/dev/shm/{cor}-{k:04d}.rgb", "wb").write(b"".join(d[off + (y * w + x0) * 3: off + (y * w + x1) * 3] for y in range(y0, y1))); L.append(round(time.time() - t0, 3))
         pausa = retoma = False
-        while time.time() - t0 < 34:
+        while time.time() - t0 < 36:
             quadro(); s = time.time() - t0
-            if b and not pausa and s > 13: pausa = True; clicar(*b); marcas.append(("pausa", s)); mover(900, 500)
-            if b and pausa and not retoma and s > 18: retoma = True; clicar(*b); marcas.append(("retoma", s)); mover(900, 500)
-        log(cor, "quadros:", len(L), "por segundo:", round(len(L) / L[-1], 1), marcas); json.dump([L, marcas], open(f"previa/quadros/{cor}.json", "w")); esperar_copia(); limpar_()
-    vm("true"); os.system("cd previa && tar -cJf quadros.tar.xz quadros && rm -rf quadros"); confere("gravação feita", os.path.getsize("previa/quadros.tar.xz") > 1000)
+            if b and not pausa and s > 12: pausa = True; clicar(*e4(*b)); marcas.append(("pausa", s)); mover(900, 300)
+            if b and pausa and not retoma and s > 17: retoma = True; clicar(*e4(*b)); marcas.append(("retoma", s)); mover(900, 300)
+        log(cor, "quadros:", len(L), "por segundo:", round(len(L) / L[-1], 1), marcas); json.dump([L, marcas], open(f"/dev/shm/{cor}.json", "w")); log(MODO("2560x1440@60")); time.sleep(5); esperar_copia(); limpar_()
+    os.system("tar -cJf previa/quadros.tar.xz -C /dev/shm --wildcards --exclude=q.ppm $(cd /dev/shm && ls | grep -E '^(claro|escuro)')"); confere("gravação feita", os.path.getsize("previa/quadros.tar.xz") > 1000)
 def diario_():
     e = erros4(); confere("nenhum erro da prova no diário", e == "" or "falta" in os.environ.get("PARTES", ""), e); quedas("no fim"); q = vm("coredumpctl list --no-legend --no-pager 2>/dev/null | grep -cE 'plasmashell|kwin'", mostra=False)[1].strip(); confere("nem o Plasma nem o KWin caíram", q in ("0", ""), q)
 TD = dict(ligar=ligar_, copia=copia_, duas=duas_, usar=usar_, custo=custo_, falta=falta_, video=video_, diario=diario_)

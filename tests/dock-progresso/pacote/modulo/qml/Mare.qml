@@ -14,7 +14,8 @@ Item {
     property var tarefas: null                // Tarefas.qml, ou null: sem ela não se sabe da pausa
     property bool escuro: false
     property bool parada: false               // só para a medida de custo: o preenchimento, sem movimento
-    property int passo: 33                    // milissegundos entre quadros: 30 por segundo, como na referência
+    property int passo: 33                    // milissegundos entre quadros: 30 por segundo, como na referência, com o reflexo ou o nível em movimento
+    property int calmo: 50                    // e 20 por segundo quando só a onda anda: ela avança menos de um ponto por quadro
     readonly property bool sereno: parada || Kirigami.Units.longDuration < 2      // animações desligadas no Plasma
 
     readonly property QtObject dados: tarefa.smartLauncherItem || null
@@ -32,6 +33,7 @@ Item {
         when: raiz.serve && raiz.pedida && raiz.carregador.item !== null
         restoreMode: Binding.RestoreBindingOrValue
     }
+    Component.onDestruction: if (carregador && carregador.item) carregador.item.opacity = 1        // um Binding destruído não devolve o valor
 
     // ---- o que se vê
     property real nivel: 0
@@ -91,7 +93,7 @@ Item {
         else if (!relogio.running && (movendo(Date.now()) || estado === "saindo" || nivel !== alvo || brilho > 0)) { antes = quadro = Date.now(); relogio.start() }
     }
     onSerenoChanged: if (estado === "saindo") estado = "nada"; else acordar()
-    Timer { id: relogio; interval: raiz.passo; repeat: true; onTriggered: raiz.andar() }
+    Timer { id: relogio; interval: raiz.brilho > 0 || raiz.nivel !== raiz.alvo || raiz.estado === "saindo" ? raiz.passo : raiz.calmo; repeat: true; onTriggered: raiz.andar() }
     // Com a Dock escondida ou coberta, o KWin para de pedir quadros: o movimento para junto e volta no primeiro quadro novo
     Connections {
         target: raiz.estado !== "nada" ? raiz.Window.window : null

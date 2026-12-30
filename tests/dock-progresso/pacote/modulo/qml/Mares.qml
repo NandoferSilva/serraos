@@ -9,6 +9,7 @@ Item {
     property bool escuro: false
     property bool parada: false
     property int passo: 33
+    property int calmo: 50
     readonly property bool alguma: { for (const t of tarefas) if (t && t.smartLauncherItem && t.smartLauncherItem.progressVisible) return true; return false }
     // a lista de tarefas do Plasma só é lida enquanto algum progresso está à vista
     Loader { id: estados; active: raiz.alguma || espera.running; source: "Tarefas.qml"
@@ -29,6 +30,7 @@ Item {
             property Binding b1: Binding { target: vaga.mare; property: "escuro"; value: raiz.escuro; when: vaga.mare !== null }
             property Binding b2: Binding { target: vaga.mare; property: "parada"; value: raiz.parada; when: vaga.mare !== null }
             property Binding b3: Binding { target: vaga.mare; property: "passo"; value: raiz.passo; when: vaga.mare !== null }
+            property Binding b5: Binding { target: vaga.mare; property: "calmo"; value: raiz.calmo; when: vaga.mare !== null }
             property Binding b4: Binding { target: vaga.mare; property: "tarefas"; value: estados.item; when: vaga.mare !== null }
             Component.onCompleted: {
                 const t = modelData

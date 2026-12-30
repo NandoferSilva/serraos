@@ -21,7 +21,7 @@ quadros = [0]; v.frameSwapped.connect(lambda: quadros.__setitem__(0, quadros[0] 
 def conta(ms): esp(200); q = quadros[0]; esp(ms); return quadros[0] - q
 ok("uma água por tarefa, e nenhuma onde falta a peça", E() is not None and E()[0] == "nada", E()); ok("em repouso, nenhum quadro", conta(1500) == 0)
 ev("tarefa('org.kde.dolphin',1,0)"); ev("mensagem(0,true)"); esp(300); ok("em 0%, nada à vista", E()[1] == 0 and ev("nativa(t1)") == 0, E())
-ev("muda(0,'percentage',38); mensagem(38,true)"); esp(90); m = E()[1]; esp(900); ok("sobe suave até o valor, sem passar", 0 < m < 0.38 and E()[1] == 0.38, (m, E())); ok("a tarefa é reconhecida", E()[2] == "andando", E()); n = conta(1500); ok("em movimento, uns 30 quadros por segundo", 30 <= n <= 50, n)
+ev("muda(0,'percentage',38); mensagem(38,true)"); esp(90); m = E()[1]; esp(900); ok("sobe suave até o valor, sem passar", 0 < m < 0.38 and E()[1] == 0.38, (m, E())); ok("a tarefa é reconhecida", E()[2] == "andando", E()); n = conta(1500); ok("em movimento, de 20 a 30 quadros por segundo", 26 <= n <= 50, n)
 b = []
 for _ in range(80): esp(50); b.append(E()[3])
 ok("o reflexo passa uma vez a cada 3,15 s", max(b) == 0.69 and 12 <= sum(x > 0 for x in b) <= 50, sum(x > 0 for x in b))
@@ -41,6 +41,7 @@ ev("mensagem(50,true)"); esp(300); ok("sem tarefa conhecida: não se sabe", E()[
 ev("unidades.longDuration = 0"); esp(300); ok("animações desligadas: só o nível", conta(900) == 0 and E()[1] == 0.51, E()); ev("mensagem(80,true)"); esp(80); ok("e o nível acompanha na hora", E()[1] == 0.8, E()); ev("mensagem(0,false)"); esp(80); ok("e o fim é seco", E()[0] == "nada", E()); ev("unidades.longDuration = 200")
 ev("mensagem(120,true)"); esp(200); ok("valor fora da régua: fica o do Plasma", ev("nativa(t1)") == 1 and E()[0] == "nada", ev("nativa(t1)")); ev("mensagem(0,false)")
 ev("nada(50,true)"); esp(200); ok("onde falta a peça, o Plasma aparece", ev("nativa(t2)") == 1); ev("nada(0,false)")
+ev("mensagem(50,true)"); esp(300); ev("mares.destroy()"); esp(200); ok("desligada no meio de uma tarefa, devolve a barra do Plasma", ev("nativa(t1)") == 1, ev("nativa(t1)")) if not os.environ.get("FOTOS") else None
 # fotos para comparar com a referência, com QT_SCALE_FACTOR=4
 if os.environ.get("FOTOS"):
     ev("mensagem(38,true)"); esp(300); v.resize(160, 64)
