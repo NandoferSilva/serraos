@@ -339,9 +339,11 @@ def teclado_():
         def ir(q):
             """do começo: no fim da lista o próprio Plasma prende o Tab entre o último botão e o Não perturbe"""
             fechar_h(); abrir_h()
-            for _ in range(16):
-                teclas("tab", pausa=0.1); f = js(sonda("foco"))
-                if f and f[1] == q: return True
+            for tecla_, n in (("tab", 14), ("shift+tab", 14), ("tab", 14)):
+                for _ in range(n):
+                    teclas(tecla_, pausa=0.1); f = js(sonda("foco"))
+                    if f and f[1] == q: return True
+                if tecla_ == "tab" and f and f[1] == "Não perturbe": teclas("tab", pausa=0.1)
             log("não cheguei a", q); return False
         ir("Depois"); B = voltinha((), 6, "shift+tab"); [log(rot, "volta do último", k + 1, x) for k, x in enumerate(B)]; ir("Não perturbe"); N3 = voltinha((), 4, "shift+tab"); log(rot, "volta do Não perturbe:", [x[1] for x in N3]); VN = globals().setdefault("VN_", {}); VN[rot] = [x[1] for x in N3]
         if rot == "com":
