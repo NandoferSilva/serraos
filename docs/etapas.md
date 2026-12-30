@@ -156,6 +156,7 @@ Aprendizados que ficam dos apps arquivados: tipos do serraos-app (apt, jetbrains
 - Sugestão de Fernando, 30/12/2026: brilho em movimento no progresso da cópia na Dock, como no Windows 7. Verificado como viável pelo mesmo caminho das miniaturas; nada implementado, aguarda a direção (docs/dock-progresso-sugestao.md)
 - Progresso na Dock, rodada 1, em 30/12/2026: Maré em jade, escolha de Fernando, viável na prova separada serraos-prova-mare 0.1.3 (ramo mare-01), só na VM. Aguarda a avaliação do vídeo por Fernando e a medida de custo no PC (docs/dock-progresso-r1-resultado.md)
 - Progresso na Dock, rodada 2, em 30/12/2026: a Maré integrada na candidata Pure Glass 0.7.12-1 (ramo candidata-0712, revisão 64e5081), só na VM. Aguarda a avaliação da direção e a autorização de Fernando para publicar, e a medida de custo no PC (docs/dock-progresso-r2-resultado.md)
+- Maré na Dock, rodada 3 (30/12): a 0.7.12-1 publicada deixava a barra do Plasma voltar quando outro aplicativo abria no meio de uma tarefa; corrigido na 0.7.13-1 (`docs/dock-progresso-r3-correcao.md`). Falta o teste no PC.
 - Apps próprios como coração do projeto: o **escritório** (editor de textos primeiro, compatível com o Office)
 - Backlog: cliente de APIs próprio (uso simples: GET/POST, JSON/SOAP), Central de Aparência v2
 - Futuro: levar o SerraOS ao PC principal (RTX 5080 → driver NVIDIA, kernel próprio para aquele hardware, dual boot com o Windows), quando estiver completo no PC secundário

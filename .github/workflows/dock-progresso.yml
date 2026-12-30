@@ -1,4 +1,4 @@
-# Dock, rodada 2: a candidata Pure Glass 0.7.12 com a Maré no progresso da Dock, só na VM. Nada vai para o canal do PC.
+# Dock, rodada 3: a candidata Pure Glass 0.7.13 com a Maré no progresso da Dock, só na VM. Nada vai para o canal do PC.
 name: Dock progresso
 
 on:
@@ -43,6 +43,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - { modo: prova, nome: lis, partes: "lista diario" }
+          - { modo: pc, nome: pc, partes: "" }
           - { modo: prova, nome: atu, partes: "atualiza diario" }
           - { modo: prova, nome: cop, partes: "copia diario" }
           - { modo: prova, nome: min, partes: "miniaturas duas diario" }
@@ -143,12 +145,14 @@ jobs:
           # a que está no PC; o ensaio do clique parte dela
           gh release download repo -R "$GITHUB_REPOSITORY" -p serraos-pure-glass-0.7.5-1-x86_64.pkg.tar.zst -p serraos-pure-glass-0.7.8-1-x86_64.pkg.tar.zst -p serraos-pure-glass-0.7.9-1-x86_64.pkg.tar.zst -p serraos-pure-glass-0.7.7-1-x86_64.pkg.tar.zst -p serraos-pure-glass-0.7.3-2-x86_64.pkg.tar.zst -D papeis --clobber
           # as baterias antigas procuram a versão que ensaiavam: aqui, a candidata de agora
-          sed -i 's/0\.7\.8-1/0.7.12-1/g' tests/cand-078/*.py; sed -i 's/0\.7\.11/0.7.12/g' tests/piloto-03/prova.py
+          sed -i 's/0\.7\.8-1/0.7.13-1/g' tests/cand-078/*.py; sed -i 's/0\.7\.11/0.7.13/g' tests/piloto-03/prova.py
           python3 tests/r10/papeis.py papeis
           cp tests/min-02/janelas.qml tests/min-02/*.webm papeis/
           cp $(find r7 -maxdepth 1 -type f ! -name '*.zst') papeis/; cp r7/serraos-pure-glass-*.pkg.tar.zst papeis/serraos-pure-glass-candidata.pkg.tar.zst; cp r7/*.zst previa/
           # as baterias de publicação atualizam por um repositório local, como no PC
           mkdir -p papeis/r7 && cp r7/*.pkg.tar.zst papeis/r7/ && ls papeis/r7 > papeis/r7/lista
+          gh release download repo -R "$GITHUB_REPOSITORY" -p "serraos-pure-glass-0.7.12-1-x86_64.pkg.tar.zst*" -D papeis --clobber
+          (cd tests/dock-progresso && cp -r pc SerraOS-conferencia-0.7.13 && zip -qr ../../papeis/SerraOS-conferencia-0.7.13.zip SerraOS-conferencia-0.7.13)
           python3 tests/piloto-03/quadros.py papeis; cp tests/piloto-03/emissor.py tests/piloto-03/pc/avisa.py papeis/; cp tests/piloto-03/*.html tests/piloto-03/*.webp papeis/ 2>/dev/null || true
           truncate -s 64M pendrive.img && /usr/sbin/mkfs.fat -n PENDRIVE pendrive.img
           (cd papeis && nohup python3 -m http.server 8099 >/dev/null 2>&1 &)

@@ -29,10 +29,13 @@ Item {
         target: raiz.carregador ? raiz.carregador.item : null
         property: "opacity"
         value: 0
-        when: raiz.serve && raiz.pedida && raiz.carregador.item !== null
+        when: !raiz.solta && raiz.serve && raiz.pedida && raiz.carregador.item !== null
         restoreMode: Binding.RestoreBindingOrValue
     }
-    Component.onDestruction: if (carregador && carregador.item) carregador.item.opacity = 1        // um Binding destruído não devolve o valor
+    // A saída é na hora, e uma vez só: a destruição vem depois, quando outra água já pode estar no lugar. Um Binding destruído não devolve o valor
+    property bool solta: false
+    function soltar() { if (solta) return; solta = true; relogio.stop(); visible = false; if (carregador && carregador.item) carregador.item.opacity = 1 }
+    Component.onDestruction: soltar()
 
     // ---- o que se vê
     property real nivel: 0
