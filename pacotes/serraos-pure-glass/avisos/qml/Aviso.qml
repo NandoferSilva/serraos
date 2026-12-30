@@ -13,6 +13,7 @@ Item {
     property real escala: 1
     property bool flutuante: false
     property real raio: 18
+    property string programa                     // o nome estável de quem avisou (notifyrc), e não o que aparece na tela
     readonly property real e: escala
     readonly property bool agrupado: !flutuante && mi.inGroup
     readonly property bool tarefa: mi.notificationType === Gerente.Notifications.JobType
@@ -21,7 +22,7 @@ Item {
     readonly property bool iconeRepetido: mi.icon === mi.applicationIconSource
     readonly property bool imagemRecebida: !!mi.icon && typeof mi.icon !== "string"
     readonly property bool menuAberto: (arquivo.item?.menuAberto ?? false) || (acaoDeTarefa.item?.menuAberto ?? false)
-    readonly property bool arrastando: (arquivo.item?.arrastando ?? false) || (acaoDeTarefa.item?.arrastando ?? false)
+    readonly property bool arrastando: (arquivo.item?.arrastando ?? false) || (acaoDeTarefa.item?.arrastando ?? false) || (pronto.item?.dragging ?? false)
     readonly property real esq: (flutuante ? 15 : 13) * e
     readonly property real dir: (flutuante ? 15 : 13) * e
     implicitHeight: (flutuante ? 9 : 8) * e + coluna.height + (flutuante ? 15 : 12) * e
@@ -148,7 +149,7 @@ Item {
             }
             Item {
                 id: lado
-                readonly property bool mostra: !a.comArquivo && !a.tarefa && !a.iconeRepetido && (a.imagemRecebida ? recorte.temImagem : icone.valid)
+                readonly property bool mostra: a.tarefa ? pronto.item?.shown ?? false : !a.comArquivo && !a.iconeRepetido && (a.imagemRecebida ? recorte.temImagem : icone.valid)
                 visible: mostra
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
@@ -156,7 +157,15 @@ Item {
                 height: a.imagemRecebida ? recorte.height : 40 * a.e
                 // imagem recebida: inteira, com cantos suaves. O Plasma não diz se é um retrato, então nada de círculo nem de corte
                 Recorte { id: recorte; imagem: a.imagemRecebida ? a.mi.icon : undefined; maxW: 78 * a.e; maxH: 48 * a.e; minimo: 48 * a.e; raio: 10 * a.e; escuro: a.cores.escuro }
-                Kirigami.Icon { id: icone; anchors.fill: parent; roundToIconSize: false; source: a.imagemRecebida || a.iconeRepetido ? "" : a.mi.icon || ""; visible: !a.imagemRecebida && valid }
+                Kirigami.Icon { id: icone; anchors.fill: parent; roundToIconSize: false; source: a.imagemRecebida || a.iconeRepetido ? "" : a.mi.icon || ""; visible: !a.tarefa && !a.imagemRecebida && valid }
+                Loader {                         // o arquivo que a tarefa deixou, se for um só e ainda existir
+                    id: pronto
+                    anchors.fill: parent
+                    readonly property bool cabe: a.tarefa && a.mi.jobState === Gerente.Notifications.JobStateStopped && String(a.mi.jobDetails?.effectiveDestUrl ?? "") !== ""
+                    function por() { if (cabe && status === Loader.Null) setSource(Qt.resolvedUrl("IconeDoArquivo.qml"), { modelInterface: a.mi }); else if (!cabe) source = "" }
+                    onCabeChanged: por()
+                    Component.onCompleted: por()
+                }
             }
         }
         Loader {
@@ -164,14 +173,14 @@ Item {
             width: parent.width
             active: a.comArquivo
             visible: active
-            sourceComponent: Arquivo { mi: a.mi; cores: a.cores; escala: a.e; flutuante: a.flutuante; largura: coluna.width }
+            sourceComponent: Arquivo { mi: a.mi; cores: a.cores; escala: a.e; flutuante: a.flutuante; largura: coluna.width; programa: a.programa }
         }
         Loader {
             id: acaoDeTarefa
             width: parent.width
             active: a.tarefa
             visible: active
-            sourceComponent: Tarefa { mi: a.mi; cores: a.cores; escala: a.e; largura: coluna.width }
+            sourceComponent: Tarefa { mi: a.mi; flutuante: a.flutuante; cores: a.cores; escala: a.e; largura: coluna.width }
         }
         Loader {
             id: acoes
@@ -180,7 +189,7 @@ Item {
             visible: active
             sourceComponent: Item {
                 implicitHeight: lista.height + 11 * a.e
-                Acoes { id: lista; y: 11 * a.e; width: coluna.width; mi: a.mi; cores: a.cores; escala: a.e; historico: !a.flutuante }
+                Acoes { id: lista; y: 11 * a.e; width: coluna.width; mi: a.mi; cores: a.cores; escala: a.e; historico: !a.flutuante; programa: a.programa }
             }
         }
     }

@@ -25,11 +25,13 @@ PlasmoidItem {
     function anda(i, f, n) { if (!i || n > 50 || !i.visible) return; f(i); for (const c of i.children) anda(c, f, n + 1) }
     function ret(w, i) { const a = i.mapToItem(null, 0, 0); return [Math.round(w.x + a.x), Math.round(w.y + a.y), Math.round(i.width), Math.round(i.height)] }
     function ler(w, r) {
-        const o = { botoes: [], textos: [], imagens: [], vestidos: 0, arrasta: [] }
+        const o = { botoes: [], textos: [], imagens: [], vestidos: 0, arrasta: [], principais: [], graficos: 0 }
         anda(r, (x) => {
             if (x.objectName === "serraos-aviso") ++o.vestidos
             if (("nome" in x) && ("acionado" in x)) o.botoes.push([x.nome, ...ret(w, x)])
             else if (typeof x.text === "string" && x.text && (x.text.indexOf("<style>") < 0 || typeof x.getText === "function") && x.opacity > 0 && x.width > 1) o.textos.push([(typeof x.getText === "function" ? x.getText(0, 200) : x.text.indexOf("<") >= 0 ? x.text.replace(/<style>.*?<\/style>|<[^>]*>/g, "") : x.text).slice(0, 200), ...ret(w, x), !!x.truncated])
+            if (x.principal === true && ("nome" in x)) o.principais.push(x.nome)
+            if (("averageSpeed" in x) && x.expanded) ++o.graficos
             if ("dragUrl" in x) o.arrasta.push([String(x.dragUrl), ...ret(w, x)])
             if (("temImagem" in x) && x.temImagem) { const i = [...x.children].find((k) => "nativeWidth" in k); o.imagens.push([i.nativeWidth, i.nativeHeight, ...ret(w, x)]) }
         }, 0)

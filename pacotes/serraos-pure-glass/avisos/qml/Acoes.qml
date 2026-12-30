@@ -9,6 +9,7 @@ Item {
     property Cores cores
     property real escala: 1
     property bool historico: false
+    property string programa
     property Component extra: null               // o "…" dos arquivos, no fim da linha
     readonly property var botoes: {
         const l = [], n = mi.actionNames || [], t = mi.actionLabels || []
@@ -22,25 +23,48 @@ Item {
     implicitHeight: respondendo ? resposta.height : fila.height
     height: implicitHeight
 
-    Flow {
+    // o destaque é só para uma ação única cuja função se conhece com certeza: a de anotar do Spectacle, que é a primeira e única ação do aviso
+    // com um arquivo. O Plasma não diz o que as outras fazem, nem se apagam algo, então ficam neutras. Nunca pelo texto do botão
+    readonly property bool conhecida: botoes.length === 1 && programa === "spectacle" && mi.urls.length === 1 && botoes[0].acao === "1"
+
+    Item {                                       // da esquerda para a direita, encostadas à direita, em quantas linhas precisar
         id: fila
         visible: !r.respondendo
         width: parent.width
-        spacing: 6 * r.escala
-        layoutDirection: Qt.RightToLeft          // o último fica à direita; por isso a lista entra ao contrário
-        Loader { sourceComponent: r.extra; visible: r.extra !== null }
+        onWidthChanged: dispor()
+        function dispor() {
+            const v = r.escala * 6, linhas = [[]]; let x = 0
+            for (const f of children) {
+                if (f.width <= 0 || !("largo" in f)) continue      // sem olhar "visible": com o painel fechado ele é falso para todos
+                if (x > 0 && x + f.width > width) { linhas.push([]); x = 0 }
+                linhas[linhas.length - 1].push(f); x += f.width + v
+            }
+            let y = 0
+            for (const l of linhas) {
+                let alto = 0; x = width
+                for (const f of [...l].reverse()) { x -= f.width; f.x = Math.round(x); f.y = y; x -= v; alto = Math.max(alto, f.height) }
+                y += alto + v
+            }
+            height = Math.max(0, y - v)
+        }
         Repeater {
-            model: [...r.botoes].reverse()
+            model: r.botoes
+            onItemAdded: fila.dispor()
+            onItemRemoved: Qt.callLater(fila.dispor)
             BotaoTexto {
                 required property var modelData
+                readonly property bool largo: true
                 cores: r.cores
                 escala: r.escala
                 maximo: r.width
                 nome: modelData.rotulo || ""
-                principal: r.botoes.length === 1 || modelData.acao === "inline-reply"
+                principal: r.conhecida
+                onWidthChanged: fila.dispor()
+                onHeightChanged: fila.dispor()
                 onAcionado: if (modelData.acao === "inline-reply") resposta.item.comecar(); else r.mi.actionInvoked(modelData.acao)
             }
         }
+        Loader { readonly property bool largo: true; sourceComponent: r.extra; visible: r.extra !== null; onWidthChanged: fila.dispor(); onLoaded: fila.dispor() }
     }
     Loader {
         id: resposta

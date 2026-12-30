@@ -12,6 +12,7 @@ Item {
     property real escala: 1
     property bool flutuante: true
     property real largura: 300
+    property string programa
     readonly property real e: escala
     readonly property bool menuAberto: menu.visible
     readonly property bool arrastando: Nativas.DragHelper.dragActive
@@ -94,6 +95,7 @@ Item {
         cores: q.cores
         escala: q.e
         historico: !q.flutuante
+        programa: q.programa
         extra: BotaoGlifo {
             id: mais
             cores: q.cores; escala: q.e; glifo: "mais"; comFundo: true; lado: 30; tamanho: 18; aberto: menu.visible

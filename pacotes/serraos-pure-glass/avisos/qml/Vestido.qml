@@ -12,6 +12,7 @@ Item {
     property Item nativo: null
     property var janela: null                    // só nos avisos flutuantes
     property var registro
+    property string programa                     // o notifyrc de quem avisou, ou nada
     readonly property var mi: nativo ? nativo.modelInterface : null
     readonly property bool flutuante: janela !== null
     property bool ligado: true
@@ -90,6 +91,7 @@ Item {
         escala: v.escala
         flutuante: v.flutuante
         raio: vidraca.raio
+        programa: v.programa
     }
     function despir() {
         if (!ligado) return

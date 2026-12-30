@@ -69,13 +69,13 @@ Item {
         objectName: "serraos-entrada"
         visible: false
         property var carga
-        property var grupo: null
+        property var linha
         function por() {
             const i = carga ? carga.item : null
             if (!i) return
             try {
                 const n = h.descer(i, (x) => ("modelInterface" in x) && ("footer" in x) && ("menuOpen" in x), 0)
-                if (n) { h.vestir(n); return }
+                if (n) { h.vestir(n, en.linha && en.linha.model ? en.linha.model.notifyRcName : ""); return }
                 if (("modelInterface" in i) && ("closeButtonTooltip" in i)) h.vestirGrupo(i)
             } catch (e) { console.warn(h.registro, "serraos-avisos: uma entrada do histórico ficou nativa:", e) }
         }
@@ -86,7 +86,7 @@ Item {
         if (!lista) return
         for (const c of lista.contentItem.children) {
             if (("dismissRequested" in c) && c.contentItem && ("sourceComponent" in c.contentItem)) {
-                if (![...c.children].some((x) => x.objectName === "serraos-entrada")) entradaComp.createObject(c, { carga: c.contentItem })
+                if (![...c.children].some((x) => x.objectName === "serraos-entrada")) entradaComp.createObject(c, { carga: c.contentItem, linha: c })
             } else if (c.children.length === 1 && c.children[0].imagePath === "widgets/line" && c.children[0].opacity > 0) {
                 const s = c.children[0]; s.opacity = 0; guardar({ despir: () => { if (s) s.opacity = 1 } })      // os cartões já separam os aplicativos
             }

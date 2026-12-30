@@ -39,10 +39,10 @@ Item {
     Binding { target: raiz.globais; when: raiz.serve; property: "popupEdgeDistance"; value: 15; restoreMode: Binding.RestoreBindingOrValue }
 
     Component { id: vestidoComp; Vestido { } }
-    function vestir(nativo, janela) {
+    function vestir(nativo, janela, programa) {
         if (!nativo || !nativo.modelInterface || !tem(nativo.modelInterface, pecas, "no aviso")) return null
         for (const f of nativo.children) if (f.objectName === "serraos-aviso") return f
-        const v = vestidoComp.createObject(nativo, { nativo: nativo, janela: janela, registro: diario })
+        const v = vestidoComp.createObject(nativo, { nativo: nativo, janela: janela, registro: diario, programa: programa || "" })
         if (!v) return falta("o conteúdo do SerraOS") || null
         if (!v.pronto) { v.despir(); return null }
         feitos = feitos.filter((x) => x)
@@ -55,7 +55,7 @@ Item {
         recuos = j.leftPadding + j.rightPadding
         const n = descer(j.mainItem, (x) => ("modelInterface" in x) && ("footer" in x) && ("menuOpen" in x) && ("dragging" in x), 0)
         if (!n) { falta("o conteúdo do aviso"); return }
-        const v = vestir(n, j)
+        const v = vestir(n, j, j.notifyRcName)
         if (v) console.debug(diario, "serraos-avisos: aviso", j.modelInterface.applicationName, "·", n.modelInterface.actionNames.length, "ações")
     }
     function descer(item, serve, n) {
@@ -74,7 +74,7 @@ Item {
         mini: raiz.serve ? raiz.mini : null
         serraos: raiz.serraos
         registro: diario
-        vestir: (n) => raiz.vestir(n, null)
+        vestir: (n, programa) => raiz.vestir(n, null, programa)
         descer: raiz.descer
         guardar: (v) => { raiz.feitos.push(v) }
     }

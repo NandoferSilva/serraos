@@ -95,7 +95,7 @@ RowLayout {
         }
         BotaoGlifo {
             visible: c.mi.dismissable
-            cores: c.cores; escala: c.e; glifo: c.mi.dismissed ? "restaurar" : "recolher"
+            cores: c.cores; escala: c.e; glifo: c.mi.dismissed ? "restaurar" : "minimizar"
             nome: c.mi.dismissed ? i18ndc(c.dominio, "Opposite of minimize", "Restore") : i18nd(c.dominio, "Minimize"); descricao: c.origem
             onAcionado: c.mi.dismissClicked()
         }

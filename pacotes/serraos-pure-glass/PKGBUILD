@@ -8,12 +8,13 @@
 #   miniaturas/  as miniaturas das janelas na Dock (org.serraos.miniaturas), da prova serraos-prova-miniaturas 0.3.0
 #   bandeja/     o vidro e a altura dos painéis da bandeja, e um estilo do Plasma por nível de transparência (org.serraos.bandeja), do Piloto 01
 #   indicadores/ os indicadores de volume, brilho e microfone na janela nativa do Plasma (org.serraos.indicadores), do Piloto 02
+#   avisos/      os avisos flutuantes e o histórico, nas janelas e nos modelos do Plasma (org.serraos.avisos), do Piloto 03
 #   topo/        o módulo QML org.serraos.topo (cor pelo papel de parede, clima, vidro da Dock)
 #   plasmoides/  os miniaplicativos do topo e da Dock (org.serraos.central é o símbolo da 0.5,
 #                mantido para a volta à base)
 # Os indicadores da Dock (estilos serraos-dock-claro e serraos-dock-escuro) vêm no serraos-visual.
 pkgname=serraos-pure-glass
-pkgver=0.7.9
+pkgver=0.7.10
 pkgrel=1
 pkgdesc="SerraOS: Pure Glass (topo livre, Dock, Central de Aplicativos e Central de Controle)"
 arch=(x86_64)
@@ -27,7 +28,7 @@ depends=(qt6-base qt6-declarative kirigami qqc2-desktop-style kservice kio kwind
          kcoreaddons kunitconversion qt6-wayland wayland noto-fonts dbus python
          networkmanager-qt bluez-qt pulseaudio-qt kcmutils plasma-pa kpipewire)
 makedepends=(cmake extra-cmake-modules wayland-protocols pkgconf)
-conflicts=(serraos-prova-06 serraos-prova-07 serraos-prova-miniaturas serraos-prova-bandeja serraos-prova-indicadores)
+conflicts=(serraos-prova-06 serraos-prova-07 serraos-prova-miniaturas serraos-prova-bandeja serraos-prova-indicadores serraos-prova-avisos)
 replaces=(serraos-prova-06 serraos-prova-07)
 source=()
 sha256sums=()
@@ -67,6 +68,11 @@ build() {
     -DCMAKE_INSTALL_PREFIX=/usr \
     -DKDE_INSTALL_QMLDIR=lib/qt6/qml
   cmake --build build-indicadores
+  cmake -B build-avisos -S "$startdir/avisos" \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_INSTALL_PREFIX=/usr \
+    -DKDE_INSTALL_QMLDIR=lib/qt6/qml
+  cmake --build build-avisos
   rm -rf estilos; python "$startdir/bandeja/estilos.py" estilos "$pkgver"
 }
 
@@ -79,6 +85,10 @@ check() {
   if grep -rnE 'writeConfig|Plasmoid.configuration|configurationChanged|busctl|dbus|serraos-prova|sonda' "$startdir/bandeja" "$startdir/plasmoides/org.serraos.bandeja"; then return 1; fi
   # os indicadores só leem: não pedem volume, brilho nem mudo, e não gravam configuração
   if grep -rnE 'writeEntry|writeConfig|Plasmoid.configuration|\.save\(|setVolume|setMuted|\.muted *= |\.volume *= |asyncCall|createMethodCall|serraos-prova|property GlobalConfig ' "$startdir/indicadores"; then return 1; fi
+  # os avisos passam só pelo modelo do Plasma: nada de gravar configuração, falar com o servidor de avisos por fora ou buscar imagem na rede.
+  # O único endereço é o nome do formato dos desenhos, que ninguém busca
+  if grep -rnE 'writeEntry|writeConfig|Plasmoid.configuration|\.save\(|busctl|asyncCall|createMethodCall|XMLHttpRequest|notificationsInhibitedUntil *=|revokeInhibitions|serraos-prova' "$startdir/avisos"; then return 1; fi
+  if grep -rnE 'https?:' "$startdir/avisos" | grep -v 'http://www.w3.org/2000/svg'; then return 1; fi
   # e nada das ferramentas de ensaio da prova
   if grep -rniE 'cen[aá]rio|simula|medir|serraos-prova' "$startdir/controle" "$startdir/painel" "$startdir/calendario" "$startdir/miniaturas" "$startdir/plasmoides/org.serraos.controle"; then return 1; fi
 }
@@ -91,8 +101,9 @@ package() {
   DESTDIR="$pkgdir" cmake --install build-miniaturas
   DESTDIR="$pkgdir" cmake --install build-bandeja
   DESTDIR="$pkgdir" cmake --install build-indicadores
+  DESTDIR="$pkgdir" cmake --install build-avisos
   test -f "$pkgdir/usr/lib/qt6/qml/org/serraos/topo/qmldir"
-  for m in controle painel calendario miniaturas bandeja indicadores; do test -f "$pkgdir/usr/lib/qt6/qml/org/serraos/$m/qmldir"; done
+  for m in controle painel calendario miniaturas bandeja indicadores avisos; do test -f "$pkgdir/usr/lib/qt6/qml/org/serraos/$m/qmldir"; done
   install -Dm755 "$startdir/serraos-pure-glass" "$pkgdir/usr/bin/serraos-pure-glass"
   install -d "$pkgdir/usr/share/plasma/plasmoids"
   cp -r "$startdir"/plasmoides/* "$pkgdir/usr/share/plasma/plasmoids/"

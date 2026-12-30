@@ -33,6 +33,7 @@ Item {
             id: w
             property var modelInterface: ni.modelInterface
             property var nativo: ni
+            property string notifyRcName
             property alias pairando: ml.containsMouse
             readonly property real leftPadding: 8; readonly property real topPadding: 8; readonly property real rightPadding: 8; readonly property real bottomPadding: 8
             property Item mainItem: principal
@@ -46,7 +47,7 @@ Item {
         } }
     property color papel: "#6d7f86"
     Component { id: tarefaComp; QtObject { property var effectiveDestUrl: ""; property int totalFiles: 32; property int processedFiles: 23; property real totalBytes: 314572800; property real processedBytes: 226492416; property real speed: 6291456; property bool hasDetails: true; property string descriptionLabel1: "Origem"; property string descriptionValue1: "/home/teste/Downloads/fotos-da-serra"; property string descriptionLabel2: "Destino"; property string descriptionValue2: "/home/teste/Imagens" } }
-    function aviso(p) { const w = janelaComp.createObject(null); for (const k in p) w.modelInterface[k] = p[k]; N.Globals.popupInstantiator.l = N.Globals.popupInstantiator.l.concat([w]); w.visible = true; N.Globals.popupInstantiator.objectAdded(0, w); return w }
+    function aviso(p) { const w = janelaComp.createObject(null); for (const k in p) if (k === "rc") w.notifyRcName = p[k]; else w.modelInterface[k] = p[k]; N.Globals.popupInstantiator.l = N.Globals.popupInstantiator.l.concat([w]); w.visible = true; N.Globals.popupInstantiator.objectAdded(0, w); return w }
     function tarefa(p) { const d = tarefaComp.createObject(raiz); return aviso(Object.assign({ notificationType: 2, jobState: 1, percentage: 72, suspendable: true, killable: true, jobDetails: d, applicationName: "Dolphin", summary: "Copiando", body: "32 arquivos para “Imagens”", closable: false, dismissable: true }, p)) }
     // ---- o histórico: a mesma forma da lista do Plasma
     property Item mini: Item { property Item fullRepresentationItem: null; property bool expanded: false }

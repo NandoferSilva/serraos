@@ -1,10 +1,10 @@
-# Piloto 03 (avisos flutuantes e histórico): prova reversível, só na VM, sobre a 0.7.9-1 publicada. Nada vai para o canal do PC.
+# Piloto 03, rodada 3: a candidata Pure Glass 0.7.10 com os avisos e o histórico integrados, só na VM. Nada vai para o canal do PC.
 name: Piloto 03
 
 on:
   push:
-    branches: [avisos-01]
-    paths: [".github/workflows/piloto-03.yml", "tests/piloto-03/**"]
+    branches: [candidata-0710]
+    paths: [".github/workflows/piloto-03.yml", "tests/piloto-0[123]/**", "pacotes/serraos-pure-glass/**"]
   workflow_dispatch:
 
 permissions:
@@ -21,28 +21,35 @@ jobs:
     container: archlinux:base-devel
     steps:
       - uses: actions/checkout@v4
-      - name: Montar a prova
+      - name: Montar a candidata e a sonda
         run: |
-          pacman -Syu --noconfirm --needed git cmake extra-cmake-modules qt6-base qt6-declarative kwindowsystem plasma-workspace plasma-pa
-          mkdir -p /saida/faltas; useradd -m construtor; cp -r tests/piloto-03/pacote /tmp/pacote; chown -R construtor /tmp/pacote; install -d -o construtor /tmp/pg
-          (cd /tmp/pacote && sudo -u construtor env PKGDEST=/tmp/pg makepkg --noconfirm --cleanbuild)
-          rm -f /tmp/pg/*-debug-*; cp /tmp/pg/*.zst /saida/prova.pkg.tar.zst; tar -tf /saida/prova.pkg.tar.zst
+          pacman -Syu --noconfirm --needed git cmake extra-cmake-modules qt6-base qt6-declarative kwindowsystem kconfig python python-pillow nodejs plasma-workspace plasma-pa
+          node tests/piloto-01/tons.mjs; node tests/piloto-02/tons.mjs
+          T=tests/piloto-01; cmake -B /tmp/b -S $T/ferramentas/olheiro -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DKDE_INSTALL_QMLDIR=lib/qt6/qml && cmake --build /tmp/b && DESTDIR=/tmp/i cmake --install /tmp/b
+          mkdir -p /tmp/ferr/qml /saida; cp -r /tmp/i/usr/lib/qt6/qml/* /tmp/ferr/qml/; cp -r $T/ferramentas/sonda /tmp/ferr/sonda; gcc -shared -fPIC -O2 -U_FORTIFY_SOURCE -o /tmp/ferr/rfk.so $T/ferramentas/rfk.c; tar -cf /saida/ferramentas.tar -C /tmp ferr
+          python3 $T/capas.py /saida; cp $T/tocadores.py $T/bluez_falso.py $T/rfkfalso.py /saida/
+          useradd -m construtor; echo 'construtor ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/construtor; cp -r . /tmp/repo; chown -R construtor /tmp/repo; install -d -o construtor /tmp/pg
+          (cd /tmp/repo/pacotes/serraos-pure-glass && sudo -u construtor env PKGDEST=/tmp/pg makepkg --syncdeps --noconfirm --cleanbuild)
+          rm -f /tmp/pg/*-debug-*; cp /tmp/pg/*.zst /saida/; tar -tf /tmp/pg/*.zst | grep -E "bandeja|avisos" | head -60
           tar -cf /saida/sonda3.tar -C tests/piloto-03 --transform 's,^sonda,org.serraos.sonda3,' sonda
+          mkdir -p /saida/faltas
           # variantes com uma peça a menos, só para o ensaio das faltas
-          for v in globais fundo aviso historico; do
-            rm -rf /tmp/v /tmp/vb /tmp/vi; cp -r tests/piloto-03/pacote/modulo /tmp/v
+          for v in globais fundo aviso historico grafico icone; do
+            rm -rf /tmp/v /tmp/vb /tmp/vi; cp -r pacotes/serraos-pure-glass/avisos /tmp/v
             case $v in
               globais) sed -i 's/"popupInstantiator", "notif/"naoExiste", "notif/' /tmp/v/qml/Ligacao.qml ;;
               fundo) sed -i 's/PlasmaQuick::DialogBackground/PlasmaQuick::NaoExiste/' /tmp/v/vidraca.cpp ;;
               aviso) sed -i 's/"killJobClicked"\]/"killJobClicked", "naoExiste"]/' /tmp/v/qml/Ligacao.qml ;;
+              grafico) sed -i 's/Nativas.SpeedChart/Nativas.NaoExiste/' /tmp/v/qml/Grafico.qml ;;
+              icone) sed -i 's/Nativas.JobIconItem/Nativas.NaoExiste/' /tmp/v/qml/IconeDoArquivo.qml ;;
               historico) sed -i 's/import plasma.applet.org.kde.plasma.notifications/import plasma.applet.org.kde.plasma.naoexiste/' /tmp/v/qml/Ligacao.qml ;;
             esac
-            if diff -rq tests/piloto-03/pacote/modulo /tmp/v; then echo "variante $v igual ao original"; exit 1; fi
+            if diff -rq pacotes/serraos-pure-glass/avisos /tmp/v; then echo "variante $v igual ao original"; exit 1; fi
             cmake -B /tmp/vb -S /tmp/v -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DKDE_INSTALL_QMLDIR=lib/qt6/qml > /dev/null
             cmake --build /tmp/vb > /dev/null; DESTDIR=/tmp/vi cmake --install /tmp/vb > /dev/null
             tar -cf /saida/faltas/$v.tar -C /tmp/vi/usr/lib/qt6/qml/org/serraos avisos
           done
-          sha256sum /saida/prova.pkg.tar.zst; ls -lR /saida
+          (cd /saida && sha256sum *.zst); ls -lR /saida
       - uses: actions/upload-artifact@v4
         with: { name: pacotes-piloto, path: /saida, retention-days: 7 }
 
@@ -52,18 +59,23 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { modo: prova, nome: par, partes: "par diario" }
+          - { modo: prova, nome: par, partes: "par ajudante diario" }
           - { modo: prova, nome: igu, partes: "igualdade expandir diario" }
           - { modo: prova, nome: cap, partes: "captura diario" }
           - { modo: prova, nome: img, partes: "imagens diario" }
           - { modo: prova, nome: txt, partes: "texto rolagem diario" }
-          - { modo: prova, nome: cop, partes: "copia diario" }
+          - { modo: prova, nome: cop, partes: "copia minimizar diario" }
+          - { modo: prova, nome: arr, partes: "arraste diario" }
+          - { modo: prova, nome: tec, partes: "destaque teclado diario" }
+          - { modo: prova, nome: gfc, partes: "grafico faltas2 diario" }
           - { modo: prova, nome: foc, partes: "foco diario" }
           - { modo: prova, nome: lei, partes: "leitura diario" }
           - { modo: prova, nome: gra, partes: "grande diario" }
           - { modo: prova, nome: int, partes: "integra diario" }
           - { modo: prova, nome: fal, partes: "faltas diario" }
           - { modo: prova, nome: pra, partes: "prancha diario" }
+          - { modo: prova, nome: p1, pasta: piloto-01, base: 0.7.2-1, partes: "integra erros" }
+          - { modo: prova, nome: p2, pasta: piloto-02, base: 0.7.8-1, partes: "preferencia acima primeira diario" }
     runs-on: ubuntu-latest
     timeout-minutes: 150
     env:
@@ -141,7 +153,7 @@ jobs:
           # os pacotes vão pela rede local da VM (o endereço público do GitHub guarda o 404 por minutos)
           mkdir -p papeis; pacotes=()
           # o que está no PC
-          lista="serraos-onedrive-painel-0.1.8-1-x86_64 serraos-visual-0.8.0-1-any serraos-pure-glass-0.7.9-1-x86_64"
+          lista="serraos-onedrive-painel-0.1.8-1-x86_64 serraos-visual-0.8.0-1-any serraos-pure-glass-${{ matrix.base || '0.7.9-1' }}-x86_64"
           for f in $lista; do
             f="$f.pkg.tar.zst"
             for _ in $(seq 80); do
@@ -151,8 +163,14 @@ jobs:
             done
             pacotes+=("http://10.0.2.2:8099/$f")
           done
+          # a que está no PC; o ensaio do clique parte dela
+          gh release download repo -R "$GITHUB_REPOSITORY" -p serraos-pure-glass-0.7.5-1-x86_64.pkg.tar.zst -p serraos-pure-glass-0.7.8-1-x86_64.pkg.tar.zst -p serraos-pure-glass-0.7.9-1-x86_64.pkg.tar.zst -D papeis --clobber
           python3 tests/r10/papeis.py papeis
-          cp tests/min-02/janelas.qml tests/piloto-01/tocadores.py papeis/; cp -r r7/* papeis/; python3 tests/piloto-03/quadros.py papeis; cp tests/piloto-03/emissor.py papeis/; cp tests/piloto-03/*.html tests/piloto-03/*.webp papeis/ 2>/dev/null || true
+          cp tests/min-02/janelas.qml tests/min-02/*.webm papeis/
+          cp $(find r7 -maxdepth 1 -type f ! -name '*.zst') papeis/; cp r7/serraos-pure-glass-*.pkg.tar.zst papeis/serraos-pure-glass-candidata.pkg.tar.zst; cp r7/*.zst previa/
+          # as baterias de publicação atualizam por um repositório local, como no PC
+          mkdir -p papeis/r7 && cp r7/*.pkg.tar.zst papeis/r7/ && ls papeis/r7 > papeis/r7/lista && cp -r r7/faltas papeis/
+          python3 tests/piloto-03/quadros.py papeis; cp tests/piloto-03/emissor.py tests/piloto-03/pc/avisa.py papeis/; cp tests/piloto-03/*.html tests/piloto-03/*.webp papeis/ 2>/dev/null || true
           truncate -s 64M pendrive.img && /usr/sbin/mkfs.fat -n PENDRIVE pendrive.img
           (cd papeis && nohup python3 -m http.server 8099 >/dev/null 2>&1 &)
           chmod 600 chave

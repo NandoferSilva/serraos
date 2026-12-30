@@ -5,7 +5,7 @@ from PySide6.QtQml import QQmlExpression,qmlContext
 FT='xcb' in os.environ.get('QT_QPA_PLATFORM','')
 a=QApplication(sys.argv); v=QQuickView(); en=v.engine(); en.addImportPath('/tmp/i3/m')
 en.evaluate('''var g=this; function f(s,l){ for(var i=l.length;i>0;--i) s=s.split("%"+i).join(l[i-1]); return s }
-var PT={"Just now":"Agora","%1 min ago":"há %1 min","Close":"Fechar","Configure":"Configurar","Reply":"Responder","Send":"Enviar","Type a reply…":"Escreva uma resposta…","Pause":"Pausar","Resume":"Retomar","Cancel":"Cancelar","Details":"Detalhes","%1 (Paused)":"%1 (pausada)","%1 (Finished)":"%1 (concluída)","%1 s remaining":"faltam %1 s","Open Containing Folder":"Abrir pasta","%2 of %1":"%2 de %1","%3 of %2 files":"%3 de %2 arquivos","More Options…":"Mais opções…","Minimize":"Minimizar"};
+var PT={"Just now":"Agora","%1 min ago":"há %1 min","Close":"Fechar","Configure":"Configurar","Reply":"Responder","Send":"Enviar","Type a reply…":"Escreva uma resposta…","Pause":"Pausar","Resume":"Retomar","Cancel":"Cancelar","Details":"Detalhes","%1 (Paused)":"%1 (pausada)","%1 (Finished)":"%1 (concluída)","%1 s remaining":"faltam %1 s","Open Containing Folder":"Abrir pasta","%2 of %1":"%2 de %1","%3 of %2 files":"%3 de %2 arquivos","More Options…":"Mais opções…","Minimize":"Minimizar","Open":"Abrir"};
 function t(s){ return PT[s]||s }''')
 G=en.globalObject()
 for n,js in (('i18nd','(function(d,s){return f(t(s),[].slice.call(arguments,2))})'),('i18nc','(function(c,s){return f(t(s),[].slice.call(arguments,2))})'),('i18ndc','(function(d,c,s){return f(t(s),[].slice.call(arguments,3))})'),('i18ndcp','(function(d,c,s,p,n){return f(t(n==1?s:p),[].slice.call(arguments,4))})')): G.setProperty(n,en.evaluate(js))
@@ -63,9 +63,36 @@ QTest.keyClick(rp,Qt.Key_Escape); esp(120); ok('Esc desiste e devolve os botões
 cl(rp,bot(rp,'Responder')); campo.setProperty('text','Até logo'); lp(); cl(rp,bot(rp,'Enviar')); x=lp(); ok('enviar: uma vez, com o texto',x=='Conversa:resposta Até logo',x)
 so=av('aviso({summary:"Só resposta",hasReplyAction:true})'); campo=acha(so.contentItem(),lambda i:'TextInput' in i.metaObject().className()); ok('única ação é responder: o campo já aparece, sem tomar o foco',vis(campo) and not campo.hasActiveFocus() and lp()=='')
 # tarefa
-tf=av('tarefa({})'); lp(); cl(tf,bot(tf,'Pausar')); m=tf.property('modelInterface'); m.setProperty('jobState',2); esp(60); cl(tf,bot(tf,'Retomar')); m.setProperty('jobState',1); h0=tf.height(); cl(tf,bot(tf,'Detalhes')); esp(60); h1=tf.height(); cl(tf,bot(tf,'Detalhes')); esp(60); cl(tf,bot(tf,'Cancelar')); x=lp(); ok('pausar, retomar, detalhes e cancelar: um pedido de cada',x=='Copiando:pausar | Copiando:retomar | Copiando:cancelar' and h1>h0+40 and tf.height()==h0,(x,h0,h1))
+tf=av('tarefa({})'); lp(); cl(tf,bot(tf,'Pausar')); m=tf.property('modelInterface'); m.setProperty('jobState',2); esp(60); cl(tf,bot(tf,'Retomar')); m.setProperty('jobState',1); h0=tf.height(); cl(tf,bot(tf,'Mostrar detalhes')); esp(60); h1=tf.height(); gr=acha(tf.contentItem(),lambda i:i.objectName()=='graficoNativo'); ok('detalhes abertos: o gráfico do Plasma aparece',gr is not None and vis(gr) and gr.property('expanded'),h1); cl(tf,bot(tf,'Ocultar detalhes')); esp(60); cl(tf,bot(tf,'Cancelar')); x=lp(); ok('pausar, retomar, detalhes e cancelar: um pedido de cada',x=='Copiando:pausar | Copiando:retomar | Copiando:cancelar' and h1>h0+40 and tf.height()==h0,(x,h0,h1))
 ok('tarefa: porcentagem real e altura próxima da referência (136)',acha(tf.contentItem(),lambda i:i.property('text')=='72%' and vis(i)) is not None and 118<=h0<=145,h0); m.setProperty('percentage',90); esp(40); ok('atualiza no lugar',acha(tf.contentItem(),lambda i:i.property('text')=='90%') is not None)
 m.setProperty('jobState',0); m.property('jobDetails').setProperty('effectiveDestUrl','file:///home/teste/Imagens'); esp(80); lp(); cl(tf,bot(tf,'Abrir pasta')); x=lp(); ok('concluída: abre a pasta',x=='Copiando:abrir file:///home/teste/Imagens' or 'abrir' in x,x)
+ok('fechados: o gráfico não aparece nem desenha',not vis(gr) and not gr.property('expanded') if m.property('jobState')==1 else True)
+principais=lambda w:[i.property('nome') for i in todos(w.contentItem(),lambda i:i.property('principal') is True and i.property('maximo') is not None and vis(i))]
+def todos(i,serve,l=None):
+    l=[] if l is None else l
+    if serve(i): l.append(i)
+    for c in i.childItems(): todos(c,serve,l)
+    return l
+# minimizar
+mn=av('tarefa({summary:"Traço"})'); b=bot(mn,'Minimizar'); ok('minimizar: um traço, e a seta só nos detalhes',b.property('glifo')=='minimizar' and bot(mn,'Mostrar detalhes').property('glifo')=='descer'); lp(); cl(mn,b); x=lp(); ok('minimizar: um pedido só, sem mexer na tarefa',x=='Traço:recolher',x)
+# arquivo concluído
+fi=av('tarefa({summary:"Feita",body:"Relatório"})'); m3=fi.property('modelInterface'); jd=m3.property('jobDetails'); ic=lambda: acha(fi.contentItem(),lambda i:i.objectName()=='iconeNativo' and vis(i)); ok('em andamento não há ícone de arquivo',ic() is None)
+jd.setProperty('totalFiles',1); jd.setProperty('effectiveDestUrl','file:///home/teste/relatorio.pdf'); m3.setProperty('jobState',0); esp(120); i=ic(); corpo=acha(fi.contentItem(),lambda i:i.property('hoveredLink') is not None and i.property('selectByMouse') is not None)
+ok('concluída: o ícone arrastável do Plasma, à direita do texto',i is not None and i.width()==40 and i.mapToScene(QPointF(0,0)).x()>=corpo.mapToScene(QPointF(corpo.width(),0)).x()+8,i and i.mapToScene(QPointF(0,0))); lp(); cl(fi,i); x=lp(); ok('clicar no ícone abre uma vez',x=='Feita:abrir file:///home/teste/relatorio.pdf',x)
+i.setProperty('dragging',True); esp(30); ok('arrastando: o aviso sabe',fi.property('nativo').property('dragging') is True); i.setProperty('dragging',False); ok('abrir o resultado é o destaque',principais(fi)==['Abrir'],principais(fi))
+fs=av('tarefa({summary:"Sumiu"})'); m4=fs.property('modelInterface'); m4.property('jobDetails').setProperty('totalFiles',1); m4.property('jobDetails').setProperty('effectiveDestUrl','file:///home/teste/sumiu.pdf'); m4.setProperty('jobState',0); esp(120); ok('arquivo que não existe: sem ícone nem botões',acha(fs.contentItem(),lambda i:i.objectName()=='iconeNativo' and vis(i)) is None and bot(fs,'Abrir') is None)
+# destaque
+u='urls:["file:///home/teste/captura.png"],'
+for n,js,quer in (('Spectacle, anotar','aviso({summary:"D1",rc:"spectacle",'+u+'actionNames:["1"],actionLabels:["Annotate"]})',['Annotate']),('mesmo texto, outro programa','aviso({summary:"D2",rc:"outro",applicationName:"Spectacle",'+u+'actionNames:["1"],actionLabels:["Anotar"]})',[]),('única e desconhecida','aviso({summary:"D3",actionNames:["x"],actionLabels:["Continuar"]})',[]),('única que apaga, em alemão','aviso({summary:"D4",actionNames:["entfernen"],actionLabels:["Endgültig löschen"]})',[]),('duas equivalentes','aviso({summary:"D5",actionNames:["a","b"],actionLabels:["Aceitar","Recusar"]})',[]),('responder com outra','aviso({summary:"D6",hasReplyAction:true,actionNames:["lida"],actionLabels:["Marcar como lida"]})',[]),('Spectacle com duas','aviso({summary:"D7",rc:"spectacle",'+u+'actionNames:["1","2"],actionLabels:["Anotar","Excluir"]})',[])):
+    z=av(js); x=principais(z); ok('destaque · '+n,x==quer,x)
+# Tab na ordem de leitura
+tb=av('aviso({summary:"Ordem",hasReplyAction:true,actionNames:["a","b"],actionLabels:["Segunda","Terceira"]})'); tb.requestActivate(); esp(100); bot(tb,'Responder').forceActiveFocus(); o=[]
+def foco(w): i=w.activeFocusItem(); return i.property('nome') if i else None
+for _ in range(2): QTest.keyClick(tb,Qt.Key_Tab); esp(30); o.append(foco(tb))
+for _ in range(2): QTest.keyClick(tb,Qt.Key_Backtab); esp(30); o.append(foco(tb))
+ok('Tab da esquerda para a direita, Shift+Tab ao contrário',o==['Segunda','Terceira','Segunda','Responder'],o)
+xs=[bot(tb,n).mapToScene(QPointF(0,0)).x() for n in ('Responder','Segunda','Terceira')]; ok('e na tela também',xs==sorted(xs) and abs(xs[2]+bot(tb,'Terceira').width()-351)<2,xs)
+lt=av('aviso({summary:"Linhas",actionNames:["a","b","c"],actionLabels:["Uma ação de nome longo","Outra ação de nome longo","Mais uma de nome longo"]})'); B=[bot(lt,n) for n in ("Uma ação de nome longo","Outra ação de nome longo","Mais uma de nome longo")]; P0=[b.mapToScene(QPointF(0,0)) for b in B]; ok('sem espaço, quebra a linha sem cobrir nada',P0[2].y()>=P0[0].y()+30 and P0[2].y()+30<=lt.height(),([(p.x(),p.y()) for p in P0],lt.height()))
 # desligar e religar com avisos abertos
 h=w.height(); ev('(lig.sair(),carregada=false,1)'); esp(150); ok('desligar: nativos de volta, sem sobra',acha(w.contentItem(),lambda i:i.objectName()=='serraos-aviso') is None and acha(w.contentItem(),lambda i:i.objectName()=='nativoTitulo').isVisible() and ev('glob.popupWidth')==324 and ev('glob.popupSpacing')==18 and ev('glob.popupEdgeDistance')==36,(w.height(),ev('glob.popupWidth')))
 ok('o rodapé nativo volta a existir',acha(s.contentItem(),lambda i:i.metaObject().className()=='QQuickLoader' or i.property('iconContainerItem') is not None).property('active') is True)

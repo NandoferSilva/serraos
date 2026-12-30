@@ -20,6 +20,7 @@ Column {
     readonly property bool menuAberto: menu.visible
     readonly property bool arrastando: Nativas.DragHelper.dragActive
     property bool aberta: false
+    property bool flutuante: false
     readonly property var destino: j ? j.effectiveDestUrl : ""
 
     Nativas.FileInfo { id: info; url: t.j && t.j.totalFiles === 1 ? t.destino : "" }
@@ -71,7 +72,7 @@ Column {
             BotaoGlifo {
                 visible: t.j ? t.j.hasDetails : false
                 cores: t.cores; escala: t.e; glifo: t.aberta ? "recolher" : "descer"; lado: 28; aberto: t.aberta
-                nome: i18ndc(t.dominio, "Hides/expands item details", "Details")
+                nome: t.aberta ? "Ocultar detalhes" : "Mostrar detalhes"
                 onAcionado: t.aberta = !t.aberta
             }
             BotaoGlifo {
@@ -86,6 +87,23 @@ Column {
                 nome: i18ndc(t.dominio, "Cancel running job", "Cancel")
                 onAcionado: t.mi.killJobClicked()
             }
+        }
+    }
+    // o gráfico de velocidade do próprio Plasma, só no aviso flutuante e com os detalhes abertos. Ele junta os pontos desde o começo (no máximo cem
+    // por tarefa) e, fechado, não desenha nada. No histórico nasceria no meio da cópia e inventaria a parte que não viu: lá fica só o número
+    Item {                                       // o lugar já fica guardado: o gráfico só começa com dois pontos, e a altura não pode pular
+        visible: grafico.status === Loader.Ready && t.aberta && grafico.cabe && t.j.totalBytes > 0
+        width: t.largura
+        height: Math.round(132 * t.e)
+        Loader {
+            id: grafico
+            anchors.fill: parent
+            readonly property bool cabe: t.flutuante && t.j !== null && !t.acabou
+            function por() { if (cabe && status === Loader.Null) setSource(Qt.resolvedUrl("Grafico.qml"), { modelInterface: t.mi }); else if (!cabe) source = "" }
+            onCabeChanged: por()
+            Component.onCompleted: por()
+            visible: t.mi.percentage >= 2
+            Binding { target: grafico.item; property: "expanded"; value: grafico.visible }
         }
     }
     Column {                                     // detalhes: de onde, para onde, quanto e a que velocidade

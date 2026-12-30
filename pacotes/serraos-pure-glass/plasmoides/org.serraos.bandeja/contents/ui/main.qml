@@ -51,4 +51,13 @@ PlasmoidItem {
         source: Qt.resolvedUrl("Indicadores.qml")
         onStatusChanged: if (status === Loader.Error) console.warn(diario, "serraos-bandeja: sem os indicadores do SerraOS; ficam os do Plasma")
     }
+    // e os avisos com o histórico
+    Loader {
+        id: avisos
+        source: Qt.resolvedUrl("Avisos.qml")
+        onStatusChanged: if (status === Loader.Error) console.warn(diario, "serraos-bandeja: sem os avisos do SerraOS; ficam os do Plasma")
+        Binding { target: avisos.item; property: "bandeja"; value: raiz.bandeja }
+        Binding { target: avisos.item; property: "serraos"; value: raiz }
+    }
+    Component.onDestruction: if (avisos.item) avisos.item.sair()
 }
