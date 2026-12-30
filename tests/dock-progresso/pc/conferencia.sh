@@ -93,7 +93,7 @@ registro() { find "$HOME" -maxdepth 1 -name '*_20??-??-??_??-??-??.csv' -newer "
 
 case "${1:-}" in
 antes)
-    v=$(versao $pg); case "$v" in 0.7.11-1|0.7.12-1) ;; *) echo "O Pure Glass instalado é o ${v:-?}, e não o 0.7.11-1 nem o 0.7.12-1. Nada foi feito. Me avise antes de seguir."; exit 1 ;; esac
+    v=$(versao $pg); case "$v" in 0.7.11-1|0.7.12-1|0.7.13-1) ;; *) echo "O Pure Glass instalado é o ${v:-?}, e não o 0.7.11-1 nem o 0.7.12-1. Nada foi feito. Me avise antes de seguir."; exit 1 ;; esac
     for x in python3 dolphin pw-play; do command -v $x >/dev/null || { echo "Falta o programa $x, usado nos testes. Me avise."; exit 1; }; done
     for x in lento.py resumo.py; do [ -f "$aqui/$x" ] || { echo "Falta o $x ao lado deste arquivo. Extraia o zip inteiro e tente de novo."; exit 1; }; done
     mkdir -p "$R"; [ "$aqui" = "$R" ] || cp "$aqui/conferencia.sh" "$aqui/lento.py" "$aqui/resumo.py" "$R/"
