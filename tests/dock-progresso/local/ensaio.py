@@ -49,6 +49,6 @@ if os.environ.get("FOTOS"):
     for cor in ("false", "true"):
         ev(f"escuro = {cor}")
         for p, t in ((12, 700), (38, 700), (38, 3550), (62, 3680), (92, 3900)):
-            ev(f"mensagem({p},true)"); esp(1300); ev(f"(function(){{const m=mare(); unidades.longDuration = 0; m.nivel = {p/100}; m.onda = {t}*.0028; m.volta = {t % 3150}; m.brilho = {0.69 * min(1, max(0, (p / 100 - .16) / .09)) if t % 3150 < 1060 else 0}}})()"); esp(120)
+            ev(f"mensagem({p},true)"); esp(1300); ev("unidades.longDuration = 0"); esp(400); ev(f"(function(){{const m=mare(); m.nivel = {p/100}; m.onda = {t}*.0028; m.volta = {t % 3150}; m.brilho = {0.69 * min(1, max(0, (p / 100 - .16) / .09)) if t % 3150 < 1060 else 0}}})()"); esp(120)
             v.grabWindow().save(f"{T}/q-{'e' if cor == 'true' else 'c'}-{p}-{t}.png"); ev("unidades.longDuration = 200")
 print(F); sys.exit(F[1] > 0)
