@@ -21,9 +21,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { modo: prova, nome: cop, partes: "copia diario" }
-          - { modo: prova, nome: min, partes: "miniaturas duas diario" }
-          - { modo: prova, nome: usa, partes: "usar diario" }
+          - { modo: prova, nome: min, partes: "miniaturas diario" }
+          - { modo: prova, nome: ani, partes: "animacao diario" }
     runs-on: ubuntu-latest
     timeout-minutes: 150
     env:
@@ -118,6 +117,7 @@ jobs:
           python3 tests/r10/papeis.py papeis
           cp tests/min-02/janelas.qml tests/min-02/*.webm papeis/
           cp $(find r7 -maxdepth 1 -type f ! -name '*.zst') papeis/; cp r7/serraos-pure-glass-*.pkg.tar.zst papeis/serraos-pure-glass-candidata.pkg.tar.zst; cp r7/*.zst previa/
+          tar -cf papeis/sonda4.tar -C tests/dock-progresso --transform 's,^sonda,org.serraos.sonda4,' sonda
           # as baterias de publicação atualizam por um repositório local, como no PC
           mkdir -p papeis/r7 && cp r7/*.pkg.tar.zst papeis/r7/ && ls papeis/r7 > papeis/r7/lista
           python3 tests/piloto-03/quadros.py papeis; cp tests/piloto-03/emissor.py tests/piloto-03/pc/avisa.py papeis/; cp tests/piloto-03/*.html tests/piloto-03/*.webp papeis/ 2>/dev/null || true

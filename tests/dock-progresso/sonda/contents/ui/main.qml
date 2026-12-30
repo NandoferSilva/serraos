@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Window
 import org.kde.plasma.plasmoid
 import org.kde.plasma.core as PlasmaCore
+import org.kde.kirigami as Kirigami
 PlasmoidItem {
     id: raiz
     preferredRepresentation: fullRepresentation
@@ -24,6 +25,7 @@ PlasmoidItem {
     function executar(c) {
         if (!lista) achar()
         if (c[1] === "quadros") { quadros = 0; contar = true; conta.n = c[0]; conta.interval = Number(c[2]) * 1000; conta.restart(); return "" }
+        if (c[1] === "duracao") return String(Kirigami.Units.longDuration)
         const l = []
         for (const t of lista.children) {
             if (!("tasksRoot" in t) || !t.smartLauncherItem) continue

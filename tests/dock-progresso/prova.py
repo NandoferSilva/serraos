@@ -98,7 +98,12 @@ def miniaturas_():
     a0 = quem(); k = 0 if a0.startswith("copias") else 1; clicar(*mini(c, k, 2)); time.sleep(1.2); a1 = quem(); u = dock(); confere("clicar numa miniatura traz a janela dela, e a água segue", a1 != a0 and any(x in a1 for x in ("lento", "copias")) and u["mare"]["estado"] == "cheia" and u["valor"] >= t["valor"], f"{a0} → {a1} {u['mare']}"); fora()
     ob("Nova ssu", "m", DK, 90); time.sleep(1.2); t = dock(); confere("entra outra tarefa: a média e a contagem do Plasma", t["conta"] == 2 and abs(t["mare"]["nivel"] * 100 - t["valor"]) <= 2 and t["valor"] > 44, t); ob("Pausa sb", "m", "true"); pairar(p, 1.6); a = dock()["mare"]["onda"]; time.sleep(0.8); u = dock(); confere("pausa de uma só, com as miniaturas abertas: continua", u["dica"] and u["mare"]["situacao"] == "andando" and u["mare"]["onda"] != a, u["mare"]); fora()
     real = lambda q: next((clicar(*meio_(b)) or True for x in avisos() if "opia" in x["titulo"] for b in x["botoes"] if b[0] == q), False)
-    ok = real("Pausar"); time.sleep(1.5); fora(); u = dock(); q = quadros(6); confere("as duas pausadas, a de verdade pelo aviso: repousa", ok and u["mare"]["situacao"] == "pausada" and q <= 1, f"{u['mare']} {q}"); clicar(*p); time.sleep(1.2); a2 = quem(); fora(); time.sleep(1); u = dock(); confere("clicar no ícone durante a pausa troca de janela e não retoma nada", a2 != a1 and u["mare"]["situacao"] == "pausada", f"{a1} → {a2} {u['mare']}")
+    ok = real("Pausar"); time.sleep(1.5); fora(); u = dock(); q = quadros(6); confere("as duas pausadas, a de verdade pelo aviso: repousa", ok and u["mare"]["situacao"] == "pausada" and q <= 1, f"{u['mare']} {q}"); C = {}
+    for m in ("ativar", "voltar", "ativar"):
+        mareia(m); l = [quem()]
+        for _ in range(3): clicar(*p); time.sleep(1.2); l.append(quem())
+        C.setdefault(m, []).append(l); fora(); time.sleep(0.6)
+    log("cliques no ícone com a tarefa pausada:", C); u = dock(); confere("clicar no ícone durante a pausa percorre as janelas como com a barra do Plasma, e não retoma nada", len(set(C["ativar"][0][1:])) == 2 and len(set(C["voltar"][0][1:])) == 2 and u["mare"]["situacao"] == "pausada", f"{C} {u['mare']}")
     ok = real("Continuar"); time.sleep(1.5); u = dock(); confere("retomar a de verdade: volta a andar", ok and u["mare"]["situacao"] == "andando", u["mare"]); nao_perturbe(); fora(); u = dock(); a = (u["ve"], u["mare"]["estado"]); nao_perturbe(); fora(); u = dock(); confere("Não perturbe esconde a contagem, e ela volta com 2", a == (False, "cheia") and u["ve"] and u["conta"] == 2, f"{a} {u['ve']} {u['conta']}")
     ob("Fim su", "m", 1); time.sleep(1); v0 = dock()["mare"]["nivel"]; pairar(p, 1.6); ok = real("Cancelar"); r = []
     for _ in range(4): r.append(dock())
@@ -121,6 +126,13 @@ def usar_():
     ui("kwriteconfig6 --notify --file kdeglobals --group KDE --key AnimationDurationFactor 0", mostra=False); time.sleep(3); t = dock(); log("animação:", vm("cat ~/.config/kdeglobals | grep -n -i -B3 AnimationDuration", mostra=False)[1], t["mare"]["sereno"]);
     if not t["mare"]["sereno"]: time.sleep(5); log("mais 5 s:", dock()["mare"]["sereno"], vm("journalctl --user -b --no-pager -o cat | tail -n 12", mostra=False)[1]); ui("kwriteconfig6 --notify --file kdeglobals --group KDE --key AnimationDurationFactor 0.0", mostra=False); time.sleep(3); t = dock(); log("avisando de novo:", t["mare"]["sereno"])
     q = quadros(6); D4("usa-12-sem-animacao"); u = dock(); confere("animações desligadas no Plasma: só o nível, um redesenho por avanço", t["mare"]["sereno"] and t["mare"]["brilho"] == 0 and q <= 12 and u["mare"]["nivel"] * 100 == u["valor"], f"{q} {u['mare']} {u['valor']}"); ui("kwriteconfig6 --notify --file kdeglobals --group KDE --key AnimationDurationFactor --delete", mostra=False); time.sleep(2); ob("Fim su", "u", 0); limpar_()
+def animacao_():
+    """desligar e religar as animações do Plasma, várias vezes: o que o Plasma informa e o que a água faz"""
+    obreiro(); limpar_(); ob("Nova ssu", "n", DK, 50); time.sleep(1); R = []
+    for k in range(10):
+        for v in (0, 1):
+            ui("kwriteconfig6 --notify --file kdeglobals --group KDE --key AnimationDurationFactor " + (str(v) if v == 0 or k % 2 else "1.0"), mostra=False); time.sleep(2.5); R.append((v, int(sonda4("duracao")), dock()["mare"]["sereno"]))
+    log("pedido, duração no Plasma, água parada:", R); confere("a água segue sempre o que o Plasma informa", all((d < 2) == s_ for _, d, s_ in R), R); log("pedidos que o Plasma não percebeu:", [x for x in R if (x[0] == 0) != (x[1] < 2)]); ui("kwriteconfig6 --notify --file kdeglobals --group KDE --key AnimationDurationFactor --delete", mostra=False); ob("Fim su", "n", 0); limpar_()
 def custo_():
     """a mesma tarefa, 1% por segundo, com a barra do Plasma e com a água, em cada situação. Sem gravação e sem consulta durante a medida"""
     obreiro(); vm("pkill dolphin; pkill dolphin", mostra=False); abrir("dolphin --new-window /home/teste"); time.sleep(6); janela("dolphin", "w.minimized = true;"); tema("escuro"); T = {}
@@ -147,7 +159,7 @@ def falta_():
     vm("systemctl --user stop plasma-plasmashell.service; sudo pacman -U --noconfirm ~/r7/serraos-pure-glass-0.7.12*.zst 2>&1 | tail -n 1"); reabrir(); obreiro(); t = tarefa_teste("g", 50); confere("com o módulo de volta: a água", t["mare"] and t["nativa"] == 0, t); ob("Fim su", "g", 0); limpar_()
 def diario_():
     e = erros4(); confere("nenhum erro da prova no diário", e == "" or "falta" in os.environ.get("PARTES", ""), e); quedas("no fim"); q = vm("coredumpctl list --no-legend --no-pager 2>/dev/null | grep -cE 'plasmashell|kwin'", mostra=False)[1].strip(); confere("nem o Plasma nem o KWin caíram", q in ("0", ""), q)
-TD = dict(atualiza=atualiza_, copia=copia_, duas=duas_, miniaturas=miniaturas_, usar=usar_, custo=custo_, falta=falta_, diario=diario_)
+TD = dict(atualiza=atualiza_, copia=copia_, duas=duas_, miniaturas=miniaturas_, usar=usar_, animacao=animacao_, custo=custo_, falta=falta_, diario=diario_)
 P_ = os.environ.get("PARTES", "").split() or list(TD)
 if "atualiza" not in P_: pronta()
 for n in P_: parte(n, TD[n])
