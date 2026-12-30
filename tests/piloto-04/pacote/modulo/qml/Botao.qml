@@ -11,7 +11,8 @@ Traje {
     readonly property bool cheio: alvo !== null && !alvo.flat
     readonly property Item escrita: comTexto && alvo ? roupa.texto(alvo.contentItem) : null
     readonly property Item simbolo: alvo ? roupa.icone(alvo.contentItem) : null
-    readonly property color tinta: alvo.checked && comTexto ? cores.destaqueSinal : cores.destaqueTexto
+    readonly property color tinta: cheio || alvo.checked ? cores.destaqueSinal : cores.destaqueTexto
+    readonly property color base: cores.escuro ? Qt.rgba(1, 1, 1, 0.055) : cores.sobre
     Encobre { de: raiz; target: raiz.alvo.background }
     Troca { de: raiz; target: raiz.emDestaque ? raiz.escrita : null; property: "color"; value: raiz.tinta }
     Troca { de: raiz; target: raiz.emDestaque ? raiz.escrita : null; property: "font.weight"; value: 590 }
@@ -21,7 +22,7 @@ Traje {
         anchors.fill: parent
         radius: Math.min(9, height / 2)
         opacity: raiz.alvo.enabled ? 1 : 0.5
-        color: raiz.alvo.down ? raiz.cores.trilho : raiz.alvo.checked || raiz.cheio || (raiz.alvo.enabled && raiz.alvo.hovered) ? raiz.cores.sobre : "transparent"
+        color: raiz.alvo.down ? raiz.cores.trilho : raiz.cheio ? raiz.base : raiz.alvo.checked || (raiz.alvo.enabled && raiz.alvo.hovered) ? raiz.cores.sobre : "transparent"
         Rectangle {                           // no botão de fundo próprio, o ponteiro ainda precisa aparecer
             anchors.fill: parent; radius: parent.radius; color: raiz.cores.sobre
             visible: (raiz.cheio || raiz.alvo.checked) && raiz.alvo.enabled && raiz.alvo.hovered && !raiz.alvo.down

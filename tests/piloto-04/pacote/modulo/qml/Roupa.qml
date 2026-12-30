@@ -78,10 +78,11 @@ Item {
     function varrer() {
         if (!ligada || !painel) return
         ++passadas
+        const t0 = Date.now()
         trajes = trajes.filter(vivo)
         vigias = vigias.filter((v) => { if (v.target) return true; v.destroy(); return false })
         visitar(painel, 0)
-        console.debug(registro, "serraos-controles: passada", passadas, qual, "·", trajes.length, "trajes ·", vigias.length, "vigias")
+        console.debug(registro, "serraos-controles: passada", passadas, qual, "·", trajes.length, "trajes ·", vigias.length, "vigias ·", Date.now() - t0, "ms")
     }
     function visitar(i, n) {
         if (!i || n > 45 || i.objectName === "serraos-traje") return

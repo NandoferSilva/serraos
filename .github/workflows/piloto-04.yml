@@ -54,6 +54,7 @@ jobs:
           - { modo: prova, nome: niv, partes: "niveis diario" }
           - { modo: prova, nome: gra, partes: "grande diario" }
           - { modo: prova, nome: alc, partes: "alcance custo diario" }
+          - { modo: prova, nome: pri, partes: "primeira falta" }
     runs-on: ubuntu-latest
     timeout-minutes: 150
     env:

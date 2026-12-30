@@ -28,6 +28,8 @@ def onde4(cond, base="S.popup().mainItem"):
     """o centro do primeiro item à vista que satisfaz a condição (em x)"""
     r = S5(f'const i = S.busca({base}, (x) => S.vista(x) && ({cond})); return i ? S.ret(i) : null'); return (round(r[0] + r[2] / 2), round(r[1] + r[3] / 2)) if isinstance(r, list) else None
 def toca4(cond, e=0.7, **k): p = onde4(cond, **k); clicar(*p) if p else log("não achei:", cond); time.sleep(e); return p
+def texto_150(liga):
+    ui(('kwriteconfig6 --file kdeglobals --group General --key font --notify "Inter,15,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"; ' if liga else "kwriteconfig6 --file kdeglobals --group General --key font --notify --delete; ") + PLASMA, mostra=False); time.sleep(20); fixar(); ui(DESF.format("loadEffect"), mostra=False); time.sleep(1.5); longe4()
 def prova4(a): r = ui("serraos-prova-controles " + a, 60)[1]; time.sleep(3); return r
 def diario4(f=""): return [x for x in vm("journalctl --user -b --no-pager -o cat | grep -a 'serraos-controles:'", mostra=False)[1].splitlines() if f in x]
 def erros4c(): return vm("journalctl --user -b --no-pager -o cat | grep -a -E 'org.serraos.controles|serraos/controles|prova.controles|serraos-controles: (sem|não|como)' | grep -v -a -E 'passada|SONDA5|loaded library|checking directory|looking at|Found metadata|keys|systemd|COMMAND|pacman' | sort | uniq -c | sort -rn | head -25", mostra=False)[1].strip()

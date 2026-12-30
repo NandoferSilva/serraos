@@ -15,7 +15,7 @@ Traje {
     Rectangle {
         anchors.fill: parent
         radius: 11
-        color: raiz.cores.trilhoBarra
+        color: raiz.cores.escuro ? Qt.rgba(2 / 255, 12 / 255, 22 / 255, 0.24) : raiz.cores.sobre      // fundo, e não relevo: o texto em destaque da aba precisa de 4,5:1
     }
     Rectangle {
         visible: raiz.realce !== null
@@ -24,7 +24,7 @@ Traje {
         width: raiz.realce ? raiz.realce.width - 6 : 0
         height: parent.height - 6
         radius: 8
-        color: raiz.cores.escuro ? Qt.rgba(1, 1, 1, 0.13) : Qt.rgba(1, 1, 1, 0.62)
+        color: raiz.cores.escuro ? Qt.rgba(1, 1, 1, 0.10) : Qt.rgba(1, 1, 1, 0.62)
         border.width: 1
         border.color: raiz.cores.cartaoBorda
         Anel { cores: raiz.cores; anchors.fill: parent; radius: 8; visible: raiz.alvo.visualFocus || (raiz.alvo.currentItem !== null && raiz.alvo.currentItem.activeFocus && (raiz.alvo.currentItem.visualFocus || raiz.alvo.currentItem.focusReason === Qt.OtherFocusReason)) }
