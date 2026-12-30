@@ -1,0 +1,8 @@
+module org.kde.kirigami
+singleton ColorUtils 1.0 ColorUtils.qml
+singleton Theme 1.0 Theme.qml
+singleton Units 1.0 Units.qml
+singleton Settings 1.0 Settings.qml
+Icon 1.0 Icon.qml
+SelectableLabel 1.0 SelectableLabel.qml
+ShadowedRectangle 1.0 ShadowedRectangle.qml

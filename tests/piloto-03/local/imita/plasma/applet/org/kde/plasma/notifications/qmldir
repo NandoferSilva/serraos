@@ -1,0 +1,8 @@
+module plasma.applet.org.kde.plasma.notifications
+singleton Globals 1.0 Globals.qml
+singleton DragHelper 1.0 DragHelper.qml
+FileInfo 1.0 FileInfo.qml
+Thumbnailer 1.0 Thumbnailer.qml
+FileMenu 1.0 FileMenu.qml
+SpeedChart 1.0 SpeedChart.qml
+JobIconItem 1.0 JobIconItem.qml
