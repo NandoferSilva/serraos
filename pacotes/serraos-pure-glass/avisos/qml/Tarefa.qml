@@ -94,10 +94,11 @@ Column {
     Item {                                       // o lugar já fica guardado: o gráfico só começa com dois pontos, e a altura não pode pular
         visible: grafico.status === Loader.Ready && t.aberta && grafico.cabe && t.j.totalBytes > 0
         width: t.largura
-        height: Math.round(132 * t.e)
+        height: Math.round(138 * t.e)
         Loader {
             id: grafico
             anchors.fill: parent
+            anchors.bottomMargin: 6 * t.e
             readonly property bool cabe: t.flutuante && t.j !== null && !t.acabou
             function por() { if (cabe && status === Loader.Null) setSource(Qt.resolvedUrl("Grafico.qml"), { modelInterface: t.mi }); else if (!cabe) source = "" }
             onCabeChanged: por()

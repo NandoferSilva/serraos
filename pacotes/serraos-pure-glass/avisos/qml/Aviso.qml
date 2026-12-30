@@ -153,8 +153,9 @@ Item {
                 visible: mostra
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                width: a.imagemRecebida ? recorte.width : 40 * a.e
-                height: a.imagemRecebida ? recorte.height : 40 * a.e
+                readonly property real medida: (a.tarefa ? 48 : 40) * a.e      // o ícone do arquivo é o do Plasma, que só desenha em medidas de ícone
+                width: a.imagemRecebida ? recorte.width : medida
+                height: a.imagemRecebida ? recorte.height : medida
                 // imagem recebida: inteira, com cantos suaves. O Plasma não diz se é um retrato, então nada de círculo nem de corte
                 Recorte { id: recorte; imagem: a.imagemRecebida ? a.mi.icon : undefined; maxW: 78 * a.e; maxH: 48 * a.e; minimo: 48 * a.e; raio: 10 * a.e; escuro: a.cores.escuro }
                 Kirigami.Icon { id: icone; anchors.fill: parent; roundToIconSize: false; source: a.imagemRecebida || a.iconeRepetido ? "" : a.mi.icon || ""; visible: !a.tarefa && !a.imagemRecebida && valid }
