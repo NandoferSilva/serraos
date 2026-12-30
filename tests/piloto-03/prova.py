@@ -221,7 +221,7 @@ def arraste_():
     """arrastar o arquivo de uma cópia concluída: o Plasma e a prova, com o mesmo arquivo"""
     exec(open(os.path.join(AQ3, "..", "r07-3", "copia.py")).read(), globals()); vm("mkdir -p ~/alvo"); abrir("dolphin --new-window /home/teste/alvo"); time.sleep(6); janela("alvo", f"w.frameGeometry = {G('200, 120, 800, 500')};")
     for rot in ("sem", "com"):
-        prova3("ativar" if rot == "com" else "voltar"); limpar_(); vm("rm -f ~/alvo/*", mostra=False); copiar(); ok = esperar_copia(); time.sleep(3); folga(); a = next((x for x in avisos() if "opia" in x["titulo"]), None); F(f"arr-{rot}-1-concluida")
+        prova3("ativar" if rot == "com" else "voltar"); limpar_(); vm("rm -f ~/alvo/*", mostra=False); copiar(); ok = esperar_copia(); mover(2300, 1300); time.sleep(2.5); a = next((x for x in avisos() if "opia" in x["titulo"]), None); F(f"arr-{rot}-1-concluida")
         if not a: confere(f"{rot}: a cópia concluída avisou", False, ok); continue
         log(rot, "arrastáveis no aviso:", a["arrasta"]); d = a["arrasta"][0][1:] if a["arrasta"] else None; de_ = (d[0] + d[2] // 2, d[1] + d[3] // 2) if d else meio_(texto(a, "arquivo-de-teste")); puxar(de_, (600, 420)); foto(f"arr-{rot}-2-solto", 0.1); m = consulta('for (const w of workspace.windowList()) if (w.popupWindow) SAI(w.width + "×" + w.height);'); log(rot, "menu ao soltar:", m)
         if m: teclas("down", "down", "ret"); time.sleep(4)
@@ -239,7 +239,7 @@ def teclado_():
     for rot in ("com", "sem"):
         prova3("ativar" if rot == "com" else "voltar"); limpar_(); p = abrir_h(); l = next((t for t in p["textos"] if "impar" in t[0]), None); l and clicar(*meio_(l)); fechar_h(); envia("Agenda", "Reunião às 15h", "Sala da varanda", [("ver", "Ver"), ("adiar", "Adiar")], t=700, icone="office-calendar"); time.sleep(1.5); copiar(); janela("lento", "w.minimized = true;"); janela("copias", "w.minimized = true;"); time.sleep(4); folga(); abrir_h(); L = voltinha((), 18); [log(rot, "tab", k + 1, x) for k, x in enumerate(L)]; B = voltinha((), 6, "shift+tab"); [log(rot, "volta", k + 1, x) for k, x in enumerate(B)]
         if rot == "com":
-            nomes = [x[1] for x in L if x]; confere("Tab alcança Detalhes, Pausar e Cancelar, com foco visível", all(any(q in n for n in nomes) for q in ("Detalhes", "Pausar", "Cancelar")) and all(x[2] for x in L if x and x[1] in ("Detalhes", "Pausar", "Cancelar")), nomes); confere("Shift+Tab volta pelo mesmo caminho", [x[1] for x in B if x][:3] == [x[1] for x in L if x][-2:-5:-1], [x[1] for x in B if x])
+            nomes = [x[1] for x in L if x]; confere("Tab alcança Detalhes, Pausar e Cancelar, com foco visível", all(any(q in n for n in nomes) for q in ("Detalhes", "Pausar", "Cancelar")) and all(x[2] for x in L if x and x[1] in ("Detalhes", "Pausar", "Cancelar")), nomes); V1 = [tuple(x[-4:]) for x in L[:11]]; V2 = [tuple(x[-4:]) for x in B]; confere("Shift+Tab volta pelo mesmo caminho", all(V1.index(a) > V1.index(b) for a, b in zip(V2, V2[1:])), [x[1] for x in B]); W_ = [x for x in L[:11] if x[0] == "BotaoTexto"]; log("ordem do Tab nas ações:", [x[1] for x in W_], "da esquerda para a direita:", [x[1] for x in sorted(W_, key=lambda x: x[5])])
             for q in ("Detalhes", "Pausar", "Cancelar"):
                 for _ in range(22):
                     f = js(sonda("foco"))
@@ -247,7 +247,7 @@ def teclado_():
                     teclas("tab", pausa=0.1)
                 time.sleep(1.2); F(f"tec-foco-{q}", 0.1, ALTO)
                 if q == "Pausar": teclas("spc"); time.sleep(1.5); f = js(sonda("foco")); p = painel(); pc_ = [t[0] for t in p["textos"] if re.fullmatch(r"\d+%", t[0])]; time.sleep(3); q2 = [t[0] for t in painel()["textos"] if re.fullmatch(r"\d+%", t[0])]; F("tec-pausado", 0.1, ALTO); confere("Espaço em Pausar para a cópia, e o foco fica no mesmo botão, agora Continuar", pc_ == q2 and f[1] in ("Continuar", "Retomar"), f"{pc_} {q2} {f}"); teclas("spc"); time.sleep(1)
-        fechar_h(); time.sleep(1); A = avisos(); log(rot, "avisos:", [(x["titulo"], x["ativa"]) for x in A])
+        fechar_h(); time.sleep(1); esperar_copia(); limpar_(); envia("Agenda", "Teclado no aviso", "Sala da varanda", [("ver", "Ver"), ("adiar", "Adiar")], t=0, icone="office-calendar"); A = avisos(); log(rot, "avisos:", [(x["titulo"], x["ativa"]) for x in A])
         if A: x = A[0]; clicar(x["x"] + 120, x["y"] + x["h"] - 6); time.sleep(0.6); L = voltinha(("aviso", 0), 7); [log(rot, "no aviso, tab", k + 1, y) for k, y in enumerate(L)]; F(f"tec-aviso-{rot}", 0.2)
         teclas("esc"); folga(); esperar_copia(); limpar_()
     vm("pkill dolphin; pkill dolphin", mostra=False); prova3("ativar")

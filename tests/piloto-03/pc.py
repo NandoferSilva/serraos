@@ -25,11 +25,11 @@ def recusas_():
 def ligar_():
     guardar("antes"); r = roda("ligar", H); confere("ligar", "prova: ligada" in r and "saiu 0" in r and tem(), r[-1500:]); log(vm("cat ~/SerraOS-prova-avisos/antes/estado.txt")[1])
 def avisos_():
-    folga(); solta("avisos", "echo"); time.sleep(3); A = avisos(); F("pc-1-avisos"); log([(x["titulo"], x["vestidos"], [b[0] for b in x["botoes"]]) for x in A]); a = aviso("Montanha"); mover(a["x"] + 60, a["y"] + 40)
+    folga(); solta("avisos", "echo"); time.sleep(3); A = avisos(); F("pc-1-avisos"); log([(x["titulo"], x["vestidos"], [b[0] for b in x["botoes"]]) for x in A]); a = aviso("Montanha"); mover(a["x"] + 60, a["y"] + a["h"] - 12)      # perto da base: quando o aviso desce, o ponteiro continua nele
     for _ in range(30):
         time.sleep(1)
         if aviso("Mar") is None: break
-    b = aviso("Montanha"); log("Montanha mudou de lugar?", a["y"], "→", b and b["y"]); clicar(*botao(b, "Subir")); r = fim_de("avisos"); folga(); log(r); confere("momento 1: uma resposta, no aviso certo, com as posições anotadas", "Certo: uma resposta só" in r and r.count("aviso: x") == 2 and "painel fixo" in r, r)
+    b = aviso("Montanha"); log("Montanha mudou de lugar?", a["y"], "→", b and b["y"]); clicar(*botao(b, "Subir")); r = fim_de("avisos"); folga(); log(r); confere("momento 1: uma resposta, no aviso certo, com as posições anotadas", "Certo: uma resposta só" in r and b["y"] > a["y"] and r.count("aviso: x") == 2 and "painel fixo" in r, r)
     solta("avisos", "echo"); time.sleep(3); clicar(*botao(aviso("Mar"), "Nadar")); time.sleep(1); clicar(*botao(aviso("Montanha"), "Descer")); r = fim_de("avisos"); folga(); confere("cliques em outro botão: o ajudante percebe", "Diferente do esperado" in r and "descer" in r and "nadar" in r, r)
     nao_perturbe(); r = roda("avisos"); nao_perturbe(); confere("com Não perturbe ligado: avisa e não manda nada", "está ligado" in r and "Nada foi feito" in r, r)
 def captura2_():

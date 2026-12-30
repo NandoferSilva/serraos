@@ -46,7 +46,7 @@ anotar() {          # anotar antes|depois: cada arquivo é escrito por cima, nad
         echo "Tela: $(timeout 10 kscreen-doctor -o 2>/dev/null | sed 's/\x1b\[[0-9;]*m//g' | grep -oE '[0-9]+x[0-9]+@[0-9.]+\*|Scale: *[0-9.]+' | tr '\n' ' ')"
         echo "Tema: $(ler kdeglobals KDE LookAndFeelPackage '?') · troca automática: $(ler kdeglobals KDE AutomaticLookAndFeel false)"
         echo "Vidro: $(ler serraos-pure-glassrc Materiais Transparencia 'medium (padrão)') · desfoque do KWin: $(busctl --user call org.kde.KWin /Effects org.kde.kwin.Effects isEffectLoaded s blur 2>/dev/null)"
-        echo "Avisos: posição $(ler plasmanotifyrc Notifications PopupPosition 'padrão (perto do ícone)') · tempo $(ler plasmanotifyrc Notifications PopupTimeout 'padrão') ms · linha do tempo $(ler plasmanotifyrc Notifications ShowPopupTimeout 'padrão')"
+        echo "Avisos: posição $(ler plasmanotifyrc Notifications PopupPosition 'padrão (perto do ícone)') · tempo $(ler plasmanotifyrc Notifications PopupTimeout 'padrão') · linha do tempo $(ler plasmanotifyrc Notifications ShowPopupTimeout 'padrão')"
         echo "Não perturbe: $(silencio)"
     } > "$D/estado.txt" 2>&1
 }
@@ -62,8 +62,8 @@ comparar() { local f; for f in $arquivos servicos; do diff <(limpo antes "$f") <
 F1=""; F2=""; S=""
 limpar_saida() { local p; for p in $F1 $F2 $S; do kill "$p" 2>/dev/null; done; }
 trap limpar_saida EXIT
-# manda NOME TEMPO ORIGEM TÍTULO TEXTO AÇÕES…: o aviso fica com um processo vivo até responder, e a resposta vai para um arquivo
-manda() { local n="$1" t="$2" o="$3" ti="$4" tx="$5"; shift 5; : > "$R/resposta-$n"; notify-send -a "$o" -i dialog-information -t "$t" -p "$@" "$ti" "$tx" > "$R/resposta-$n" 2>/dev/null & }
+# manda NOME TEMPO TÍTULO TEXTO APLICATIVO|- FICA AÇÕES…: um processo fica vivo até a resposta, que vai para um arquivo
+manda() { local n="$1"; shift; : > "$R/resposta-$n"; python3 -I -u "$aqui/avisa.py" "$1" "Teste do SerraOS" "${@:2}" > "$R/resposta-$n" 2>&1 & }
 respostas() { tail -n +2 "$R/resposta-$1" 2>/dev/null | grep -c .; }
 espera() { local k; for k in $(seq "$2"); do kill -0 "$1" 2>/dev/null || return 0; sleep 1; done; return 1; }
 fechar_aviso() { local n; n=$(head -n 1 "$R/resposta-$1" 2>/dev/null); case "$n" in ''|*[!0-9]*) ;; *) busctl --user call org.freedesktop.Notifications /org/freedesktop/Notifications org.freedesktop.Notifications CloseNotification u "$n" >/dev/null 2>&1 ;; esac; }
@@ -76,10 +76,10 @@ ligar)
     case "$p/$q" in 6.8.4-*/6.12.*) ;; *) echo "Este PC tem Plasma $p e Qt $q; a prova foi ensaiada no Plasma 6.8.4 com o Qt 6.12."; echo "Nada foi alterado. Me mande esta mensagem antes de seguir."; exit 1 ;; esac
     [ "${XDG_SESSION_TYPE:-}" = wayland ] || { echo "Abra este comando no Konsole da sua sessão normal (Wayland). Nada foi alterado."; exit 1; }
     serraos-pure-glass estado 2>/dev/null | grep -q "Painéis da bandeja: do SerraOS" || { echo "Os painéis da bandeja do SerraOS não estão ligados. Nada foi alterado. Me avise antes de seguir."; exit 1; }
-    for x in notify-send python3 dolphin spectacle; do command -v $x >/dev/null || { echo "Falta o programa $x, usado nos testes. Nada foi alterado. Me avise."; exit 1; }; done
+    for x in python3 dolphin spectacle; do command -v $x >/dev/null || { echo "Falta o programa $x, usado nos testes. Nada foi alterado. Me avise."; exit 1; }; done
     k=$(ls "$aqui"/$prova-*.pkg.tar.zst 2>/dev/null | head -n 1); [ -n "$k" ] || { echo "Falta o pacote ao lado deste arquivo. Extraia o zip inteiro e tente de novo. Nada foi alterado."; exit 1; }
     (cd "$aqui" && sha256sum --quiet -c pacote.sha256) || { echo "O pacote não confere com o que foi ensaiado. Nada foi alterado. Baixe o zip de novo."; exit 1; }
-    mkdir -p "$R"; [ "$aqui" = "$R" ] || cp "$aqui/prova.sh" "$aqui/lento.py" "$aqui/pacote.sha256" "$k" "$R/"
+    mkdir -p "$R"; [ "$aqui" = "$R" ] || cp "$aqui/prova.sh" "$aqui/lento.py" "$aqui/avisa.py" "$aqui/pacote.sha256" "$k" "$R/"
     if ! pacman -Q $prova >/dev/null 2>&1; then : > "$R/volta.txt"; : > "$R/momentos.txt"; anotar antes; date '+%Y-%m-%d %H:%M:%S' > "$R/desde"; fi
     [ -f "$R/antes/estado.txt" ] || anotar antes
     echo "Como o PC está agora:"; grep -E '^(Tema|Vidro|Avisos|Não perturbe|Tela)' "$R/antes/estado.txt" | sed 's/^/  · /'
@@ -96,8 +96,8 @@ avisos)
     echo "  1. Ponha o ponteiro em cima do aviso MONTANHA, sem clicar, e espere o MAR sumir sozinho (15 segundos)."
     echo "  2. Clique em SUBIR, no aviso MONTANHA."
     pausa "Aperte Enter para começar… "; nota "== avisos · $(date '+%H:%M:%S')"
-    manda mar 15000 "Teste do SerraOS" "Mar" "Este some sozinho." -A nadar=Nadar -A navegar=Navegar; F1=$!; sleep 0.5
-    manda montanha 15000 "Teste do SerraOS" "Montanha" "Deixe o ponteiro aqui. Depois clique em Subir." -A subir=Subir -A descer=Descer; F2=$!; sleep 1.5
+    manda mar 15000 "Mar" "Este some sozinho." - 0 nadar=Nadar navegar=Navegar; F1=$!; sleep 0.5
+    manda montanha 15000 "Montanha" "Deixe o ponteiro aqui. Depois clique em Subir." - 0 subir=Subir descer=Descer; F2=$!; sleep 1.5
     nota "Posições na tela:"; janelas | tee -a "$R/momentos.txt"
     espera $F2 90 || nota "Ninguém respondeu ao aviso Montanha em 90 segundos."
     sleep 1; nota "Montanha respondeu: $(tail -n +2 "$R/resposta-montanha" | tr '\n' ' ') ($(respostas montanha) vez)"; nota "Mar respondeu: $(tail -n +2 "$R/resposta-mar" | tr '\n' ' ') ($(respostas mar) vez)"
@@ -126,15 +126,14 @@ copia)
     sn "Na pausa, a porcentagem parou?"; sn "Foi um aviso só, do começo ao fim?"; sn "Os detalhes abriram?" ;;
 historico)
     precisa; acorda_np; nota "== histórico · $(date '+%H:%M:%S')"
-    H=(-h string:desktop-entry:org.kde.spectacle -h string:x-kde-appname:spectacle)
     echo "Primeiro mando um aviso, que vai para o histórico. Depois você abre o histórico e eu mando outro."
     pausa "Aperte Enter para o primeiro… "
-    manda primeiro 4000 "Teste do SerraOS" "Primeiro teste" "Este vai para o histórico." "${H[@]}" -A ver=Ver; F1=$!; sleep 6
+    manda primeiro 4000 "Primeiro teste" "Este vai para o histórico." org.kde.spectacle 1 ver=Ver; F1=$!; sleep 6
     echo "Agora: depois do Enter você tem 10 segundos para abrir o histórico (o sino, no topo) e deixar aberto."
     pausa "Aperte Enter e abra o histórico… "; sleep 10
-    manda segundo 20000 "Teste do SerraOS" "Segundo teste" "Cheguei com o histórico aberto. Clique em Ver." "${H[@]}" -A ver=Ver -A depois=Depois; F2=$!; sleep 1.5
+    manda segundo 20000 "Segundo teste" "Cheguei com o histórico aberto. Clique em Ver." org.kde.spectacle 1 ver=Ver depois=Depois; F2=$!; sleep 1.5
     nota "Posições na tela:"; janelas | tee -a "$R/momentos.txt"
-    echo "Veja se o painel continua inteiro e clique em VER, no \"Segundo teste\" (no aviso ou no histórico)."; espera $F2 60 || true
+    echo "Veja se o painel continua inteiro e clique em VER, no \"Segundo teste\" (no aviso ou no histórico)."; espera "$F2" 60 || true
     pausa "Quando terminar, aperte Enter… "; nota "Segundo teste respondeu: $(tail -n +2 "$R/resposta-segundo" | tr '\n' ' ') ($(respostas segundo) vez)"
     sn "O segundo aviso apareceu flutuando, com o painel aberto?"; sn "O cabeçalho e os botões do histórico continuaram à mostra?"; sn "O desfoque acompanhou a altura, sem salto?"
     fechar_aviso primeiro; fechar_aviso segundo; echo "Tirei do histórico só os dois avisos de teste." ;;
@@ -145,13 +144,14 @@ desligar)
     quedas=$(coredumpctl list --since "$desde" --no-legend --no-pager 2>/dev/null | grep -cE 'plasmashell|kwin'); quedas=${quedas:-0}
     if pacman -Q $prova >/dev/null 2>&1; then
         $prova voltar | tee "$R/volta.txt"; sleep 2
-        if [ "$(silencio)" = desligado ]; then echo; manda volta 15000 "Teste do SerraOS" "De volta" "Este é o desenho do Plasma?" -A sim=Sim; F1=$!; read -r -p "O aviso que apareceu tem o desenho antigo, do Plasma? (s/n) " r || r="?"; echo "Aviso nativo conferido por Fernando: $r" >> "$R/volta.txt"; fechar_aviso volta
+        if [ "$(silencio)" = desligado ]; then echo; manda volta 15000 "De volta" "Este é o desenho do Plasma?" - 0 sim=Sim; F1=$!; read -r -p "O aviso que apareceu tem o desenho antigo, do Plasma? (s/n) " r || r="?"; echo "Aviso nativo conferido por Fernando: $r" >> "$R/volta.txt"; fechar_aviso volta
         else echo "Aviso nativo: não conferido, Não perturbe ligado" >> "$R/volta.txt"; fi
         read -r -p "Abra e feche o histórico: ele também voltou ao do Plasma? (s/n) " r || r="?"; echo "Histórico nativo conferido por Fernando: $r" >> "$R/volta.txt"
         [ -z "$(LC_ALL=C pacman -Qi $prova | sed -n 's/^Required By *: *//p' | grep -v '^None$')" ] || { echo "Outro pacote depende da prova. Não tirei nada. Me avise."; exit 1; }
         echo ">>> Falta tirar o pacote: digite a sua senha, se for pedida, e espere o \"Pronto\". Só ele sai."
         sudo pacman -R --noconfirm $prova || { echo "O pacote ainda não saiu. Rode este comando de novo; se repetir, me mande o que apareceu."; exit 1; }
     fi
+    rm -f "$HOME/SerraOS-prova-avisos/copia/arquivo-de-teste.bin"      # só o arquivo de mentira da cópia, 300 MB
     sleep 3; anotar depois; sobra=""
     for x in /usr/bin/$prova /usr/lib/qt6/qml/org/serraos/avisos /usr/share/plasma/plasmoids/org.serraos.prova.avisos; do [ -e "$x" ] && sobra="$sobra $x"; done
     grep -q "org.serraos.prova.avisos" "$painel" && sobra="$sobra (item no topo)"
