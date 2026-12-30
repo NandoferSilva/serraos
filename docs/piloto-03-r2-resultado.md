@@ -45,7 +45,7 @@ Pacote `serraos-prova-avisos` 0.1.0, revisão `6322e86`, SHA-256 `f6467e44…4e7
 
 ## Ainda não verificado
 
-- **Jogo em tela cheia no PC:** não havia um aberto. Fica para a candidata.
+- **Jogo em tela cheia no PC:** sem retorno nesta rodada. Fica para a candidata.
 - **No PC:** tema claro, Não perturbe ligado durante a cópia e o indicador do topo depois dela.
 - **Leitor de tela.**
 
