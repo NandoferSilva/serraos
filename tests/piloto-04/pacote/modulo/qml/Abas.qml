@@ -1,5 +1,6 @@
 // SerraOS — controles: a escolha entre abas, como um trilho com a aba atual por cima.
 import QtQuick
+import QtQuick.Layouts
 
 Traje {
     id: raiz
@@ -8,6 +9,9 @@ Traje {
     readonly property Item lista: alvo.contentItem
     readonly property Item realce: lista && lista.highlightItem ? lista.highlightItem : null
     Encobre { de: raiz; target: raiz.realce }
+    readonly property bool naLinha: alvo.parent instanceof RowLayout          // as abas de cima do painel alinham com os cartões
+    Troca { de: raiz; target: raiz.naLinha ? raiz.alvo.Layout : null; property: "leftMargin"; value: 8 }
+    Troca { de: raiz; target: raiz.naLinha ? raiz.alvo.Layout : null; property: "rightMargin"; value: 8 }
     Rectangle {
         anchors.fill: parent
         radius: 11

@@ -12,9 +12,9 @@ Item {
     property Item painel: null
     property string qual
     property var registro
-    readonly property bool escuro: Kirigami.ColorUtils.brightnessForColor(Kirigami.Theme.backgroundColor) === Kirigami.ColorUtils.Dark
+    readonly property bool escuro: Kirigami.ColorUtils.brightnessForColor((painel ?? roupa).Kirigami.Theme.backgroundColor) === Kirigami.ColorUtils.Dark
     readonly property Cores cores: Cores { escuro: roupa.escuro }
-    readonly property real escala: Math.max(1, Kirigami.Theme.defaultFont.pointSize / 10)
+    readonly property real escala: Math.max(1, Kirigami.Theme.defaultFont.pointSize / 10)      // as cores são as do painel: aqui no topo valem as do texto sobre o papel de parede
     property bool ligada: true
     property var trajes: []
     property var vigias: []
@@ -91,16 +91,16 @@ Item {
             if (!vestido(i)) {
                 const direita = t === "chave" && chaveADireita(i)
                 vestir(t, i, t === "realce" ? { lista: i.ListView.view } : t === "chave" ? { aDireita: direita } : t === "secao" ? { recuada: qual !== "org.kde.plasma.volume" } : {})
-                if (direita) vestir("cartaoChave", i, { enchimento: vazio(i), embaixo: qual === "org.kde.plasma.volume" ? 4 : 0 })
+                if (direita) vestir("cartaoChave", i, { enchimento: vazio(i), embaixo: qual === "org.kde.plasma.volume" ? 4 : 0, faixa: qual === "org.kde.plasma.bluetooth" ? painel.header : null })
             }
             if (fechados.indexOf(t) >= 0) return
         }
         // o que é próprio de cada painel
         if (qual === "cabecalho" && ("level" in i) && ("elide" in i)) { if (!vestido(i)) vestir("titulo", i) }
         else if (("upperModel" in i) && ("lowerModel" in i) && ("upperDelegate" in i)) { if (!vestido(i.contentItem.contentItem)) vestir("volume", i.contentItem.contentItem, { vista: i }) }
-        else if (("isStream" in i) && ("fullNameToShowOnHover" in i)) { if (!vestido(i)) vestir("divisa", i, { recuo: 12 }) }
-        else if (("subtitle" in i) && ("defaultActionButtonAction" in i)) { if (!vestido(i)) vestir("divisa", i, { item: i, recuo: 12 }) }
-        else if (("screenBrightnessControl" in i) && ("nightLightControl" in i)) { const f = i.contentItem.contentItem; if (f && !vestido(f.contentItem)) vestir("brilho", f.contentItem, { painel: i }) }
+        else if (("isStream" in i) && ("fullNameToShowOnHover" in i)) { if (!vestido(i)) vestir("divisa", i) }
+        else if (("subtitle" in i) && ("defaultActionButtonAction" in i)) { if (!vestido(i)) vestir("divisa", i, { item: i }) }
+        else if (("screenBrightnessControl" in i) && ("nightLightControl" in i)) { if (!vestido(i.contentItem)) vestir("brilho", i.contentItem) }
         else if ((i instanceof ListView) && (qual === "org.kde.plasma.bluetooth" || qual === "org.kde.plasma.networkmanagement") && i.section.property === "Section") { if (!vestido(i.contentItem)) vestir("cartaoLista", i.contentItem, { lista: i }) }
         // quem pode ganhar filhos depois
         if ((i instanceof ListView) || (i instanceof Loader) || (i instanceof T.StackView) || i === painel) vigiar(i instanceof ListView ? i.contentItem : i)

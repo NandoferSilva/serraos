@@ -50,7 +50,10 @@ jobs:
           - { modo: prova, nome: vol, partes: "volume teclado diario" }
           - { modo: prova, nome: btr, partes: "bt diario" }
           - { modo: prova, nome: red, partes: "redes diario" }
-          - { modo: prova, nome: bri, partes: "brilho diario" }
+          - { modo: prova, nome: bri, partes: "brilho destaque diario" }
+          - { modo: prova, nome: niv, partes: "niveis diario" }
+          - { modo: prova, nome: gra, partes: "grande diario" }
+          - { modo: prova, nome: alc, partes: "alcance custo diario" }
     runs-on: ubuntu-latest
     timeout-minutes: 150
     env:

@@ -9,6 +9,6 @@ Cartela {
     width: lista ? lista.width - lista.leftMargin - lista.rightMargin : 0
     height: lista ? lista.contentHeight + 4 : 0
     visible: ligado && lista !== null && lista.count > 0
-    Troca { de: raiz; target: raiz.lista; property: "topMargin"; value: 10 }
+    Troca { de: raiz; target: raiz.lista; property: "topMargin"; value: 3 }
     Troca { de: raiz; target: raiz.lista; property: "bottomMargin"; value: 10 }
 }

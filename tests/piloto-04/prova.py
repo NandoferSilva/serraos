@@ -77,18 +77,53 @@ def brilho_():
     abrir4(BR); a = ler_(); r = S5(f'return S.ret(S.todos(S.painel(), (x) => S.vista(x) && {BARRA_})[0])'); x, y, w, h = r; arrastar(round(x + w - 10), round(y + h / 2), round(x + w * .7), round(y + h / 2)); time.sleep(1.5); b = ler_(); t = S5('return S.todos(S.painel(), (x) => S.vista(x) && ("elide" in x) && /^\\d+%$/.test(x.text)).map((x) => x.text)'); longe4(); P4("bri-70"); confere("arrastar muda o brilho, e o número acompanha", a == 10000 and 6300 <= b <= 7700 and t == [f"{round(b / 100)}%"], (a, b, t))
     roda4(centro(r), 3); time.sleep(1); c = ler_(); confere("a roda muda o brilho", c > b, (b, c)); clicar(round(x + w - 6), round(y + h / 2)); time.sleep(1.5); log("de volta a", ler_())
     q0 = vm("kreadconfig6 --file kdeglobals --group KDE --key LookAndFeelPackage", mostra=False)[1].strip(); longe4(); toca4('x instanceof T.Switch && x.text === "Modo escuro"', 0.3); [P4(f"bri-troca-{k}", 0.25) for k in range(6)]; time.sleep(5); longe4(); P4("bri-trocou"); q1 = vm("kreadconfig6 --file kdeglobals --group KDE --key LookAndFeelPackage", mostra=False)[1].strip(); vis = S5("return S.popup().visible"); confere("a chave do tema troca claro e escuro com o painel aberto", q0 != q1, (q0, q1, vis)); (abrir4(BR) if not vis else None); toca4('x instanceof T.Switch && x.text === "Modo escuro"', 7); log(vm("kreadconfig6 --file kdeglobals --group KDE --key LookAndFeelPackage", mostra=False)[1]); fechar4()
-    vm("kwriteconfig6 --file kwinrc --group NightColor --key Active --type bool true; kwriteconfig6 --file kwinrc --group NightColor --key Mode Constant", mostra=False); ui("busctl --user call org.kde.KWin /KWin org.kde.KWin reconfigure", mostra=False); time.sleep(4); abrir4(BR); longe4(); P4("bri-luz-ligada"); i0 = vm("export XDG_RUNTIME_DIR=/run/user/$(id -u); busctl --user get-property org.kde.KWin.NightLight /org/kde/KWin/NightLight org.kde.KWin.NightLight inhibited", mostra=False)[1].strip(); toca4('x instanceof T.Switch && x.text === "Suspender"', 2); i1 = vm("export XDG_RUNTIME_DIR=/run/user/$(id -u); busctl --user get-property org.kde.KWin.NightLight /org/kde/KWin/NightLight org.kde.KWin.NightLight inhibited", mostra=False)[1].strip(); longe4(); P4("bri-luz-suspensa"); toca4('x instanceof T.Switch && x.text === "Suspender"', 1.5); confere("suspender a luz noturna pela chave nativa", i0 == "b false" and i1 == "b true", (i0, i1)); fechar4()
-    vm("kwriteconfig6 --file kwinrc --group NightColor --key Active --delete; kwriteconfig6 --file kwinrc --group NightColor --key Mode --delete", mostra=False); ui("busctl --user call org.kde.KWin /KWin org.kde.KWin reconfigure", mostra=False); time.sleep(2)
+    vm("kwriteconfig6 --notify --file kwinrc --group NightColor --key Active --type bool true; kwriteconfig6 --notify --file kwinrc --group NightColor --key Mode Constant", mostra=False); ui("busctl --user call org.kde.KWin /KWin org.kde.KWin reconfigure", mostra=False); time.sleep(4); abrir4(BR); longe4(); P4("bri-luz-ligada"); i0 = vm("export XDG_RUNTIME_DIR=/run/user/$(id -u); busctl --user get-property org.kde.KWin.NightLight /org/kde/KWin/NightLight org.kde.KWin.NightLight inhibited", mostra=False)[1].strip(); toca4('x instanceof T.Switch && x.text === "Suspender"', 2); i1 = vm("export XDG_RUNTIME_DIR=/run/user/$(id -u); busctl --user get-property org.kde.KWin.NightLight /org/kde/KWin/NightLight org.kde.KWin.NightLight inhibited", mostra=False)[1].strip(); longe4(); P4("bri-luz-suspensa"); toca4('x instanceof T.Switch && x.text === "Suspender"', 1.5); confere("suspender a luz noturna pela chave nativa", i0 == "b false" and i1 == "b true", (i0, i1)); fechar4()
+    vm("kwriteconfig6 --notify --file kwinrc --group NightColor --key Active --delete; kwriteconfig6 --notify --file kwinrc --group NightColor --key Mode --delete", mostra=False); ui("busctl --user call org.kde.KWin /KWin org.kde.KWin reconfigure", mostra=False); time.sleep(2)
     abrir4(BR); S5('for (const x of S.todos(S.painel(), (x) => ("slider" in x) && ("minimumValue" in x))) if (x.visible) { S.guarda.b = x; x.visible = false } return "ok"'); longe4(); P4("bri-sem-monitor"); S5('S.guarda.b.visible = true; return "ok"'); fechar4()
+MED4 = [("texto", 4.5), ("barra × painel", 3), ("barra × trilho", 3), ("chave ligada", 3), ("marca escolhida", 3), ("botão da barra", 3)]
+def contraste4(nome):
+    """na foto da tela inteira: cada texto contra o fundo em volta; a parte cheia da barra contra o trilho e o painel; a chave ligada e a marca contra o cartão"""
+    r = S5("""const p = S.popup().mainItem, l = []
+      for (const x of S.todos(p, (x) => S.vista(x) && ("elide" in x) && x.text && x.enabled)) l.push(["texto", String(x.text).replace(/<[^>]*>/g, "").slice(0, 24), S.ret(x), Math.min(x.width, x.contentWidth ?? x.width)])
+      for (const x of S.todos(p, (x) => S.vista(x) && x.enabled && (x instanceof T.Slider))) l.push(["barra", "", S.ret(x), x.position])
+      for (const x of S.todos(p, (x) => S.vista(x) && x.enabled && (x instanceof T.Switch) && x.checked)) { const t = S.todos(x, (y) => y.width === 35 && y.height === 21)[0]; if (t) l.push(["chave", x.text, S.ret(t), 0]) }
+      for (const x of S.todos(p, (x) => S.vista(x) && x.enabled && (x instanceof T.RadioButton) && x.checked)) { const t = S.todos(x, (y) => y.width === 9 && y.height === 9)[0]; if (t) l.push(["marca", x.text, S.ret(t), 0]) }
+      return l""", 0.3) or []
+    im = Image.open(PRE4 + nome + "-inteira.png").convert("RGB"); R = []; m = S5("const w = S.popup(); return [w.x, w.y, w.width, w.height]")
+    cor = lambda x, y: im.getpixel((round(x), round(y)))
+    for q, t, (x, y, w, h), v in r:
+        if not (m[0] < x and x + 4 < m[0] + m[2] and m[1] < y and y + h < m[1] + m[3] - 4): continue
+        if q == "texto":
+            px = list(im.crop((round(x), round(y), round(x + max(4, v)), round(y + h))).getdata()); f = meio(px); R.append(("texto", round(razao(extremo(px, f), f), 2), t))
+        elif q == "barra":
+            cy = y + h / 2; ch, tr, pa = cor(x + w * v * .5, cy + 2), cor(x + w - (w * (1 - v)) * .5, cy), cor(x + w * .5, cy + 8); R.append(("barra × painel", round(razao(ch, pa), 2), t)); (R.append(("barra × trilho", round(razao(ch, tr), 2), t)) if v < .85 else None)
+        elif q == "chave": R.append(("chave ligada", round(razao(cor(x + 8, y + h / 2), cor(x - 5, y + h / 2)), 2), t))
+        elif q == "marca": R.append(("marca escolhida", round(razao(cor(x + 4, y + 4), cor(x - 1.5, y + 4)), 2), t))
+    return R
+PRE4 = "previa/r07-7-"
+def cena4(nome, i):
+    abrir4(i); longe4(); foto(nome + "-inteira", 0.5); r = contraste4(nome); Image.open(PRE4 + nome + "-inteira.png").crop(PAINEL).save(PRE4 + nome + ".png"); os.remove(PRE4 + nome + "-inteira.png"); fechar4(); return r
 def niveis_():
-    """os quatro níveis de vidro sobre fundo claro e escuro, e o destaque trocado com o painel aberto"""
+    """o contraste na tela: três níveis de vidro, com preto e branco puros atrás e com a paisagem, nos dois temas"""
+    from collections import defaultdict
+    C, E = defaultdict(list), defaultdict(list)
     for t in ("escuro", "claro"):
         tema(t); time.sleep(2)
-        for p in ("preto", "branco"):
-            papel(f"/home/teste/papeis/{p}.png")
-            for nv in ("off", "high"): nivel(nv); [(abrir4(i), longe4(), P4(f"niv-{t}-{p}-{nv}-{NOMES4[i]}"), fechar4()) for i in (VO, BT)]
+        for p in ("preto", "branco", "serra"):
+            papel(MANTIQUEIRA if p == "serra" else f"/home/teste/papeis/{p}.png")
+            for nv in ("off", "medium", "high") if p != "serra" else ("medium",):
+                nivel(nv)
+                for i in (VO, BT) if p != "serra" else (VO, BT, NM, BR):
+                    for q, v, x in cena4(f"niv-{t}-{p}-{nv}-{NOMES4[i]}", i): (C if p == "serra" or nv == "off" else E)[t, q].append((v, x, p, nv, NOMES4[i]))
         nivel("medium")
-    papel(MANTIQUEIRA); tema("escuro"); abrir4(VO); longe4(); P4("ace-0"); acento("#3A7BD5"); longe4(); P4("ace-1-aberto"); fechar4(); abrir4(VO); longe4(); P4("ace-2-reaberto"); acento(CORES4["dourado"]); longe4(); P4("ace-3-de-volta"); fechar4()
+    for n, D in (("uso comum e sólido", C), ("extremos: preto ou branco puros atrás do vidro", E)):
+        log(n); [log("  ", k, len(v), "medidas · piores:", sorted(v)[:4]) for k, v in sorted(D.items())]
+    lim = dict(MED4); ruim = [(k, min(v)) for k, v in C.items() if min(v)[0] < lim[k[1]] - .02]; confere("uso comum e sólido: 4,5 no texto e 3 no resto", not ruim, ruim); ruim = [(k, min(v)) for k, v in E.items() if k[1] != "texto" and min(v)[0] < 2.98]; confere("extremos: 3 nas barras, chaves e marcas", not ruim, ruim)
+    papel(MANTIQUEIRA); tema("escuro")
+def destaque_():
+    """a cor do sistema e o tema trocados com o painel aberto"""
+    abrir4(VO); longe4(); P4("ace-0"); q = 'const b = S.todos(S.painel(), (x) => x.objectName === "serraos-traje" && S.vista(x))[0]; return [String(b.cores.destaqueBarra), b.cores.escuro]'; a = S5(q); acento("#3A7BD5"); longe4(); P4("ace-1-aberto"); b = S5(q); fechar4(); abrir4(VO); longe4(); P4("ace-2-reaberto"); acento(CORES4["dourado"]); longe4(); P4("ace-3-de-volta"); c = S5(q); confere("destaque trocado com o painel aberto: vale na hora, e volta", a == c and b != a, (a, b, c)); P4("ace-3b")
+    ui("cd ~; (sleep 1; QT_QPA_PLATFORM=wayland timeout 20 serraos-aparencia --tema claro) >/dev/null 2>&1 & sleep 0.1", mostra=False) if False else None; tema("claro"); longe4(); d = S5(q); v = S5("return S.popup().visible"); P4("tem-1-aberto"); abrir4(VO); longe4(); P4("tem-2-reaberto"); e = S5(q); tema("escuro"); confere("tema trocado com o painel aberto: as cores acompanham", d[1] is False and e[1] is False, (d, v, e)); fechar4()
 def grande_():
     """texto a 150%"""
     texto_150(True); time.sleep(2); audio4(); tocar4()
@@ -120,7 +155,7 @@ def volta_():
     """desligar: tudo como antes"""
     tema("escuro"); time.sleep(2); r = prova4("voltar"); confere("a prova desliga", "Prova desligada" in r, r); d = todos4("volta-escuro"); confere("nenhum traje fica", all(v[4] == 0 for v in d.values()), d)
     for n in ("volume", "bluetooth", "redes", "brilho"): k, x = igual(f"vis-antes-escuro-{n}", f"volta-escuro-{n}", (2097, 44, 2545, 700), 14); confere(f"{n}: a imagem de antes", k < 150, x)
-TD = dict(visual=visual_, volume=volume_, teclado=teclado_, bt=bt_, redes=redes_, brilho=brilho_, niveis=niveis_, grande=grande_, alcance=alcance_, custo=custo_, volta=volta_, diario=diario_)
+TD = dict(visual=visual_, volume=volume_, teclado=teclado_, bt=bt_, redes=redes_, brilho=brilho_, niveis=niveis_, destaque=destaque_, grande=grande_, alcance=alcance_, custo=custo_, volta=volta_, diario=diario_)
 P_ = os.environ.get("PARTES", "").split() or list(TD)
 if "visual" not in P_: log(prova4("ativar"))
 for n in P_: parte(n, TD[n])

@@ -7,10 +7,10 @@ Traje {
     anchors.fill: parent
     z: -1
     property bool emDestaque: comTexto
-    readonly property bool comTexto: alvo.text !== "" && alvo.display !== T.AbstractButton.IconOnly
-    readonly property bool cheio: !alvo.flat
-    readonly property Item escrita: comTexto ? roupa.texto(alvo.contentItem) : null
-    readonly property Item simbolo: roupa.icone(alvo.contentItem)
+    readonly property bool comTexto: alvo !== null && alvo.text !== "" && alvo.display !== T.AbstractButton.IconOnly
+    readonly property bool cheio: alvo !== null && !alvo.flat
+    readonly property Item escrita: comTexto && alvo ? roupa.texto(alvo.contentItem) : null
+    readonly property Item simbolo: alvo ? roupa.icone(alvo.contentItem) : null
     readonly property color tinta: alvo.checked && comTexto ? cores.destaqueSinal : cores.destaqueTexto
     Encobre { de: raiz; target: raiz.alvo.background }
     Troca { de: raiz; target: raiz.emDestaque ? raiz.escrita : null; property: "color"; value: raiz.tinta }

@@ -30,10 +30,10 @@ Rectangle {
     T.Page {
         id: painel
         anchors.fill: parent
-        header: ColumnLayout { property alias onSwitch: chave
+        header: T.ToolBar { property alias onSwitch: chave; implicitHeight: hc.implicitHeight; leftPadding: 4; contentItem: ColumnLayout { id: hc
             RowLayout { Layout.fillWidth: true; B.Switch { id: chave; text: "Habilitar"; checked: true; padding: 0; contentItem: Rotulo { text: "Habilitar"; leftPadding: 44 } } Item { Layout.fillWidth: true } }
             B.TabBar { id: abas; Layout.fillWidth: true; B.TabButton { text: "Um"; contentItem: Rotulo { text: "Um" } } B.TabButton { text: "Dois"; contentItem: Rotulo { text: "Dois" } } }
-            B.TextField { Layout.fillWidth: true; placeholderText: "Buscar" } }
+            B.TextField { Layout.fillWidth: true; placeholderText: "Buscar" } } }
         ColumnLayout { anchors.fill: parent
             Duas { Layout.fillWidth: true; Layout.preferredHeight: 380 }
             B.Slider { id: barra; Layout.fillWidth: true; value: 0.7 }

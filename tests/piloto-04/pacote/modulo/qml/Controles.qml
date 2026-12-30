@@ -39,11 +39,17 @@ Item {
     // a altura pelo conteúdo, que a bandeja do SerraOS já faz no Volume e no Bluetooth, também em Redes e em Brilho e cor
     readonly property var novos: ["org.kde.plasma.networkmanagement", "org.kde.plasma.brightness"]
     property var medidos: null
+    property Item moldura: null
     onSerraosChanged: {
         if (!serraos || medidos) return
-        for (const f of serraos.children) if (("comLista" in f) && ("lembradas" in f)) medidos = f.comLista
+        for (const f of serraos.children) if (("comLista" in f) && ("lembradas" in f)) { medidos = f.comLista; moldura = f }
         if (!medidos) { console.warn(diario, "serraos-controles: sem a moldura da bandeja · Redes e Brilho ficam com a altura do Plasma"); return }
         for (const n of novos) if (medidos.indexOf(n) < 0) medidos.push(n)
+    }
+    // o aviso que o Plasma põe no rodapé do Volume, ao passar de 100%, também precisa caber
+    Connections {
+        target: raiz.ligado && raiz.moldura && raiz.painel && ("footer" in raiz.painel) ? raiz.painel.footer : null
+        function onHeightChanged() { raiz.moldura.agendar() }
     }
     function sair() {
         if (!ligado) return
