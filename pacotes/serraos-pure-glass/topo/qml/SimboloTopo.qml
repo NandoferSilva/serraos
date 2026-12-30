@@ -105,11 +105,15 @@ Item {
         xScale: raiz.usado ? 0 : 1
         yScale: xScale
     }
+    // só nos ícones que têm desenho: no do Não perturbe quem esconde é a Central (NaoPerturbe.qml), do mesmo jeito
+    property bool preso: false
     function esconderNativo() {
-        if (icone) {
+        if (icone && usado && !preso) {
+            preso = true
             icone.transform = [esconder]
         }
     }
+    onUsadoChanged: esconderNativo()
     onIconeChanged: esconderNativo()
     function anotar() {
         console.info("serraos-topo: símbolo", nomeNativo, "→", desenho || "(nativo)", "· de", origem || "?")
@@ -122,7 +126,7 @@ Item {
     onDesenhoChanged: Qt.callLater(anotar)
     Component.onDestruction: {
         try {
-            if (icone) icone.transform = []
+            if (icone && preso) icone.transform = []
         } catch (e) {}   // o ícone nativo já se foi com o item da bandeja
     }
 
