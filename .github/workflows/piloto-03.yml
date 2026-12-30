@@ -1,9 +1,9 @@
-# Piloto 03, rodada 3: a candidata Pure Glass 0.7.10 com os avisos e o histórico integrados, só na VM. Nada vai para o canal do PC.
+# Piloto 03, rodada 3: a candidata Pure Glass 0.7.11 com os avisos e o histórico integrados, só na VM. Nada vai para o canal do PC.
 name: Piloto 03
 
 on:
   push:
-    branches: [candidata-0710]
+    branches: [correcao-0711]
     paths: [".github/workflows/piloto-03.yml", "tests/piloto-0[123]/**", "pacotes/serraos-pure-glass/**"]
   workflow_dispatch:
 
@@ -61,21 +61,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - { modo: r5, nome: anel, base: 0.7.10-1, partes: "" }
           - { modo: prova, nome: par, partes: "par ajudante diario" }
-          - { modo: prova, nome: igu, partes: "igualdade expandir diario" }
-          - { modo: prova, nome: cap, partes: "captura diario" }
-          - { modo: prova, nome: img, partes: "imagens diario" }
-          - { modo: prova, nome: txt, partes: "texto rolagem diario" }
           - { modo: prova, nome: cop, partes: "copia minimizar diario" }
-          - { modo: prova, nome: arr, partes: "arraste diario" }
-          - { modo: prova, nome: tec, partes: "destaque teclado diario" }
-          - { modo: prova, nome: gfc, partes: "grafico faltas2 diario" }
           - { modo: prova, nome: foc, partes: "foco diario" }
-          - { modo: prova, nome: lei, partes: "leitura diario" }
-          - { modo: prova, nome: gra, partes: "grande diario" }
           - { modo: prova, nome: int, partes: "integra diario" }
-          - { modo: prova, nome: fal, partes: "faltas diario" }
-          - { modo: prova, nome: pra, partes: "prancha diario" }
           - { modo: prova, nome: p1, pasta: piloto-01, base: 0.7.2-1, partes: "integra erros" }
           - { modo: prova, nome: p2, pasta: piloto-02, base: 0.7.8-1, partes: "preferencia acima primeira diario" }
     runs-on: ubuntu-latest

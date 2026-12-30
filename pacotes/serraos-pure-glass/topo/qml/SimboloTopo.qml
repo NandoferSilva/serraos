@@ -1,6 +1,6 @@
 // SerraOS — Pure Glass 0.6 · r10: símbolo aprovado por cima do ícone nativo da bandeja. O ícone
 // nativo continua lá, com as ligações dele (estado, clique, dica): só deixa de aparecer
-// (escala 0) enquanto houver um desenho para o nome que ele está usando. Se o estado mudar
+// (uma transformação, à parte da escala dele) enquanto houver um desenho para o nome que ele está usando. Se o estado mudar
 // para um sem desenho (sem dispositivo, desconectado…), o nativo volta sozinho.
 import QtQuick
 import org.kde.plasma.core as PlasmaCore
@@ -98,9 +98,19 @@ Item {
         const h = (v) => ("0" + Math.round(v * 255).toString(16)).slice(-2)
         return "#" + h(c.r) + h(c.g) + h(c.b)
     }
+    // 0.7.11: não é na "scale" do ícone. O Plasma também mexe nela (Não perturbe) e guarda o valor que encontrou: com o sino
+    // já à vista ele guardava o nosso zero e o devolvia ao anel de uma cópia, que não aparecia
+    Scale {
+        id: esconder
+        xScale: raiz.usado ? 0 : 1
+        yScale: xScale
+    }
+    // só nos ícones que têm desenho: no do Não perturbe quem esconde é a Central (NaoPerturbe.qml), do mesmo jeito
+    property bool preso: false
     function esconderNativo() {
-        if (icone) {
-            icone.scale = usado ? 0 : 1
+        if (icone && usado && !preso) {
+            preso = true
+            icone.transform = [esconder]
         }
     }
     onUsadoChanged: esconderNativo()
@@ -116,7 +126,7 @@ Item {
     onDesenhoChanged: Qt.callLater(anotar)
     Component.onDestruction: {
         try {
-            if (icone) icone.scale = 1
+            if (icone && preso) icone.transform = []
         } catch (e) {}   // o ícone nativo já se foi com o item da bandeja
     }
 

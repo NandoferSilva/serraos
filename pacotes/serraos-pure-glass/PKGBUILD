@@ -14,7 +14,7 @@
 #                mantido para a volta à base)
 # Os indicadores da Dock (estilos serraos-dock-claro e serraos-dock-escuro) vêm no serraos-visual.
 pkgname=serraos-pure-glass
-pkgver=0.7.10
+pkgver=0.7.11
 pkgrel=1
 pkgdesc="SerraOS: Pure Glass (topo livre, Dock, Central de Aplicativos e Central de Controle)"
 arch=(x86_64)

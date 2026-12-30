@@ -63,6 +63,10 @@ PlasmoidItem {
         case "moldura": { let p = raiz.parent, m = null; while (p && !(p instanceof GridLayout)) p = p.parent
             for (const f of p.children) if (f.applet && f.applet.plasmoid && f.applet.plasmoid.pluginName === "org.serraos.bandeja") for (const o of f.applet.children) if ("comLista" in o) m = o
             return m ? JSON.stringify([m.qual, m.comLista, m.aplicada, m.limite, m.natural(), m.lista ? [String(m.lista), m.lista.contentHeight, m.lista.count] : null]) : "sem moldura" }
+        case "topo": { const c = achar("org.kde.plasma.notifications").compactRepresentationItem, o = { copias: c.jobsCount, porcento: c.jobsPercentage, silencio: c.inhibited, novos: c.unreadCount, icones: [], desenho: "" }
+            for (const x of c.children) { if (("isMask" in x) && ("source" in x)) { const a = x.mapToItem(null, 0, 0), b = x.mapToItem(null, x.width, 0); o.icones.push([String(x.source), +x.scale.toFixed(2), +x.opacity.toFixed(2), Math.round(b.x - a.x)]) } else if ("nomeNativo" in x && x.usado && x.visible && x.opacity > 0) o.desenho = x.desenho
+                else if (("ativo" in x) && ("icone" in x)) o.circulo = [x.ativo, x.visible, +x.opacity.toFixed(2)] }
+            return JSON.stringify(o) }
         case "sinal": { const p = achar("org.kde.plasma.notifications"); return JSON.stringify([p.plasmoid.icon, p.toolTipMainText, p.toolTipSubText, p.plasmoid.status]) }
         }
         return "?"

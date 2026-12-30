@@ -77,7 +77,7 @@ def localizar():
     vol_(45, False); g = onde(lambda: osd("volumeChanged i 50")); x, y, w, h = [int(v) for v in g[0].split(" ")[0].split(",")]
     MEIO = (x + w // 2, y + h // 2); CX = (MEIO[0] - 240, MEIO[1] - 80, MEIO[0] + 240, MEIO[1] + 80); log("janela do indicador:", g, "· centro", MEIO)
 localizar(); nativo_("0-nativo"); guardar("antes"); T0 = no_topo()
-NOVO_, ANTIGO_ = "serraos-pure-glass 0.7.10-1", "serraos-pure-glass 0.7.8-1"
+NOVO_, ANTIGO_ = "serraos-pure-glass 0.7.11-1", "serraos-pure-glass 0.7.8-1"
 if "ATUALIZA" not in os.environ.get("PARTES", "").upper():      # o trecho da atualização faz a dele, passo a passo
     r = candidata(); confere("a candidata entra como atualização, sem a prova", NOVO_ in r and "prova" not in r.split("serraos-", 1)[1], r[-400:]); reabrir(); novas()
     vol_(45, False); sumir(); novas(); tecla("volumeup"); P("0-primeira"); l = novas(); confere("sem ligar nada: o indicador do SerraOS já vem na atualização", "som som1 50/100 “50%”" in so(l), l); sumir()
@@ -185,7 +185,7 @@ D_ = "/usr/lib/qt6/qml/org/serraos/indicadores"
 def variante(n):
     """só com o Plasma parado: nunca troca uma biblioteca em uso"""
     vm(f"systemctl --user stop plasma-plasmashell.service; cd ~ && rm -rf variante && mkdir variante && curl -fsS http://10.0.2.2:8099/faltas/{n}.tar | tar -x -C variante && sudo rm -rf {D_} && sudo cp -r variante/indicadores {D_}", mostra=False)
-def pacote_de_volta(): vm("systemctl --user stop plasma-plasmashell.service; sudo pacman -U --noconfirm ~/r7/serraos-pure-glass-0.7.10*.zst 2>&1 | tail -n 1")
+def pacote_de_volta(): vm("systemctl --user stop plasma-plasmashell.service; sudo pacman -U --noconfirm ~/r7/serraos-pure-glass-0.7.11*.zst 2>&1 | tail -n 1")
 PL_ = lambda js: ui("dbus-send --session --print-reply --dest=org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript 'string:" + js + "'", mostra=False)[1]
 TIRA = 'panels().forEach(function (p) { p.widgets("org.serraos.bandeja").forEach(function (w) { w.remove(); }); });'
 POE = 'panels().forEach(function (p) { if (p.location === "top" && p.widgets("org.kde.plasma.systemtray").length) p.addWidget("org.serraos.bandeja"); });'
