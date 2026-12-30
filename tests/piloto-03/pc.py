@@ -1,53 +1,44 @@
 #!/usr/bin/env python3
-"""Piloto 03, rodada 2: ensaio do ajudante que leva a prova ao PC, do jeito que Fernando vai usar. O pacote é o mesmo artefato da bateria final da rodada 1."""
+"""Piloto 03, rodada 4: ensaio do ajudante que conduz a conferência da 0.7.10-1 publicada no PC, do jeito que Fernando vai usar."""
 import os
 AQP3 = os.path.dirname(os.path.abspath(__file__)); FQ = open(os.path.join(AQP3, "prova.py")).read()
 exec(compile(FQ[:FQ.index("\npreparar(com_prova=False)")], os.path.join(AQP3, "prova.py"), "exec"))
 preparar(com_prova=False); som(); papel(MANTIQUEIRA); fixar()
 for a in ("central", "miniaturas", "bandeja"): log(ui(f"serraos-pure-glass {a} ativar", 120)[1]); time.sleep(16)
 ui("serraos-pure-glass indicadores ativar", 60); acento(CORES4["dourado"]); nivel("medium"); tema("escuro")
-vm("mkdir -p ~/.local/share/plasma/plasmoids && curl -fsS http://10.0.2.2:8099/sonda3.tar | tar x -C ~/.local/share/plasma/plasmoids")
-novo_login(); som(); PL_('panels().forEach(function (p) { if (p.location === "top") p.addWidget("org.serraos.sonda3"); });'); time.sleep(5); assentar(); T0 = no_topo()
-D, H, M = "~/Downloads/SerraOS-prova-avisos", "~/Downloads/SerraOS-prova-avisos/prova.sh", "~/SerraOS-prova-avisos/prova.sh"
-def roda(a, onde=M, entra="yes s", limite=300): r = ui(f"({entra}) | XDG_SESSION_TYPE=wayland bash {onde} {a}; echo saiu $?", limite)[1]; time.sleep(2); return r
-def solta(a, entra): vm(f"rm -f ~/s-{a}.txt; systemd-run --user --collect -q --unit=aj-{a} bash -c \"({entra}) | XDG_SESSION_TYPE=wayland bash {M} {a} > ~/s-{a}.txt 2>&1; echo saiu >> ~/s-{a}.txt\"", mostra=False)
-def fim_de(a, n=60):
+vm("mkdir -p ~/.local/share/plasma/plasmoids && curl -fsS http://10.0.2.2:8099/sonda3.tar | tar x -C ~/.local/share/plasma/plasmoids; curl -fsS http://10.0.2.2:8099/janelas.qml -o ~/janelas.qml")
+novo_login(); som(); PL_('panels().forEach(function (p) { if (p.location === "top") p.addWidget("org.serraos.sonda3"); });'); time.sleep(5); assentar()
+H, M = "~/Downloads/SerraOS-conferencia-0.7.10/conferencia.sh", "~/SerraOS-0.7.10/conferencia.sh"
+def roda(a, onde=M, entra="yes s", limite=300): r = ui(f"({entra}) | bash {onde} {a}; echo saiu $?", limite)[1]; time.sleep(2); return r
+def solta(a, entra): vm(f"rm -f ~/s-{a}.txt; systemd-run --user --collect -q --unit=aj-{a} bash -c \"({entra}) | bash {M} {a} > ~/s-{a}.txt 2>&1; echo saiu >> ~/s-{a}.txt\"", mostra=False)
+def fim_de(a, n=90):
     for _ in range(n):
         t = vm(f"cat ~/s-{a}.txt", mostra=False)[1]
         if t.rstrip().endswith("saiu"): return t
         time.sleep(2)
     return t
-def tem(): return "0.1.0" in vm("pacman -Q serraos-prova-avisos 2>/dev/null", mostra=False)[1]
-vm("mkdir -p ~/Downloads; cd ~/Downloads; curl -fsSO http://10.0.2.2:8099/SerraOS-prova-avisos.zip && bsdtar -xf SerraOS-prova-avisos.zip; ls -lR ~/Downloads")
-def recusas_():
-    r = roda("desligar", H); confere("desligar sem ter ligado: recusa", "Não achei o registro" in r, r); r = roda("avisos", H); confere("avisos sem a prova: recusa", "não está ligada" in r, r)
-    vm(f"cp -r {D} ~/torto; echo x >> ~/torto/serraos-prova-avisos-0.1.0-1-x86_64.pkg.tar.zst; mkdir ~/vazio; cp {H} ~/vazio/", mostra=False); r = roda("ligar", "~/torto/prova.sh"); confere("pacote diferente: recusa", "não confere" in r and not tem(), r); r = roda("ligar", "~/vazio/prova.sh"); confere("sem o pacote: recusa", "Falta o pacote" in r and not tem(), r)
-def ligar_():
-    guardar("antes"); r = roda("ligar", H); confere("ligar", "prova: ligada" in r and "saiu 0" in r and tem(), r[-1500:]); log(vm("cat ~/SerraOS-prova-avisos/antes/estado.txt")[1])
-def avisos_():
-    folga(); solta("avisos", "echo"); time.sleep(3); A = avisos(); F("pc-1-avisos"); log([(x["titulo"], x["vestidos"], [b[0] for b in x["botoes"]]) for x in A]); a = aviso("Montanha"); mover(a["x"] + 60, a["y"] + a["h"] - 12)      # perto da base: quando o aviso desce, o ponteiro continua nele
-    for _ in range(30):
-        time.sleep(1)
-        if aviso("Mar") is None: break
-    b = aviso("Montanha"); log("Montanha mudou de lugar?", a["y"], "→", b and b["y"]); clicar(*botao(b, "Subir")); r = fim_de("avisos"); folga(); log(r); confere("momento 1: uma resposta, no aviso certo, com as posições anotadas", "Certo: uma resposta só" in r and b["y"] > a["y"] and r.count("aviso: x") == 2 and "painel fixo" in r, r)
-    solta("avisos", "echo"); time.sleep(3); clicar(*botao(aviso("Mar"), "Nadar")); time.sleep(1); clicar(*botao(aviso("Montanha"), "Descer")); r = fim_de("avisos"); folga(); confere("cliques em outro botão: o ajudante percebe", "Diferente do esperado" in r and "descer" in r and "nadar" in r, r)
-    nao_perturbe(); r = roda("avisos"); nao_perturbe(); confere("com Não perturbe ligado: avisa e não manda nada", "está ligado" in r and "Nada foi feito" in r, r)
-def captura2_():
-    solta("captura", "sleep 25; yes s"); time.sleep(6); j = consulta('for (const w of workspace.windowList()) if (w.normalWindow) SAI(w.resourceClass + " · " + w.frameGeometry.x + "," + w.frameGeometry.y);'); log(j); janela("kcalc", "workspace.activeWindow = w;"); teclas("meta_l+print"); time.sleep(3); A = avisos(); F("pc-2-captura"); log([(x["app"], x["titulo"]) for x in A]); r = fim_de("captura"); confere("momento 2: a Calculadora abre e a captura é contada", "kcalc" in " ".join(j) and "nesta etapa: 1" in r, r); vm("pkill kcalc; pkill spectacle", mostra=False); limpar2()
-def limpar2(): vm("export XDG_RUNTIME_DIR=/run/user/$(id -u); for i in $(seq 1 60); do busctl --user call org.freedesktop.Notifications /org/freedesktop/Notifications org.freedesktop.Notifications CloseNotification u $i >/dev/null 2>&1; done", mostra=False)
-def copia2_():
-    solta("copia", "sleep 105; yes s"); time.sleep(9); foto("pc-3-dolphin", 0.2); w = consulta('for (const w of workspace.windowList()) if (w.normalWindow && w.resourceClass.indexOf("dolphin") >= 0) SAI([w.frameGeometry.x, w.frameGeometry.y, w.frameGeometry.width, w.frameGeometry.height].map(Math.round).join(","));'); log("Dolphin:", w)
-    x, y, l, h = [int(v) for v in w[0].split(",")]; janela("dolphin", "workspace.activeWindow = w;"); clicar(x + int(l * .33), y + int(h * .7)); teclas("ctrl+a", "ctrl+c"); time.sleep(1); clicar(x + int(l * .85), y + int(h * .7)); teclas("ctrl+v"); time.sleep(8); folga(); A = avisos(); F("pc-3-copiando"); log(A); a = next((k for k in A if "opia" in k["titulo"]), None); confere("momento 3: a cópia aparece como tarefa do Dolphin, com porcentagem", a is not None and "Dolphin" in a["app"] and any(re.fullmatch(r"\d+%", t[0]) for t in a["textos"]), A)
+def tarefa_(): return next((x for x in avisos() if "opia" in x["titulo"]), None)
+def pct(o): return next((int(t[0][:-1]) for t in o["textos"] if re.fullmatch(r"\d+%", t[0])), -1)
+def colar():
+    time.sleep(9); w = consulta('for (const w of workspace.windowList()) if (w.normalWindow && w.resourceClass.indexOf("dolphin") >= 0) SAI([w.frameGeometry.x, w.frameGeometry.y, w.frameGeometry.width, w.frameGeometry.height].map(Math.round).join(","));'); x, y, l, h = [int(v) for v in w[-1].split(",")]; janela("dolphin", "workspace.activeWindow = w;"); clicar(x + int(l * .33), y + int(h * .7)); teclas("ctrl+a", "ctrl+c"); time.sleep(1); clicar(x + int(l * .85), y + int(h * .7)); teclas("ctrl+v"); time.sleep(6)
+vm("mkdir -p ~/Downloads; cd ~/Downloads; curl -fsSO http://10.0.2.2:8099/SerraOS-conferencia-0.7.10.zip && bsdtar -xf SerraOS-conferencia-0.7.10.zip; ls -lR ~/Downloads")
+def antes_():
+    r = roda("fim", H); confere("fim sem antes: recusa", "Não achei o registro" in r, r); r = roda("silencio", H); confere("teste sem antes: recusa", "Falta o" in r, r); guardar("antes"); r = roda("antes", H); confere("antes: anota e manda atualizar", "Agora atualize" in r and "saiu 0" in r and "Não perturbe: desligado" in r, r); r = roda("silencio"); confere("teste antes de atualizar: recusa", "Atualize antes" in r, r); log(vm("cat ~/SerraOS-0.7.10/antes/estado.txt")[1])
+def atualiza_():
+    r = candidata(); confere("0.7.10-1 instalada", "0.7.10-1" in r, r[-300:]); r = roda("silencio"); confere("antes de entrar de novo: percebe", "Encerre a sessão" in r, r); novo_login(); som(); assentar()
+def silencio_():
+    r = roda("silencio"); confere("com o Não perturbe desligado: pede para ligar", "Ligue o Não perturbe" in r and "Nada foi feito" in r, r); nao_perturbe(); solta("silencio", "sleep 75; yes s"); colar(); s1 = sonda("sinal"); recortar_topo = foto("r4-1-topo", 0.2); r = fim_de("silencio"); s2 = sonda("sinal"); foto("r4-2-topo-depois", 0.2); confere("a cópia ocupa o topo e o Não perturbe volta", "opia" in s1 and "notifications-disabled" in s2, f"{s1} · {s2}"); confere("a cópia termina inteira e o ajudante sai", "terminou inteira" in r and "depois da cópia: ligado" in r and vm("pgrep -af lento.py | grep -v pgrep", mostra=False)[1].strip() == "", r); r = roda("claro"); confere("com o Não perturbe ligado, o teste claro não começa", "Desligue na Central" in r, r); nao_perturbe(); vm("pkill dolphin; pkill dolphin", mostra=False); limpar_()
+def jogo_():
+    solta("jogo", "sleep 60; yes s"); time.sleep(5); abrir_j("Jogo"); time.sleep(2); janela("Jogo", "w.fullScreen = true; workspace.activeWindow = w;"); time.sleep(24); foto("r4-3-jogo", 0.2); A = avisos(); teclas("g", "h"); time.sleep(22); janela("Jogo", "w.fullScreen = false;"); r = fim_de("jogo"); vm("pkill -f janelas.qml", mostra=False); log(r); confere("jogo: enviado, nada na tela e o teclado no mesmo lugar", "avisos na tela: 0 e 0" in r and "teclado: sim" in r and A == [], f"{r} {A}"); confere("e o aviso de teste sai", vm("pgrep -af avisa.py | grep -v pgrep", mostra=False)[1].strip() == "")
+    # o ajudante precisa enxergar um aviso quando ele existe, senão o zero acima não prova nada
+    solta("controle", "true"); vm("systemd-run --user --collect -q --unit=ctl bash -c \"cd ~/SerraOS-0.7.10; python3 -I avisa.py 8000 T 'Controle' x - 0 a=A\"", mostra=False); time.sleep(1.5); fn = vm("sed -n '/^kwin() {/,/^}/p;/^avisos_na_tela/p' ~/SerraOS-0.7.10/conferencia.sh > ~/f.sh; export XDG_RUNTIME_DIR=/run/user/$(id -u); . ~/f.sh; avisos_na_tela", mostra=False)[1]; confere("controle: com um aviso à vista, ele conta 1", fn.strip().endswith("1"), fn); time.sleep(9); limpar_()
+def claro_():
+    r = roda("claro"); confere("no tema escuro: espera o claro, sem mexer em nada", "está escuro" in r, r); tema("claro"); time.sleep(4); solta("claro", "sleep 185; yes s"); colar(); folga(); a = tarefa_(); F("r4-4-claro"); confere("a cópia aparece", a is not None and pct(a) >= 0, a)
     if a:
-        pc_ = lambda: next((t[0] for k in avisos() for t in k["textos"] if re.fullmatch(r"\d+%", t[0])), "?"); clicar(*botao(a, "Pausar")); time.sleep(2); p1 = pc_(); time.sleep(5); p2 = pc_(); a = next(k for k in avisos() if "opia" in k["titulo"]); clicar(*botao(a, "Continuar")); time.sleep(5); p3 = pc_(); a = next(k for k in avisos() if "opia" in k["titulo"]); clicar(*botao(a, "Detalhes")); time.sleep(1); F("pc-3-detalhes"); confere("pausa de verdade e continua", p1 == p2 != p3, f"{p1} {p2} {p3}"); folga()
-    r = fim_de("copia", 90); confere("a cópia termina inteira e o servidor de mentira sai", "terminou inteira" in r and vm("pgrep -af lento.py | grep -v pgrep", mostra=False)[1].strip() == "", r); vm("pkill dolphin; pkill dolphin", mostra=False); limpar2()
-def historico2_():
-    folga(); envia_ = vm("echo", mostra=False); solta("historico", "echo; sleep 9; echo; sleep 40; yes s"); time.sleep(12); sonda("abrir", NOTI); time.sleep(9); p = painel(); A = avisos(); foto("pc-4-historico", 0.2); recortar("pc-4-historico", (1980, 0, 2560, 1440)); log([(x["titulo"], x["y"]) for x in A], [t[0] for t in p["textos"]]); x = aviso("Segundo"); confere("momento 4: o primeiro está no histórico e o segundo chega flutuando", texto(p, "Primeiro teste") is not None and x is not None, [t[0] for t in p["textos"]])
-    if x: clicar(*botao(x, "Ver"))
-    r = fim_de("historico"); confere("responde uma vez, com as posições anotadas", "Segundo teste respondeu: ver" in r and "(1 vez)" in r and "painel aberto" in r, r); p = abrir_h(); confere("os dois avisos de teste saem do histórico", texto(p, "Primeiro teste") is None and texto(p, "Segundo teste") is None, [t[0] for t in p["textos"]]); fechar_h()
-def desligar_():
-    r = roda("desligar"); t = vm("cat ~/SerraOS-prova-avisos/estado.txt", mostra=False)[1]; log(t); d = t.split("(nada abaixo = igual)")[1].split("(fim)")[0].strip()
-    confere("desligar: Pronto, sem sobras nem quedas", "Pronto. A prova saiu" in r and not tem() and "Sobras da prova: nenhuma" in t and "Pure Glass: igual" in t and "durante a prova: 0" in t, r[-900:]); d2 = "\n".join(x for x in d.splitlines() if "comando=" not in x and not re.search(r"\[Applets\]\[\d+\]", x)); confere("configuração igual à do começo", d2 == "", d); confere("sem o nome do usuário no arquivo", "/home/teste" not in t, [x for x in t.splitlines() if "/home" in x]); guardar("depois"); e = prefs("antes", "depois"); confere("e por fora do ajudante também", e == "" and no_topo() == T0, e)
-    r = roda("ligar"); confere("ligar outra vez, pela cópia guardada", "prova: ligada" in r, r[-500:]); r = roda("desligar"); confere("e sair outra vez", "Pronto. A prova saiu" in r, r[-500:]); vm("command -v gio && gio trash ~/SerraOS-prova-avisos ~/Downloads/SerraOS-prova-avisos ~/Downloads/SerraOS-prova-avisos.zip; ls ~ ~/Downloads"); confere("o comando de limpeza apaga as pastas", "SerraOS-prova" not in vm("ls ~ ~/Downloads", mostra=False)[1])
-for n, f in (("recusas", recusas_), ("ligar", ligar_), ("avisos", avisos_), ("captura", captura2_), ("copia", copia2_), ("historico", historico2_), ("desligar", desligar_)): parte(n, f)
+        clicar(*botao(a, "Mostrar detalhes")); time.sleep(8); folga(); a = tarefa_(); F("r4-5-claro-detalhes"); confere("detalhes com o gráfico", a["graficos"] == 1, a["graficos"]); clicar(*botao(a, "Ocultar detalhes")); time.sleep(1); clicar(*botao(tarefa_(), "Minimizar")); time.sleep(1.5); confere("minimizar", tarefa_() is None); p = abrir_h(); p1 = pct(p); time.sleep(6); p2 = pct(painel()); clicar(*botao(painel(), "Restaurar")); time.sleep(1.5); a = tarefa_(); confere("segue no histórico e volta, com tempo de sobra", 0 <= p1 < p2 < 70 and a is not None, f"{p1} {p2} {a and pct(a)}"); fechar_h()
+    r = fim_de("claro", 150); confere("a cópia lenta termina inteira", "terminou inteira" in r, r); vm("pkill dolphin; pkill dolphin", mostra=False); limpar_()
+def fim_():
+    tema("escuro"); time.sleep(4); r = roda("fim"); t = vm("cat ~/SerraOS-0.7.10/estado.txt", mostra=False)[1]; log(t); d = t.split("(nada abaixo = igual)")[1].split("(fim)")[0].strip(); confere("fim: versão, testes e arquivo", "0.7.10-1 instalado" in r and "Falta o teste" not in r and "Avisos novos no Plasma em uso: sim" in t and "nenhuma" in t.split("== Quedas")[1][:20], r); confere("sem diferença nas configurações", "\n".join(x for x in d.splitlines() if "comando=" not in x and not re.search(r"\[Applets\]\[\d+\]", x)) == "", d); confere("sem o nome do usuário", "/home/teste" not in t); vm("gio trash ~/SerraOS-0.7.10 ~/Downloads/SerraOS-conferencia-0.7.10 ~/Downloads/SerraOS-conferencia-0.7.10.zip; ls ~ ~/Downloads"); confere("a limpeza apaga as pastas", "0.7.10" not in vm("ls ~ ~/Downloads", mostra=False)[1])
+def limpar_(): vm("export XDG_RUNTIME_DIR=/run/user/$(id -u); for i in $(seq 1 60); do busctl --user call org.freedesktop.Notifications /org/freedesktop/Notifications org.freedesktop.Notifications CloseNotification u $i >/dev/null 2>&1; done", mostra=False)
+for n, f in (("antes", antes_), ("atualiza", atualiza_), ("silencio", silencio_), ("jogo", jogo_), ("claro", claro_), ("fim", fim_)): parte(n, f)
 fim()
