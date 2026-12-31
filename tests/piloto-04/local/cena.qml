@@ -9,7 +9,7 @@ Rectangle {
     width: 432; height: 760; color: escuro ? Qt.rgba(102/255, 112/255, 120/255, 1) : "#dfe6ea"      // escuro: o vidro Alto sobre branco puro
     property bool escuro: ESC
     property alias painel: painel
-    property alias barra: barra; property alias chave: chave; property alias abas: abas; property alias lista2: bt
+    property alias barra: barra; property alias estranha: estranha; property alias chave: chave; property alias abas: abas; property alias lista2: bt
     property var roupa: null
     Component { id: rc; Roupa { } }
     function ligar(q) { roupa = rc.createObject(cena, { qual: q, painel: painel }) }
@@ -45,6 +45,7 @@ Rectangle {
             B.Switch { Layout.fillWidth: true; Layout.margins: 4; text: "Aumentar o volume máximo"; checked: true; padding: 0; contentItem: Rotulo { text: "Aumentar o volume máximo"; leftPadding: 44 } } } }
         ColumnLayout { anchors.fill: parent
             Duas { Layout.fillWidth: true; Layout.preferredHeight: 380 }
+            T.Slider { id: estranha; Layout.fillWidth: true; implicitHeight: 14; value: 0.3; background: Rectangle { height: 4; color: "gray" } }      // sem o botão: não é reconhecida e fica nativa
             B.Slider { id: barra; Layout.fillWidth: true; value: 0.7 }
             ListView { id: bt; Layout.fillWidth: true; Layout.fillHeight: true; clip: true; leftMargin: 8; rightMargin: 8; model: ListModel { ListElement { Section: "A"; n: "x" } ListElement { Section: "A"; n: "y" } } section.property: "Section"; section.delegate: Titulo { required property string section; label: section; width: 300 }
                 highlight: Realce { }

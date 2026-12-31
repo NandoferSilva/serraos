@@ -36,6 +36,8 @@ jobs:
             for f in mac80211_hwsim_main.c mac80211_hwsim_nan.c mac80211_hwsim.h mac80211_hwsim_i.h mac80211_hwsim_nan.h; do curl -fsSLO https://raw.githubusercontent.com/gregkh/linux/v${K%-*}/drivers/net/wireless/virtual/$f; done
             printf 'obj-m := mac80211_hwsim.o\nmac80211_hwsim-objs := mac80211_hwsim_main.o mac80211_hwsim_nan.o\n' > Makefile
             make LLVM=1 LLVM_IAS=1 -C /usr/lib/modules/$K-serraos/build M=/tmp/hw modules 2>&1 | tail -n 15; cp mac80211_hwsim.ko /saida/) || echo "SEM O RADIO SIMULADO"
+          tar -cf /saida/sonda3.tar -C tests/piloto-03 --transform 's,^sonda,org.serraos.sonda3,' sonda
+          tar -cf /saida/sonda4.tar -C tests/dock-progresso --transform 's,^sonda,org.serraos.sonda4,' sonda; cp tests/dock-progresso/obreiro.py /saida/
           tar -cf /saida/sonda5.tar -C tests/piloto-04 --transform 's,^sonda,org.serraos.sonda5,' sonda
           (cd /saida && sha256sum *.zst || true); ls -lR /saida
       - uses: actions/upload-artifact@v4
@@ -59,6 +61,13 @@ jobs:
           - { modo: prova, nome: alc, partes: "alcance custo diario" }
           - { modo: prova, nome: pri, partes: "primeira falta" }
           - { modo: prova, nome: int, partes: "integra diario" }
+          - { modo: prova, nome: mare, pasta: dock-progresso, base: 0.7.11-1, partes: "copia miniaturas diario" }
+          - { modo: prova, nome: p1, pasta: piloto-01, base: 0.7.2-1, partes: "integra erros" }
+          - { modo: prova, nome: p2, pasta: piloto-02, base: 0.7.8-1, partes: "preferencia primeira diario" }
+          - { modo: prova, nome: p3c, pasta: piloto-03, base: 0.7.9-1, partes: "copia minimizar diario" }
+          - { modo: prova, nome: p3i, pasta: piloto-03, base: 0.7.9-1, partes: "integra diario" }
+          - { modo: clique, nome: clique, pasta: cand-078, base: 0.7.2-1, partes: "" }
+          - { modo: candidata, nome: cand, pasta: cand-078, base: 0.7.2-1, partes: "" }
     runs-on: ubuntu-latest
     timeout-minutes: 150
     env:
@@ -150,6 +159,9 @@ jobs:
           gh release download repo -R "$GITHUB_REPOSITORY" -p serraos-pure-glass-0.7.5-1-x86_64.pkg.tar.zst -p serraos-pure-glass-0.7.8-1-x86_64.pkg.tar.zst -p serraos-pure-glass-0.7.9-1-x86_64.pkg.tar.zst -p serraos-pure-glass-0.7.7-1-x86_64.pkg.tar.zst -p serraos-pure-glass-0.7.3-2-x86_64.pkg.tar.zst -D papeis --clobber
           python3 tests/r10/papeis.py papeis
           cp tests/min-02/janelas.qml tests/min-02/*.webm papeis/
+          # as baterias antigas procuram a versão que ensaiavam: aqui, a candidata de agora
+          sed -i 's/0\.7\.8-1/0.7.14-1/g' tests/cand-078/*.py; sed -i 's/0\.7\.11/0.7.14/g' tests/piloto-03/prova.py; sed -i 's/0\.7\.13-1/0.7.14-1/g' tests/dock-progresso/prova.py
+          cp r7/serraos-pure-glass-*.pkg.tar.zst papeis/serraos-pure-glass-candidata.pkg.tar.zst
           cp $(find r7 -maxdepth 1 -type f ! -name '*.zst') papeis/; cp r7/*.zst previa/ 2>/dev/null || true; cp r7/*.zst papeis/ 2>/dev/null || true
           # as baterias de publicação atualizam por um repositório local, como no PC
           mkdir -p papeis/r7 && cp r7/*.pkg.tar.zst papeis/r7/ 2>/dev/null && ls papeis/r7 > papeis/r7/lista || true

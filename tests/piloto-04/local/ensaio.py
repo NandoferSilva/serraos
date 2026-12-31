@@ -28,6 +28,7 @@ esp(400); ev("lista2.model.append({Section: 'B', n: 'z'})"); esp(200); ev("lista
 for q in ("org.kde.plasma.volume", "org.kde.plasma.bluetooth"):
     ev(f"ligar('{q}')"); esp(500); n = ev("conta(painel)"); print(q, "trajes", n, "passadas", ev("roupa.passadas")); v.grabWindow().save(f"{T}/{q.split('.')[-1]}.png"); ok("veste os controles", n >= 25, n)
     if "bluetooth" in q: ok("a chave vai para a direita e ocupa a linha", ev("chave.width") > 350 and ev("chave.indicator.opacity") == 0, (ev("chave.width"),))
+    ok("peça que não é reconhecida fica nativa e à vista", ev("estranha.background.opacity") == 1 and ev("conta(estranha)") == 0); ok("o que é nosso não recebe clique, foco nem nome", ev("(function f(i){ return (i.objectName === 'serraos-traje' && (i.enabled || i.activeFocusOnTab)) || [...i.children].some(f) })(painel)") is False)
     p0 = ev("roupa.passadas"); esp(1000); ok("em repouso, nenhuma passada a mais", ev("roupa.passadas") == p0)
     ev("lista2.model.append({Section: 'B', n: 'z'})"); esp(300); ok("item novo é vestido", ev("conta(lista2.itemAtIndex(2))") >= 2, ev("conta(lista2.itemAtIndex(2))")); ev("lista2.model.remove(2)"); esp(200)
     ev("desligar()"); esp(300); d = ev("foto(painel, '')"); A, D = antes.split("\n"), d.split("\n"); dif = [(x, y) for x, y in zip(A, D) if x != y]; ok("ao desligar, tudo volta ao que era", not dif and len(A) == len(D) and ev("conta(painel)") == 0, (dif[:6], len(A), len(D), ev("conta(painel)")))
