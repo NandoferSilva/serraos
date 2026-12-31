@@ -148,10 +148,12 @@ redes)
 copia)
     precisa; nota "== cópia · $(date '+%H:%M:%S')"; abrir_copia 3; python3 -I "$aqui/vigia.py" "$R/vigia.txt" & V=$!; espera_copia
     echo; echo "A cópia começou e leva uns 2 minutos. Olhe a água no ícone do Dolphin, na Dock."; echo "Quando ela estiver perto da metade, cancele no aviso da cópia."
-    a="$R/copia/arquivo-de-teste.bin"; ult=0; fim_=""
-    for k in $(seq 600); do if [ -f "$a.part" ]; then ult=$(stat -c %s "$a.part" 2>/dev/null || echo "$ult"); elif [ -f "$a" ]; then t=$(stat -c %s "$a" 2>/dev/null || echo 0); [ "$t" -ge $((MB << 20)) ] && { fim_=inteira; break; }; [ "$t" -gt 0 ] && ult=$t; elif [ "$ult" -gt 0 ]; then fim_=cancelada; break; fi; sleep 0.3; done
-    sleep 2; kill "$V" 2>/dev/null; V=""; nota "Situação da cópia às $(date '+%H:%M:%S'): ${fim_:-sem fim em 3 minutos} · último tamanho visto: $((ult * 100 / (MB << 20)))%"
-    nota "Sobra na pasta de destino: $(find "$R/copia" -type f | wc -l) arquivo(s)"; nota "O original continua lá: $(curl -fsI "http://127.0.0.1:$porta/arquivo-de-teste.bin" 2>/dev/null | grep -qi "content-length: $((MB << 20))" && echo sim || echo NÃO)"
+    # quem diz como acabou é o próprio Dolphin, pelo aviso da cópia. O pedaço já baixado pode ficar no destino: é o jeito dele de permitir retomar
+    fim_=""; for k in $(seq 600); do fim_=$(grep 'fim ·' "$R/vigia.txt" 2>/dev/null | tail -n 1); [ -n "$fim_" ] && break; sleep 0.3; done
+    peso() { find "$R/copia" -type f -printf '%s\n' | awk '{s += $1} END {printf "%d", s * 100 / ('"$MB"' * 1048576)}'; }
+    p1=$(peso); sleep 2; p2=$(peso); kill "$V" 2>/dev/null; V=""
+    case "$fim_" in *"código 1 "*) nota "Fim informado pelo Dolphin: cancelada" ;; *"código 0 "*) nota "Fim informado pelo Dolphin: terminou inteira" ;; "") nota "Sem fim em 3 minutos." ;; *) nota "Fim informado pelo Dolphin: outro" ;; esac
+    nota "No destino ficou ${p2}% do arquivo$([ "$p1" = "$p2" ] && echo ', parado' || echo ', AINDA CRESCENDO')"; nota "O original continua lá: $(curl -fsI "http://127.0.0.1:$porta/arquivo-de-teste.bin" 2>/dev/null | grep -qi "content-length: $((MB << 20))" && echo sim || echo NÃO)"
     tail -n 5 "$R/vigia.txt" | sed 's/^/  /' >> "$R/testes.txt"
     sn "Ao cancelar, a água sumiu de onde estava, sem encher até o topo?"; echo "Pronto. Pode fechar a janela do Dolphin." ;;
 fim)
