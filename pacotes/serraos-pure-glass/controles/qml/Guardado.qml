@@ -8,13 +8,13 @@ Traje {
     id: raiz
     anchors.fill: parent
     z: -1
-    readonly property Item lista: alvo.ListView.view
+    readonly property Item lista: alvo ? alvo.ListView.view : null
     readonly property var menu: lista ? lista.clipboardMenu : null
-    readonly property Item rotulo: alvo.mainItem ? alvo.mainItem.parent : null
-    readonly property Item escrita: alvo.mainItem && ("maximumLineCount" in alvo.mainItem) ? alvo.mainItem : null
+    readonly property Item rotulo: alvo && alvo.mainItem ? alvo.mainItem.parent : null
+    readonly property Item escrita: alvo && alvo.mainItem && ("maximumLineCount" in alvo.mainItem) ? alvo.mainItem : null
     readonly property Item busca: menu && menu.header ? roupa.achar(menu.header, (x) => x instanceof T.TextField, 6) : null
     readonly property real recuo: Math.round(38 * escala)
-    Encobre { de: raiz; target: raiz.alvo.background }
+    Encobre { de: raiz; target: raiz.alvo ? raiz.alvo.background : null }
     Troca { de: raiz; target: raiz.rotulo ? raiz.rotulo.anchors : null; property: "leftMargin"; value: raiz.recuo }
     Troca { de: raiz; target: raiz.escrita; property: "maximumLineCount"; value: 2 }
 

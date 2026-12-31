@@ -51,6 +51,11 @@ jobs:
         include:
           - { modo: prova, nome: cena, pasta: piloto-05, base: 0.7.15-1, partes: "cena" }
           - { modo: prova, nome: pausa, pasta: piloto-05, base: 0.7.15-1, partes: "pausa" }
+          - { modo: prova, nome: tra, pasta: piloto-05, base: 0.7.15-1, partes: "transf" }
+          - { modo: prova, nome: grade, pasta: piloto-05, base: 0.7.15-1, partes: "grade" }
+          - { modo: prova, nome: leitura, pasta: piloto-05, base: 0.7.15-1, partes: "leitura" }
+          - { modo: prova, nome: repouso, pasta: piloto-05, base: 0.7.15-1, partes: "repouso" }
+          - { modo: prova, nome: integra, pasta: piloto-05, base: 0.7.15-1, partes: "integra" }
     runs-on: ubuntu-latest
     timeout-minutes: 150
     env:
