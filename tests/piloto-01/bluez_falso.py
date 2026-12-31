@@ -126,6 +126,8 @@ def radio(v):
 class Teste(dbus.service.Object):
     @dbus.service.method("org.serra.Teste", in_signature="ib")
     def Conectado(self, n, v): aparelhos[n].muda(D1, Connected=bool(v)); bateria(aparelhos[n]) if v else None
+    @dbus.service.method("org.serra.Teste", in_signature="is")
+    def Nome(self, n, v): aparelhos[n].muda(D1, Name=str(v), Alias=str(v))
     @dbus.service.method("org.serra.Teste", in_signature="ss")
     def Modo(self, k, v): MODO[str(k)] = str(v)
     @dbus.service.method("org.serra.Teste", in_signature="b")

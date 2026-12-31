@@ -14,6 +14,7 @@
 #   serraos-pure-glass indicadores ativar|voltar     volume, brilho e microfone no meio da tela: do SerraOS ou do Plasma
 #   serraos-pure-glass avisos ativar|voltar          avisos na tela e histórico de notificações: do SerraOS ou do Plasma
 #   serraos-pure-glass progresso ativar|voltar       progresso das tarefas no ícone da Dock: do SerraOS ou do Plasma
+#   serraos-pure-glass controles ativar|voltar       Volume, Bluetooth, Redes e Brilho na bandeja: controles do SerraOS ou do Plasma
 #
 # Antes de ativar, guarda os painéis em ~/.local/share/serraos-pure-glass/copia; antes de
 # consolidar, a base inteira em ~/.local/share/serraos-pure-glass/base-0.5.
@@ -406,6 +407,20 @@ avisos() {
     esac
 }
 
+# ---- Controles dos painéis da bandeja (0.7.14): também. O Plasma continua dono de cada painel; muda só o desenho, e vale na hora
+controles_do_plasma() { [ "$(kreadconfig6 --file serraos-pure-glassrc --group Controles --key DoPlasma --default false)" = true ]; }
+controles() {
+    case "${1:-}" in
+        ativar)
+            [ "$(bandeja_no_topo)" -gt 0 ] || { echo "Os controles vêm com os painéis da bandeja: serraos-pure-glass bandeja ativar"; exit 1; }
+            kwriteconfig6 --file serraos-pure-glassrc --group Controles --key DoPlasma --notify --delete
+            echo "Os controles de Volume, Bluetooth, Redes e Brilho são os do SerraOS." ;;
+        voltar) kwriteconfig6 --file serraos-pure-glassrc --group Controles --key DoPlasma --notify --type bool true
+            echo "Os controles de Volume, Bluetooth, Redes e Brilho voltaram a ser os do Plasma." ;;
+        *) echo "uso: serraos-pure-glass controles ativar|voltar"; exit 1 ;;
+    esac
+}
+
 # ---- Central de Controle: um miniaplicativo do topo. Quem diz se está ativa é o próprio painel.
 prova7="$HOME/.local/share/serraos-prova-07"
 central_no_painel() { grep -c '^plugin=org.serraos.controle$' "$appletsrc" 2>/dev/null; }
@@ -525,6 +540,7 @@ estado() {
     if [ "$(bandeja_no_topo)" -gt 0 ] 2>/dev/null; then echo "Painéis da bandeja: do SerraOS"; else echo "Painéis da bandeja: do Plasma (serraos-pure-glass bandeja ativar)"; fi
     if [ "$(bandeja_no_topo)" -gt 0 ] 2>/dev/null && ! indicadores_do_plasma; then echo "Volume, brilho e microfone na tela: do SerraOS"; else echo "Volume, brilho e microfone na tela: do Plasma"; fi
     if [ "$(bandeja_no_topo)" -gt 0 ] 2>/dev/null && ! avisos_do_plasma; then echo "Avisos e histórico: do SerraOS"; else echo "Avisos e histórico: do Plasma"; fi
+    if [ "$(bandeja_no_topo)" -gt 0 ] 2>/dev/null && ! controles_do_plasma; then echo "Controles dos painéis da bandeja: do SerraOS"; else echo "Controles dos painéis da bandeja: do Plasma"; fi
     if [ -f "$dados/ativo" ] && ! progresso_do_plasma; then echo "Progresso na Dock: do SerraOS"; else echo "Progresso na Dock: do Plasma"; fi
     local c m; read -r c m < <(tarefas_da_dock)
     [ -n "${m:-}" ] && echo "Dock: ver a janela na miniatura: $([ "$(da_dock "$c" "$m" highlightWindows)" = valor:true ] && echo sim || echo não) · ícone de som: $([ "$(da_dock "$c" "$m" indicateAudioStreams)" = valor:false ] && echo não || echo sim) · clique: $(case "$(da_dock "$c" "$m" groupedTaskVisualization)" in valor:0|ausente) echo última janela usada ;; valor:1) echo miniaturas ;; *) echo outra escolha ;; esac)"
@@ -572,5 +588,6 @@ case "${1:-}" in
     indicadores) indicadores "${2:-}" ;;
     avisos) avisos "${2:-}" ;;
     progresso) progresso "${2:-}" ;;
-    *) sed -n '4,16s/^# *//p' "$0"; exit 1 ;;
+    controles) controles "${2:-}" ;;
+    *) sed -n '4,17s/^# *//p' "$0"; exit 1 ;;
 esac

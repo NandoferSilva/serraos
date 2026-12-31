@@ -59,5 +59,13 @@ PlasmoidItem {
         Binding { target: avisos.item; property: "bandeja"; value: raiz.bandeja }
         Binding { target: avisos.item; property: "serraos"; value: raiz }
     }
-    Component.onDestruction: if (avisos.item) avisos.item.sair()
+    // e os controles dos painéis nativos com o desenho da Central de Controle
+    Loader {
+        id: controles
+        source: Qt.resolvedUrl("PainelControles.qml")
+        onStatusChanged: if (status === Loader.Error) console.warn(diario, "serraos-bandeja: sem os controles do SerraOS; ficam os do Plasma")
+        Binding { target: controles.item; property: "bandeja"; value: raiz.bandeja }
+        Binding { target: controles.item; property: "moldura"; value: moldura }
+    }
+    Component.onDestruction: { if (avisos.item) avisos.item.sair(); if (controles.item) controles.item.sair() }
 }
