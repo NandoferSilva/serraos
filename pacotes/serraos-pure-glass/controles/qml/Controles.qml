@@ -1,4 +1,5 @@
-// SerraOS — controles da bandeja: o mesmo desenho da Central de Controle nos painéis nativos de Volume, Bluetooth, Redes e Brilho e cor.
+// SerraOS — controles da bandeja: o mesmo desenho da Central de Controle nos painéis nativos de Volume, Bluetooth, Redes, Brilho e cor
+// e Área de transferência, e na grade Notificações e status.
 // O Plasma continua dono de cada painel: nenhum arquivo dele é copiado nem editado, e nada fala com o sistema por fora. Só se veste o painel
 // que está aberto; o que não for reconhecido fica como o Plasma desenha.
 import QtQuick
@@ -10,7 +11,11 @@ Item {
     property Item bandeja: null
     property Item moldura: null                  // a de org.serraos.bandeja: é ela quem acerta a altura do painel
     LoggingCategory { id: diario; name: "serraos.controles"; defaultLogLevel: LoggingCategory.Warning }
-    readonly property var alvos: ["org.kde.plasma.volume", "org.kde.plasma.bluetooth", "org.kde.plasma.networkmanagement", "org.kde.plasma.brightness"]
+    readonly property var alvos: ["org.kde.plasma.volume", "org.kde.plasma.bluetooth", "org.kde.plasma.networkmanagement", "org.kde.plasma.brightness"].concat(listas ? ["org.kde.plasma.clipboard"] : [])
+    // Área de transferência e a grade Notificações e status: saem à parte, sem mexer nos quatro painéis. O histórico que abre pelo atalho é outra janela,
+    // fora da bandeja: não passa por aqui e continua do Plasma
+    readonly property bool listas: !Preferencia.listasDoPlasma
+    onListasChanged: if (ligado) { if (listas) conferir(); else for (const q of ["org.kde.plasma.clipboard", "grade"]) tirar(q) }
     property bool ligado: true
     readonly property var estado: bandeja && ("systemTrayState" in bandeja) ? bandeja.systemTrayState : null
     readonly property Item ativo: estado ? estado.activeApplet : null
@@ -24,6 +29,7 @@ Item {
         if (r) { r.despir(); r.destroy() }
         roupas[qual] = roupaComp.createObject(raiz, { qual: qual, painel: painel, registro: diario })
     }
+    function tirar(qual) { const r = roupas[qual]; if (r) { r.despir(); r.destroy(); delete roupas[qual] } }
     function conferir() {
         if (!ligado || !estado) return
         // lidos agora, e não por propriedades: quando uma muda, a outra ainda pode trazer o painel de antes
@@ -32,6 +38,7 @@ Item {
         const j = bandeja.hiddenLayout ? bandeja.hiddenLayout.Window.window : null, c = j ? j.mainItem : null
         const cab = c && c.plasmoidContainer && c.plasmoidContainer.parent ? c.plasmoidContainer.parent.children[0] : null
         if (cab) vestir("cabecalho", cab)
+        if (listas && bandeja.hiddenLayout) vestir("grade", bandeja.hiddenLayout)
     }
     onPainelChanged: conferir()
     onEstadoChanged: conferir()

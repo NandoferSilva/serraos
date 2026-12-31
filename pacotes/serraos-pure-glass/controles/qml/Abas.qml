@@ -9,7 +9,9 @@ Traje {
     readonly property Item lista: alvo.contentItem
     readonly property Item realce: lista && lista.highlightItem ? lista.highlightItem : null
     Encobre { de: raiz; target: raiz.realce }
-    readonly property bool naLinha: alvo.parent instanceof RowLayout          // as abas de cima do painel alinham com os cartões
+    property bool embaixo: false             // logo abaixo da busca
+    Troca { de: raiz; target: raiz.embaixo ? raiz.alvo.Layout : null; property: "topMargin"; value: 8 }
+    readonly property bool naLinha: embaixo || alvo.parent instanceof RowLayout          // as abas de cima do painel alinham com os cartões
     Troca { de: raiz; target: raiz.naLinha ? raiz.alvo.Layout : null; property: "leftMargin"; value: 8 }
     Troca { de: raiz; target: raiz.naLinha ? raiz.alvo.Layout : null; property: "rightMargin"; value: 8 }
     Rectangle {

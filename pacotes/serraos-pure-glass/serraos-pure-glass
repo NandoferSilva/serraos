@@ -15,6 +15,7 @@
 #   serraos-pure-glass avisos ativar|voltar          avisos na tela e histórico de notificações: do SerraOS ou do Plasma
 #   serraos-pure-glass progresso ativar|voltar       progresso das tarefas no ícone da Dock: do SerraOS ou do Plasma
 #   serraos-pure-glass controles ativar|voltar       Volume, Bluetooth, Redes e Brilho na bandeja: controles do SerraOS ou do Plasma
+#   serraos-pure-glass listas ativar|voltar          Área de transferência e Notificações e status: do SerraOS ou do Plasma
 #   serraos-pure-glass linha ativar|voltar           linha do som dentro da barra de volume: na escala do volume, ou como era
 #   serraos-pure-glass dicas ativar|voltar           dicas dos ícones da bandeja com um painel aberto: caladas, ou como eram
 #
@@ -423,7 +424,7 @@ controles() {
     esac
 }
 
-# ---- Dois ajustes dos painéis da bandeja (0.7.15), cada um com a sua volta. Valem na hora
+# ---- Ajustes dos painéis da bandeja (0.7.15 e 0.7.16), cada um com a sua volta. Valem na hora
 do_plasma() { [ "$(kreadconfig6 --file serraos-pure-glassrc --group Controles --key "$1" --default false)" = true ]; }
 ajuste() {                       # ajuste NOME CHAVE FRASE-LIGADO FRASE-DESLIGADO ativar|voltar
     case "${5:-}" in
@@ -553,6 +554,7 @@ estado() {
     if [ "$(bandeja_no_topo)" -gt 0 ] 2>/dev/null && ! indicadores_do_plasma; then echo "Volume, brilho e microfone na tela: do SerraOS"; else echo "Volume, brilho e microfone na tela: do Plasma"; fi
     if [ "$(bandeja_no_topo)" -gt 0 ] 2>/dev/null && ! avisos_do_plasma; then echo "Avisos e histórico: do SerraOS"; else echo "Avisos e histórico: do Plasma"; fi
     if [ "$(bandeja_no_topo)" -gt 0 ] 2>/dev/null && ! controles_do_plasma; then echo "Controles dos painéis da bandeja: do SerraOS"; else echo "Controles dos painéis da bandeja: do Plasma"; fi
+    echo "Área de transferência e Notificações e status: $({ controles_do_plasma || do_plasma ListasDoPlasma; } && echo 'do Plasma' || echo 'do SerraOS')"
     echo "Linha do som: $(do_plasma LinhaDoPlasma && echo 'como era' || echo 'na escala do volume') · dicas dos ícones com um painel aberto: $(do_plasma DicasDoPlasma && echo 'como eram' || echo caladas)"
     if [ -f "$dados/ativo" ] && ! progresso_do_plasma; then echo "Progresso na Dock: do SerraOS"; else echo "Progresso na Dock: do Plasma"; fi
     local c m; read -r c m < <(tarefas_da_dock)
@@ -602,6 +604,7 @@ case "${1:-}" in
     avisos) avisos "${2:-}" ;;
     progresso) progresso "${2:-}" ;;
     controles) controles "${2:-}" ;;
+    listas) ajuste listas ListasDoPlasma "A Área de transferência e a grade Notificações e status têm o desenho do SerraOS." "A Área de transferência e a grade Notificações e status voltaram a ser as do Plasma." "${2:-}" ;;
     linha) ajuste linha LinhaDoPlasma "A linha do som está na escala do volume." "A linha do som voltou a ser como era." "${2:-}" ;;
     dicas) ajuste dicas DicasDoPlasma "Com um painel da bandeja aberto, os ícones não mostram dica." "As dicas dos ícones voltaram a aparecer também com um painel aberto." "${2:-}" ;;
     *) sed -n '4,19s/^# *//p' "$0"; exit 1 ;;

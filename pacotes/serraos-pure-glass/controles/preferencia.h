@@ -1,4 +1,4 @@
-// SerraOS — controles: as escolhas de quem prefere o do Plasma nos painéis da bandeja (serraos-pure-glass controles, linha e dicas voltar). Só são lidas, e valem na hora
+// SerraOS — controles: as escolhas de quem prefere o do Plasma nos painéis da bandeja (serraos-pure-glass controles, listas, linha e dicas voltar). Só são lidas, e valem na hora
 #pragma once
 #include <KConfigWatcher>
 #include <KSharedConfig>
@@ -12,16 +12,18 @@ class Preferencia : public QObject
     QML_SINGLETON
     Q_PROPERTY(bool doPlasma READ doPlasma NOTIFY doPlasmaMudou)
     Q_PROPERTY(bool linhaDoPlasma READ linhaDoPlasma NOTIFY doPlasmaMudou)      // a escala da linha do som
+    Q_PROPERTY(bool listasDoPlasma READ listasDoPlasma NOTIFY doPlasmaMudou)    // Área de transferência e a grade Notificações e status
     Q_PROPERTY(bool dicasDoPlasma READ dicasDoPlasma NOTIFY doPlasmaMudou)      // as dicas dos ícones com um painel aberto
 public:
     explicit Preferencia(QObject *pai = nullptr);
     bool doPlasma() const { return m_doPlasma; }
     bool linhaDoPlasma() const { return m_linha; }
+    bool listasDoPlasma() const { return m_listas; }
     bool dicasDoPlasma() const { return m_dicas; }
 Q_SIGNALS:
     void doPlasmaMudou();
 private:
     KSharedConfig::Ptr m_pref;
     KConfigWatcher::Ptr m_vigia;
-    bool m_doPlasma = false, m_linha = false, m_dicas = false;
+    bool m_doPlasma = false, m_linha = false, m_dicas = false, m_listas = false;
 };

@@ -17,6 +17,19 @@ Traje {
     }
     // o Plasma leva o foco junto com o ponteiro: o anel só aparece quando o ponteiro não está no item. Sem lista, é a marca de foco dos detalhes
     HoverHandler { id: mouse; parent: raiz.lista ? raiz.lista.contentItem : raiz; enabled: raiz.lista !== null }
+    readonly property bool grade: lista !== null && ("cellWidth" in lista)
     readonly property bool sobre: mouse.hovered && mouse.point.position.y >= alvo.y && mouse.point.position.y < alvo.y + alvo.height
-    readonly property bool teclado: lista === null || (lista.activeFocus && !sobre)
+                                  && (!grade || (mouse.point.position.x >= alvo.x && mouse.point.position.x < alvo.x + alvo.width))
+    // a grade já abre com o primeiro item marcado, também pelo mouse: ali o anel espera a primeira seta do teclado
+    property bool andou: false
+    property int antes: grade ? lista.currentIndex : -1
+    Connections {
+        target: raiz.grade ? raiz.lista : null
+        function onCurrentIndexChanged() {
+            const i = raiz.lista.currentIndex, p = mouse.point.position
+            raiz.andou = i >= 0 && raiz.antes >= 0 && !(mouse.hovered && raiz.lista.indexAt(p.x, p.y) === i)
+            raiz.antes = i
+        }
+    }
+    readonly property bool teclado: lista === null || (lista.activeFocus && !sobre && (!grade || andou))
 }
