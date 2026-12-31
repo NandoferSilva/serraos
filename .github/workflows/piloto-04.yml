@@ -21,7 +21,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { modo: pc, nome: pc, partes: "antes atualiza copia" }
+          - { modo: duvidas, nome: duvidas, partes: "" }
     runs-on: ubuntu-latest
     timeout-minutes: 150
     env:
