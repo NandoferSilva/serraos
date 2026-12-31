@@ -41,7 +41,7 @@ Rectangle {
                 background: Rectangle { color: "#4d2f14"; border.color: "orange"; radius: 5 }
                 contentItem: Item { Rectangle { id: ic; property bool isMask: false; property string source: "emblem-warning"; x: 4; y: 4; width: 22; height: 22; color: "orange" }
                     TextEdit { id: lb; x: 34; width: parent.width - 34 - 36; wrapMode: TextEdit.WordWrap; readOnly: true; font.pointSize: 10; text: "O uso prolongado deste recurso danificará os alto-falantes do dispositivo. Use-o apenas temporariamente para tornar a mídia silenciosa audível." }
-                    B.ToolButton { text: "Fechar"; display: T.AbstractButton.IconOnly; width: 28; height: 28; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter } } }
+                    B.ToolButton { text: "Fechar"; display: T.AbstractButton.IconOnly; contentItem: Item { } background: Rectangle { color: "red" } width: 28; height: 28; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter } } }
             B.Switch { Layout.fillWidth: true; Layout.margins: 4; text: "Aumentar o volume máximo"; checked: true; padding: 0; contentItem: Rotulo { text: "Aumentar o volume máximo"; leftPadding: 44 } } } }
         ColumnLayout { anchors.fill: parent
             Duas { Layout.fillWidth: true; Layout.preferredHeight: 380 }

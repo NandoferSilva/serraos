@@ -31,7 +31,7 @@ Item {
     function icone(i) { return achar(i, (x) => ("isMask" in x) && ("source" in x), 4) }
 
     readonly property var moldes: ({ barra: barra, chave: chave, escolha: escolha, abas: abas, aba: aba, botao: botao, campo: campo, realce: realce, secao: secao, divisa: divisa,
-                                     volume: volume, brilho: brilho, cartaoChave: cartaoChave, cartaoLista: cartaoLista, titulo: titulo, legenda: legenda, recado: recado })
+                                     volume: volume, brilho: brilho, cartaoChave: cartaoChave, cartaoLista: cartaoLista, titulo: titulo, legenda: legenda, recado: recado, fechar: fechar })
     Component { id: barra; Barra { } }
     Component { id: chave; Interruptor { } }
     Component { id: escolha; Escolha { } }
@@ -45,6 +45,7 @@ Item {
     Component { id: titulo; Titulo { } }
     Component { id: legenda; Legenda { } }
     Component { id: recado; Recado { } }
+    Component { id: fechar; Fechar { } }
     Component { id: volume; PartesVolume { } }
     Component { id: brilho; PartesBrilho { } }
     Component { id: cartaoChave; CartaoDaChave { } }
@@ -57,7 +58,7 @@ Item {
         if (i instanceof T.TabButton) return "aba"
         if (i instanceof T.TabBar) return "abas"
         if (i instanceof T.TextField) return i.background ? "campo" : ""
-        if (i instanceof T.Button) return i.background ? "botao" : ""                 // o ToolButton é um Button
+        if (i instanceof T.Button) return i.background && i.contentItem && (icone(i.contentItem) || texto(i.contentItem)) ? "botao" : ""      // o ToolButton é um Button. Em outro estilo o símbolo mora no fundo: fica nativo
         if (("marginHints" in i) && ("hovered" in i) && ("pressed" in i)) return "realce"
         if ((i instanceof T.ItemDelegate) && ("label" in i) && i.background === null) return "secao"
         return ""
@@ -103,6 +104,9 @@ Item {
         if (("showCloseButton" in i) && ("actions" in i)) {                          // as mensagens do Kirigami: só o aviso do volume; o resto é nativo
             if (qual !== "org.kde.plasma.volume" || !painel.footer || !dentro(i, painel.footer) || !i.background || !i.contentItem) return
             if (!vestido(i)) vestir("recado", i)
+            const x = achar(i.contentItem, (f) => (f instanceof T.Button) && f.background, 1)
+            if (x && !vestido(x)) vestir("fechar", x)
+            return
         }
         const t = tipo(i)
         if (t !== "") {

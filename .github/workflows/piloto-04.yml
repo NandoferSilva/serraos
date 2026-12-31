@@ -24,7 +24,7 @@ jobs:
       - name: Montar a candidata e a sonda
         run: |
           pacman -Syu --noconfirm --needed git cmake extra-cmake-modules qt6-base qt6-declarative kwindowsystem kconfig qt6-shadertools python python-pillow nodejs plasma-workspace plasma-pa
-          node tests/piloto-01/tons.mjs; node tests/piloto-02/tons.mjs
+          node tests/piloto-01/tons.mjs; node tests/piloto-02/tons.mjs; node tests/piloto-04/leitura.mjs
           T=tests/piloto-01; cmake -B /tmp/b -S $T/ferramentas/olheiro -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DKDE_INSTALL_QMLDIR=lib/qt6/qml && cmake --build /tmp/b && DESTDIR=/tmp/i cmake --install /tmp/b
           mkdir -p /tmp/ferr/qml /saida; cp -r /tmp/i/usr/lib/qt6/qml/* /tmp/ferr/qml/; cp -r $T/ferramentas/sonda /tmp/ferr/sonda; gcc -shared -fPIC -O2 -U_FORTIFY_SOURCE -o /tmp/ferr/rfk.so $T/ferramentas/rfk.c; tar -cf /saida/ferramentas.tar -C /tmp ferr
           python3 $T/capas.py /saida; cp $T/tocadores.py $T/bluez_falso.py $T/rfkfalso.py /saida/
@@ -47,8 +47,18 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { modo: prova, nome: cri, partes: "critico diario" }
-          - { modo: prova, nome: avs, partes: "aviso diario" }
+          - { modo: prova, nome: vis, partes: "visual diario volta" }
+          - { modo: prova, nome: vol, partes: "volume mudo teclado diario" }
+          - { modo: prova, nome: avs, partes: "aviso vivo entrada diario" }
+          - { modo: prova, nome: btr, partes: "bt janela diario" }
+          - { modo: prova, nome: red, partes: "redes rede diario" }
+          - { modo: prova, nome: bri, partes: "brilho destaque critico diario" }
+          - { modo: prova, nome: nie, tema: escuro, partes: "niveis diario" }
+          - { modo: prova, nome: nic, tema: claro, partes: "niveis diario" }
+          - { modo: prova, nome: gra, partes: "grande diario" }
+          - { modo: prova, nome: alc, partes: "alcance custo diario" }
+          - { modo: prova, nome: pri, partes: "primeira falta" }
+          - { modo: prova, nome: int, partes: "integra diario" }
     runs-on: ubuntu-latest
     timeout-minutes: 150
     env:

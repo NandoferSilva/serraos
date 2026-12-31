@@ -10,7 +10,6 @@ Traje {
     z: -1
     readonly property Item sinal: roupa.achar(alvo.contentItem, (x) => ("isMask" in x) && ("source" in x), 0)
     readonly property Item escrita: roupa.achar(alvo.contentItem, (x) => ("text" in x) && ("wrapMode" in x) && ("color" in x), 0)
-    function hex(c) { const h = (v) => ("0" + Math.round(v * 255).toString(16)).slice(-2); return "%23" + h(c.r) + h(c.g) + h(c.b) }
     Encobre { de: raiz; target: raiz.alvo.background }
     Encobre { de: raiz; target: raiz.sinal }
     Troca { de: raiz; target: raiz.escrita; property: "color"; value: raiz.cores.avisoTexto }
@@ -38,6 +37,5 @@ Traje {
         sourceSize: Qt.size(Math.ceil(20 * Screen.devicePixelRatio), Math.ceil(20 * Screen.devicePixelRatio))
         source: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='" + raiz.hex(raiz.cores.avisoSinal)
             + "' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'><path d='M12 2 1 21h22Z'/><path d='M12 9v5m0 3v.3'/></svg>"
-        Accessible.ignored: true
     }
 }
