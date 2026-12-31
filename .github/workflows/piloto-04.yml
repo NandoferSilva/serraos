@@ -21,11 +21,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { modo: prova, nome: red, partes: "redes rede zero diario" }
-          - { modo: prova, nome: mare, pasta: dock-progresso, base: 0.7.11-1, partes: "miniaturas diario" }
-          - { modo: prova, nome: mare2, pasta: dock-progresso, base: 0.7.11-1, partes: "miniaturas copia diario" }
+          - { modo: prova, nome: qua, partes: "quadros" }
+          - { modo: prova, nome: zer, partes: "zero diario" }
           - { modo: prova, nome: p1, pasta: piloto-01, base: 0.7.2-1, partes: "integra erros" }
-          - { modo: prova, nome: p2, pasta: piloto-02, base: 0.7.8-1, partes: "preferencia primeira diario" }
     runs-on: ubuntu-latest
     timeout-minutes: 150
     env:

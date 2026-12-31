@@ -249,9 +249,30 @@ def janela_():
     inib = lambda: vm("export XDG_RUNTIME_DIR=/run/user/$(id -u); busctl --user get-property org.freedesktop.Notifications /org/freedesktop/Notifications org.freedesktop.Notifications Inhibited", mostra=False)[1].strip()
     abrir4(NO); longe4(); i0 = inib(); p = onde4('x instanceof T.Switch || x instanceof T.CheckBox'); log("não perturbe:", i0, p); clicar(*p); time.sleep(0.8); P4("jan-nao-perturbe-menu", 0.1); teclas("up", "ret"); time.sleep(1.5); i1 = inib(); longe4(); P4("jan-nao-perturbe"); clicar(*p); time.sleep(1.5); i2 = inib(); fechar4(); confere("a chave de Não perturbe do histórico liga e desliga", i0 == "b false" and i1 == "b true" and i2 == "b false", (i0, i1, i2))
     abrir4(BT); teclas("down"); time.sleep(0.4); f = foco4(); teclas("esc"); time.sleep(0.8); confere("teclado: a seta entra na lista e Esc fecha o painel", f is not None and S5("return S.popup().visible") is False, f)
+def quadros_():
+    """Redes aberto: quem pede tantos quadros, e em que parte do Plasma o tempo é gasto"""
+    vm("pkill paplay; systemctl --user stop 'run-*.service' 2>/dev/null; systemd-run --user --collect -q --unit=trafego bash -c 'while true; do ping -q -i 0.05 -s 900 10.0.2.2 >/dev/null; done'", mostra=False)
+    liga = 'const w = S.popup(); if (!S.guarda.q) { S.guarda.q = {n: 0}; w.frameSwapped.connect(() => { S.guarda.q.n++ }) } S.guarda.q.n = 0; return 0'
+    def q(t=3): S5(liga); time.sleep(t); return round(S5("return S.guarda.q.n") / t, 1)
+    fios = "p=$(pgrep -xo plasmashell); f() { for t in /proc/$p/task/*; do echo \"$(sed 's/[0-9:]*$//;s/ /_/g' $t/comm) $(awk '{print $(NF-38)+$(NF-37)}' $t/stat)\"; done; }; f > /tmp/fa; sleep 20; f > /tmp/fb; cat /tmp/fa | awk '{a[$1]-=$2} END{for(k in a) print k, a[k]}' > /tmp/fc; cat /tmp/fb | awk '{a[$1]+=$2} END{for(k in a) print k, a[k]}' >> /tmp/fc; awk '{a[$1]+=$2} END{for(k in a) if (a[k]>3) print k\"=\"a[k]}' /tmp/fc | tr '\\n' ' '"
+    for m in ("ativar", "voltar", "voltar", "ativar", "ativar", "voltar"):
+        mover(900, 600); longe4(); prova4(m); time.sleep(4); abrir4(NM, 3); longe4(); a = q(); log(m, "quadros por segundo", a, "· tempo por parte do Plasma em 20 s (cs):", vm(fios, 60, False)[1].strip()); fechar4()
+    prova4("voltar"); abrir4(NM, 3); longe4(); log("nativo, com a busca em foco:", q(), "quadros por segundo"); S5("const i = S.popup().activeFocusItem; if (i) i.focus = false; return 1"); log("sem foco no campo:", q())
+    # desce até a peça que, escondida, faz os quadros pararem
+    S5('S.guarda.onde = S.popup().mainItem; return 1')
+    for k in range(24):
+        n = S5('return S.guarda.onde.children.length'); achou = None; base = q(2)
+        if base < 4: log("parou de pedir quadros:", base); break
+        for j in range(n or 0):
+            if not S5(f'const c = S.guarda.onde.children[{j}]; if (!c || !c.visible || !(c.width > 0)) return false; S.guarda.v = c; S.guarda.p = c.parent; c.opacity = 0; c.visible = false; return true'): continue
+            v = q(1.5); S5('S.guarda.v.visible = true; S.guarda.v.opacity = 1; return 1')
+            if v < base * .4: achou = j; break
+        if achou is None: break
+        log(" " * k, S5(f'const c = S.guarda.onde.children[{achou}]; S.guarda.onde = c; return S.classe(c) + " " + S.ret(c).join() + " " + ["text", "source", "running", "objectName"].map((p) => p in c ? p + "=" + String(c[p]).slice(0, 60) : "").join(" ")'))
+    log("fica em:", S5('return S.arvore(S.guarda.onde, 6)')); fechar4(); ui(PLASMA, mostra=False); time.sleep(18); assentar(); vm("systemctl --user stop trafego", mostra=False); prova4("ativar"); confere("levantamento feito", True)
 def zero_():
     """nível zero e mudo são coisas diferentes; e o × do aviso pelo teclado"""
-    n = vm("pactl list sink-inputs short | head -n 1 | cut -f1", mostra=False)[1].strip(); abrir4(VO); toca4('x instanceof T.TabButton && x.text === "Aplicativos"', 1.2); q = lambda: S5('const l = S.todos(S.painel(), (x) => S.vista(x) && (x instanceof T.Slider)); return l.map((x) => [Math.round(x.position * 100), x.opacity, x.muted])')
+    tocar4(); n = vm("pactl list sink-inputs short | head -n 1 | cut -f1", mostra=False)[1].strip(); abrir4(VO); toca4('x instanceof T.TabButton && x.text === "Aplicativos"', 1.2); q = lambda: S5('const l = S.todos(S.painel(), (x) => S.vista(x) && (x instanceof T.Slider)); return l.map((x) => [Math.round(x.position * 100), x.opacity, x.muted])')
     a = q(); vm(f"pactl set-sink-input-volume {n} 0%", mostra=False); time.sleep(1); b = q(); longe4(); P4("zer-zero"); vm(f"pactl set-sink-input-volume {n} 60%; pactl set-sink-input-mute {n} 1", mostra=False); time.sleep(1); c = q(); P4("zer-mudo"); vm(f"pactl set-sink-input-mute {n} 0; pactl set-sink-input-volume {n} 100%", mostra=False); time.sleep(1); log(a, b, c); confere("zero: barra vazia e inteira; mudo: esmaecida, com o nível guardado", any(x[0] == 0 and x[1] == 1 for x in b) and any(x[0] == 60 and x[1] < 1 for x in c), (b, c))
     toca4('x instanceof T.TabButton && x.text === "Dispositivos"', 1); aumentar4(); longe4(); S5('const m = S.busca(S.painel(), (x) => ("showCloseButton" in x)); S.busca(m, (x) => x instanceof T.ToolButton).forceActiveFocus(Qt.TabFocusReason); return 1'); time.sleep(0.5); f = foco4(); P4("zer-foco-fechar"); teclas("spc"); time.sleep(1); g = aviso4(); confere("o × do aviso pelo teclado: anel à vista, e Espaço fecha", f is not None and f[3] is True and g["aviso"] is None, (f, g["aviso"])); aumentar4(); fechar4()
 def rede_():
@@ -288,7 +309,7 @@ def volta_():
     """desligar: tudo como antes"""
     tema("escuro"); time.sleep(2); r = prova4("voltar"); confere("controles voltar", "voltaram a ser os do Plasma" in r, r); d = todos4("volta-escuro"); confere("nenhum traje fica", all(v[4] == 0 for v in d.values()), d)
     for n in ("volume", "bluetooth", "redes", "brilho"): k, x = igual(f"vis-antes-escuro-{n}", f"volta-escuro-{n}", (2097, 44, 2545, 700), 14); confere(f"{n}: a imagem de antes", k < 150, x)
-TD = dict(visual=visual_, volume=volume_, teclado=teclado_, bt=bt_, redes=redes_, brilho=brilho_, niveis=niveis_, destaque=destaque_, grande=grande_, alcance=alcance_, custo=custo_, mudo=mudo_, entrada=entrada_, integra=integra_, critico=critico_, aviso=aviso_, vivo=vivo_, janela=janela_, rede=rede_, zero=zero_, primeira=primeira_, falta=falta_, volta=volta_, diario=diario_)
+TD = dict(visual=visual_, volume=volume_, teclado=teclado_, bt=bt_, redes=redes_, brilho=brilho_, niveis=niveis_, destaque=destaque_, grande=grande_, alcance=alcance_, custo=custo_, mudo=mudo_, entrada=entrada_, integra=integra_, critico=critico_, aviso=aviso_, vivo=vivo_, janela=janela_, rede=rede_, quadros=quadros_, zero=zero_, primeira=primeira_, falta=falta_, volta=volta_, diario=diario_)
 P_ = P_ or list(TD)
 for n in P_: parte(n, TD[n])
 fim()

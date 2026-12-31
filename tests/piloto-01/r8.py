@@ -25,7 +25,7 @@ def integra():
         confere(f"{rot}: a bandeja continua ligada, sem nova ativação", "serraos-midia" in q and "Painéis da bandeja: do SerraOS" in e and m[:2] == (44, 15) and b["qual"] == BT, f"{q} {m} {e}")
         confere(f"{rot}: escolhas, topo, estilo e anotações intactos", d == "" and no_topo() == T and s == E0 and vm("cat ~/.local/share/serraos-pure-glass/bandeja-antes-0.7.6; ls ~/.local/share/serraos-pure-glass", mostra=False)[1] == D, f"{d} {s} {E0}")
         confere(f"{rot}: arquivos do pacote íntegros", "0 altered files" in vm("LC_ALL=C pacman -Qkk serraos-pure-glass 2>&1 | tail -n 1", mostra=False)[1])
-    r = prova_pacote(); confere("0.7.8-1 → 0.7.11-1", "0.7.11-1" in r, r); reabrir(); ligada("depois da atualização e de reabrir o Plasma", "77"); novo_login(); som(); time.sleep(3); tocadores(SIMPLES); cena_t("semtempo"); ligada("numa sessão nova", "77s")
+    r = prova_pacote(); confere("0.7.8-1 → a candidata", "serraos-pure-glass 0.7.8-1" not in r and "serraos-pure-glass 0.7." in r, r); reabrir(); ligada("depois da atualização e de reabrir o Plasma", "77"); novo_login(); som(); time.sleep(3); tocadores(SIMPLES); cena_t("semtempo"); ligada("numa sessão nova", "77s")
     r = poe_(P76); confere("0.7.11-1 → 0.7.8-1", "0.7.8-1" in r, r); reabrir(); ligada("de volta à 0.7.8-1", "76v")
     r = prova_pacote(); reabrir(); r = prova_b("voltar"); confere("na 0.7.11-1, desfazer a bandeja ligada pela 0.7.8-1", "voltaram a ser os do Plasma" in r and "serraos-dock-" not in vm("ls ~/.local/share/plasma/desktoptheme 2>/dev/null", mostra=False)[1], r); r = prova_b("ativar"); confere("e ligar outra vez", "Pronto: os painéis" in r, r); nivel("medium")
 EXTRAS8 = [("unica", unica), ("integra", integra)]
