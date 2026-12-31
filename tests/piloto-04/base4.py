@@ -12,7 +12,8 @@ def igual(a, b, cx=None, tol=8):
     """a foto inteira, já recortada ou não: até a 0.7.15-1 o recorte caía fora da foto já recortada, e a conta dava sempre zero. O Plasma às vezes desenha o texto com a cor dos subpixels e às vezes sem, na mesma versão: compara-se o cinza, um pouco desfocado"""
     x, y = [Image.open(f"previa/r07-7-{n}.png").convert("L") for n in (a, b)]
     if x.size != y.size: return 10**6, f"tamanhos {x.size} {y.size}"
-    if cx and cx[2] <= x.size[0]: x, y = x.crop(cx), y.crop(cx)
+    if cx and x.size == (500, 1100): cx = (max(0, cx[0] - 2060), cx[1], cx[2] - 2060, cx[3])      # o canto da bandeja, já recortado
+    if cx: x, y = x.crop(cx), y.crop(cx)
     d = ImageChops.difference(*[i.filter(ImageFilter.GaussianBlur(1.5)) for i in (x, y)]); n = sum(d.histogram()[tol + 1:]); return n, f"maior diferença {d.getextrema()[1]}, pixels acima de {tol}: {n}, onde {d.point(lambda v: 255 if v > tol else 0).getbbox()}, de {x.size}"
 NS5 = [0]
 def S5(codigo, espera=0.2, vezes=15):
