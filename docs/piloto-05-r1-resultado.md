@@ -97,4 +97,4 @@ O ensaio foi corrigido e vale para as próximas rodadas.
 2. Se aprovado, com autorização de Fernando, publicar a 0.7.16-1 e fazer um teste curto no PC: os dois painéis, uma edição de texto e a pausa no Elisa e no Firefox.
 3. Decidir em outra rodada se a grade usa os símbolos do topo.
 
-**Tempo:** das 12h29 às 15h35, quase tudo em espera de VM.
+**Tempo:** das 12h29 às 15h25, quase tudo em espera de VM.
