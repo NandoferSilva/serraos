@@ -67,7 +67,7 @@ Imagem: `1-dica-e-linha-do-som.png`, da VM, com nomes fictícios.
 ## Preferências e diário
 
 - **Configurações:** nenhuma diferença. Tema claro com troca automática, vidro Médio, sino sempre à vista e limite de volume desligado, como antes.
-- **Som:** monitor a 40% e saída analógica a 50%, como antes. Os fones ficaram em uso, a 55%, por escolha de Fernando.
+- **Som:** monitor a 40% e saída analógica a 50%, como antes. Ao fechar o teste, os fones seguiam conectados e em uso, a 55%.
 - **Quedas:** nenhuma. **Diário:** nenhuma mensagem dos controles, da Maré ou da bandeja.
 
 ## Decisões para você
