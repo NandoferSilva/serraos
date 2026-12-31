@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Piloto 04, rodada 1: os controles da bandeja com o desenho da Central de Controle, só na VM. PARTES escolhe os trechos."""
+"""Piloto 04, rodada 2: a candidata 0.7.14-1, com os controles da bandeja no Pure Glass, atualizada sobre a 0.7.13-1. Só na VM. PARTES escolhe os trechos."""
 import os
 AQ_ = os.path.dirname(os.path.abspath(__file__)); exec(compile(open(os.path.join(AQ_, "base4.py")).read(), os.path.join(AQ_, "base4.py"), "exec"))
-cenario4()
+P_ = os.environ.get("PARTES", "").split(); cenario4("integra" not in P_)
 def todos4(rot, ordem=(VO, BT, NM, BR)):
     M = {}
     for i in ordem:
@@ -11,9 +11,9 @@ def todos4(rot, ordem=(VO, BT, NM, BR)):
 def abas4(rot): abrir4(VO); toca4('x instanceof T.TabButton && x.text === "Aplicativos"', 1.2); longe4(); P4(f"{rot}-volume-aplicativos", 0.4); toca4('x instanceof T.TabButton && x.text === "Dispositivos"', 0.8); fechar4()
 def visual_():
     """os quatro painéis antes e depois, nos dois temas"""
-    A = {}
+    A = {}; prova4("voltar")
     for t in ("escuro", "claro"): tema(t); time.sleep(3); A[t] = todos4(f"vis-antes-{t}"); abas4(f"vis-antes-{t}")
-    r = prova4("ativar"); confere("a prova liga", "Prova ligada" in r, r)
+    r = prova4("ativar"); confere("controles ativar", "são os do SerraOS" in r, r)
     for t in ("claro", "escuro"):
         tema(t); time.sleep(3); d = todos4(f"vis-depois-{t}"); abas4(f"vis-depois-{t}"); confere(f"{t}: os quatro painéis vestidos, no mesmo lugar e na mesma largura", all(v[4] > 3 and v[1:3] == A[t][k][1:3] and v[0] == A[t][k][0] for k, v in d.items()), d)
     abrir4(BT); toca4('("subtitle" in x) && x.title === "Mouse de teste"', 0.2); teclas("down", "spc"); time.sleep(1); P4("vis-bt-detalhes"); fechar4(); abrir4(NM); teclas("down", "down", "spc"); time.sleep(1.2); P4("vis-redes-detalhes"); fechar4()
@@ -70,7 +70,7 @@ def redes_():
     toca4("x instanceof T.TextField", 0.4); digitar("casa"); time.sleep(0.8); longe4(); P4("red-busca"); b = S5('return S.todos(S.painel(), (x) => S.vista(x) && ("subtitle" in x)).map((x) => x.title)'); teclas("ctrl+a", "delete"); digitar("zzz"); time.sleep(0.8); P4("red-busca-nada"); v = S5('return S.todos(S.painel(), (x) => S.vista(x) && ("helpfulAction" in x)).map((x) => x.text)'); teclas("ctrl+a", "delete"); time.sleep(0.8); c = S5('return S.todos(S.painel(), (x) => S.vista(x) && ("subtitle" in x)).length'); confere("a busca filtra, avisa quando não há nada e devolve a lista", b and all("Casa" in x for x in b) and len(v) == 1 and c == len(t), (b, v, c, len(t)))
     n = len(acoes()); exp = lambda nome: S5(f'const l = S.todos(S.painel(), (x) => S.vista(x) && ("subtitle" in x) && x.title === "{nome}")[0]; return l ? S.ret(S.todos(l, (x) => S.vista(x) && x instanceof T.ToolButton && x.display === T.AbstractButton.IconOnly)[0]) : null'); acao = lambda nome, q: S5(f'const l = S.todos(S.painel(), (x) => S.vista(x) && ("subtitle" in x) && x.title === "{nome}")[0]; const b = l ? S.todos(l, (x) => S.vista(x) && x instanceof T.ToolButton && x.text === "{q}")[0] : null; return b ? S.ret(b) : null')
     clicar(*centro(exp("Casa da Serra"))); time.sleep(1.2); longe4(); P4("red-detalhes-velocidade"); toca4('x instanceof T.TabButton && x.text === "Detalhes"', 0.8); longe4(); P4("red-detalhes"); d = S5('return S.todos(S.painel(), (x) => S.vista(x) && ("elide" in x) && x.text).map((x) => x.text)'); clicar(*centro(exp("Casa da Serra"))); time.sleep(0.8); confere("detalhes abrem, trocam de aba e recolhem, sem mexer na conexão", any("10.77." in x for x in d) and len(acoes()) == n, (d[-14:], acoes()[n:])); P4("red-recolhido")
-    clicar(*centro(acao("Estúdio", "Conectar"))); time.sleep(1); longe4(); P4("red-senha"); digitar("mantiqueira"); time.sleep(0.4); P4("red-senha-digitada"); teclas("ret"); time.sleep(6); longe4(); P4("red-conectou"); s = vm("nmcli -t -f NAME,TYPE,STATE connection show --active", mostra=False)[1]; confere("conectar pedindo senha no próprio painel", "Estúdio" in s and "cabeada" in s, (s, acoes()[n:]))
+    clicar(*centro(acao("Estúdio", "Conectar"))); time.sleep(1); longe4(); P4("red-senha"); digitar("mantiqueira"); time.sleep(0.4); P4("red-senha-digitada"); teclas("ret"); time.sleep(12); longe4(); P4("red-conectou"); s = vm("nmcli -t -f NAME,TYPE,STATE connection show --active; ip -4 -br addr show wlan0", mostra=False)[1]; confere("conectar com senha no próprio painel, até receber endereço, sem perder o cabo", "Estúdio:802-11-wireless:activated" in s and "10.78.0." in s and "cabeada" in s and len(acoes()[n:]) == 1, (s, acoes()[n:])); confere("a senha não aparece em registro nenhum", vm("journalctl -b --no-pager -o cat | grep -c mantiqueira; journalctl --user -b --no-pager -o cat | grep -v COMMAND | grep -c mantiqueira", mostra=False)[1].split()[-1] == "0")
     n = len(acoes()); toca4('x instanceof T.Switch && x.text.indexOf("Wi-Fi") >= 0', 3); longe4(); P4("red-wifi-desligado"); a = vm("nmcli radio wifi", mostra=False)[1].strip(); toca4('x instanceof T.Switch && x.text.indexOf("Wi-Fi") >= 0', 8); b = vm("nmcli radio wifi", mostra=False)[1].strip(); longe4(); P4("red-wifi-ligado"); confere("a chave do Wi-Fi desliga e religa", a != b and b in ("enabled", "habilitado", "habilitada", "ativado"), (a, b, acoes()[n:])); confere("a conexão por cabo da VM ficou de pé", "cabeada" in vm("nmcli -t -f NAME connection show --active", mostra=False)[1]); fechar4()
 def brilho_():
     """Brilho e cor, com o brilho por software da VM"""
@@ -85,7 +85,7 @@ MED4 = [("texto", 4.5), ("barra × painel", 3), ("barra × trilho", 3), ("chave 
 def contraste4(nome):
     """na foto da tela inteira: cada texto contra o fundo em volta; a parte cheia da barra contra o trilho e o painel; a chave ligada e a marca contra o cartão"""
     r = S5("""const p = S.popup().mainItem, l = []
-      for (const x of S.todos(p, (x) => S.vista(x) && ("elide" in x) && x.text && x.enabled)) l.push(["texto", String(x.text).replace(/<[^>]*>/g, "").slice(0, 24), S.ret(x), Math.min(x.width, x.contentWidth ?? x.width)])
+      for (const x of S.todos(p, (x) => S.vista(x) && (("elide" in x) || ("selectByMouse" in x && !(x instanceof T.TextField))) && x.text && x.enabled)) l.push(["texto", String(x.text).replace(/<[^>]*>/g, "").slice(0, 24), S.ret(x), Math.min(x.width, x.contentWidth ?? x.width)])
       for (const x of S.todos(p, (x) => S.vista(x) && x.enabled && (x instanceof T.Slider))) l.push(["barra", "", S.ret(x), x.position])
       for (const x of S.todos(p, (x) => S.vista(x) && x.enabled && (x instanceof T.Switch) && x.checked)) { const t = S.todos(x, (y) => y.width === 35 && y.height === 21)[0]; if (t) l.push(["chave", x.text, S.ret(t), 0]) }
       for (const x of S.todos(p, (x) => S.vista(x) && x.enabled && (x instanceof T.RadioButton) && x.checked)) { const t = S.todos(x, (y) => y.width === 9 && y.height === 9)[0]; if (t) l.push(["marca", x.text, S.ret(t), 0]) }
@@ -108,18 +108,18 @@ def niveis_():
     """o contraste na tela: três níveis de vidro, com preto e branco puros atrás e com a paisagem, nos dois temas"""
     from collections import defaultdict
     C, E = defaultdict(list), defaultdict(list)
-    for t in ("escuro", "claro"):
+    for t in os.environ.get("TEMA", "").split() or ("escuro", "claro"):
         tema(t); time.sleep(2)
         for p in ("preto", "branco", "serra"):
             papel(MANTIQUEIRA if p == "serra" else f"/home/teste/papeis/{p}.png")
             for nv in ("off", "medium", "high") if p != "serra" else ("medium",):
                 nivel(nv)
-                for i in (VO, BT) if p != "serra" else (VO, BT, NM, BR):
+                for i in (VO, BT, NM, BR):
                     for q, v, x in cena4(f"niv-{t}-{p}-{nv}-{NOMES4[i]}", i): (C if p == "serra" or nv == "off" else E)[t, q].append((v, x, p, nv, NOMES4[i]))
         nivel("medium")
     for n, D in (("uso comum e sólido", C), ("extremos: preto ou branco puros atrás do vidro", E)):
         log(n); [log("  ", k, len(v), "medidas · piores:", list({x[1]: x for x in sorted(v, reverse=True)}.values())[::-1][:9]) for k, v in sorted(D.items())]
-    lim = dict(MED4); ruim = [(k, min(v)) for k, v in C.items() if min(v)[0] < lim[k[1]] - .02]; confere("uso comum e sólido: 4,5 no texto e 3 no resto", not ruim, ruim); ruim = [(k, min(v)) for k, v in E.items() if k[1] != "texto" and min(v)[0] < 2.98]; confere("extremos: 3 nas barras, chaves e marcas", not ruim, ruim)
+    lim = dict(MED4); ruim = [(k, min(v)) for k, v in C.items() if min(v)[0] < lim[k[1]] - .02]; confere("uso comum e sólido: 4,5 no texto e 3 no resto", not ruim, ruim); ruim = [(k, min(v)) for k, v in E.items() if k[1] != "texto" and min(v)[0] < 2.98]; confere("extremos: 3 nas barras, chaves e marcas", not ruim, ruim); ruim = sorted({x[1]: (x[0],) + x[2:] for x in sorted((x for k, v in E.items() if k[1] == "texto" for x in v if x[0] < 4.48), reverse=True)}.items(), key=lambda x: x[1]); confere("extremos: 4,5 também nos textos", not ruim, ruim)
     papel(MANTIQUEIRA); tema("escuro")
 def destaque_():
     """a cor do sistema e o tema trocados com o painel aberto"""
@@ -196,26 +196,91 @@ def entrada_():
     r = parte_(BARRA_); x, y, w, h = r; clicar(round(x + w * .5), round(y + h / 2)); time.sleep(0.8); e1 = aparelhos4("sources"); m = parte_('x instanceof T.ToolButton && x.text === "Silenciar"'); clicar(*centro(m)); time.sleep(0.8); e2 = aparelhos4("sources"); longe4(); P4("ent-microfone"); clicar(*centro(m)); time.sleep(0.8); e3 = aparelhos4("sources")
     n = [k for k in e0 if "Philips" in k]; confere("ajustar e silenciar o microfone: só ele", len(n) == 1 and 40 <= e1[n[0]][0] <= 60 and e2[n[0]] == (e1[n[0]][0], True) and e3 == e1 and all(e1[k] == e0[k] for k in e0 if k != n[0]) and aparelhos4() == s0, (e0, e1, e2, e3)); fechar4()
 PREFS = "cd ~/.config; for f in plasma-org.kde.plasma.desktop-appletsrc kdeglobals plasmarc plasmashellrc kwinrc serraos-topo-livrerc plasma-pa.conf plasmaparc; do [ -f $f ] && { echo \"## $f\"; grep -v -E '^(comando|popupHeight|popupWidth)=' $f; }; done"
-def entorno_():
-    """preferências, Central, Dock, topo e histórico: iguais antes, durante e depois de retirar o pacote"""
-    prova4("voltar"); S5('const c = S.bandeja.plasmoid.configuration; if (c.shownItems.indexOf("org.kde.plasma.notifications") < 0) c.shownItems = c.shownItems.concat(["org.kde.plasma.notifications"]); return c.shownItems'); time.sleep(1); ui(PLASMA, mostra=False); time.sleep(18); assentar()
+def critico_():
+    """a primeira cena: o pior caso de leitura, com o aviso aberto e um cabeçalho de fora dos quatro"""
+    papel("/home/teste/papeis/branco.png"); T = []
+    for nv in ("high", "medium"):
+        nivel(nv); [T.append((v, x, q, NOMES4[i], nv)) for i in (VO, BT, NM, BR) for q, v, x in cena4(f"cri-{nv}-{NOMES4[i]}", i)]
+        abrir4(VO); aumentar4(); longe4(); foto(f"cri-{nv}-aviso-inteira", 0.6); [T.append((v, x, q, "aviso", nv)) for q, v, x in contraste4(f"cri-{nv}-aviso")]; Image.open(PRE4 + f"cri-{nv}-aviso-inteira.png").crop(PAINEL).save(PRE4 + f"cri-{nv}-aviso.png"); aumentar4(); fechar4()
+        abrir4("org.kde.plasma.clipboard"); longe4(); foto(f"cri-{nv}-transf-inteira", 0.6); [T.append((v, x, q, "transferência", nv)) for q, v, x in contraste4(f"cri-{nv}-transf")]; Image.open(PRE4 + f"cri-{nv}-transf-inteira.png").crop(PAINEL).save(PRE4 + f"cri-{nv}-transf.png"); fechar4()
+    for k in sorted(T)[:40]: log("  ", k)
+    ruim = [k for k in sorted(T) if k[0] < (4.48 if k[2] == "texto" else 2.98) and k[3] != "transferência"]; confere("escuro sobre branco puro, Alto e Médio: 4,5 nos textos e 3 no resto", not ruim, ruim); nivel("medium"); papel(MANTIQUEIRA)
+AUM_ = 'x instanceof T.Switch && x.text.indexOf("Aumentar") >= 0'
+AVISO_ = '("showCloseButton" in x)'
+def aumentar4(): return toca4(AUM_, 1.6)
+def aviso4():
+    """o aviso, a chave e a lista: onde estão, e se cabem no painel"""
+    return S5("""const p = S.painel(), w = S.popup(), m = S.busca(p, (x) => ("showCloseButton" in x)), c = S.busca(p, (x) => x instanceof T.Switch && x.text.indexOf("Aumentar") >= 0), l = S.busca(p, (x) => ("contentHeight" in x) && ("flickableDirection" in x) && S.vista(x))
+      return {janela: [w.x, w.y, w.width, w.height], aviso: m && m.visible ? S.ret(m) : null, texto: m ? m.text : "", chave: S.ret(c), rodape: Math.round(p.footer.height), lista: [Math.round(l.height), Math.round(l.contentHeight)], fundo: m ? m.background.opacity : -1, trajes: m ? S.todos(m, (x) => x.objectName === "serraos-traje").length : 0}""")
+def aviso_():
+    """o aviso de volume aumentado: abrir, fechar, reabrir; texto normal e a 150%; e com a altura no limite"""
+    def dentro(a): j = a["janela"]; return all(r is None or (r[1] >= j[1] and r[1] + r[3] <= j[1] + j[3]) for r in (a["aviso"], a["chave"]))
+    def volta(rot):
+        abrir4(VO, 2); a0 = aviso4(); s0 = (aparelhos4(), aparelhos4("sources"), padrao4()); aumentar4(); a1 = aviso4(); longe4(); P4(f"avi-{rot}-aberto", 0.5); q = onde4('x instanceof T.ToolButton', 'S.busca(S.painel(), (x) => ("showCloseButton" in x))'); mover(*q); time.sleep(0.6); P4(f"avi-{rot}-fechar", 0.2); clicar(*q); time.sleep(1.2); a2 = aviso4(); longe4(); P4(f"avi-{rot}-fechado", 0.4); aumentar4(); aumentar4(); a3 = aviso4(); fechar4(); abrir4(VO, 2); a4 = aviso4(); aumentar4(); a5 = aviso4(); s1 = (aparelhos4(), aparelhos4("sources"), padrao4()); fechar4()
+        log(rot, a0, a1, a2, a3, a4, a5); confere(f"{rot}: o aviso aparece vestido, inteiro no painel, com a chave", a0["aviso"] is None and a1["aviso"] is not None and a1["fundo"] == 0 and a1["trajes"] >= 2 and dentro(a1) and "alto-falantes" in a1["texto"], a1)
+        confere(f"{rot}: a lista continua inteira com o aviso, ou rola", a1["lista"][0] >= a1["lista"][1] - 1 or a1["janela"][3] > 1330, a1["lista"]); confere(f"{rot}: o × fecha só o aviso; desligar e religar o traz de volta", a2["aviso"] is None and a2["chave"] is not None and a2["janela"][3] < a1["janela"][3] and a3["aviso"] == a1["aviso"], (a2, a3)); confere(f"{rot}: desligado, volta à altura de antes, e os níveis não mudaram", a5["janela"][3] == a0["janela"][3] and s1 == s0, (a5["janela"], a0["janela"], s0, s1))
+    volta("100"); prova4("voltar"); abrir4(VO, 2); aumentar4(); n = aviso4(); longe4(); P4("avi-nativo", 0.5); aumentar4(); fechar4(); confere("com os controles do Plasma, o aviso é o nativo e o painel também cresce", n["fundo"] == 1 and n["trajes"] == 0 and n["lista"][0] >= n["lista"][1] - 1, n); prova4("ativar")
+    tema("claro"); abrir4(VO, 2); aumentar4(); longe4(); P4("avi-claro", 0.5); aumentar4(); fechar4(); tema("escuro")
+    texto_150(True); time.sleep(2); audio4(); volta("150"); vm("for k in 1 2 3 4 5 6 7 8; do pactl load-module module-null-sink sink_name=x$k \"sink_properties='device.description=\\\"Saída de teste $k\\\" node.virtual=false'\"; done | tail -n 1", mostra=False); time.sleep(1.5); volta("150-cheio"); abrir4(VO, 2); aumentar4(); roda4((2300, 500), 60, "wheel-down"); a = aviso4(); longe4(); P4("avi-150-cheio-fim", 0.5, (1900, 0, 2560, 1440)); y = S5('const l = S.busca(S.painel(), (x) => ("contentHeight" in x) && ("flickableDirection" in x) && S.vista(x)); return [Math.round(l.contentY + l.height), Math.round(l.contentHeight + (l.bottomMargin || 0)), l.atYEnd]'); confere("no limite da tela: aviso e chave à vista, e a lista rola até o fim", y[2] and dentro(a) and a["lista"][0] < a["lista"][1], (y, a)); aumentar4(); fechar4(); texto_150(False); audio4()
+def vivo_():
+    """a linha do nível ao vivo: a leitura é a do Plasma, e com o painel fechado ninguém ouve nada"""
+    esc = lambda: len([l for l in vm("pactl list short source-outputs", mostra=False)[1].splitlines() if l.strip()]); R = {}
+    for m in ("voltar", "ativar"):
+        prova4(m); time.sleep(2); f0 = esc(); abrir4(VO); toca4('x instanceof T.TabButton && x.text === "Aplicativos"', 1.2); a = esc(); toca4('x instanceof T.TabButton && x.text === "Dispositivos"', 1); d = esc(); fechar4(); time.sleep(2); R[m] = (f0, a, d, esc())
+    confere("mesmo número de leituras do som que o Plasma, abertas e fechadas", R["voltar"] == R["ativar"], R)
+    abrir4(VO); toca4('x instanceof T.TabButton && x.text === "Aplicativos"', 1.2); q = 'const l = S.todos(S.painel(), (x) => S.vista(x) && ("isStream" in x) && String(x.label).indexOf("Navegador") >= 0)[0]; const b = S.todos(l, (x) => x instanceof T.Slider)[0], t = S.todos(b, (x) => x.objectName === "serraos-traje")[0], c = S.todos(t, (x) => x.height === 2)[0]; return [c ? c.visible : null, c ? Math.round(c.width) : 0, Math.round(b.position * 100), b.volume]'
+    L = [S5(q) for _ in range(6)]; longe4(); P4("viv-tocando"); m = centro(linha4("Navegador", 'x instanceof T.ToolButton && x.text === "Silenciar"')); clicar(*m); time.sleep(1.5); longe4(); M = [S5(q) for _ in range(3)]; P4("viv-mudo"); clicar(*m); time.sleep(1); e = fluxos4(); confere("tocando: a linha acompanha e o valor não se mexe; em mudo: o valor fica guardado", any(x[0] and x[1] > 0 for x in L) and len({x[2] for x in L + M}) == 1 and e["Navegador"][1] is False, (L, M, e)); fechar4()
+def janela_():
+    """a mesma janela para todos: um painel curto, o Volume com aviso, Notificações, Área de transferência e a grade, várias vezes"""
+    AT = "org.kde.plasma.clipboard"; NO = "org.kde.plasma.notifications"; MED = {}
+    est = lambda: S5("""const w = S.popup(), c = w.mainItem.plasmoidContainer.parent.children[0], t = S.busca(c, (x) => ("level" in x) && ("elide" in x)); const b = S.todos(c, (x) => S.vista(x) && x instanceof T.ToolButton).map((x) => [String(x.text), S.ret(x)]); return {j: [w.x, w.y, w.width, w.height], t: t ? [t.text, t.font.weight] : null, b: b, soltos: S.todos(w.mainItem, (x) => x.objectName === "serraos-traje" && x.enabled).length}""")
+    def passa(k):
+        for nome, i in (("bluetooth", BT), ("aviso", VO), ("notificacoes", NO), ("transferencia", AT), ("grade", None), ("volume", VO)):
+            if i is None: S5('S.bandeja.systemTrayState.setActiveApplet(null); S.bandeja.systemTrayState.expanded = true; return 1'); time.sleep(1)
+            else: abrir4(i, 1.2)
+            if nome == "aviso": aumentar4()
+            longe4(); e = est(); MED.setdefault(nome, []).append((e["j"], e["t"], [x[0] for x in e["b"]], e["soltos"])); P4(f"jan-{k}-{nome}", 0.4)
+            if nome == "aviso": aumentar4()
+    for k in range(3): passa(k)
+    fechar4(); [log(n, v) for n, v in MED.items()]; confere("mesma altura, título e botões nas três voltas", all(all(x == v[0] for x in v) for v in MED.values()), MED); confere("mesmo canto e mesma largura em todos; título com o peso da Central", len({(v[0][0][0], v[0][0][1], v[0][0][2]) for v in MED.values()}) == 1 and all(v[0][1] and v[0][1][1] == 625 for v in MED.values()), MED); confere("nenhum desenho recebe clique ou foco", all(x[3] == 0 for v in MED.values() for x in v))
+    abrir4(BT); longe4(); b = est()["b"]; clicar(*centro(b[0][1])); time.sleep(1); g = S5("return [S.popup().visible, S.bandeja.systemTrayState.activeApplet === null]"); confere("a seta volta à grade", g == [True, True], (b[0], g)); abrir4(BT); longe4(); fx = [x for x in est()["b"] if "ixar" in x[0] or "anter" in x[0]] or est()["b"][-1:]; clicar(*centro(fx[-1][1])); time.sleep(0.6); longe4(); P4("jan-fixado"); clicar(900, 700); time.sleep(1); v1 = S5("return S.popup().visible"); clicar(*centro(fx[-1][1])); time.sleep(0.6); clicar(900, 700); time.sleep(1); v2 = S5("return S.popup().visible"); confere("fixar segura o painel aberto; soltar deixa fechar com um clique fora", v1 is True and v2 is False, (fx, v1, v2))
+    inib = lambda: vm("export XDG_RUNTIME_DIR=/run/user/$(id -u); busctl --user get-property org.freedesktop.Notifications /org/freedesktop/Notifications org.freedesktop.Notifications Inhibited", mostra=False)[1].strip()
+    abrir4(NO); longe4(); i0 = inib(); p = onde4('x instanceof T.Switch || x instanceof T.CheckBox'); log("não perturbe:", i0, p); clicar(*p); time.sleep(1.5); i1 = inib(); longe4(); P4("jan-nao-perturbe"); clicar(*p); time.sleep(1.5); i2 = inib(); fechar4(); confere("a chave de Não perturbe do histórico liga e desliga", i0 == "b false" and i1 == "b true" and i2 == "b false", (i0, i1, i2))
+    abrir4(BT); teclas("down"); time.sleep(0.4); f = foco4(); teclas("esc"); time.sleep(0.8); confere("teclado: a seta entra na lista e Esc fecha o painel", f is not None and S5("return S.popup().visible") is False, f)
+def rede_():
+    """Redes aberto, com a mesma troca de dados: onde está o custo"""
+    med = "p=$(pgrep -xo plasmashell); k=$(pgrep -xo kwin_wayland); l() { awk '{print $14+$15}' /proc/$1/stat; }; a=$(l $p); b=$(l $k); sleep 20; echo $(( $(l $p) - a )) $(( $(l $k) - b ))"; vm("pkill paplay; systemctl --user stop 'run-*.service' 2>/dev/null; systemd-run --user --collect -q --unit=trafego bash -c 'while true; do ping -q -i 0.05 -s 900 10.0.2.2 >/dev/null; done'", mostra=False); R = {}
+    conta = 'const w = S.popup(); if (!S.guarda.q) { S.guarda.q = {n: 0}; w.frameSwapped.connect(() => { S.guarda.q.n++ }) } const v = S.guarda.q.n; S.guarda.q.n = 0; return v'
+    for m in ("voltar", "ativar", "sem desenho", "sem desenho", "ativar", "voltar"):
+        prova4("voltar" if m == "voltar" else "ativar"); time.sleep(5); abrir4(NM, 3); longe4()
+        if m == "sem desenho": S5('for (const t of S.todos(S.painel(), (x) => x.objectName === "serraos-traje")) t.visible = false; return 1'); time.sleep(1)
+        S5(conta); n = len(diario4("passada")); a = [int(x) for x in vm(med, 60, False)[1].split()[-2:]]; q = S5(conta); R.setdefault(m, []).append((a[0], a[1], q, len(diario4("passada")) - n)); fechar4(); time.sleep(4); R.setdefault("fechado, " + m, []).append(tuple(int(x) for x in vm(med, 60, False)[1].split()[-2:]))
+    log("Redes aberto, 20 s com tráfego: (Plasma, KWin em centésimos de segundo, quadros do painel, passadas)"); [log("  ", k, v) for k, v in R.items()]
+    confere("a velocidade nova não refaz a lista: nenhuma passada", all(x[3] == 0 for x in R["ativar"]), R["ativar"]); confere("não há quadros a mais que no Plasma", sum(x[2] for x in R["ativar"]) <= sum(x[2] for x in R["voltar"]) * 1.25 + 4, {k: [x[2] for x in v] for k, v in R.items() if "fechado" not in k}); vm("systemctl --user stop trafego", mostra=False); prova4("ativar")
+def integra_():
+    """da 0.7.13-1 publicada para a candidata, com sessão nova, desligar, religar e voltar à 0.7.13-1"""
+    S5('const c = S.bandeja.plasmoid.configuration; if (c.shownItems.indexOf("org.kde.plasma.notifications") < 0) c.shownItems = c.shownItems.concat(["org.kde.plasma.notifications"]); return c.shownItems'); time.sleep(1); ui(PLASMA, mostra=False); time.sleep(18); audio4(); assentar(); ALC = ("notifications", "clipboard", "battery")
     def cena(rot):
-        longe4(); foto(f"env-{rot}-tela", 0.6); abrir_painel(); time.sleep(1); longe4(); foto(f"env-{rot}-central", 0.8); recortar(f"env-{rot}-central", PAINEL); fechar_painel(); time.sleep(0.6); mover(1280, 1410); time.sleep(1.2); foto(f"env-{rot}-dock", 0.6); longe4(); abrir4("org.kde.plasma.notifications"); longe4(); P4(f"env-{rot}-historico", 0.6); fechar4(); d = todos4(f"env-{rot}"); return vm(PREFS, mostra=False)[1].splitlines(), d
-    a, da = cena("antes"); log("sino:", [x for x in a if x.startswith("shownItems")]); prova4("ativar"); b, db = cena("durante"); prova4("voltar"); r = vm("sudo pacman -Rns --noconfirm serraos-prova-controles 2>&1 | tail -n 2; ls /usr/lib/qt6/qml/org/serraos/controles /usr/share/plasma/plasmoids/org.serraos.prova.controles /usr/bin/serraos-prova-controles 2>&1; pacman -Q serraos-pure-glass; pacman -Qkk serraos-pure-glass plasma-workspace plasma-pa plasma-nm bluedevil powerdevil 2>&1 | grep -v ' 0 altered\\| 0 alterad'", mostra=True)[1]
-    ui(PLASMA, mostra=False); time.sleep(18); assentar(); c, dc = cena("depois")
-    dif = lambda p, q: sorted((set(p) - set(q)) | set("+" + x for x in set(q) - set(p)))
-    log("mudou com a prova ligada:", dif(a, b)); log("mudou depois de retirar:", dif(a, c)); confere("retirada: preferências como estavam, com o sino sempre à vista", dif(a, c) == [] and any("notifications" in x for x in a if x.startswith("shownItems")), dif(a, c)); confere("retirada: nenhum arquivo da prova fica", r.count("No such") + r.count("inexistente") + r.count("não encontrado") >= 0 and "0.7.13-1" in r, r)
-    T_ = (0, 0, 2560, 1440); confere("com a prova ligada: área de trabalho, topo e Dock iguais", igual("env-antes-tela", "env-durante-tela", T_, 14)[0] < 150 and igual("env-antes-dock", "env-durante-dock", T_, 14)[0] < 150, (igual("env-antes-tela", "env-durante-tela", T_, 14), igual("env-antes-dock", "env-durante-dock", T_, 14)))
-    confere("com a prova ligada: a Central igual", igual("env-antes-central", "env-durante-central", (2060, 0, 2560, 1100), 14)[0] < 150, igual("env-antes-central", "env-durante-central", (2060, 0, 2560, 1100), 14)); confere("com a prova ligada: o histórico igual abaixo do cabeçalho", igual("env-antes-historico", "env-durante-historico", (2097, 90, 2545, 700), 14)[0] < 150, igual("env-antes-historico", "env-durante-historico", (2097, 90, 2545, 700), 14))
-    I = {n: igual(f"env-antes-{n}", f"env-depois-{n}", (2060, 0, 2560, 1100), 14) for n in ("central", "historico", "volume", "bluetooth", "redes", "brilho")}; confere("depois de retirar: Central, histórico e os quatro painéis iguais aos de antes", all(v[0] < 150 for v in I.values()), I)
+        longe4(); foto(f"env-{rot}-tela", 0.6); abrir_painel(); time.sleep(1); longe4(); foto(f"env-{rot}-central", 0.8); recortar(f"env-{rot}-central", PAINEL); fechar_painel(); time.sleep(0.6); mover(1280, 1410); time.sleep(1.2); foto(f"env-{rot}-dock", 0.6); longe4()
+        for i in ALC: abrir4("org.kde.plasma." + i); longe4(); P4(f"env-{rot}-{i}", 0.6); fechar4()
+        S5('S.bandeja.systemTrayState.setActiveApplet(null); S.bandeja.systemTrayState.expanded = true; return 1'); time.sleep(1.2); longe4(); P4(f"env-{rot}-grade"); fechar4(); return todos4(f"env-{rot}")
+    prefs = lambda: vm(PREFS + "; [ -f serraos-pure-glassrc ] && { echo '## pg'; cat serraos-pure-glassrc; }", mostra=False)[1].splitlines(); dif = lambda p, q: sorted((set(p) - set(q)) | set("+" + x for x in set(q) - set(p)))
+    cena("antes"); a = prefs(); log("sino:", [x for x in a if x.startswith("shownItems")]); r = candidata4(); confere("0.7.13-1 → 0.7.14-1, sem pacote de prova", f"serraos-pure-glass {CAND4}" in r and "prova" not in r, r); log(vm("pacman -Qkk serraos-pure-glass 2>&1 | tail -n 1", mostra=False)[1]); sessao4(); d = cena("depois"); b = prefs(); confere("sessão nova: os quatro vestidos sem ativar nada", all(v[4] > 3 for v in d.values()), d); confere("a atualização não mexe nas preferências", dif(a, b) == [], dif(a, b)); log(ui("serraos-pure-glass estado", 60)[1])
+    prova4("voltar"); e = cena("nativo"); confere("controles voltar: nenhum desenho fica, na hora", all(v[4] == 0 for v in e.values()), e); prova4("ativar"); f = todos4("env-religado"); confere("controles ativar: vestidos outra vez, sem reiniciar nada", all(v[4] > 3 for v in f.values()), f); confere("a escolha não deixa rastro", dif(a, prefs()) == [], dif(a, prefs()))
+    r = vm(f"sudo pacman -U --noconfirm {WEB}/serraos-pure-glass-0.7.13-1-x86_64.pkg.tar.zst 2>&1 | tail -n 2; pacman -Q serraos-pure-glass; ls /usr/lib/qt6/qml/org/serraos/controles 2>&1; pacman -Qkk serraos-pure-glass 2>&1 | tail -n 1", 120)[1]; confere("de volta à 0.7.13-1 pelo pacman, sem arquivo da candidata", "serraos-pure-glass 0.7.13-1" in r and ("No such" in r or "não encontrado" in r or "inexistente" in r), r); sessao4(); cena("volta"); c = prefs(); confere("depois da volta: preferências iguais, com o sino sempre à vista", dif(a, c) == [] and any("notifications" in x for x in a if x.startswith("shownItems")), dif(a, c))
+    T_ = (0, 0, 2560, 1440); C_ = (2060, 0, 2560, 1100); P_AB = (2097, 90, 2545, 900)
+    for q in ("tela", "dock"): k, x = igual(f"env-antes-{q}", f"env-depois-{q}", T_, 14); confere(f"com a candidata: {q} igual", k < 150, x)
+    k, x = igual("env-antes-central", "env-depois-central", C_, 14); confere("com a candidata: a Central igual", k < 150, x)
+    for q in ALC + ("grade",): k, x = igual(f"env-antes-{q}", f"env-depois-{q}", P_AB, 14); confere(f"com a candidata: {q} igual abaixo do cabeçalho", k < 150, x)
+    for q in ("volume", "bluetooth", "redes", "brilho"): k, x = igual(f"env-antes-{q}", f"env-nativo-{q}", (2097, 44, 2545, 700), 14); confere(f"controles voltar: {q} como na 0.7.13-1", k < 150, x)
+    I = {n: igual(f"env-antes-{n}", f"env-volta-{n}", C_, 14) for n in ("central", "volume", "bluetooth", "redes", "brilho", "grade") + ALC}; confere("depois da volta à 0.7.13-1: tudo igual ao de antes", all(v[0] < 150 for v in I.values()), I)
 def diario_():
     e = erros4c(); confere("nenhum erro da prova no diário", e == "", e); quedas("no fim")
 def volta_():
     """desligar: tudo como antes"""
-    tema("escuro"); time.sleep(2); r = prova4("voltar"); confere("a prova desliga", "Prova desligada" in r, r); d = todos4("volta-escuro"); confere("nenhum traje fica", all(v[4] == 0 for v in d.values()), d)
+    tema("escuro"); time.sleep(2); r = prova4("voltar"); confere("controles voltar", "voltaram a ser os do Plasma" in r, r); d = todos4("volta-escuro"); confere("nenhum traje fica", all(v[4] == 0 for v in d.values()), d)
     for n in ("volume", "bluetooth", "redes", "brilho"): k, x = igual(f"vis-antes-escuro-{n}", f"volta-escuro-{n}", (2097, 44, 2545, 700), 14); confere(f"{n}: a imagem de antes", k < 150, x)
-TD = dict(visual=visual_, volume=volume_, teclado=teclado_, bt=bt_, redes=redes_, brilho=brilho_, niveis=niveis_, destaque=destaque_, grande=grande_, alcance=alcance_, custo=custo_, mudo=mudo_, entrada=entrada_, entorno=entorno_, primeira=primeira_, falta=falta_, volta=volta_, diario=diario_)
-P_ = os.environ.get("PARTES", "").split() or list(TD)
-if "visual" not in P_: log(prova4("ativar"))
+TD = dict(visual=visual_, volume=volume_, teclado=teclado_, bt=bt_, redes=redes_, brilho=brilho_, niveis=niveis_, destaque=destaque_, grande=grande_, alcance=alcance_, custo=custo_, mudo=mudo_, entrada=entrada_, integra=integra_, critico=critico_, aviso=aviso_, vivo=vivo_, janela=janela_, rede=rede_, primeira=primeira_, falta=falta_, volta=volta_, diario=diario_)
+P_ = P_ or list(TD)
 for n in P_: parte(n, TD[n])
 fim()

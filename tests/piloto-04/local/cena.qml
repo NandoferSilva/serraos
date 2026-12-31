@@ -6,8 +6,8 @@ import QtQuick.Templates as T
 import org.serraos.controles
 Rectangle {
     id: cena
-    width: 432; height: 640; color: escuro ? "#2f3d49" : "#dfe6ea"
-    property bool escuro: false
+    width: 432; height: 760; color: escuro ? Qt.rgba(102/255, 112/255, 120/255, 1) : "#dfe6ea"      // escuro: o vidro Alto sobre branco puro
+    property bool escuro: ESC
     property alias painel: painel
     property alias barra: barra; property alias chave: chave; property alias abas: abas; property alias lista2: bt
     property var roupa: null
@@ -34,12 +34,21 @@ Rectangle {
             RowLayout { Layout.fillWidth: true; B.Switch { id: chave; text: "Habilitar"; checked: true; padding: 0; contentItem: Rotulo { text: "Habilitar"; leftPadding: 44 } } Item { Layout.fillWidth: true } }
             B.TabBar { id: abas; Layout.fillWidth: true; B.TabButton { text: "Um"; contentItem: Rotulo { text: "Um" } } B.TabButton { text: "Dois"; contentItem: Rotulo { text: "Dois" } } }
             B.TextField { Layout.fillWidth: true; placeholderText: "Buscar" } } }
+        // o aviso do Kirigami, com as mesmas peças públicas
+        footer: T.ToolBar { implicitHeight: fc.implicitHeight; contentItem: ColumnLayout { id: fc; spacing: 0
+            T.Control { id: av; Layout.fillWidth: true; Layout.margins: 4; property bool showCloseButton: true; property var actions: []; property int type: 2; leftPadding: 5; rightPadding: 5; topPadding: 5; bottomPadding: 5
+                implicitHeight: lb.implicitHeight + topPadding + bottomPadding
+                background: Rectangle { color: "#4d2f14"; border.color: "orange"; radius: 5 }
+                contentItem: Item { Rectangle { id: ic; property bool isMask: false; property string source: "emblem-warning"; x: 4; y: 4; width: 22; height: 22; color: "orange" }
+                    TextEdit { id: lb; x: 34; width: parent.width - 34 - 36; wrapMode: TextEdit.WordWrap; readOnly: true; font.pointSize: 10; text: "O uso prolongado deste recurso danificará os alto-falantes do dispositivo. Use-o apenas temporariamente para tornar a mídia silenciosa audível." }
+                    B.ToolButton { text: "Fechar"; display: T.AbstractButton.IconOnly; width: 28; height: 28; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter } } }
+            B.Switch { Layout.fillWidth: true; Layout.margins: 4; text: "Aumentar o volume máximo"; checked: true; padding: 0; contentItem: Rotulo { text: "Aumentar o volume máximo"; leftPadding: 44 } } } }
         ColumnLayout { anchors.fill: parent
             Duas { Layout.fillWidth: true; Layout.preferredHeight: 380 }
             B.Slider { id: barra; Layout.fillWidth: true; value: 0.7 }
             ListView { id: bt; Layout.fillWidth: true; Layout.fillHeight: true; clip: true; leftMargin: 8; rightMargin: 8; model: ListModel { ListElement { Section: "A"; n: "x" } ListElement { Section: "A"; n: "y" } } section.property: "Section"; section.delegate: Titulo { required property string section; label: section; width: 300 }
                 highlight: Realce { }
-                delegate: Item { required property int index; property string subtitle: "s"; property var defaultActionButtonAction: null; width: 400; height: 40; B.ToolButton { text: "Conectar"; anchors.right: parent.right } } }
+                delegate: Item { required property int index; property string subtitle: "s"; property var defaultActionButtonAction: null; width: 400; height: 40; Text { text: "legenda nativa"; elide: Text.ElideRight; opacity: 0.75; x: 14; y: 14; color: cena.escuro ? "#f3f7fc" : "#172635" } B.ToolButton { text: "Conectar"; anchors.right: parent.right } } }
         }
     }
 }

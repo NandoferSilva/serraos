@@ -11,8 +11,9 @@ Traje {
     readonly property bool cheio: alvo !== null && !alvo.flat
     readonly property Item escrita: comTexto && alvo ? roupa.texto(alvo.contentItem) : null
     readonly property Item simbolo: alvo ? roupa.icone(alvo.contentItem) : null
-    readonly property color tinta: cheio || alvo.checked ? cores.destaqueSinal : cores.destaqueTexto
-    readonly property color base: cores.escuro ? Qt.rgba(1, 1, 1, 0.055) : cores.sobre
+    property bool noVidro: false             // fora dos cartões
+    readonly property color tinta: cheio ? cores.acaoNoBotao : alvo.checked ? cores.destaqueSinal : noVidro ? cores.acaoNoVidro : cores.acaoLida
+    readonly property color base: cores.fundoDoBotao
     Encobre { de: raiz; target: raiz.alvo.background }
     Troca { de: raiz; target: raiz.emDestaque ? raiz.escrita : null; property: "color"; value: raiz.tinta }
     Troca { de: raiz; target: raiz.emDestaque ? raiz.escrita : null; property: "font.weight"; value: 590 }

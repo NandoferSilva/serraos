@@ -30,13 +30,17 @@ def onde4(cond, base="S.popup().mainItem"):
 def toca4(cond, e=0.7, **k): p = onde4(cond, **k); clicar(*p) if p else log("não achei:", cond); time.sleep(e); return p
 def texto_150(liga):
     ui(('kwriteconfig6 --file kdeglobals --group General --key font --notify "Inter,15,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"; ' if liga else "kwriteconfig6 --file kdeglobals --group General --key font --notify --delete; ") + PLASMA, mostra=False); time.sleep(20); fixar(); ui(DESF.format("loadEffect"), mostra=False); time.sleep(1.5); longe4()
-def prova4(a): r = ui("serraos-prova-controles " + a, 60)[1]; time.sleep(3); return r
+def prova4(a): r = ui("serraos-pure-glass controles " + a, 60)[1]; time.sleep(3); return r
 def diario4(f=""): return [x for x in vm("journalctl --user -b --no-pager -o cat | grep -a 'serraos-controles:'", mostra=False)[1].splitlines() if f in x]
-def erros4c(): return vm("journalctl --user -b --no-pager -o cat | grep -a -E 'org.serraos.controles|serraos/controles|prova.controles|serraos-controles: (sem|não|como)' | grep -v -a -E 'passada|SONDA5|loaded library|checking directory|looking at|Found metadata|keys|systemd|COMMAND|pacman' | sort | uniq -c | sort -rn | head -25", mostra=False)[1].strip()
-def cenario4():
-    """tudo no lugar: a base do PC, som, Wi-Fi e Bluetooth de teste, a sonda, e a prova instalada mas desligada"""
-    base_pc(); wifi4(); vm(f"printf 'serraos.controles=true\n' >> ~/.config/QtProject/qtlogging.ini; cd ~ && curl -fsSO {WEB}/serraos-prova-controles-0.1.0-1-x86_64.pkg.tar.zst && sudo pacman -U --noconfirm serraos-prova-controles-0.1.0-1-x86_64.pkg.tar.zst 2>&1 | tail -n 2; pacman -Q serraos-prova-controles")
-    novo_login(); audio4(); time.sleep(1); tocar4(); PL_('panels().forEach(function (p) { if (p.location === "top") p.addWidget("org.serraos.sonda5"); });'); time.sleep(5); assentar()
+def erros4c(): return vm("journalctl --user -b --no-pager -o cat | grep -a -E 'org.serraos.controles|serraos/controles|PainelControles|Moldura.qml|serraos-controles: (sem|não|como)|sem os controles' | grep -v -a -E 'passada|SONDA5|loaded library|checking directory|looking at|Found metadata|keys|systemd|COMMAND|pacman' | sort | uniq -c | sort -rn | head -25", mostra=False)[1].strip()
+CAND4 = "0.7.14-1"
+def candidata4(): return vm(f"cd ~ && curl -fsSO {WEB}/serraos-pure-glass-{CAND4}-x86_64.pkg.tar.zst && sudo pacman -U --noconfirm serraos-pure-glass-{CAND4}-x86_64.pkg.tar.zst 2>&1 | tail -n 3; pacman -Q serraos-pure-glass; pacman -Qq | grep prova", 120)[1]
+def sessao4(): novo_login(); audio4(); time.sleep(1); tocar4(); time.sleep(3); assentar()
+def cenario4(com=True):
+    """tudo no lugar: a base do PC, som, Wi-Fi e Bluetooth de teste, a sonda, e a candidata atualizada por cima da 0.7.13-1"""
+    base_pc(); wifi4(); vm("printf 'serraos.controles=true\n' >> ~/.config/QtProject/qtlogging.ini"); PL_('panels().forEach(function (p) { if (p.location === "top") p.addWidget("org.serraos.sonda5"); });'); time.sleep(3)
+    if com: r = candidata4(); confere("0.7.13-1 → 0.7.14-1, sem pacote de prova", f"serraos-pure-glass {CAND4}" in r and "prova" not in r, r)
+    sessao4()
 def base_pc():
     """como o PC está hoje"""
     preparar(com_prova=False); som(); papel(MANTIQUEIRA); fixar()
@@ -51,7 +55,7 @@ def wifi4(ligada="Casa da Serra"):
     """rádios simulados pelo próprio kernel (mac80211_hwsim): a conversa de Wi-Fi é a verdadeira, e as redes têm nomes inventados. A rede da VM, por cabo, fica como está"""
     vm(f"sudo pacman -S --noconfirm --needed hostapd iw dnsmasq 2>&1 | tail -n 1; curl -fsS {WEB}/mac80211_hwsim.ko -o ~/hwsim.ko; sudo mkdir -p /etc/NetworkManager/conf.d; printf '[keyfile]\nunmanaged-devices=interface-name:wlan1;interface-name:wlan2;interface-name:wlan3;interface-name:wlan4;interface-name:wlan5\n' | sudo tee /etc/NetworkManager/conf.d/teste.conf >/dev/null; sudo nmcli general reload; sudo modprobe -a cfg80211 mac80211; sudo insmod ~/hwsim.ko radios=6 || sudo dmesg | tail -n 5; sleep 2; iw dev | grep Interface")
     c = "; ".join(f"printf 'interface=wlan{k + 1}\ndriver=nl80211\nssid={n}\nutf8_ssid=1\nhw_mode=g\nchannel={1 + 5 * (k % 3)}\n" + ("wpa=2\nwpa_key_mgmt=WPA-PSK\nrsn_pairwise=CCMP\nwpa_passphrase=mantiqueira\n" if pw else "") + f"' | sudo tee /root/ap{k + 1}.conf >/dev/null" for k, (n, pw) in enumerate(REDES4))
-    vm(c + "; sudo systemd-run --collect -q --unit=pontos hostapd /root/ap1.conf /root/ap2.conf /root/ap3.conf /root/ap4.conf /root/ap5.conf; sleep 4; systemctl is-active pontos || sudo journalctl -u pontos --no-pager -o cat | tail -n 8; sudo ip addr add 10.77.0.1/24 dev wlan1; sudo systemd-run --collect -q --unit=enderecos dnsmasq -k -C /dev/null --port=0 -i wlan1 --bind-interfaces --dhcp-range=10.77.0.10,10.77.0.50 --dhcp-option=3 --dhcp-option=6; sudo nmcli device wifi rescan ifname wlan0; sleep 5; nmcli -f SSID,SIGNAL,SECURITY device wifi list")
+    vm(c + "; sudo systemd-run --collect -q --unit=pontos hostapd /root/ap1.conf /root/ap2.conf /root/ap3.conf /root/ap4.conf /root/ap5.conf; sleep 4; systemctl is-active pontos || sudo journalctl -u pontos --no-pager -o cat | tail -n 8; sudo ip addr add 10.77.0.1/24 dev wlan1; sudo ip addr add 10.78.0.1/24 dev wlan3; sudo systemd-run --collect -q --unit=enderecos dnsmasq -k -C /dev/null --port=0 -i wlan1 -i wlan3 --bind-interfaces --dhcp-range=10.77.0.10,10.77.0.50 --dhcp-range=10.78.0.10,10.78.0.50 --dhcp-option=3 --dhcp-option=6; sudo nmcli device wifi rescan ifname wlan0; sleep 5; nmcli -f SSID,SIGNAL,SECURITY device wifi list")
     if ligada: vm(f"sudo nmcli device wifi connect '{ligada}' password mantiqueira ifname wlan0; nmcli -t -f DEVICE,STATE,CONNECTION device | head -4")
 def audio4():
     """três saídas e duas entradas com nomes de aparelho, e dois aplicativos tocando"""

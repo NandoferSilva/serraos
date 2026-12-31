@@ -14,7 +14,7 @@ Item {
     property string qual
     property var registro
     readonly property bool escuro: Kirigami.ColorUtils.brightnessForColor((painel ?? roupa).Kirigami.Theme.backgroundColor) === Kirigami.ColorUtils.Dark
-    readonly property Cores cores: Cores { escuro: roupa.escuro }
+    readonly property CoresDaBandeja cores: CoresDaBandeja { escuro: roupa.escuro }
     readonly property real escala: Math.max(1, Kirigami.Theme.defaultFont.pointSize / 10)      // as cores são as do painel: aqui no topo valem as do texto sobre o papel de parede
     property bool ligada: true
     property var trajes: []
@@ -31,7 +31,7 @@ Item {
     function icone(i) { return achar(i, (x) => ("isMask" in x) && ("source" in x), 4) }
 
     readonly property var moldes: ({ barra: barra, chave: chave, escolha: escolha, abas: abas, aba: aba, botao: botao, campo: campo, realce: realce, secao: secao, divisa: divisa,
-                                     volume: volume, brilho: brilho, cartaoChave: cartaoChave, cartaoLista: cartaoLista, titulo: titulo })
+                                     volume: volume, brilho: brilho, cartaoChave: cartaoChave, cartaoLista: cartaoLista, titulo: titulo, legenda: legenda, recado: recado })
     Component { id: barra; Barra { } }
     Component { id: chave; Interruptor { } }
     Component { id: escolha; Escolha { } }
@@ -43,6 +43,8 @@ Item {
     Component { id: secao; Secao { } }
     Component { id: divisa; Divisa { } }
     Component { id: titulo; Titulo { } }
+    Component { id: legenda; Legenda { } }
+    Component { id: recado; Recado { } }
     Component { id: volume; PartesVolume { } }
     Component { id: brilho; PartesBrilho { } }
     Component { id: cartaoChave; CartaoDaChave { } }
@@ -98,12 +100,15 @@ Item {
     }
     function visitar(i, n) {
         if (!i || n > 45 || i.objectName === "serraos-traje") return
-        if (("showCloseButton" in i) && ("actions" in i)) return                     // as mensagens do Kirigami têm desenho próprio
+        if (("showCloseButton" in i) && ("actions" in i)) {                          // as mensagens do Kirigami: só o aviso do volume; o resto é nativo
+            if (qual !== "org.kde.plasma.volume" || !painel.footer || !dentro(i, painel.footer) || !i.background || !i.contentItem) return
+            if (!vestido(i)) vestir("recado", i)
+        }
         const t = tipo(i)
         if (t !== "") {
             if (!vestido(i)) {
                 const direita = t === "chave" && chaveADireita(i)
-                vestir(t, i, t === "realce" ? { lista: i.ListView.view } : t === "chave" ? { aDireita: direita } : t === "secao" ? { recuada: qual !== "org.kde.plasma.volume" } : {})
+                vestir(t, i, t === "realce" ? { lista: i.ListView.view } : t === "chave" ? { aDireita: direita } : t === "secao" ? { recuada: qual !== "org.kde.plasma.volume" } : t === "botao" ? { noVidro: noVidro(i) } : {})
                 if (direita) vestir("cartaoChave", i, { enchimento: vazio(i), embaixo: qual === "org.kde.plasma.volume" ? 4 : 0, faixa: qual === "org.kde.plasma.bluetooth" ? painel.header : null })
             }
             if (fechados.indexOf(t) >= 0) return
@@ -112,6 +117,7 @@ Item {
         if (qual === "cabecalho" && ("level" in i) && ("elide" in i)) { if (!vestido(i)) vestir("titulo", i) }
         else if (("upperModel" in i) && ("lowerModel" in i) && ("upperDelegate" in i)) { if (!vestido(i.contentItem.contentItem)) vestir("volume", i.contentItem.contentItem, { vista: i }) }
         else if (("isStream" in i) && ("fullNameToShowOnHover" in i)) { if (!vestido(i)) vestir("divisa", i) }
+        else if (qual !== "cabecalho" && ("text" in i) && ("color" in i) && ("elide" in i) && i.opacity > 0.55 && i.opacity < 0.8) { if (!vestido(i)) vestir("legenda", i, { noVidro: noVidro(i) }) }
         else if (("subtitle" in i) && ("defaultActionButtonAction" in i)) { if (!vestido(i)) vestir("divisa", i, { item: i }) }
         else if (("screenBrightnessControl" in i) && ("nightLightControl" in i)) { if (!vestido(i.contentItem)) vestir("brilho", i.contentItem) }
         else if ((i instanceof ListView) && (qual === "org.kde.plasma.bluetooth" || qual === "org.kde.plasma.networkmanagement") && i.section.property === "Section") { if (!vestido(i.contentItem)) vestir("cartaoLista", i.contentItem, { lista: i }) }
@@ -124,6 +130,8 @@ Item {
     function vazio(i) { for (const f of i.parent.children) if (f !== i && f.children.length === 0 && !("text" in f) && f.Layout.fillWidth) return f; return null }
     // só as duas chaves que têm a linha inteira para si: o rádio do Bluetooth e o limite do volume
     function chaveADireita(i) { return i.text !== "" && i.display !== T.AbstractButton.IconOnly && ((qual === "org.kde.plasma.bluetooth" && i === (painel.header ? painel.header.onSwitch : null)) || (qual === "org.kde.plasma.volume" && painel.footer !== null && dentro(i, painel.footer))) }
+    // sem cartão por baixo: a barra de cima do painel e a mensagem de lista vazia
+    function noVidro(i) { if (qual === "cabecalho" || (painel.header && dentro(i, painel.header))) return true; for (let p = i.parent; p && p !== painel; p = p.parent) if (("helpfulAction" in p) && ("explanation" in p)) return true; return false }
     function dentro(i, de) { for (let p = i; p; p = p.parent) if (p === de) return true; return false }
 
     Component.onCompleted: varrer()

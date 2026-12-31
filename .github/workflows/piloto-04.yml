@@ -3,8 +3,8 @@ name: Piloto 04
 
 on:
   push:
-    branches: [controles-01]
-    paths: [".github/workflows/piloto-04.yml", "tests/piloto-04/**"]
+    branches: [candidata-0714]
+    paths: [".github/workflows/piloto-04.yml", "tests/piloto-04/**", "pacotes/serraos-pure-glass/**"]
   workflow_dispatch:
 
 permissions:
@@ -29,7 +29,8 @@ jobs:
           mkdir -p /tmp/ferr/qml /saida; cp -r /tmp/i/usr/lib/qt6/qml/* /tmp/ferr/qml/; cp -r $T/ferramentas/sonda /tmp/ferr/sonda; gcc -shared -fPIC -O2 -U_FORTIFY_SOURCE -o /tmp/ferr/rfk.so $T/ferramentas/rfk.c; tar -cf /saida/ferramentas.tar -C /tmp ferr
           python3 $T/capas.py /saida; cp $T/tocadores.py $T/bluez_falso.py $T/rfkfalso.py /saida/
           useradd -m construtor; echo 'construtor ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/construtor; cp -r . /tmp/repo; chown -R construtor /tmp/repo; install -d -o construtor /tmp/pg
-          if [ -f tests/piloto-04/pacote/PKGBUILD ]; then (cd /tmp/repo/tests/piloto-04/pacote && sudo -u construtor env PKGDEST=/tmp/pg CMAKE_BUILD_PARALLEL_LEVEL=4 makepkg --syncdeps --noconfirm --cleanbuild); rm -f /tmp/pg/*-debug-*; cp /tmp/pg/*.zst /saida/; fi
+          (cd /tmp/repo/pacotes/serraos-pure-glass && sudo -u construtor env PKGDEST=/tmp/pg CMAKE_BUILD_PARALLEL_LEVEL=4 makepkg --syncdeps --noconfirm --cleanbuild)
+          rm -f /tmp/pg/*-debug-*; cp /tmp/pg/*.zst /saida/; tar -tf /tmp/pg/*.zst | grep controles
           # um rádio Wi-Fi simulado, para a VM ter redes de verdade: o módulo de teste do próprio kernel, compilado para o que está na VM
           K=7.3.8-4; mkdir -p /tmp/hw && (cd /tmp/hw && curl -fsSLO https://github.com/NandoferSilva/serraos/releases/download/repo/linux-serraos-headers-$K-x86_64.pkg.tar.zst && pacman -U --noconfirm linux-serraos-headers-$K-x86_64.pkg.tar.zst 2>&1 | tail -n 2
             for f in mac80211_hwsim_main.c mac80211_hwsim_nan.c mac80211_hwsim.h mac80211_hwsim_i.h mac80211_hwsim_nan.h; do curl -fsSLO https://raw.githubusercontent.com/gregkh/linux/v${K%-*}/drivers/net/wireless/virtual/$f; done
@@ -46,16 +47,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { modo: prova, nome: vis, partes: "visual diario volta" }
-          - { modo: prova, nome: vol, partes: "volume mudo teclado diario" }
-          - { modo: prova, nome: btr, partes: "bt diario" }
-          - { modo: prova, nome: red, partes: "redes diario" }
-          - { modo: prova, nome: bri, partes: "brilho destaque diario" }
-          - { modo: prova, nome: niv, partes: "niveis diario" }
-          - { modo: prova, nome: gra, partes: "grande diario" }
-          - { modo: prova, nome: alc, partes: "alcance custo diario" }
-          - { modo: prova, nome: pri, partes: "primeira falta" }
-          - { modo: prova, nome: env, partes: "entrada diario entorno" }
+          - { modo: prova, nome: cri, partes: "critico diario" }
+          - { modo: prova, nome: avs, partes: "aviso diario" }
     runs-on: ubuntu-latest
     timeout-minutes: 150
     env:

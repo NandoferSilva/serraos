@@ -8,7 +8,7 @@ Item {
     id: raiz
     visible: false
     property Item bandeja: null
-    property Item serraos: null                  // org.serraos.bandeja: é ela quem acerta a altura do painel
+    property Item moldura: null                  // a de org.serraos.bandeja: é ela quem acerta a altura do painel
     LoggingCategory { id: diario; name: "serraos.controles"; defaultLogLevel: LoggingCategory.Warning }
     readonly property var alvos: ["org.kde.plasma.volume", "org.kde.plasma.bluetooth", "org.kde.plasma.networkmanagement", "org.kde.plasma.brightness"]
     property bool ligado: true
@@ -38,25 +38,13 @@ Item {
 
     // a altura pelo conteúdo, que a bandeja do SerraOS já faz no Volume e no Bluetooth, também em Redes e em Brilho e cor
     readonly property var novos: ["org.kde.plasma.networkmanagement", "org.kde.plasma.brightness"]
-    property var medidos: null
-    property Item moldura: null
-    onSerraosChanged: {
-        if (!serraos || medidos) return
-        for (const f of serraos.children) if (("comLista" in f) && ("lembradas" in f)) { medidos = f.comLista; moldura = f }
-        if (!medidos) { console.warn(diario, "serraos-controles: sem a moldura da bandeja · Redes e Brilho ficam com a altura do Plasma"); return }
-        for (const n of novos) if (medidos.indexOf(n) < 0) medidos.push(n)
-    }
-    // o aviso que o Plasma põe no rodapé do Volume, ao passar de 100%, também precisa caber
-    Connections {
-        target: raiz.ligado && raiz.moldura && raiz.painel && ("footer" in raiz.painel) ? raiz.painel.footer : null
-        function onHeightChanged() { raiz.moldura.agendar() }
-    }
+    onMolduraChanged: if (moldura && ligado) moldura.tambem = novos
     function sair() {
         if (!ligado) return
         ligado = false
         for (const q in roupas) if (roupas[q]) { roupas[q].despir(); roupas[q].destroy() }
         roupas = {}
-        if (medidos) for (const n of novos) { const k = medidos.indexOf(n); if (k >= 0) medidos.splice(k, 1) }
+        if (moldura) moldura.tambem = []
     }
     Component.onDestruction: sair()
 }

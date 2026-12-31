@@ -16,7 +16,9 @@ QtObject {
     readonly property color solido: escuro ? "#26333F" : "#F0F4F7"
     // ---- do destaque do sistema
     readonly property real opacidade: !Vidro.desfoque ? 1 : 1 - 0.65 * ({ low: 0.24, medium: escuro ? 0.32 : 0.38, high: escuro ? 0.40 : 0.44 }[Vidro.nivel] || 0)
-    readonly property var tons: Derivar.tons(Destaque.cor.valid ? [Destaque.cor.r, Destaque.cor.g, Destaque.cor.b].map((v) => Math.round(v * 255)) : null, escuro, opacidade)
+    readonly property var recebida: Destaque.cor.valid ? [Destaque.cor.r, Destaque.cor.g, Destaque.cor.b].map((v) => Math.round(v * 255)) : null
+    readonly property var tons: Derivar.tons(recebida, escuro, opacidade)
+    function leitura() { return Derivar.leitura(recebida, escuro, opacidade) }       // só para os painéis da bandeja (org.serraos.controles)
     function de(t) { return rgba(t[0], t[1], t[2], 255) }
     readonly property color destaque: de(tons.cheio)            // anel de foco e chave ligada: 3:1 com o painel
     readonly property color destaqueBarra: de(tons.barra)       // barras: 3:1 com o painel e com o trilho

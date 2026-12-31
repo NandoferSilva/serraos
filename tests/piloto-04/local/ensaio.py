@@ -6,7 +6,7 @@ QML_IMPORT_NAME = "org.kde.kirigami"; QML_IMPORT_MAJOR_VERSION = 1
 class ThemeA(QObject):
     m = Signal()
     @Property(QColor, constant=True)
-    def backgroundColor(s): return QColor("#eff0f1")
+    def backgroundColor(s): return QColor("#26333f" if os.environ.get("ESCURO") else "#eff0f1")
     @Property(QFont, constant=True)
     def defaultFont(s): f = QFont("Inter"); f.setPointSize(10); return f
 @QmlElement
@@ -17,7 +17,7 @@ class Theme(QObject):
 class CU(QObject): pass
 a = QApplication(sys.argv[:1]); v = QQuickView(); v.engine().addImportPath(T); av = []
 v.engine().warnings.connect(lambda l: [av.append(e.toString()) for e in l])
-v.setSource(QUrl.fromLocalFile(T + "/cena.qml")); [print(e.toString()) for e in v.errors()]
+v.rootContext().setContextProperty("ESC", bool(os.environ.get("ESCURO"))); v.setSource(QUrl.fromLocalFile(T + "/cena.qml")); [print(e.toString()) for e in v.errors()]
 r = v.rootObject(); v.show(); esp = QTest.qWait; F = [0, 0]
 def ev(js):
     q = QQmlExpression(qmlContext(r), r, js); x = q.evaluate(); x = x[0] if isinstance(x, tuple) else x

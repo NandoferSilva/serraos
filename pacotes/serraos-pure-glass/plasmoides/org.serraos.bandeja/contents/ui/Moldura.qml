@@ -93,6 +93,8 @@ Item {
     readonly property string qual: ativo && ativo.plasmoid ? ativo.plasmoid.pluginName : "grade"
     // painéis nativos com medida conferida: cabeçalho e rodapé próprios mais uma lista que ocupa o resto
     readonly property var comLista: ["org.kde.plasma.bluetooth", "org.kde.plasma.clipboard", "org.kde.plasma.volume"]
+    property var tambem: []             // os que ganham a mesma medida com os controles do SerraOS (Redes, Brilho e cor)
+    onTambemChanged: { lembradas = {}; agendar() }
     property Item lista: null
     property Item pilha: null
     property var lembradas: ({})        // a última altura de cada painel, só na memória
@@ -107,7 +109,7 @@ Item {
     }
     function procurar() {
         if (qual === "grade") { lista = conteudo.hiddenLayout; pilha = null; return }
-        if (comLista.indexOf(qual) < 0 || !painel) { lista = null; pilha = null; return }
+        if ((comLista.indexOf(qual) < 0 && tambem.indexOf(qual) < 0) || !painel) { lista = null; pilha = null; return }
         pilha = descer(painel, (x) => ("depth" in x) && ("currentItem" in x) && ("busy" in x), 0)
         const onde = pilha && pilha.currentItem ? pilha.currentItem : painel
         lista = descer(onde, (x) => ("contentHeight" in x) && ("flickableDirection" in x), 0)
@@ -201,6 +203,13 @@ Item {
     }
     Connections {
         target: moldura.painel && moldura.painel.header ? moldura.painel.header : null
+        ignoreUnknownSignals: true
+        function onHeightChanged() { moldura.agendar() }
+        function onVisibleChanged() { moldura.agendar() }
+    }
+    // o aviso que o Plasma põe no rodapé do Volume, ao aumentar o volume máximo, também precisa caber
+    Connections {
+        target: moldura.painel && ("footer" in moldura.painel) ? moldura.painel.footer : null
         ignoreUnknownSignals: true
         function onHeightChanged() { moldura.agendar() }
         function onVisibleChanged() { moldura.agendar() }
