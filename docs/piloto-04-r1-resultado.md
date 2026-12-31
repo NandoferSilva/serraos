@@ -102,3 +102,7 @@ PC real: Bluetooth, Wi-Fi e brilho do monitor físico; escala fracionada; segund
 | Entrada de som, entorno, retirada e pranchas | 19:43 às 20:30 |
 
 Aguarda a avaliação antes de integrar.
+
+## Correção, na rodada 2
+
+A comparação da Área de transferência e do indicador de câmera não valia: vazios, eles não abriam, e as duas fotos mostravam só o papel de parede. A Área de transferência foi comparada com conteúdo na rodada 2; a câmera segue sem ensaio.
