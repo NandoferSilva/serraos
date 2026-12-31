@@ -1,5 +1,7 @@
 # SerraOS · Piloto 04 · Rodada 2 · Candidata 0.7.14-1 na VM
 
+> **Correção de 31/12 (Piloto 05):** parte das comparações de imagem desta rodada recortava fora da foto e dava sempre zero. Refeitas com as fotos guardadas, a volta e a atualização se confirmam; `controles voltar` deixava o título 7 px mais estreito até a próxima sessão. Detalhes em `docs/piloto-05-r1-resultado.md`.
+
 **Resultado: pronta para a sua avaliação. Recomendo a prova no PC.** Os controles agora fazem parte do Pure Glass, sem o pacote de prova. O pior caso de leitura passou da meta, e a volta à 0.7.13-1 devolveu tudo ao que era. Nada foi publicado nem instalado no PC.
 
 - **Revisão:** ramo `candidata-0714`, código em `b161857`

@@ -1,5 +1,7 @@
 # SerraOS · Ajustes de Volume e bandeja · R1 · Candidata 0.7.15-1 na VM
 
+> **Correção de 31/12 (Piloto 05):** parte das comparações de imagem desta rodada recortava fora da foto e dava sempre zero. Refeitas com as fotos guardadas, a volta e a atualização se confirmam; `controles voltar` deixava o título 7 px mais estreito até a próxima sessão. Detalhes em `docs/piloto-05-r1-resultado.md`.
+
 **Resultado: os dois ajustes funcionam. Recomendo levar ambos ao PC.** Cada um tem o próprio comando de volta. Nada foi publicado nem instalado no PC.
 
 - **Revisão:** ramo `candidata-0715`, código em `b31e83d`
