@@ -4,6 +4,7 @@ PARTES: som (música, pausa, mudo, zero), saidas (virtual, física, 100% e 150%)
 import os, wave, struct, math, random
 AQ_ = os.path.dirname(os.path.abspath(__file__)); exec(compile(open(os.path.join(AQ_, "base4.py")).read(), os.path.join(AQ_, "base4.py"), "exec"))
 F4 = open(os.path.join(AQ_, "prova.py")).read(); exec(compile(F4[F4.index("def fluxos4()"):F4.index("def volume_():")], "prova.py", "exec")); exec(compile(F4[F4.index("AUM_ = "):F4.index("def aviso_():")], "prova.py", "exec")); exec(compile(F4[F4.index("def todos4("):F4.index("def abas4(")], "prova.py", "exec"))
+_pp = F4.index("PREFS = "); exec(F4[_pp:F4.index("\n", _pp)], globals())
 FM = open(os.path.join(AQ_, "..", "min-01", "prova.py")).read(); exec(FM[FM.index("def consulta("):FM.index("def dica()")], globals())
 SEQ = globals().get("SEQ") or [0]; QUAIS = (os.environ.get("PARTES") or "som saidas dicas integra").split()
 NO = "org.kde.plasma.notifications"; APL = 'x instanceof T.TabButton && x.text === "Aplicativos"'; DIS = 'x instanceof T.TabButton && x.text === "Dispositivos"'
@@ -20,7 +21,7 @@ def sons_():
         b = t % .5; c = t % 1 - .5
         v = math.sin(2 * math.pi * (50 + 60 * math.exp(-b * 30)) * b) * math.exp(-b * 14) + (.6 * g.gauss(0, 1) * math.exp(-c * 22) if c > 0 else 0) + .25 * math.copysign(1, math.sin(2 * math.pi * 55 * t)) * (.6 + .4 * math.sin(math.pi * .5 * t)) + .12 * sum(math.sin(2 * math.pi * f * t) for f in (220, 277, 330))
         return math.tanh(1.1 * v)
-    def grava(n, f, s): w = wave.open(f"papeis/{n}.wav", "wb"); w.setparams((1, 2, r, 0, "NONE", "")); w.writeframes(b"".join(struct.pack("<h", int(32000 * max(-1, min(1, f(i / r))))) for i in range(int(r * s)))); w.close()
+    def grava(n, f, s): w = wave.open(f"papeis/{n}.wav", "wb"); w.setparams((1, 2, r, 0, "NONE", "")); w.writeframes(b"".join(struct.pack("<h", int(32000 * max(-1, min(1, f(i / r))))) for i in range(int(r * s))) * 15); w.close()      # 3 min sem recomeçar: cada recomeço refaz a linha no painel
     nv = lambda t: next({"fraco": .06, "forte": .95, "pausa": 0}[q] for a, b, q in CENA if a <= t < b); grava("sequencia", lambda t: mus(t) * nv(t), 12); grava("silencio", lambda t: 0, 12); grava("chiado", lambda t: .0005 * g.choice((-1, 1)), 12)
     vm(f"cd ~; for x in sequencia silencio chiado; do curl -fsSO {WEB}/$x.wav; done; ls -l *.wav")
 def toca_(nome, arq, vol, laco=True, saida=""):

@@ -17,7 +17,7 @@ Item {
     function icones() {
         const g = bandeja ? bandeja.visibleLayout : null, l = []
         const serve = (i) => i && ("hideImmediately" in i) && ("containsMouse" in i) && ("active" in i)
-        const olhar = (i, n) => { if (serve(i)) l.push(i); else if (i && n < 4) for (const c of i.children) olhar(c, n + 1) }
+        const olhar = (i, n) => { if (serve(i)) l.push(i); if (i && n < 8) for (const c of i.children) olhar(c, n + 1) }      // cada ícone tem duas: a da célula e a do miniaplicativo
         if (g && g.contentItem) for (const c of g.contentItem.children) olhar(c, 0)
         if (g && g.parent) for (const c of g.parent.children) if (c !== g && serve(c)) l.push(c)
         return l
