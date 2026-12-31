@@ -67,5 +67,12 @@ PlasmoidItem {
         Binding { target: controles.item; property: "bandeja"; value: raiz.bandeja }
         Binding { target: controles.item; property: "moldura"; value: moldura }
     }
-    Component.onDestruction: { if (avisos.item) avisos.item.sair(); if (controles.item) controles.item.sair() }
+    // e as dicas dos ícones, que se calam com um painel aberto
+    Loader {
+        id: dicas
+        source: Qt.resolvedUrl("Dicas.qml")
+        onStatusChanged: if (status === Loader.Error) console.warn(diario, "serraos-bandeja: as dicas dos ícones ficam como as do Plasma")
+        Binding { target: dicas.item; property: "bandeja"; value: raiz.bandeja }
+    }
+    Component.onDestruction: { if (dicas.item) dicas.item.sair(); if (avisos.item) avisos.item.sair(); if (controles.item) controles.item.sair() }
 }
