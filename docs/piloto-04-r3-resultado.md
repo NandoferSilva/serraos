@@ -50,7 +50,7 @@ Fernando só viu a linha ao subir o som de teste para 100%. Dois motivos se soma
 | 61% | 0,16 | 27 | 30 |
 | 100% | 0,69 | 193 | 216 |
 
-Na barra do aparelho, a 40%, a linha passa de 2 para 5 pontos no máximo. Ou seja, nos níveis que Fernando usa (40% a 55%), ela quase nunca é vista.
+Na barra do aparelho, a 40%, a linha passa de 2 para 5 pontos no máximo. *(Correção de 31/12: vale só para a saída virtual da VM; numa saída física a leitura chega sem o volume, ver `controles-ajustes-r1-resultado.md`.)* Ou seja, nos níveis que Fernando usa (40% a 55%), ela quase nunca é vista.
 
 **Proposta:** desenhar a linha na mesma escala da barra (raiz cúbica do nível). O som forte a 40% passaria de 5 para cerca de 100 pontos, dentro dos 116 preenchidos, e nunca ultrapassaria o botão. Muda só a largura desenhada; a leitura continua a do Plasma. É conta, ainda não testada na tela.
 
