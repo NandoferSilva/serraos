@@ -7,6 +7,13 @@ exec(compile(F3_[:F3_.index("\npreparar(com_prova=False)")], P3_, "exec"))
 VO, BT, NM, BR = "org.kde.plasma.volume", "org.kde.plasma.bluetooth", "org.kde.plasma.networkmanagement", "org.kde.plasma.brightness"
 NOMES4 = {VO: "volume", BT: "bluetooth", NM: "redes", BR: "brilho"}; WEB = "http://10.0.2.2:8099"
 PAINEL = (2060, 0, 2560, 1100)
+from PIL import ImageChops, ImageFilter
+def igual(a, b, cx=None, tol=8):
+    """a foto inteira, já recortada ou não: até a 0.7.15-1 o recorte caía fora da foto já recortada, e a conta dava sempre zero. O Plasma às vezes desenha o texto com a cor dos subpixels e às vezes sem, na mesma versão: compara-se o cinza, um pouco desfocado"""
+    x, y = [Image.open(f"previa/r07-7-{n}.png").convert("L") for n in (a, b)]
+    if x.size != y.size: return 10**6, f"tamanhos {x.size} {y.size}"
+    if cx and cx[2] <= x.size[0]: x, y = x.crop(cx), y.crop(cx)
+    d = ImageChops.difference(*[i.filter(ImageFilter.GaussianBlur(1.5)) for i in (x, y)]); n = sum(d.histogram()[tol + 1:]); return n, f"maior diferença {d.getextrema()[1]}, pixels acima de {tol}: {n}, onde {d.point(lambda v: 255 if v > tol else 0).getbbox()}, de {x.size}"
 NS5 = [0]
 def S5(codigo, espera=0.2, vezes=15):
     """roda um trecho dentro do Plasma, com a sonda S, e devolve o que ele devolver"""

@@ -7,7 +7,10 @@ Traje {
     property Item lista: null
     readonly property Item fundo: { for (const f of alvo.children) if (f !== raiz && ("imagePath" in f)) return f; return null }
     Encobre { de: raiz; target: raiz.fundo }
+    // na grade não há cartão por baixo: o véu dos cartões entra só sob a marca, para o nome manter 4,5:1 com uma janela clara atrás
+    Rectangle { anchors.fill: marca; radius: 10; color: raiz.cores.veu; visible: raiz.grade && raiz.cores.lidas.veu > 0 }
     Rectangle {
+        id: marca
         anchors.fill: parent
         anchors.leftMargin: 4; anchors.rightMargin: 4; anchors.topMargin: 2; anchors.bottomMargin: 1
         radius: 10

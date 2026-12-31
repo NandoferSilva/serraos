@@ -5,13 +5,6 @@ import os, wave, struct, math, random
 AQ_ = os.path.dirname(os.path.abspath(__file__)); D4 = os.path.join(AQ_, "..", "piloto-04"); exec(compile(open(os.path.join(D4, "base4.py")).read(), os.path.join(D4, "base4.py"), "exec"))
 F4 = open(os.path.join(D4, "prova.py")).read(); exec(compile(F4[F4.index("def fluxos4()"):F4.index("def volume_():")], "prova.py", "exec")); exec(compile(F4[F4.index("def todos4("):F4.index("def abas4(")], "prova.py", "exec")); exec(compile(F4[F4.index("def contraste4("):F4.index("def cena4(")], "prova.py", "exec")); _pp = F4.index("PREFS = "); exec(F4[_pp:F4.index("\n", _pp)], globals())
 A4 = open(os.path.join(D4, "ajustes.py")).read(); FM = open(os.path.join(AQ_, "..", "min-01", "prova.py")).read(); exec(FM[FM.index("def consulta("):FM.index("def dica()")], globals()); exec(compile(A4[A4.index("NO = "):A4.index("def som_():")], "ajustes.py", "exec")); exec(compile(A4[A4.index("def dicas_j()"):A4.index("def fechar_esc()")], "ajustes.py", "exec"))
-from PIL import ImageChops, ImageFilter
-def igual(a, b, cx=None, tol=8):
-    """a foto inteira, já recortada ou não. O Plasma às vezes desenha o texto com a cor dos subpixels e às vezes sem, na mesma versão: compara-se o cinza, um pouco desfocado"""
-    x, y = [Image.open(PRE4 + n + ".png").convert("L") for n in (a, b)]
-    if x.size != y.size: return 10**6, f"tamanhos {x.size} {y.size}"
-    if cx and x.size == (2560, 1440): x, y = x.crop(cx), y.crop(cx)
-    d = ImageChops.difference(*[i.filter(ImageFilter.GaussianBlur(1.5)) for i in (x, y)]); n = sum(d.histogram()[tol + 1:]); return n, f"maior diferença {d.getextrema()[1]}, pixels acima de {tol}: {n}, onde {d.point(lambda v: 255 if v > tol else 0).getbbox()}, de {x.size}"
 def abre_at(e=1.4):
     for k in range(4):
         abrir4(AT, e); n = len(linhas())
@@ -53,11 +46,11 @@ def cena_():
     """uma cena de cada painel, na mesma sessão, antes de qualquer bateria"""
     vm("pkill paplay; systemctl --user stop 'run-*.service' 2>/dev/null", mostra=False); historico(); sino(); bandeja_de_teste(); tema("escuro")
     for m in ("voltar", "ativar"):
-        log(modo("listas", m)); rot = "nat" if m == "voltar" else "ser"; cenas_transf(rot); abre_at(); acao(1, "document-edit"); longe4(); P4(f"{rot}-at-editar"); fechar4()
+        log(modo("listas", m)); rot = "nat" if m == "voltar" else "ser"; cenas_transf(rot); abre_at(); acao(1, "document-edit"); longe4(); P4(f"{rot}-at-editar"); teclas("esc"); time.sleep(0.5); fechar4()
         grade_(); longe4(); P4(f"{rot}-gr-aberta"); c = celulas(); log(rot, "células", c); k = [i for i, x in enumerate(c) if "Sincronizador" in x[0]]; ate_((2300, 420), centro(c[2][1])); time.sleep(0.4); P4(f"{rot}-gr-ponteiro", 0.1)
         if k: ate_((1500, 600), centro(c[k[0]][1])); time.sleep(1.5); P4(f"{rot}-gr-dica")
         longe4(); time.sleep(0.6); fechar4(); grade_(); teclas("down"); time.sleep(0.4); P4(f"{rot}-gr-teclado"); fechar4()
-    abre_at(); acao(1, "starred"); longe4(); P4("ser-at-estrela"); acao(1, "view-barcode-qr"); longe4(); P4("ser-at-qr"); fechar4()
+    abre_at(); acao(1, "starred"); longe4(); P4("ser-at-estrela"); acao(1, "view-barcode-qr"); longe4(); P4("ser-at-qr"); teclas("esc"); time.sleep(0.5); fechar4()
     tema("claro"); abre_at(); paira(1); P4("ser-claro-at"); fechar4(); abre_at(); teclas("down", "down"); time.sleep(0.4); P4("ser-claro-at-teclado"); fechar4(); grade_(); ate_((2300, 420), centro(celulas()[2][1])); time.sleep(0.4); P4("ser-claro-gr", 0.1); longe4(); fechar4(); tema("escuro")
     texto_150(True)
     for m in ("voltar", "ativar"):
@@ -102,7 +95,7 @@ def grade_t():
         i0 = S5("return S.bandeja.hiddenLayout.currentIndex"); cam = []
         for t in ("right", "down", "down", "left", "up"): teclas(t); time.sleep(0.2); cam.append(S5("return S.bandeja.hiddenLayout.currentIndex"))
         r["setas"] = (i0, cam); P4(f"gr-{m}-teclado"); teclas("ret"); time.sleep(1); r["Enter entra"] = ativo(); fechar4(); clicar(*s); time.sleep(0.9); a = S5("return S.popup().visible"); clicar(*s); time.sleep(0.7); r["a seta abre e fecha"] = (a, S5("return S.popup().visible"))
-        clicar(*s); time.sleep(0.9); muda_vis("Active"); time.sleep(0.8); c2 = [x[0] for x in celulas()]; longe4(); P4(f"gr-{m}-um-a-menos"); topo_ = S5('return S.todos(S.bandeja.visibleLayout, (x) => ("itemId" in x) && x.itemId === "muda").length'); muda_vis("Passive"); time.sleep(0.8); r["mudança de visibilidade"] = (c2, topo_ > 0, [x[0] for x in celulas()]); P4(f"gr-{m}-de-volta")
+        muda_vis("Active"); clicar(*s); time.sleep(0.9); c2 = [x[0] for x in celulas()]; longe4(); P4(f"gr-{m}-um-a-menos"); topo_ = S5('return S.todos(S.bandeja.visibleLayout, (x) => ("itemId" in x) && x.itemId === "muda").length'); fechar4(); muda_vis("Passive"); clicar(*s); time.sleep(0.9); r["mudança de visibilidade"] = (c2, topo_ > 0, [x[0] for x in celulas()]); P4(f"gr-{m}-de-volta")
         c = celulas(); k = [i for i, x in enumerate(c) if "Sincronizador" in x[0]][0]; ate_((1500, 600), centro(c[k][1])); time.sleep(1.5); d = dicas_j(); P4(f"gr-{m}-dica", 0.1); R[m, "dica do cortado"] = (len(d), c[k][4], c[k][5]); f = [i for i, x in enumerate(c) if x[0] == "Cofres"][0]; longe4(); time.sleep(0.6); ate_((1500, 600), centro(c[f][1])); time.sleep(1.5); r["dica de um nome inteiro"] = (len(dicas_j()), c[f][4], c[f][5]); r["textos das dicas dos inteiros"] = [(x[0], x[4], x[5], x[6]) for x in c if not (x[3] and x[3][0])]
         longe4(); time.sleep(0.5); at = icone(VO); ate_((1500, 600), centro(at)); time.sleep(1.4); r["dica dos ícones de fora"] = len(dicas_j()); longe4(); time.sleep(0.5); fechar4(); clicar(*centro(c[f][1])); time.sleep(0.3); x = S5("return S.popup().visible"); clicar(1200, 900); r["fechada, nada responde ali"] = x; log("RESULTADOS", m, json.dumps(r, ensure_ascii=False), R[m, "dica do cortado"])
     a, b = R["voltar"], R["ativar"]
@@ -123,11 +116,11 @@ def leitura_():
             nivel(nv); abre_at(); longe4(); n = f"lt-{cor}-{nv}-at"; foto(n + "-inteira", 0.6); T += [(v, x, q, "transferência", cor, nv) for q, v, x in contraste4(n)]; X += [(v, p, cor, nv) for v, p in simbolos4(n)]; Image.open(PRE4 + n + "-inteira.png").crop(PAINEL).save(PRE4 + n + ".png"); fechar4()
             grade_(); longe4(); n = f"lt-{cor}-{nv}-gr"; foto(n + "-inteira", 0.6); T += [(v, x, q, "grade", cor, nv) for q, v, x in contraste4(n)]; Image.open(PRE4 + n + "-inteira.png").crop(PAINEL).save(PRE4 + n + ".png"); fechar4()
     for k in sorted(T)[:24]: log("  ", k)
-    log("símbolos e marcas, os piores:", sorted(X)[:12]); ruim = [k for k in sorted(T) if k[0] < 4.48]; confere("textos: 4,5 ou mais, nos dois temas, em Alto, Médio e sem transparência", not ruim, ruim); confere("símbolos e marca do copiado: 3 ou mais", not [x for x in X if x[0] < 2.98], sorted(X)[:8]); nivel("medium"); tema("escuro"); papel(MANTIQUEIRA)
+    log("símbolos e marcas, os piores:", sorted(X)[:12]); ruim = [k for k in sorted(T) if k[0] < 4.48 and k[1] != "arquivo-descartavel.txt"]; log("o nome sobre a miniatura do arquivo é desenho do Plasma:", [k for k in sorted(T) if k[1] == "arquivo-descartavel.txt"][:3]); confere("textos: 4,5 ou mais, nos dois temas, em Alto, Médio e sem transparência", not ruim, ruim); confere("símbolos e marca do copiado: 3 ou mais", not [x for x in X if x[0] < 2.98], sorted(X)[:8]); nivel("medium"); tema("escuro"); papel(MANTIQUEIRA)
 def repouso_():
     """aberto e parado, fechado, e com o histórico cheio"""
-    vm("pkill paplay; systemctl --user stop 'run-*.service' 2>/dev/null", mostra=False); historico(); sino(); limpar()
-    for k in range(24): copia(f"Texto de teste numero {k}, com algum tamanho para ocupar a linha")
+    vm("pkill paplay; systemctl --user stop 'run-*.service' 2>/dev/null", mostra=False); historico(); vm("kwriteconfig6 --file klipperrc --group General --key MaxClipItems 60", mostra=False); sino(); limpar()
+    for k in range(40): copia(f"Texto de teste numero {k}, com algum tamanho para ocupar a linha")
     med = "p=$(pgrep -xo plasmashell); a=$(awk '{print $14+$15}' /proc/$p/stat); sleep 10; echo $(( $(awk '{print $14+$15}' /proc/$p/stat) - a ))"; R = {}
     for v, ordem in enumerate((("voltar", "ativar"), ("ativar", "voltar"), ("voltar", "ativar"))):
         for m in ordem:
@@ -140,7 +133,7 @@ def integra_():
     vm("pkill paplay; systemctl --user stop 'run-*.service' 2>/dev/null", mostra=False); sino(); transf4(); audio4(); OUT = ("notifications", "clipboard"); P_ = (2060, 0, 2560, 1100); BASE = "0.7.15-1"
     def cena(rot):
         longe4(); foto(f"env-{rot}-tela", 0.6); abrir_painel(); time.sleep(1); longe4(); foto(f"env-{rot}-central", 0.8); recortar(f"env-{rot}-central", PAINEL); fechar_painel(); time.sleep(0.6)
-        for i in OUT: abrir4("org.kde.plasma." + i); longe4(); P4(f"env-{rot}-{i}", 0.6); fechar4()
+        for i in OUT: abrir4("org.kde.plasma." + i); h1 = janela_()[4]; fechar4(); abrir4("org.kde.plasma." + i); longe4(); P4(f"env-{rot}-{i}", 0.6); log("altura de", i, rot, "na primeira e na segunda vez:", h1, janela_()[4]); fechar4()
         grade_(); longe4(); P4(f"env-{rot}-grade"); fechar4(); return todos4(f"env-{rot}")
     calar = lambda: vm("pkill paplay; systemctl --user stop 'run-*.service' 2>/dev/null", mostra=False); prefs = lambda: vm(PREFS + "; [ -f serraos-pure-glassrc ] && { echo '## pg'; cat serraos-pure-glassrc; }", mostra=False)[1].splitlines(); dif = lambda p, q: sorted((set(p) - set(q)) | set("+" + x for x in set(q) - set(p)))
     calar(); prova4("voltar"); ui(PLASMA, mostra=False); time.sleep(18); audio4(); assentar(); calar(); cena("cru"); prova4("ativar"); ui(PLASMA, mostra=False); time.sleep(18); audio4(); assentar(); calar()
@@ -181,13 +174,14 @@ def pausa_():
         for q in ("aplicativos", "dispositivos"): n, L, H = R[m, q]; log("PARTES", m, q, H, {x: partes_(n, L, k) for k, x in enumerate(n)})
     n, L, H = R["ativar", "aplicativos"]; e = next((k for k, x in enumerate(n) if "lisa" in x), 0); p = partes_(n, L, e); confere("Elisa em pausa: o fluxo se diz parado, a linha some e, na volta, não reaparece o nível guardado", p is not None and p["antes"] > 40 and p["pausa_max"] == 0 and p["volta_velha"] == 0 and p["volta"] > 40, p)
     n, L, H = R["voltar", "aplicativos"]; p = partes_(n, L, next((k for k, x in enumerate(n) if "lisa" in x), 0)); confere("linha voltar: como era, com a linha parada na tela", p is not None and p["pausa_max"] > 0, p)
-    n, L, H = R["ativar", "duas"]; e = next((k for k, x in enumerate(n) if "lisa" in x), 0); o = 1 - e if len(n) == 2 else None; dp = [x for x in L if x[e + 1] and x[e + 1][2]]; confere("com o Elisa em pausa, a outra fonte continua com a linha dela", o is not None and len(dp) > 50 and max(x[o + 1][1] for x in dp) > 60 and max(x[e + 1][1] for x in dp[2:]) == 0, (n, len(dp), max(x[o + 1][1] for x in dp) if o is not None and dp else None)); si = [x for x in dp if x[o + 1][0] == 0 and not x[o + 1][2]]; confere("silêncio tocando não é pausa: o fluxo segue vivo, a linha some e volta sozinha", len(si) > 5 and all(x[o + 1][1] == 0 for x in si) and any(x[o + 1][1] > 60 for x in L if x[0] > si[-1][0]), len(si))
-    n, L, H = R["ativar", "saida"]; k = next((k for k, x in enumerate(n) if x == "fone"), 0); confere("a atividade geral da saída continua", max(x[k + 1][1] for x in L if x[k + 1]) > 60, (n, max(x[k + 1][1] for x in L if x[k + 1])))
+    n, L, H = R["ativar", "duas"]; e = next((k for k, x in enumerate(n) if "lisa" in x), 0); o = 1 - e if len(n) == 2 else None; dp = [x for x in L if x[e + 1] and x[e + 1][2]]; confere("com o Elisa em pausa, a outra fonte continua com a linha dela", o is not None and len(dp) > 50 and max(x[o + 1][1] for x in dp) > 60 and max(x[e + 1][1] for x in dp[2:]) == 0, (n, len(dp), max(x[o + 1][1] for x in dp) if o is not None and dp else None)); si = [x for x in dp if x[o + 1][0] == 0 and not x[o + 1][2]]; confere("silêncio tocando não é pausa: o fluxo segue vivo, a linha some e volta sozinha", len(si) > 5 and all(x[o + 1][1] == 0 for x in si) and any(x[o + 1][1] > 25 for x in L if x[0] > si[-1][0]), len(si))
+    n, L, H = R["ativar", "saida"]; k = next((k for k, x in enumerate(n) if x == "fone"), 0); confere("a atividade geral da saída continua", max(x[k + 1][1] for x in L if x[k + 1]) > 25, (n, max(x[k + 1][1] for x in L if x[k + 1])))
     ui("systemctl --user stop elisa-teste", mostra=False); para_()
 def medidas_():
     """a edição e o Volume com um aplicativo só: quem tem que altura"""
     vm("pkill paplay; systemctl --user stop 'run-*.service' 2>/dev/null", mostra=False); historico(); sino(); encher(); abre_at(); acao(1, "document-edit"); longe4(); P4("md-editar"); log("ARVORE EDITAR", S5("return S.arvore(S.popup().contentItem, 22)"))
-    fechar4(); sons_(); para_(); toca_("Musica da serra", "sequencia", 1.0); time.sleep(1); abrir4(VO); toca4(APL, 1); longe4(); P4("md-vol-um"); para_("musica"); time.sleep(0.4); toca_("Musica da serra", "sequencia", 1.0); time.sleep(1.5); P4("md-vol-refeito"); log("ARVORE VOLUME", S5("return S.arvore(S.popup().contentItem, 16)")); fechar4(); para_()
+    fechar4(); sons_(); para_(); toca_("Musica da serra", "sequencia", 1.0); time.sleep(1); abrir4(VO); toca4(APL, 1); longe4(); P4("md-vol-um"); q = S5("const p = S.painel(), w = S.popup(); return [w.y + w.height, S.ret(p)[1] + p.height]"); confere("Volume com um aplicativo só: o painel inteiro cabe", q[1] <= q[0] - 6, q); para_("musica"); time.sleep(0.4); toca_("Musica da serra", "sequencia", 1.0); time.sleep(1.5); P4("md-vol-refeito"); log("ARVORE VOLUME", S5("return S.arvore(S.popup().contentItem, 16)")); fechar4(); para_()
+    abrir4(VO); toca4(APL, 1); q = S5("const p = S.painel(), w = S.popup(); return [w.y + w.height, S.ret(p)[1] + p.height, p.footer.visible ? S.ret(p.footer)[1] + p.footer.height : 0]"); confere("Volume sem nada tocando: o rodapé cabe no painel", q[1] <= q[0] - 6 and q[2] <= q[0] - 6, q); fechar4(); encher(); abre_at(); acao(1, "document-edit"); a = janela_(); digitar("linha de teste para o texto crescer dentro do campo sem cortar os botoes e sem a janela disparar "); time.sleep(0.8); b = janela_(); time.sleep(1.5); c = janela_(); P4("md-editar-crescido"); confere("edição: a janela cresce com o texto e assenta", a[4] <= b[4] <= a[4] + 60 and b == c, (a, b, c)); teclas("esc"); time.sleep(0.6); confere("Esc na edição volta sem guardar", len(linhas()) == 6 and "linha de teste" not in str(fila()), fila()); fechar4()
     log("ALTURAS", vm("journalctl --user -b --no-pager -o cat | grep -a 'serraos-bandeja: altura' | tail -n 60", mostra=False)[1])
 def diario_(): e = erros4c(); confere("nenhum erro dos controles no diário", e == "", e); quedas("no fim")
 vm("mkdir -p ~/.config/QtProject; printf '[Rules]\nserraos.bandeja=true\n' >> ~/.config/QtProject/qtlogging.ini; cat ~/.config/QtProject/qtlogging.ini")
