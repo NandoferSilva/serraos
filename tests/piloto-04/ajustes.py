@@ -51,7 +51,9 @@ def som_():
         for m in ("voltar", "ativar"):
             modo("linha", m); toca_("Navegador", "silencio", .4); toca_("Musica da serra", "sequencia", .4); time.sleep(1.5); abrir4(VO); toca4(APL, 1.2); longe4()
             L, n = ouvir(13); log("AMOSTRAS", cor, m, json.dumps(L[::4])); r = [resumo(L, k + 1) for k in range(n)]; log("LINHA", cor, m, "a 40%:", r); globals().setdefault("RS", {})[cor, m] = r
-            toca_("Musica da serra", "sequencia", .4); time.sleep(0.35); filmar(f"{cor}-{m}", 12.2, cx); P4(f"aj-{cor}-{m}"); fechar4()
+            for q, ok in (("forte", lambda v: v > .0065), ("fraco", lambda v: 0 < v < .0045)):
+                w = sorted(x[k][1] for x in L for k in range(1, n + 1) if ok(x[k][0])); log("TRECHO", cor, m, q, dict(n=len(w), p5=w[len(w) // 20], mediana=w[len(w) // 2], p95=w[int(len(w) * .95)], no_limite=round(sum(v >= 105.5 for v in w) / len(w), 3)) if w else None)
+            filmar(f"{cor}-{m}", 12.2, cx); P4(f"aj-{cor}-{m}"); fechar4()
     A = RS["escuro", "ativar"]; mu, si = max(A, key=lambda r: r["max"]), min(A, key=lambda r: r["max"])
     confere("a 40%: a linha da música passa bem da de antes, e a fonte em silêncio não tem linha", mu["max"] > 80 and mu["max"] > 1.5 * max(r["max"] for r in RS["escuro", "voltar"]) and si["max"] == 0, (RS)); confere("a linha some na pausa", mu["min"] == 0, mu); confere("a linha nunca passa do botão e não fica colada nele", mu["max"] <= mu["cheio"] - 9.5 and mu["colada"] < .25, mu)
     # 55%, mudo de A com B tocando, zero e retorno
@@ -65,6 +67,19 @@ def som_():
     esc = lambda: vm("LC_ALL=C pactl -f json list source-outputs | grep -o PlasmaPA-VolumeMeter | wc -l", mostra=False)[1].strip(); toca_("Musica da serra", "sequencia", .4); R = {}
     for m in ("voltar", "ativar"): modo("linha", m); f0 = esc(); abrir4(VO); a = esc(); toca4(APL, 1.2); b = esc(); fechar4(); time.sleep(1.5); R[m] = (f0, a, b, esc())
     confere("as mesmas leituras de som de antes, e nenhuma com o painel fechado", R["voltar"] == R["ativar"] and R["ativar"][0] == R["ativar"][3] == "0", R); para_()
+def recomeco_():
+    """um som que começa com o painel já aberto: a leitura do Plasma se liga sempre?"""
+    sons_(); para_(); vm("pkill paplay; systemctl --user stop 'run-*.service' 2>/dev/null", mostra=False); abrir4(VO); toca4(APL, 1.0); longe4(); LE = """const b = S.todos(S.painel(), (x) => S.vista(x) && x instanceof T.Slider && ("volumeObject" in x)).filter((b) => b.volumeObject && String(b.volumeObject.properties["application.name"]).indexOf("Musica") === 0)[0]; if (!b) return null; const c = S.todos(b, (x) => x.objectName === "serraos-linha")[0], m = b.data ? [...b.data].filter((x) => x && ("available" in x))[0] : null; return [+b.volume.toFixed(5), c && c.visible ? Math.round(c.width) : 0, b.volumeObject.deviceIndex, m ? m.available : null]"""
+    for m in ("voltar", "ativar", "voltar", "ativar"):
+        modo("linha", m); V, cura = [], []
+        for k in range(12):
+            toca_("Musica da serra", "sequencia", .4); time.sleep(2.2); r = [S5(LE) for _ in range(3)]; vivo = any(x and x[0] > 0 for x in r); V.append(vivo)
+            if not vivo: S5(LE[:LE.index("const c = ")] + "b.showVolumeIndicator = false; b.showVolumeIndicator = true; return 1"); time.sleep(0.8); r2 = [S5(LE) for _ in range(3)]; cura.append(any(x and x[0] > 0 for x in r2)); log("sem leitura:", r, "depois de religar a mesma leitura:", r2)
+        log("RECOMECO", m, "com leitura:", sum(V), "de", len(V), "curadas:", sum(cura), "de", len(cura))
+    # e o som que já tocava quando o painel abre
+    fechar4(); V = []
+    for k in range(10): abrir4(VO); toca4(APL, 1.0); r = [S5(LE) for _ in range(3)]; V.append(any(x and x[0] > 0 for x in r)); fechar4()
+    confere("som já tocando quando o painel abre: a linha aparece sempre", all(V), V); para_()
 def saidas_():
     """a mesma música numa saída virtual, numa que não aplica o volume na leitura e na placa de som da VM"""
     sons_(); para_(); vm("pkill paplay; systemctl --user stop 'run-*.service' 2>/dev/null; pactl load-module module-null-sink sink_name=fisica \"sink_properties='device.description=\\\"Saida sem volume na leitura\\\" monitor.channel-volumes=false node.virtual=false'\"; lspci | grep -i audio; pactl list short sinks", mostra=True)
@@ -161,7 +176,7 @@ def integra_():
     I = {n: igual(f"env-antes-{n}", f"env-volta-{n}", P_, 14) for n in ("central", "grade", "volume", "bluetooth", "redes", "brilho") + OUT}; confere("depois da volta: tudo igual ao de antes", all(v[0] < 150 for v in I.values()), I)
 def diario_(): e = erros4c(); confere("nenhum erro dos controles no diário", e == "", e); x = vm("journalctl --user -b --no-pager -o cat | grep -a -E 'Dicas.qml|serraos-bandeja: (as dicas|sem)' | tail -n 5", mostra=False)[1]; confere("nem das dicas", x == "", x); quedas("no fim")
 cenario4(QUAIS != ["integra"])
-for n, f in (("som", som_), ("saidas", saidas_), ("dicas", dicas_), ("integra", integra_)):
+for n, f in (("som", som_), ("recomeco", recomeco_), ("saidas", saidas_), ("dicas", dicas_), ("integra", integra_)):
     if n in QUAIS: parte(n, f)
 if "integra" not in QUAIS: parte("diario", diario_)
 fim()
