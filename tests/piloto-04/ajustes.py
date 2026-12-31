@@ -70,15 +70,23 @@ def som_():
 def recomeco_():
     """um som que começa com o painel já aberto: a leitura do Plasma se liga sempre?"""
     sons_(); para_(); vm("pkill paplay; systemctl --user stop 'run-*.service' 2>/dev/null", mostra=False); abrir4(VO); toca4(APL, 1.0); longe4(); LE = """const b = S.todos(S.painel(), (x) => S.vista(x) && x instanceof T.Slider && ("volumeObject" in x)).filter((b) => b.volumeObject && String(b.volumeObject.properties["application.name"]).indexOf("Musica") === 0)[0]; if (!b) return null; const c = S.todos(b, (x) => x.objectName === "serraos-linha")[0], m = b.data ? [...b.data].filter((x) => x && ("available" in x))[0] : null; return [+b.volume.toFixed(5), c && c.visible ? Math.round(c.width) : 0, b.volumeObject.deviceIndex, m ? m.available : null]"""
+    N = {}
     for m in ("voltar", "ativar", "voltar", "ativar"):
-        modo("linha", m); V, cura = [], []
+        modo("linha", m); V = []
         for k in range(12):
-            toca_("Musica da serra", "sequencia", .4); time.sleep(2.2); r = [S5(LE) for _ in range(3)]; vivo = any(x and x[0] > 0 for x in r); V.append(vivo)
-            if not vivo: S5(LE[:LE.index("const c = ")] + "b.showVolumeIndicator = false; b.showVolumeIndicator = true; return 1"); time.sleep(0.8); r2 = [S5(LE) for _ in range(3)]; cura.append(any(x and x[0] > 0 for x in r2)); log("sem leitura:", r, "depois de religar a mesma leitura:", r2)
-        log("RECOMECO", m, "com leitura:", sum(V), "de", len(V), "curadas:", sum(cura), "de", len(cura))
+            toca_("Musica da serra", "sequencia", .4); time.sleep(2.2); r = [S5(LE) for _ in range(3)]; V.append(any(x and x[0] > 0 and x[3] for x in r)); (None if V[-1] else log("sem leitura:", r))
+        n = vm("LC_ALL=C pactl -f json list source-outputs | grep -o PlasmaPA-VolumeMeter | wc -l", mostra=False)[1].strip(); log("RECOMECO", m, "com leitura:", sum(V), "de", len(V), "leituras abertas:", n); N[m] = N.get(m, []) + [(sum(V), n)]
+    confere("som que começa com o painel aberto: a linha aparece sempre, com uma leitura só", all(x == (12, "1") for x in N["ativar"]), N)
+    # o som muda de saída com o painel aberto
+    for m in ("voltar", "ativar"):
+        modo("linha", m); toca_("Musica da serra", "sequencia", .4); time.sleep(1); fechar4(); abrir4(VO); toca4(APL, 1.0); R = []
+        for d in ("ryzen", "fone", "dell", "fone"):
+            vm(f"pactl move-sink-input $(LC_ALL=C pactl -f json list sink-inputs | python3 -c 'import json,sys; print([x[\"index\"] for x in json.load(sys.stdin) if x[\"properties\"].get(\"application.name\")==\"Musica da serra\"][0])') {d}", mostra=False); time.sleep(1.2); r = [S5(LE) for _ in range(8)]; R.append(any(x and x[0] > 0 for x in r))
+        log("MUDANCA DE SAIDA", m, R); N["muda", m] = R
+    confere("o som muda de saída: a linha continua", all(N["muda", "ativar"]), N)
     # e o som que já tocava quando o painel abre
     fechar4(); V = []
-    for k in range(10): abrir4(VO); toca4(APL, 1.0); r = [S5(LE) for _ in range(3)]; V.append(any(x and x[0] > 0 for x in r)); fechar4()
+    for k in range(10): abrir4(VO); toca4(APL, 1.0); r = [S5(LE) for _ in range(3)]; V.append(all(x and x[3] for x in r)); fechar4()
     confere("som já tocando quando o painel abre: a linha aparece sempre", all(V), V); para_()
 def saidas_():
     """a mesma música numa saída virtual, numa que não aplica o volume na leitura e na placa de som da VM"""
