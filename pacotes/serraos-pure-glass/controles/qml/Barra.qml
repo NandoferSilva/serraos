@@ -16,16 +16,20 @@ Traje {
     // a da barra inteira. O som de um aplicativo já chega com o volume dele aplicado. O de uma saída física, não (monitor.channel-volumes, do
     // PipeWire, vem desligado; as saídas virtuais o ligam), nem o de quem está gravando: aí o volume da barra entra aqui, uma vez só.
     readonly property var som: volume ? alvo.volumeObject : null
-    // O Plasma só tenta ouvir um aplicativo quando a barra dele aparece. Se o som começou com o painel aberto, ainda não se sabe em que saída ele está,
-    // e a leitura não se liga; se ele muda de saída, a leitura fica presa na antiga. Quando a saída muda, a mesma leitura do Plasma é religada
-    readonly property QtObject leitor: { if (volume) for (const x of alvo.data) if (x && ("available" in x) && ("target" in x)) return x; return null }
+    // O Plasma só tenta ouvir um aplicativo quando a barra dele aparece. Se o som começou com o painel aberto, muitas vezes ainda não se sabe em
+    // que saída ele está, e a leitura não se liga mais. Quando a saída fica conhecida, religa-se a mesma leitura do Plasma, sem abrir outra
+    property QtObject leitor: null
     function religar() {
-        if (!leitor || Preferencia.linhaDoPlasma || !alvo.visible || !alvo.showVolumeIndicator) return
+        if (!leitor || leitor.available || Preferencia.linhaDoPlasma || !alvo.visible || !alvo.showVolumeIndicator) return
         alvo.showVolumeIndicator = false
         alvo.showVolumeIndicator = true
     }
-    Connections { target: raiz.som && ("deviceIndex" in raiz.som) ? raiz.som : null; ignoreUnknownSignals: true; function onDeviceIndexChanged() { raiz.religar() } }
-    Component.onCompleted: if (leitor && !leitor.available) religar()
+    Connections { target: raiz.som && ("deviceIndex" in raiz.som) ? raiz.som : null; function onDeviceIndexChanged() { raiz.religar() } }
+    Component.onCompleted: {
+        if (!volume) return
+        for (const x of alvo.data) if (x && ("available" in x) && ("target" in x)) leitor = x
+        religar()
+    }
     readonly property real cem: volume && alvo.to > 0 ? 65536 / alvo.to : 1                  // onde fica o 100%: no fim da barra, ou a dois terços com o limite ampliado
     readonly property real ganho: volume ? alvo.value / 65536 : 0
     readonly property bool semGanho: {
