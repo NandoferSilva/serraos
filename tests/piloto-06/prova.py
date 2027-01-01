@@ -4,7 +4,10 @@ descartáveis, a bateria é a de teste do próprio kernel, e a segunda tela é u
 PARTES: cena (cada destino, antes e depois, na mesma VM), bateria, tela2."""
 import os, socket, json as js_
 AQ_ = os.path.dirname(os.path.abspath(__file__)); D4 = os.path.join(AQ_, "..", "piloto-04"); exec(compile(open(os.path.join(D4, "base4.py")).read(), os.path.join(D4, "base4.py"), "exec"))
+F4 = open(os.path.join(D4, "prova.py")).read(); exec(compile(F4[F4.index("def todos4("):F4.index("def abas4(")], "prova.py", "exec")); exec(compile(F4[F4.index("def contraste4("):F4.index("def cena4(")], "prova.py", "exec")); _pp = F4.index("PREFS = "); exec(F4[_pp:F4.index("\n", _pp)], globals())
+def modo(q, a): r = ui(f"serraos-pure-glass {q} {a}", 60)[1]; time.sleep(1.5); return r
 QUAIS = (os.environ.get("PARTES") or "cena").split(); DD, EN, TE = "org.kde.plasma.devicenotifier", "org.kde.plasma.battery", "org.kde.kscreen"; BASE = "0.7.16-1"; os.environ["ROT"] = ""
+def centro(r): return round(r[0] + r[2] / 2), round(r[1] + r[3] / 2)
 def qmp6(*m):
     s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM); s.connect("qmp.sock"); s.settimeout(10); f = s.makefile("rw"); f.readline(); r = []
     for x in ({"execute": "qmp_capabilities"},) + m:
@@ -52,6 +55,52 @@ def cena_():
     for n, t in (("energia", EN), ("telas", TE)): abrir4(t); longe4(); P4(f"claro-{n}", 0.7); fechar4()
     texto_150(True)
     for n, t in (("discos-vazio", DD), ("energia", EN), ("telas", TE)): abrir4(t); longe4(); P4(f"150-{n}", 0.7); log("150", n, janela_()); fechar4()
+def no_disco(t, cod): return S5(f'const i = {ITEM}.find((x) => x.title.indexOf("{t}") >= 0); if (!i) return "sem a unidade"; {cod}')
+def discos_():
+    """o que muda de estado: montar, abrir, falhar ao remover, remover, desplugar. Tudo pelo painel, e conferido no sistema"""
+    espeta("curta"); espeta("longa"); abrir4(DD); u = unidades(); confere("duas unidades, sem espaço antes de montar", len(u) == 2 and all(x[3] == 0 for x in u), u)
+    p = no_disco("Fotografias", "return S.ret(S.todos(i, (x) => x instanceof T.ToolButton && S.vista(x))[0])"); clicar(*centro(p)); time.sleep(0.25); P4("dc-montando", 0.05); time.sleep(5); w = vm("findmnt -rno TARGET,FSTYPE | grep /run/media; pgrep -a dolphin; ps -eo args | grep -i [d]olphin | head -3", mostra=False)[1]; log("clique em Montar e abrir:", w); confere("Montar e abrir monta de verdade e abre o gerenciador no lugar certo", "Fotografias" in w and "dolphin" in w, w); foto("dc-dolphin"); vm("pkill dolphin", mostra=False); time.sleep(1); fechar4(); abrir4(DD); longe4(); P4("dc-montada", 0.6); u = unidades(); log(u)
+    e = S5("const r = S.todos(S.painel(), (x) => x.objectName === 'serraos-espaco' && S.vista(x))[0]; return r ? [r.width, r.children[0].width] : null"); m = [x for x in u if "Fotografias" in x[0]][0]; df = vm("df -B1 --output=size,avail /run/media/teste/Foto* | tail -n 1", mostra=False)[1].split(); esp = 1 - m[2] / m[3]; confere("a barra segue os números que o Plasma escreve, e eles batem com o sistema", e and abs(e[1] / e[0] - esp) < 0.01 and abs(int(df[0]) - m[3]) < 3e7, (e, round(esp, 3), m[1], df))
+    no_disco("Fotografias", "i.expand(); return 1"); time.sleep(1.2); longe4(); P4("dc-aberta", 0.5); no_disco("Fotografias", "i.collapse(); return 1"); time.sleep(0.8)
+    vm("systemd-run --user --collect -q --unit=segura tail -f /run/media/teste/Foto*/fotografias-de-teste.bin; export XDG_RUNTIME_DIR=/run/user/$(id -u); systemd-run --user --collect -q --unit=segura bash -c 'exec tail -f /run/media/teste/Foto*/*.bin > /dev/null'", mostra=False); time.sleep(1); REM = "i.defaultActionButtonAction.trigger(); return i.defaultActionButtonAction.text"
+    log(no_disco("Fotografias", REM)); time.sleep(5); longe4(); P4("dc-recusa", 0.4); u = unidades(); mt = vm("findmnt -rno TARGET | grep -c /run/media", mostra=False)[1].strip(); confere("remoção recusada: a mensagem é a do Plasma, a unidade continua montada e nada se anuncia como pronto", mt == "1" and len(u) == 2 and "segurança" not in str([x[1] for x in u]), (mt, u))
+    vm("export XDG_RUNTIME_DIR=/run/user/$(id -u); systemctl --user stop segura", mostra=False); time.sleep(1); log(no_disco("Fotografias", REM)); time.sleep(0.5); P4("dc-removendo", 0.1); time.sleep(4); longe4(); P4("dc-removida", 0.4); u = unidades(); mt = vm("findmnt -rno TARGET | grep -c /run/media", mostra=False)[1].strip(); confere("removida com o sistema já desmontado; a outra unidade não mudou", mt == "0" and [x[1] for x in u if x[0] == "PENDRIVE"] == [""], (mt, u))
+    tira("longa"); u = unidades(); longe4(); P4("dc-resta", 0.4); confere("desplugada a comprida, sobra só a outra", [x[0] for x in u] == ["PENDRIVE"], u)
+    fechar4(); abrir4(DD); mover(1200, 1000); teclas("down"); time.sleep(0.4); P4("dc-teclado"); log("foco:", S5("const f = S.popup().activeFocusItem; return f ? [String(f).slice(0, 40), f.title || f.text || ''] : null")); teclas("ret"); time.sleep(5); mt = vm("findmnt -rno TARGET | grep /run/media", mostra=False)[1].strip(); confere("pelo teclado: seta e Enter montam a unidade", "PENDRIVE" in mt, mt); vm("pkill dolphin", mostra=False); fechar4()
+    texto_150(True); abrir4(DD); longe4(); P4("dc-150", 0.6); log("150:", unidades()); fechar4(); espeta("longa"); abrir4(DD); longe4(); P4("dc-150-duas", 0.6); fechar4(); texto_150(False); tira("curta"); time.sleep(1); abrir4(DD); tira("longa"); time.sleep(1); longe4(); P4("dc-vazio-depois"); h = janela_(); fechar4(); abrir4(DD); confere("lista vazia: a mesma altura ao esvaziar e ao abrir", h == janela_(), (h, janela_())); fechar4()
+def leitura_():
+    """o pior fundo: escuro sobre branco puro e claro sobre preto"""
+    T = []; espeta("curta"); espeta("longa"); abrir4(DD); no_disco("PENDRIVE", "i.defaultActionButtonAction.trigger(); return 1"); time.sleep(5); vm("pkill dolphin", mostra=False); fechar4(); inibe(True)
+    for cor, pp in (("escuro", "branco"), ("claro", "preto")):
+        tema(cor); papel(f"/home/teste/papeis/{pp}.png"); time.sleep(2)
+        for nv in ("high", "medium", "off"):
+            nivel(nv)
+            for q_, t in (("discos", DD), ("energia", EN), ("telas", TE)):
+                abrir4(t); (no_disco("PENDRIVE", "i.expand(); return 1") if t == DD else None); time.sleep(1); longe4(); n = f"lt-{cor}-{nv}-{q_}"; foto(n + "-inteira", 0.6); T += [(v, x, q, q_, cor, nv) for q, v, x in contraste4(n)]; Image.open(PRE4 + n + "-inteira.png").crop(PAINEL).save(PRE4 + n + ".png"); fechar4()
+    for k in sorted(T)[:24]: log("  ", k)
+    confere(f"{len(T)} leituras: textos 4,5 ou mais, barras e chaves 3 ou mais", not [k for k in T if k[0] < (4.48 if k[2] == "texto" else 2.98)], [k for k in sorted(T) if k[0] < (4.48 if k[2] == "texto" else 2.98)]); nivel("medium"); tema("escuro"); papel(MANTIQUEIRA); inibe(False); tira("curta"); tira("longa")
+def repouso_():
+    vm("pkill paplay; systemctl --user stop 'run-*.service' 2>/dev/null", mostra=False); espeta("curta"); med = "p=$(pgrep -xo plasmashell); a=$(awk '{print $14+$15}' /proc/$p/stat); sleep 10; echo $(( $(awk '{print $14+$15}' /proc/$p/stat) - a ))"; R = {}
+    for ordem in (("voltar", "ativar"), ("ativar", "voltar"), ("voltar", "ativar")):
+        for m in ordem:
+            modo("aparelhos", m); time.sleep(4)
+            for q, t in (("discos", DD), ("energia", EN), ("telas", TE)): abrir4(t, 3); longe4(); n = len(diario4("passada")); R.setdefault((q, m), []).append(int(vm(med, 40, False)[1].split()[-1])); R.setdefault(("passadas", m), []).append(len(diario4("passada")) - n); fechar4()
+            time.sleep(3); R.setdefault(("fechado", m), []).append(int(vm(med, 40, False)[1].split()[-1]))
+    log("REPOUSO, centésimos de segundo em 10 s:", R); md = lambda q, m: sorted(R[q, m])[1]; confere("parado, nada a mais que o Plasma", all(md(q, "ativar") <= md(q, "voltar") + 5 for q in ("discos", "energia", "telas", "fechado")), R); confere("nenhuma passada com o painel parado", sum(R["passadas", "ativar"]) == 0, R["passadas", "ativar"]); tira("curta")
+def integra_():
+    """atualizar, sair de cada modo, e voltar à publicada: nada mais muda"""
+    calar = lambda: vm("pkill paplay; systemctl --user stop 'run-*.service' 2>/dev/null", mostra=False); prefs = lambda: vm(PREFS + "; [ -f serraos-pure-glassrc ] && { echo '## pg'; cat serraos-pure-glassrc; }", mostra=False)[1].splitlines(); dif = lambda p, q: sorted((set(p) - set(q)) | set("+" + x for x in set(q) - set(p))); AT = "org.kde.plasma.clipboard"; NO = ("discos", "energia", "telas"); OU = ("grade", "transf", "volume", "bluetooth", "redes", "brilho", "central")
+    def cena(rot):
+        longe4(); abrir_painel(); time.sleep(1); longe4(); foto(f"env-{rot}-central", 0.8); recortar(f"env-{rot}-central", PAINEL); fechar_painel(); time.sleep(0.6)
+        for n, i in (("transf", AT), ("discos", DD), ("energia", EN), ("telas", TE)): abrir4(i); fechar4(); abrir4(i); longe4(); P4(f"env-{rot}-{n}", 0.6); fechar4()
+        grade_(); longe4(); P4(f"env-{rot}-grade"); fechar4(); return todos4(f"env-{rot}")
+    def ig(a, b, L, rot): C = {n: igual(f"env-{a}-{n}", f"env-{b}-{n}", PAINEL, 14) for n in L}; confere(rot, all(v[0] < 150 for v in C.values()), C)
+    def outro(a, b, L, rot): C = {n: igual(f"env-{a}-{n}", f"env-{b}-{n}", PAINEL, 14)[0] for n in L}; confere(rot, all(v > 5000 for v in C.values()), C)
+    espeta("curta"); transf4(); calar(); prova4("voltar"); ui(PLASMA, mostra=False); time.sleep(18); audio4(); assentar(); calar(); cena("cru"); prova4("ativar"); ui(PLASMA, mostra=False); time.sleep(18); audio4(); assentar(); calar(); cena("antes"); a = prefs(); r = candidata4(); confere(f"{BASE} → {CAND4}", f"serraos-pure-glass {CAND4}" in r, r); sessao4(); calar(); cena("depois"); confere("a atualização não mexe nas preferências", dif(a, prefs()) == [], dif(a, prefs()))
+    ig("antes", "depois", OU, f"com a candidata, os outros painéis são iguais aos da {BASE}"); outro("antes", "depois", NO, "e os três novos mudaram (o caso de mudança conhecida da conta)")
+    modo("aparelhos", "voltar"); cena("nativo"); ig("antes", "nativo", OU + NO, f"aparelhos voltar, na hora: tudo como na {BASE}"); log(ui("serraos-pure-glass estado", 60)[1]); modo("aparelhos", "ativar"); cena("religado"); ig("depois", "religado", NO, "aparelhos ativar: vestidos outra vez"); confere("ligar e desligar não deixa rastro", dif(a, prefs()) == [], dif(a, prefs()))
+    prova4("voltar"); cena("cru2"); prova4("ativar"); ig("cru", "cru2", tuple(x for x in OU if x != "central") + NO, "controles voltar, na hora: tudo como numa sessão que já começou assim")
+    r = vm(f"sudo pacman -U --noconfirm {WEB}/serraos-pure-glass-{BASE}-x86_64.pkg.tar.zst 2>&1 | tail -n 2; pacman -Q serraos-pure-glass; pacman -Qkk serraos-pure-glass 2>&1 | tail -n 1", 120)[1]; confere(f"de volta à {BASE} pelo pacman", f"serraos-pure-glass {BASE}" in r and ("0 altered" in r or "0 arquivos alterados" in r or "0 arquivo alterado" in r), r); sessao4(); calar(); cena("volta"); confere("depois da volta: preferências iguais", dif(a, prefs()) == [], dif(a, prefs())); ig("antes", "volta", OU + NO, "depois da volta: tudo igual ao de antes")
 def bateria_():
     """a bateria de teste do kernel: os painéis com bateria existem de verdade, com números inventados"""
     log(vm(f"curl -fsS {WEB}/test_power.ko -o ~/tp.ko && sudo insmod ~/tp.ko ac_online=on battery_status=charging battery_present=true battery_capacity=68 || sudo dmesg | tail -n 4; sleep 3; upower -d | grep -E 'Device|percentage|state|native|model' | head -40")); abrir4(EN); longe4(); P4("bat-carregando", 0.8); arvore_("bateria"); fechar4()
@@ -73,8 +122,8 @@ def tela2_():
     fechar4(); log(vm("echo detect | sudo tee /sys/class/drm/card*-Virtual-2/status; sudo udevadm trigger -c change -s drm; sleep 5", mostra=False)); log(EST()); abrir4(TE); longe4(); P4("tela2-sem"); log(B()); fechar4()
 def diario_(): log("ALTURAS", vm("journalctl --user -b --no-pager -o cat | grep -a 'serraos-bandeja: altura' | tail -n 60", mostra=False)[1]); e = erros4c(); confere("nenhum erro dos controles no diário", e == "", e); quedas("no fim")
 vm("mkdir -p ~/.config/QtProject; printf '[Rules]\nserraos.bandeja=true\n' >> ~/.config/QtProject/qtlogging.ini")
-cenario4(QUAIS != ["cena"])
-for n, f in (("cena", cena_), ("bateria", bateria_), ("perfis", perfis_), ("tela2", tela2_)):
+cenario4(QUAIS[0] not in ("cena", "integra"))
+for n, f in (("cena", cena_), ("bateria", bateria_), ("perfis", perfis_), ("discos", discos_), ("leitura", leitura_), ("repouso", repouso_), ("integra", integra_), ("tela2", tela2_)):
     if n in QUAIS: parte(n, f)
-parte("diario", diario_)
+(parte("diario", diario_) if "integra" not in QUAIS else None)
 fim()

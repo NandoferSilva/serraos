@@ -1,6 +1,7 @@
 // SerraOS — controles: uma unidade de Discos e dispositivos: o nome em até duas linhas e a barra de espaço usado, com os mesmos números que o Plasma já escreve ao lado do nome. Só aparece enquanto ele os escreve.
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Templates as T
 
 Traje {
     id: raiz
@@ -14,6 +15,20 @@ Traje {
     // um nome comprido ganha a segunda linha antes de ser cortado
     Troca { de: raiz; target: raiz.titulo; property: "maximumLineCount"; value: 2 }
     Troca { de: raiz; target: raiz.titulo; property: "wrapMode"; value: Text.Wrap }
+    // com o espaço à vista, o botão fica na linha do nome, e o texto do espaço tem a largura toda: ao lado de "Remover com segurança", ele quebrava
+    readonly property Item espacoEscrito: coluna && coluna.children.length > 1 ? coluna.children[1] : null
+    readonly property Item acao: linha ? [...linha.children].find((x) => x instanceof T.Button && x.visible) ?? null : null
+    Troca { de: raiz; target: raiz.mostra && raiz.titulo ? raiz.titulo.Layout : null; property: "minimumHeight"; value: raiz.acao ? raiz.acao.height : 32 }
+    Troca { de: raiz; target: raiz.mostra ? raiz.titulo : null; property: "verticalAlignment"; value: Text.AlignVCenter }
+    Troca { de: raiz; target: raiz.mostra && raiz.espacoEscrito ? raiz.espacoEscrito.Layout : null; property: "rightMargin"; value: raiz.coluna ? -Math.max(0, raiz.linha.width - raiz.coluna.x - raiz.coluna.width) : 0 }
+    Repeater {
+        model: raiz.linha ? [...raiz.linha.children].filter((x) => x !== raiz.coluna) : []
+        Item {
+            id: peca
+            required property var modelData
+            Troca { de: raiz; target: raiz.mostra && peca.modelData ? peca.modelData.Layout : null; property: "alignment"; value: Qt.AlignTop }
+        }
+    }
     Troca { de: raiz; target: raiz.mostra ? raiz.linha.Layout : null; property: "bottomMargin"; value: 15 }
     Rectangle {
         objectName: "serraos-espaco"
