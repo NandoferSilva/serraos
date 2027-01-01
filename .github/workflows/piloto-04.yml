@@ -52,6 +52,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - { modo: prova, nome: cena, pasta: piloto-06, base: 0.7.16-1, partes: "cena" }
+          - { modo: prova, nome: bat, pasta: piloto-06, base: 0.7.16-1, partes: "bateria" }
+          - { modo: prova, nome: per, pasta: piloto-06, base: 0.7.16-1, partes: "perfis" }
+          - { modo: prova, nome: dis, pasta: piloto-06, base: 0.7.16-1, partes: "discos" }
+          - { modo: prova, nome: lei, pasta: piloto-06, base: 0.7.16-1, partes: "leitura" }
+          - { modo: prova, nome: rep, pasta: piloto-06, base: 0.7.16-1, partes: "repouso" }
+          - { modo: prova, nome: int, pasta: piloto-06, base: 0.7.16-1, partes: "integra" }
           - { modo: prova, nome: tela2, pasta: piloto-06, base: 0.7.16-1, partes: "tela2", video: ",max_outputs=2" }
     runs-on: ubuntu-latest
     timeout-minutes: 150
