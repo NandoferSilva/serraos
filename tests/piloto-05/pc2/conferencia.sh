@@ -128,7 +128,7 @@ grade)
     echo; echo "4. Ainda na grade, pare o mouse uns 2 segundos em um item dela. Depois pare em um ícone do topo, como o de Redes, sem clicar."; pausa "Enter quando terminar… "; sn "O ícone do topo ficou sem dica enquanto a grade estava aberta?"
     frase "Algum nome apareceu cortado? Se sim, qual, e a dica mostrou inteiro? (Enter se nenhum)"; frase "Algo diferente? (Enter se não)" ;;
 pausa)
-    precisa; nota "== pausa · $(date '+%H:%M:%S') · tema $(tema)"; python3 -I "$aqui/aparelhos.py" > "$R/som-antes.txt"; nota "No começo: $(em_uso)"; : > "$R/fluxos.txt"; vigiar
+    precisa; nota "== pausa · $(date '+%H:%M:%S') · tema $(tema)"; python3 -I "$aqui/aparelhos.py" > "$R/som-antes.txt"; nota "No começo: $(em_uso)"; echo "-- cena aberta às $(date '+%H:%M:%S')" >> "$R/fluxos.txt"; vigiar
     echo; echo "1. Com o painel de Volume FECHADO e mais nada tocando, dê play em uma música no Elisa."; pausa "Enter com a música tocando… "; nota "$(apps)"
     echo "   Só agora abra Volume → Aplicativos e ligue o alfinete, no alto à direita."; pausa "Enter com o painel aberto… "; r=""; read -r -p "A linha do Elisa apareceu? (s/n) " r || r="?"; echo "A linha do Elisa apareceu? (s/n) $r" >> "$R/testes.txt"; case "$r" in n*|N*) sem_linha ;; esac
     sn "A chave \"Aumentar o volume máximo\" aparece inteira, sem corte?"
