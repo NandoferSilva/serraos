@@ -20,4 +20,6 @@ x = [m(.4, 10 ** (d / 20) * .064)[0] for d in range(-62, 1, 2)]; ok("cresce sem 
 x = m(1.0, 1.0, AMP); ok("escala até 150%, volume 100%: a barra vai a dois terços e a linha até ela", perto(x[1], W * 2 / 3) or abs(x[1] - W * 2 / 3) < 4 and x[0] <= x[1] - 9, x)
 x = m(1.5, .5 * 1.0, AMP); y = m(1.5, .5, AMP, FIS); ok("a 150%: aplicativo pela marca de 100%, saída física pela barra", perto(x[0], .5 ** (1 / 3) * W * 2 / 3) and perto(y[0], .5 ** (1 / 3) * W), (x, y))
 x = m(.5, .2, p=GRAV); ok("quem grava: o volume dele entra na conta", perto(x[0], .2 ** (1 / 3) * .5 * W), x); x = m(1, .1, p=MIC); ok("microfone: já chega com o volume", perto(x[0], .1 ** (1 / 3) * W), x)
+A = m(.4, .0433)[0]; ev("pausar(true)"); a = ev("nivel(s.volume)"); ev("pausar(false)"); b = ev("nivel(s.volume)"); c = ev("nivel(0.04)"); ok("pausa de verdade: a linha some, a amostra guardada não volta, e a primeira nova já vale", A > 50 and a == 0 and b == 0 and c > 50, (A, a, b, c))
+ev("pausar(true)"); ev("nativa(true)"); x = ev("nivel(s.volume)"); ev("nativa(false)"); ev("pausar(false)"); ok("com a linha voltar, a pausa também fica como era", x > 0, x)
 ev("nativa(true)"); x = m(.4, .0433); ok("linha voltar: como era", perto(x[0], .0433 * x[1]), x); ok("nenhum aviso do QML", not av, av[:5]); print(F); sys.exit(F[1])

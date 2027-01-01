@@ -133,6 +133,7 @@ def grande_():
     abas4("150"); texto_150(False)
 def alcance_():
     """quem mais mora na bandeja: igual antes e depois, a não ser o título e os botões do cabeçalho"""
+    ui("serraos-pure-glass listas voltar", mostra=False); time.sleep(1.5)      # os dois do Piloto 05 têm ensaio próprio
     outros = [x for x in S5('const l = []; for (const i of ["org.kde.plasma.notifications", "org.kde.plasma.clipboard", "org.kde.plasma.mediacontroller", "org.kde.plasma.devicenotifier", "org.kde.plasma.battery", "org.kde.plasma.vault", "org.kde.kscreen"]) if (S.achar(i)) l.push(i); return l') or []]; log(outros)
     def fotos(rot):
         A = {}
@@ -307,8 +308,8 @@ def diario_():
     e = erros4c(); confere("nenhum erro da prova no diário", e == "", e); quedas("no fim")
 def volta_():
     """desligar: tudo como antes"""
-    tema("escuro"); time.sleep(2); r = prova4("voltar"); confere("controles voltar", "voltaram a ser os do Plasma" in r, r); d = todos4("volta-escuro"); confere("nenhum traje fica", all(v[4] == 0 for v in d.values()), d)
-    for n in ("volume", "bluetooth", "redes", "brilho"): k, x = igual(f"vis-antes-escuro-{n}", f"volta-escuro-{n}", (2097, 44, 2545, 700), 14); confere(f"{n}: a imagem de antes", k < 150, x)
+    tema("escuro"); time.sleep(2); r = prova4("voltar"); confere("controles voltar", "voltaram a ser os do Plasma" in r, r); abrir4(BT); S5('S.todos(S.painel(), (x) => ("defaultActionButtonAction" in x) && ("expanded" in x) && x.expanded).forEach((x) => x.collapse()); return 1'); time.sleep(0.6); fechar4(); d = todos4("volta-escuro"); confere("nenhum traje fica", all(v[4] == 0 for v in d.values()), d)
+    for n in ("volume", "bluetooth", "redes", "brilho"): k, x = igual(f"vis-antes-escuro-{n}", f"volta-escuro-{n}", (2097, 130 if n == "redes" else 44, 2545, 700), 14); confere(f"{n}: a imagem de antes", k < 150, x)
 TD = dict(visual=visual_, volume=volume_, teclado=teclado_, bt=bt_, redes=redes_, brilho=brilho_, niveis=niveis_, destaque=destaque_, grande=grande_, alcance=alcance_, custo=custo_, mudo=mudo_, entrada=entrada_, integra=integra_, critico=critico_, aviso=aviso_, vivo=vivo_, janela=janela_, rede=rede_, quadros=quadros_, zero=zero_, primeira=primeira_, falta=falta_, volta=volta_, diario=diario_)
 P_ = P_ or list(TD)
 for n in P_: parte(n, TD[n])

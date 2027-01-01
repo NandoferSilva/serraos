@@ -86,7 +86,10 @@ def recomeco_():
     confere("o som muda de saída: a linha continua", all(N["muda", "ativar"]), N)
     # e o som que já tocava quando o painel abre
     fechar4(); V = []
-    for k in range(10): abrir4(VO); toca4(APL, 1.0); r = [S5(LE) for _ in range(3)]; V.append(all(x and x[3] for x in r)); fechar4()
+    for k in range(10):
+        abrir4(VO); toca4(APL, 1.0); r = [S5(LE) for _ in range(3)]; V.append(all(x and x[3] for x in r))
+        if not V[-1]: log("sem leitura ao abrir:", r, S5('return [S.painel() !== null, S.todos(S.painel(), (x) => S.vista(x) && x instanceof T.TabBar).map((x) => x.currentIndex), S.todos(S.painel(), (x) => S.vista(x) && ("volumeObject" in x)).map((x) => [String(x.volumeObject.properties["application.name"]), x.visible, x.showVolumeIndicator])]'), vm("LC_ALL=C pactl list sink-inputs | grep -E 'Sink:|application.name|Corked'; pactl list short sinks", mostra=False)[1]); P4(f"rec-sem-{k}")
+        fechar4()
     confere("som já tocando quando o painel abre: a linha aparece sempre", all(V), V); para_()
 def saidas_():
     """a mesma música numa saída virtual, numa que não aplica o volume na leitura e na placa de som da VM"""

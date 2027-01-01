@@ -16,6 +16,7 @@ Item {
     readonly property bool escuro: Kirigami.ColorUtils.brightnessForColor((painel ?? roupa).Kirigami.Theme.backgroundColor) === Kirigami.ColorUtils.Dark
     readonly property CoresDaBandeja cores: CoresDaBandeja { escuro: roupa.escuro }
     readonly property real escala: Math.max(1, Kirigami.Theme.defaultFont.pointSize / 10)      // as cores são as do painel: aqui no topo valem as do texto sobre o papel de parede
+    readonly property bool transferencia: qual === "org.kde.plasma.clipboard"
     property bool ligada: true
     property var trajes: []
     property var vigias: []
@@ -31,7 +32,7 @@ Item {
     function icone(i) { return achar(i, (x) => ("isMask" in x) && ("source" in x), 4) }
 
     readonly property var moldes: ({ barra: barra, chave: chave, escolha: escolha, abas: abas, aba: aba, botao: botao, campo: campo, realce: realce, secao: secao, divisa: divisa,
-                                     volume: volume, brilho: brilho, cartaoChave: cartaoChave, cartaoLista: cartaoLista, titulo: titulo, legenda: legenda, recado: recado, fechar: fechar })
+                                     volume: volume, brilho: brilho, cartaoChave: cartaoChave, cartaoLista: cartaoLista, titulo: titulo, legenda: legenda, recado: recado, fechar: fechar, guardado: guardado, celula: celula, grade: grade })
     Component { id: barra; Barra { } }
     Component { id: chave; Interruptor { } }
     Component { id: escolha; Escolha { } }
@@ -46,6 +47,9 @@ Item {
     Component { id: legenda; Legenda { } }
     Component { id: recado; Recado { } }
     Component { id: fechar; Fechar { } }
+    Component { id: guardado; Guardado { } }
+    Component { id: celula; Celula { } }
+    Component { id: grade; Grade { } }
     Component { id: volume; PartesVolume { } }
     Component { id: brilho; PartesBrilho { } }
     Component { id: cartaoChave; CartaoDaChave { } }
@@ -57,7 +61,7 @@ Item {
         if (i instanceof T.RadioButton) return i.indicator ? "escolha" : ""
         if (i instanceof T.TabButton) return "aba"
         if (i instanceof T.TabBar) return "abas"
-        if (i instanceof T.TextField) return i.background ? "campo" : ""
+        if ((i instanceof T.TextField) || (i instanceof T.TextArea)) return i.background ? "campo" : ""
         if (i instanceof T.Button) return i.background && i.contentItem && (icone(i.contentItem) || texto(i.contentItem)) ? "botao" : ""      // o ToolButton é um Button. Em outro estilo o símbolo mora no fundo: fica nativo
         if (("marginHints" in i) && ("hovered" in i) && ("pressed" in i)) return "realce"
         if ((i instanceof T.ItemDelegate) && ("label" in i) && i.background === null) return "secao"
@@ -108,11 +112,17 @@ Item {
             if (x && !vestido(x)) vestir("fechar", x)
             return
         }
+        if (("gradientThreshold" in i) && ("mainItem" in i)) {                       // um item do histórico. Por dentro, só as ações dele
+            if (!vestido(i)) vestir("guardado", i)
+            for (const f of i.children) if (f instanceof Loader) visitar(f, n + 1)
+            return
+        }
+        if (("iconContainer" in i) && ("inHiddenLayout" in i)) { if (qual === "grade" && !vestido(i)) vestir("celula", i); return }      // e nunca o miniaplicativo que mora nele
         const t = tipo(i)
         if (t !== "") {
             if (!vestido(i)) {
                 const direita = t === "chave" && chaveADireita(i)
-                vestir(t, i, t === "realce" ? { lista: i.ListView.view } : t === "chave" ? { aDireita: direita } : t === "secao" ? { recuada: qual !== "org.kde.plasma.volume" } : t === "botao" ? { noVidro: noVidro(i) } : {})
+                vestir(t, i, t === "realce" ? { lista: i.ListView.view ?? i.GridView.view } : t === "campo" ? { sozinho: transferencia && painel.header !== null && dentro(i, painel.header) } : t === "abas" ? { embaixo: transferencia } : t === "chave" ? { aDireita: direita } : t === "secao" ? { recuada: qual !== "org.kde.plasma.volume" } : t === "botao" ? { noVidro: noVidro(i) } : {})
                 if (direita) vestir("cartaoChave", i, { enchimento: vazio(i), embaixo: qual === "org.kde.plasma.volume" ? 4 : 0, faixa: qual === "org.kde.plasma.bluetooth" ? painel.header : null })
             }
             if (fechados.indexOf(t) >= 0) return
@@ -125,8 +135,10 @@ Item {
         else if (("subtitle" in i) && ("defaultActionButtonAction" in i)) { if (!vestido(i)) vestir("divisa", i, { item: i }) }
         else if (("screenBrightnessControl" in i) && ("nightLightControl" in i)) { if (!vestido(i.contentItem)) vestir("brilho", i.contentItem) }
         else if ((i instanceof ListView) && (qual === "org.kde.plasma.bluetooth" || qual === "org.kde.plasma.networkmanagement") && i.section.property === "Section") { if (!vestido(i.contentItem)) vestir("cartaoLista", i.contentItem, { lista: i }) }
+        else if (transferencia && (i instanceof ListView) && ("clipboardMenu" in i)) { if (!vestido(i.contentItem)) vestir("cartaoLista", i.contentItem, { lista: i, folgada: true }) }
+        else if (qual === "grade" && i === painel) { if (!vestido(i)) vestir("grade", i) }
         // quem pode ganhar filhos depois
-        if ((i instanceof ListView) || (i instanceof Loader) || (i instanceof T.StackView) || i === painel) vigiar(i instanceof ListView ? i.contentItem : i)
+        if ((i instanceof ListView) || (i instanceof GridView) || (i instanceof Loader) || (i instanceof T.StackView) || i === painel) vigiar((i instanceof ListView) || (i instanceof GridView) ? i.contentItem : i)
         else for (const f of i.children) if (f instanceof Repeater) { vigiar(i); break }
         for (const f of i.children) visitar(f, n + 1)
     }

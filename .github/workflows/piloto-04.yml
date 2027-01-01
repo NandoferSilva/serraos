@@ -3,8 +3,8 @@ name: Piloto 04
 
 on:
   push:
-    branches: [candidata-0715]
-    paths: [".github/workflows/piloto-04.yml", "tests/piloto-04/**", "pacotes/serraos-pure-glass/**"]
+    branches: [candidata-0716]
+    paths: [".github/workflows/piloto-04.yml", "tests/piloto-04/**", "tests/piloto-05/**", "pacotes/serraos-pure-glass/**"]
   workflow_dispatch:
 
 permissions:
@@ -49,11 +49,23 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - { modo: prova, nome: med, pasta: piloto-05, base: 0.7.15-1, partes: "medidas" }
+          - { modo: prova, nome: cena, pasta: piloto-05, base: 0.7.15-1, partes: "cena" }
+          - { modo: prova, nome: pausa, pasta: piloto-05, base: 0.7.15-1, partes: "pausa" }
+          - { modo: prova, nome: tra, pasta: piloto-05, base: 0.7.15-1, partes: "transf" }
+          - { modo: prova, nome: gra5, pasta: piloto-05, base: 0.7.15-1, partes: "grade" }
+          - { modo: prova, nome: lei, pasta: piloto-05, base: 0.7.15-1, partes: "leitura" }
+          - { modo: prova, nome: rep, pasta: piloto-05, base: 0.7.15-1, partes: "repouso" }
+          - { modo: prova, nome: int, pasta: piloto-05, base: 0.7.15-1, partes: "integra" }
           - { modo: ajustes, nome: som, base: 0.7.14-1, partes: "som" }
-          - { modo: ajustes, nome: rec, base: 0.7.14-1, partes: "recomeco" }
+          - { modo: ajustes, nome: rec1, base: 0.7.14-1, partes: "recomeco" }
+          - { modo: ajustes, nome: rec2, base: 0.7.14-1, partes: "recomeco" }
+          - { modo: ajustes, nome: rec3, base: 0.7.14-1, partes: "recomeco" }
+          - { modo: ajustes, nome: rec4, base: 0.7.14-1, partes: "recomeco" }
+          - { modo: ajustes, nome: rec5, base: 0.7.14-1, partes: "recomeco" }
+          - { modo: ajustes, nome: rec6, base: 0.7.14-1, partes: "recomeco" }
           - { modo: ajustes, nome: saidas, base: 0.7.14-1, partes: "saidas", placa: "-audiodev none,id=a0 -device intel-hda -device hda-duplex,audiodev=a0" }
           - { modo: ajustes, nome: dicas, base: 0.7.14-1, partes: "dicas" }
-          - { modo: ajustes, nome: integra, base: 0.7.14-1, partes: "integra" }
           - { modo: prova, nome: vis, base: 0.7.14-1, partes: "visual diario volta" }
           - { modo: prova, nome: vol, base: 0.7.14-1, partes: "volume mudo teclado entrada diario" }
           - { modo: prova, nome: avs, base: 0.7.14-1, partes: "aviso vivo zero diario" }
@@ -155,11 +167,12 @@ jobs:
           python3 tests/r10/papeis.py papeis
           cp tests/min-02/janelas.qml tests/min-02/*.webm papeis/
           # as baterias antigas procuram a versão que ensaiavam: aqui, a candidata de agora
-          sed -i 's/0\.7\.8-1/0.7.15-1/g' tests/cand-078/*.py; sed -i 's/0\.7\.11/0.7.15/g' tests/piloto-02/prova.py tests/piloto-03/prova.py; sed -i 's/0\.7\.13-1/0.7.15-1/g' tests/dock-progresso/prova.py
+          sed -i 's/0\.7\.8-1/0.7.16-1/g' tests/cand-078/*.py; sed -i 's/0\.7\.11/0.7.16/g' tests/piloto-02/prova.py tests/piloto-03/prova.py; sed -i 's/0\.7\.13-1/0.7.16-1/g' tests/dock-progresso/prova.py
           cp r7/serraos-pure-glass-*.pkg.tar.zst papeis/serraos-pure-glass-candidata.pkg.tar.zst
           cp $(find r7 -maxdepth 1 -type f ! -name '*.zst') papeis/; cp r7/*.zst previa/ 2>/dev/null || true; cp r7/*.zst papeis/ 2>/dev/null || true
           # as baterias de publicação atualizam por um repositório local, como no PC
           mkdir -p papeis/r7 && cp r7/*.pkg.tar.zst papeis/r7/ 2>/dev/null && ls papeis/r7 > papeis/r7/lista || true
+          cp tests/piloto-05/sni_falso.py papeis/
           python3 tests/piloto-03/quadros.py papeis; cp tests/piloto-03/emissor.py tests/piloto-03/pc/avisa.py papeis/; cp tests/piloto-03/*.html tests/piloto-03/*.webp papeis/ 2>/dev/null || true
           truncate -s 64M pendrive.img && /usr/sbin/mkfs.fat -n PENDRIVE pendrive.img
           (cd papeis && nohup python3 -m http.server 8099 >/dev/null 2>&1 &)

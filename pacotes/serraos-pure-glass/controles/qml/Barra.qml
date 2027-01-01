@@ -36,9 +36,15 @@ Traje {
         const p = som && som.properties ? som.properties : {}, c = String(p["media.class"] || "")
         return c.indexOf("Stream/Input") === 0 || (c.indexOf("Audio/Sink") === 0 && String(p["monitor.channel-volumes"]) !== "true")
     }
+    // Um aplicativo em pausa deixa o fluxo parado, e o Plasma para de receber amostras sem avisar: o último nível ficaria na tela. O próprio fluxo diz
+    // que está parado (corked). Na volta, espera-se a primeira amostra nova: a que ficou guardada é a de antes da pausa
+    readonly property bool parado: som !== null && som.corked === true
+    property bool guardada: false
+    onParadoChanged: if (parado) guardada = true
+    Connections { target: raiz.volume ? raiz.alvo : null; function onVolumeChanged() { if (!raiz.parado) raiz.guardada = false } }
     readonly property bool mudo: volume && (alvo.muted || (som !== null && som.muted === true))
     readonly property real linha: {
-        const n = volume && !mudo && ganho > 0 && alvo.showVolumeIndicator ? alvo.volume : 0
+        const n = volume && !mudo && !parado && !guardada && ganho > 0 && alvo.showVolumeIndicator ? alvo.volume : 0
         if (!(n > 0)) return 0
         const s = semGanho ? n : n / Math.pow(ganho, 3), k = Math.max(0, Math.min(1, (s - 0.001) / 0.003))      // o sinal antes do volume: chiado abaixo de -60 dB não conta
         return Math.cbrt(n) * (semGanho ? ganho : 1) * cem * k * k * (3 - 2 * k)

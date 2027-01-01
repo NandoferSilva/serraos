@@ -52,6 +52,9 @@ Item {
         ancora.parent = bandeja.Window.window.contentItem
         j.visualParent = ancora
         conteudo = c
+        // o Plasma reserva 12 linhas para o conteúdo de qualquer painel. Num menor que isso (um só aplicativo tocando, a edição de um texto
+        // copiado), a janela pela medida cortava o que sobrava embaixo
+        c.plasmoidContainer.Layout.minimumHeight = 0
         medir()
         console.debug(registro, "serraos-bandeja: moldura ligada")
         return true
@@ -61,6 +64,7 @@ Item {
         const j = janela, c = conteudo
         conteudo = null
         c.Layout.minimumHeight = Qt.binding(() => Kirigami.Units.gridUnit * 24)
+        c.plasmoidContainer.Layout.minimumHeight = Qt.binding(() => Kirigami.Units.gridUnit * 12)
         c.Layout.maximumWidth = Number.POSITIVE_INFINITY
         c.Layout.maximumHeight = Number.POSITIVE_INFINITY
         fundo.opacity = 1
@@ -125,7 +129,14 @@ Item {
         let resto = 0
         if (painel) resto = alto(painel.header) + alto(painel.footer) + (painel.topPadding || 0) + (painel.bottomPadding || 0)
         const vazio = painel ? descer(painel, (x) => ("helpfulAction" in x) && ("explanation" in x) && x.visible, 0) : null
-        const dentro = lista.contentHeight + (lista.topMargin || 0) + (lista.bottomMargin || 0)
+        let dentro = lista.contentHeight + (lista.topMargin || 0) + (lista.bottomMargin || 0)
+        // a edição de um texto copiado não é uma lista: embaixo do texto há os botões, e um texto curto precisa de lugar para crescer
+        const edicao = pilha && pilha.currentItem && ("historyModel" in pilha.currentItem) && ("modelData" in pilha.currentItem) ? pilha.currentItem : null
+        if (edicao) {
+            const escrita = descer(edicao, (x) => ("cursorPosition" in x) && ("contentHeight" in x), 0)      // a altura do texto, e não a do campo, que acompanha a janela
+            dentro = Math.max(escrita ? escrita.contentHeight + escrita.topPadding + escrita.bottomPadding : 0, Kirigami.Units.gridUnit * 6) + Kirigami.Units.gridUnit * 1.5
+            for (const f of edicao.children) if (f.visible && f !== lista.parent) dentro += f.implicitHeight
+        }
         return antes + resto + Math.max(dentro, vazio ? vazio.implicitHeight + Kirigami.Units.gridUnit * 1.5 : 0)
     }
     readonly property int limite: Math.max(240, (areaUtil.height > 0 ? areaUtil.y + areaUtil.height : Screen.height) - topo - 11
