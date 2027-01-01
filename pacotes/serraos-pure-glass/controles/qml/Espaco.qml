@@ -18,23 +18,28 @@ Traje {
     // com o espaço à vista, o botão fica na linha do nome, e o texto do espaço tem a largura toda: ao lado de "Remover com segurança", ele quebrava
     readonly property Item espacoEscrito: coluna && coluna.children.length > 1 ? coluna.children[1] : null
     readonly property Item acao: linha ? [...linha.children].find((x) => x instanceof T.Button && x.visible) ?? null : null
-    Troca { de: raiz; target: raiz.mostra && raiz.titulo ? raiz.titulo.Layout : null; property: "minimumHeight"; value: raiz.acao ? raiz.acao.height : 32 }
+    readonly property real alem: coluna ? Math.max(0, linha.width - coluna.x - coluna.width) : 0             // da coluna do texto até a borda da linha
+    // com texto grande não sobra lugar para o nome ao lado do botão: o nome ganha a linha toda, e o botão desce para baixo da barra
+    readonly property bool empilha: mostra && escala >= 1.3 && acao !== null
+    Troca { de: raiz; target: raiz.mostra && raiz.titulo ? raiz.titulo.Layout : null; property: "minimumHeight"; value: raiz.acao && !raiz.empilha ? raiz.acao.height : 32 }
+    Troca { de: raiz; target: raiz.empilha ? raiz.titulo.Layout : null; property: "rightMargin"; value: raiz.acao ? -raiz.acao.width : 0 }
     Troca { de: raiz; target: raiz.mostra ? raiz.titulo : null; property: "verticalAlignment"; value: Text.AlignVCenter }
-    Troca { de: raiz; target: raiz.mostra && raiz.espacoEscrito ? raiz.espacoEscrito.Layout : null; property: "rightMargin"; value: raiz.coluna ? -Math.max(0, raiz.linha.width - raiz.coluna.x - raiz.coluna.width) : 0 }
+    Troca { de: raiz; target: raiz.mostra && raiz.espacoEscrito ? raiz.espacoEscrito.Layout : null; property: "rightMargin"; value: -raiz.alem }
+    Troca { de: raiz; target: raiz.empilha && raiz.espacoEscrito ? raiz.espacoEscrito.Layout : null; property: "bottomMargin"; value: raiz.acao ? raiz.acao.height + 14 : 0 }
     Repeater {
         model: raiz.linha ? [...raiz.linha.children].filter((x) => x !== raiz.coluna) : []
         Item {
             id: peca
             required property var modelData
-            Troca { de: raiz; target: raiz.mostra && peca.modelData ? peca.modelData.Layout : null; property: "alignment"; value: Qt.AlignTop }
+            Troca { de: raiz; target: raiz.mostra && peca.modelData ? peca.modelData.Layout : null; property: "alignment"; value: raiz.empilha && peca.modelData === raiz.acao ? Qt.AlignBottom : Qt.AlignTop }
         }
     }
-    Troca { de: raiz; target: raiz.mostra ? raiz.linha.Layout : null; property: "bottomMargin"; value: 15 }
+    Troca { de: raiz; target: raiz.mostra ? raiz.linha.Layout : null; property: "bottomMargin"; value: raiz.empilha ? 4 : 15 }
     Rectangle {
         objectName: "serraos-espaco"
         visible: raiz.mostra
         x: raiz.mostra ? raiz.linha.x + raiz.coluna.x : 0
-        y: raiz.mostra ? raiz.linha.y + raiz.linha.height + 3 : 0
+        y: raiz.mostra && raiz.espacoEscrito ? raiz.linha.y + raiz.coluna.y + raiz.espacoEscrito.y + raiz.espacoEscrito.height + 3 : 0
         width: raiz.mostra ? raiz.linha.width - raiz.coluna.x - 6 : 0
         height: 5; radius: 2.5
         color: raiz.cores.trilhoBarra

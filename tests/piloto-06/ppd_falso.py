@@ -22,4 +22,7 @@ class F(dbus.service.Object):
     @dbus.service.method("org.serra.Teste", "ss")
     def segurar(self, nome, motivo): self.v["ActiveProfileHolds"] = dbus.Array([dbus.Dictionary({"Profile": "performance", "Reason": motivo, "ApplicationId": nome}, "sv")] if nome else [], "a{sv}"); self.v["ActiveProfile"] = "performance" if nome else "balanced"; self.PropertiesChanged(I, {k: self.v[k] for k in ("ActiveProfileHolds", "ActiveProfile")}, [])
 n = [dbus.service.BusName(x, bus, replace_existing=True, do_not_queue=True) for x in (I, "net.hadess.PowerProfiles")]
+PED = [0]
+def troca(): PED[0] ^= 1; f.segurar(*(("Jogo de teste", "partida em andamento") if PED[0] else ("", ""))); print("APLICATIVO", PED[0], flush=True); return True
+GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, 10, troca)      # kill -USR1: o aplicativo pede, e depois solta
 f = F(bus, "/org/freedesktop/UPower/PowerProfiles"); print("no ar", flush=True); GLib.MainLoop().run()
