@@ -1,4 +1,4 @@
-// SerraOS — controles: a barra de espaço usado de uma unidade, com os mesmos números que o Plasma já escreve ao lado do nome. Só aparece enquanto ele os escreve.
+// SerraOS — controles: uma unidade de Discos e dispositivos: o nome em até duas linhas e a barra de espaço usado, com os mesmos números que o Plasma já escreve ao lado do nome. Só aparece enquanto ele os escreve.
 import QtQuick
 import QtQuick.Layouts
 
@@ -11,6 +11,9 @@ Traje {
     readonly property Item coluna: titulo ? titulo.parent : null
     readonly property bool mostra: coluna !== null && !alvo.deviceIsBusy && !(alvo.isOperationFinished && alvo.hasMessage) && alvo.deviceSize > 0 && alvo.deviceFreeSpace > 0
     readonly property real usado: mostra ? Math.max(0, Math.min(1, 1 - alvo.deviceFreeSpace / alvo.deviceSize)) : 0
+    // um nome comprido ganha a segunda linha antes de ser cortado
+    Troca { de: raiz; target: raiz.titulo; property: "maximumLineCount"; value: 2 }
+    Troca { de: raiz; target: raiz.titulo; property: "wrapMode"; value: Text.Wrap }
     Troca { de: raiz; target: raiz.mostra ? raiz.linha.Layout : null; property: "bottomMargin"; value: 15 }
     Rectangle {
         objectName: "serraos-espaco"

@@ -18,7 +18,7 @@ Traje {
     Troca { de: raiz; target: raiz.apresentacao ? raiz.apresentacao.Layout : null; property: "leftMargin"; value: 20 }
     Troca { de: raiz; target: raiz.apresentacao ? raiz.apresentacao.Layout : null; property: "rightMargin"; value: 20 }
     Troca { de: raiz; target: raiz.apresentacao ? raiz.apresentacao.Layout : null; property: "topMargin"; value: 32 }
-    Troca { de: raiz; target: raiz.apresentacao ? raiz.apresentacao.Layout : null; property: "bottomMargin"; value: 19 }
+    Troca { de: raiz; target: raiz.apresentacao ? raiz.apresentacao.Layout : null; property: "bottomMargin"; value: 21 }
     Troca { de: raiz; target: raiz.titulo; property: "color"; value: raiz.cores.apoioLido }
     Troca { de: raiz; target: raiz.titulo; property: "font.weight"; value: 650 }
     // com a chave à direita, o que o Plasma recuava para caber embaixo dela volta à borda do texto
@@ -29,6 +29,7 @@ Traje {
             required property var modelData
             Troca { de: raiz; target: peca.modelData ? peca.modelData.Layout : null; property: "leftMargin"; value: 0 }
             Troca { de: raiz; target: peca.modelData ? peca.modelData.Layout : null; property: "rightMargin"; value: 48 }
+            Troca { de: raiz; target: peca.modelData && ("iconSource" in peca.modelData) && peca.modelData.text === "" ? peca.modelData : null; property: "visible"; value: false }      // o aviso sem texto, que ocupa uma linha
         }
     }
     component Grupo: Cartela {

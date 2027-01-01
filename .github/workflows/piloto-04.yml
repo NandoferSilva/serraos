@@ -54,7 +54,8 @@ jobs:
         include:
           - { modo: prova, nome: cena, pasta: piloto-06, base: 0.7.16-1, partes: "cena" }
           - { modo: prova, nome: bat, pasta: piloto-06, base: 0.7.16-1, partes: "bateria" }
-          - { modo: prova, nome: tela2, pasta: piloto-06, base: 0.7.16-1, partes: "tela2", placa: "-device bochs-display" }
+          - { modo: prova, nome: per, pasta: piloto-06, base: 0.7.16-1, partes: "perfis" }
+          - { modo: prova, nome: tela2, pasta: piloto-06, base: 0.7.16-1, partes: "tela2", video: ",max_outputs=2" }
     runs-on: ubuntu-latest
     timeout-minutes: 150
     env:
@@ -152,7 +153,7 @@ jobs:
           cp $(find r7 -maxdepth 1 -type f ! -name '*.zst') papeis/; cp r7/*.zst previa/ 2>/dev/null || true; cp r7/*.zst papeis/ 2>/dev/null || true
           # as baterias de publicação atualizam por um repositório local, como no PC
           mkdir -p papeis/r7 && cp r7/*.pkg.tar.zst papeis/r7/ 2>/dev/null && ls papeis/r7 > papeis/r7/lista || true
-          cp tests/piloto-05/sni_falso.py tests/piloto-06/inibe.py papeis/
+          cp tests/piloto-05/sni_falso.py tests/piloto-06/inibe.py tests/piloto-06/ppd_falso.py papeis/
           python3 tests/piloto-03/quadros.py papeis; cp tests/piloto-03/emissor.py tests/piloto-03/pc/avisa.py papeis/; cp tests/piloto-03/*.html tests/piloto-03/*.webp papeis/ 2>/dev/null || true
           truncate -s 512M curta.img && /usr/sbin/mkfs.fat -n PENDRIVE curta.img
           truncate -s 900M longa.img && mkdir -p conteudo && head -c 300M /dev/urandom > conteudo/fotografias-de-teste.bin && /usr/sbin/mkfs.btrfs -q -L 'Fotografias e anotacoes de teste da caminhada na Serra da Mantiqueira' --rootdir conteudo longa.img || ls /usr/sbin/mkfs*
@@ -162,7 +163,7 @@ jobs:
           rm -f tpm/sock
           DIGITAR_FRASE="frase de teste do serraos" REDE=",hostfwd=tcp:127.0.0.1:2222-:2222" \
           tests/vm-qemu.sh serial-r07-7.log 90 -action reboot=reset \
-            -global ICH9-LPC.disable_s3=0 -vga none -device virtio-vga,xres=2560,yres=1440 -device qemu-xhci -device usb-tablet ${{ matrix.placa }} \
+            -global ICH9-LPC.disable_s3=0 -vga none -device virtio-vga,xres=2560,yres=1440${{ matrix.video }} -device qemu-xhci -device usb-tablet ${{ matrix.placa }} \
             -monitor unix:"$PWD/monitor.sock",server,nowait -qmp unix:"$PWD/qmp.sock",server,nowait > qemu.log 2>&1 &
           vm=$!
           PARTES="${{ matrix.partes }}" TEMA="${{ matrix.tema }}" ABERTURAS=2 timeout 100m python3 tests/${{ matrix.pasta || 'piloto-04' }}/${{ matrix.modo }}.py "$senha" "${pacotes[@]}" || true

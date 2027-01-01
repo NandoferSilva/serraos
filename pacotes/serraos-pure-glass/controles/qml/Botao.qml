@@ -14,11 +14,13 @@ Traje {
     property bool noVidro: false             // fora dos cartões
     readonly property color tinta: cheio ? cores.acaoNoBotao : alvo.checked ? cores.destaqueSinal : noVidro ? cores.acaoNoVidro : cores.acaoLida
     readonly property color base: cores.fundoDoBotao
+    property bool daUnidade: false           // "Abrir com...", numa unidade: o símbolo é o do aplicativo, em cores, e a linha começa onde começa o nome
+    Troca { de: raiz; target: raiz.daUnidade ? raiz.alvo : null; property: "leftPadding"; value: 12 }
     Encobre { de: raiz; target: raiz.alvo.background }
     Troca { de: raiz; target: raiz.emDestaque ? raiz.escrita : null; property: "color"; value: raiz.tinta }
     Troca { de: raiz; target: raiz.emDestaque ? raiz.escrita : null; property: "font.weight"; value: 590 }
-    Troca { de: raiz; target: raiz.emDestaque ? raiz.simbolo : null; property: "color"; value: raiz.tinta }
-    Troca { de: raiz; target: raiz.emDestaque ? raiz.simbolo : null; property: "isMask"; value: true }
+    Troca { de: raiz; target: raiz.emDestaque && !raiz.daUnidade ? raiz.simbolo : null; property: "color"; value: raiz.tinta }
+    Troca { de: raiz; target: raiz.emDestaque && !raiz.daUnidade ? raiz.simbolo : null; property: "isMask"; value: true }
     Rectangle {
         anchors.fill: parent
         radius: Math.min(9, height / 2)

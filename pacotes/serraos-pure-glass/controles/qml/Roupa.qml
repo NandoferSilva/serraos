@@ -33,7 +33,7 @@ Item {
     function icone(i) { return achar(i, (x) => ("isMask" in x) && ("source" in x), 4) }
 
     readonly property var moldes: ({ barra: barra, chave: chave, escolha: escolha, abas: abas, aba: aba, botao: botao, campo: campo, realce: realce, secao: secao, divisa: divisa,
-                                     volume: volume, brilho: brilho, cartaoChave: cartaoChave, cartaoLista: cartaoLista, titulo: titulo, legenda: legenda, recado: recado, fechar: fechar, guardado: guardado, celula: celula, grade: grade, bloco: bloco, espaco: espaco, telas: telas })
+                                     volume: volume, brilho: brilho, cartaoChave: cartaoChave, cartaoLista: cartaoLista, titulo: titulo, legenda: legenda, recado: recado, fechar: fechar, guardado: guardado, celula: celula, grade: grade, bloco: bloco, espaco: espaco, telas: telas, carga: carga })
     Component { id: barra; Barra { } }
     Component { id: chave; Interruptor { } }
     Component { id: escolha; Escolha { } }
@@ -52,6 +52,7 @@ Item {
     Component { id: celula; Celula { } }
     Component { id: grade; Grade { } }
     Component { id: bloco; Bloco { } }
+    Component { id: carga; Carga { } }
     Component { id: espaco; Espaco { } }
     Component { id: telas; PartesTela { } }
     Component { id: volume; PartesVolume { } }
@@ -122,7 +123,7 @@ Item {
             return
         }
         if (("iconContainer" in i) && ("inHiddenLayout" in i)) { if (qual === "grade" && !vestido(i)) vestir("celula", i); return }      // e nunca o miniaplicativo que mora nele
-        if (qual === "org.kde.plasma.battery" && (i instanceof T.ItemDelegate) && i.background && ("marginHints" in i.background) && i.contentItem) {      // perfil de energia, bateria, suspensão
+        if (qual === "org.kde.plasma.battery" && (i instanceof T.ItemDelegate) && ("highlighted" in i) && i.background && i.contentItem) {      // perfil de energia, bateria, suspensão
             if (!vestido(i)) vestir("bloco", i)
             visitar(i.contentItem, n + 1)
             return
@@ -131,12 +132,13 @@ Item {
         if (t !== "") {
             if (!vestido(i)) {
                 const direita = t === "chave" && chaveADireita(i)
-                vestir(t, i, t === "realce" ? { lista: i.ListView.view ?? i.GridView.view } : t === "campo" ? { sozinho: transferencia && painel.header !== null && dentro(i, painel.header) } : t === "abas" ? { embaixo: transferencia } : t === "chave" ? { aDireita: direita } : t === "secao" ? { recuada: qual !== "org.kde.plasma.volume" } : t === "botao" ? { noVidro: noVidro(i) } : {})
+                vestir(t, i, t === "realce" ? { lista: i.ListView.view ?? i.GridView.view } : t === "campo" ? { sozinho: transferencia && painel.header !== null && dentro(i, painel.header) } : t === "abas" ? { embaixo: transferencia } : t === "chave" ? { aDireita: direita } : t === "secao" ? { recuada: qual !== "org.kde.plasma.volume" } : t === "botao" ? { noVidro: noVidro(i), daUnidade: qual === "org.kde.plasma.devicenotifier" && (i.parent?.parent instanceof ListView) } : {})
                 if (direita && !aparelhos) vestir("cartaoChave", i, { enchimento: vazio(i), embaixo: qual === "org.kde.plasma.volume" ? 4 : 0, faixa: qual === "org.kde.plasma.bluetooth" ? painel.header : null })
             }
             if (fechados.indexOf(t) >= 0) return
         }
         // o que é próprio de cada painel
+        if (qual === "org.kde.plasma.battery" && (i instanceof T.ProgressBar) && i.background && i.contentItem) { if (!vestido(i)) vestir("carga", i); return }
         if (qual === "cabecalho" && ("level" in i) && ("elide" in i)) { if (!vestido(i)) vestir("titulo", i) }
         else if (("upperModel" in i) && ("lowerModel" in i) && ("upperDelegate" in i)) { if (!vestido(i.contentItem.contentItem)) vestir("volume", i.contentItem.contentItem, { vista: i }) }
         else if (("isStream" in i) && ("fullNameToShowOnHover" in i)) { if (!vestido(i)) vestir("divisa", i) }
