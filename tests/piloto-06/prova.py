@@ -117,10 +117,10 @@ def tela2_():
     log(vm("ls /sys/class/drm; echo on | sudo tee /sys/class/drm/card*-Virtual-2/status; sudo udevadm trigger -c change -s drm; sleep 6; cat /sys/class/drm/card*-Virtual-2/modes | head -3; lspci | grep -i -E 'vga|display'")); EST = lambda: ui("kscreen-doctor -o | sed 's/\\x1b\\[[0-9;]*m//g' | grep -E 'Output|enabled|disabled|Geometry|priority|eplica'", 30)[1]
     log(EST()); abrir4(TE); longe4(); P4("tela2", 0.8); arvore_("tela2"); B = lambda: S5('return S.todos(S.painel(), (x) => x instanceof T.Button && S.vista(x)).map((x) => [x.text || x.Accessible.name, x.enabled, S.ret(x)])'); bs = B(); log(bs)
     if not (bs and bs[0][1]): log("a segunda saída não apareceu"); return
-    LARG = lambda e: max(int(g.split(",")[0]) + int(g.split(" ")[1].split("x")[0]) for g in re.findall(r"Geometry: (\d+,\d+ \d+x\d+)", e)); E_ = {}
+    REPL = lambda e: [x != "0" for x in re.findall(r"replication source: ?(\d+)", e)]; LARG = lambda e: max(int(x) + int(w) for (x, w), r in zip(re.findall(r"Geometry: (\d+),\d+ (\d+)x\d+", e), REPL(e)) if not r)      # espelhada, a segunda ocupa o lugar da primeira; E_ = {}
     for k in (2, 4):                          # o ponteiro da VM cobre as duas telas juntas: espelhar, estender à direita
         x, y = centro(bs[k][2]); x = round(x * 2560 / LARG(EST())); mover(x, y); time.sleep(0.9); P4(f"tela2-sobre-{k}"); clicar(x, y); time.sleep(5); E_[k] = EST(); log("depois de", bs[k][0], E_[k]); P4(f"tela2-depois-{k}"); log("painel aberto:", janela_()); fechar4(); abrir4(TE)
-    confere("espelhar e estender, pelo painel, chegam ao sistema", LARG(E_[2]) == 2560 and LARG(E_[4]) > 2560, (E_[2], E_[4]))
+    confere("espelhar e estender, pelo painel, chegam ao sistema", any(REPL(E_[2])) and not any(REPL(E_[4])) and LARG(E_[4]) == 3584, (E_[2], E_[4]))
     fechar4(); log(vm("echo detect | sudo tee /sys/class/drm/card*-Virtual-2/status; sudo udevadm trigger -c change -s drm; sleep 5", mostra=False)); log(EST()); abrir4(TE); longe4(); P4("tela2-sem"); log(B()); fechar4()
 def diario_(): log("ALTURAS", vm("journalctl --user -b --no-pager -o cat | grep -a 'serraos-bandeja: altura' | tail -n 60", mostra=False)[1]); e = erros4c(); confere("nenhum erro dos controles no diário", e == "", e); quedas("no fim")
 vm("mkdir -p ~/.config/QtProject; printf '[Rules]\nserraos.bandeja=true\n' >> ~/.config/QtProject/qtlogging.ini")
