@@ -34,7 +34,7 @@ São decisões de desenho. Em todas, mantive o que o Plasma oferece:
 
 **Discos**, com duas unidades virtuais descartáveis, uma delas com nome de 69 caracteres:
 
-- Montar e abrir monta de fato. O destino foi conferido pelo ponto de montagem, e a janela do gerenciador aparece na foto
+- Montar e abrir monta de fato. O Dolphin abriu no ponto de montagem da unidade certa, conferido no sistema e na janela
 - A barra bate com o tamanho e o espaço livre informados pelo sistema
 - Com um arquivo aberto, a remoção é recusada: aparece a mensagem do Plasma, a unidade continua montada e nada anuncia sucesso
 - Fechado o arquivo, "pode ser removido com segurança" só aparece com a unidade desmontada. A outra não muda
