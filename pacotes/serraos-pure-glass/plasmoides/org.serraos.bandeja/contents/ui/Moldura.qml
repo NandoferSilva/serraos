@@ -124,6 +124,8 @@ Item {
         const antes = coluna.children[0].implicitHeight + coluna.spacing + area.Layout.topMargin
         if (painel && painel.serraosAltura !== undefined) return antes + painel.serraosAltura
         procurar()
+        // um painel nativo que é só uma coluna, sem lista (Configurações da tela)
+        if (!lista && painel && tambem.indexOf(qual) >= 0 && ("spacing" in painel) && painel.implicitHeight > 0) return antes + painel.implicitHeight
         if (!lista) return 0
         if (lista.forceLayout) lista.forceLayout()
         let resto = 0
@@ -209,6 +211,7 @@ Item {
         target: moldura.painel
         ignoreUnknownSignals: true
         function onSerraosAlturaChanged() { moldura.agendar() }
+        function onImplicitHeightChanged() { if (!moldura.lista) moldura.agendar() }
         function onHeaderChanged() { moldura.agendar() }
         function onEmptyListChanged() { moldura.agendar() }
     }
