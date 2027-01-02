@@ -8,7 +8,7 @@ PX = "const W = S.painel(), P = W ? S.busca(W, (x) => 'medicoes' in x) : null, A
 def B(c): return S5(PX + c)
 def textosB(): return B("return P ? S.todos(P, (x) => S.vista(x) && ('lineCount' in x) && x.text).map((x) => x.text) : []") or []
 def temB(t, l=None): return any(t in x for x in (l if l is not None else textosB()))
-def configura(prov="serraos_openmeteo", lugar=LUG, e=4): S5(f"const g = S.achar('{WE}').plasmoid.configuration; g.provider = '{prov}'; g.placeDisplayName = 'x'; g.placeInfo = {json.dumps(lugar, ensure_ascii=False)}; return 1"); time.sleep(e)
+def configura(prov="serraos_openmeteo", lugar=LUG, e=4): S5(f"const g = S.achar('{WE}').plasmoid.configuration; g.placeInfo = ''; g.provider = '{prov}'; g.placeDisplayName = 'x'; g.placeInfo = {json.dumps(lugar, ensure_ascii=False)}; return 1"); time.sleep(e)
 def refaz(e=2.5): B("F.setForecastLocation(A.weatherProvider, A.weatherPlaceInfo); return 1"); time.sleep(e)
 def ligaB(): fonte_falsa(); reinicia(); configura("serraos_ensaio"); return espera7(lambda: B("return F && F.forecast && F.forecast.lastObservation ? 1 : 0") == 1, 60)
 def abreB(e=1.4): abrir4(WE, e)
@@ -68,10 +68,10 @@ def dados_():
     conf7(lugar="", nomeLugar=""); configura("", ""); reinicia(); abreB(); longe4(); P4("da-sem-cidade", 0.5); t = textosB(); confere("sem cidade: oferece definir", temB("Escolha uma cidade", t) and temB("Definir local", t), t); toca4("x.texto === 'Definir local…'", 4); confere("o botão abre as configurações do próprio Plasma", vm("export XDG_RUNTIME_DIR=/run/user/$(id -u); busctl --user --no-pager call org.kde.KWin /WindowsRunner org.kde.krunner1 Match s revis | head -c 600; echo", mostra=False)[1].lower().count("previs") >= 1); foto("da-configurar", 0.6); teclas("esc"); fechar4(); FALSO["mexe"] = None
 def uso_():
     """teclado, pino, clique fora, janela baixa, texto a 150%"""
-    ligaB(); abreB(); teclas("esc"); time.sleep(0.6); confere("Esc fecha", not janela_()[0]); abreB(); clicar(1200, 900); time.sleep(0.6); confere("clique fora fecha", not janela_()[0])
+    confere("os dados chegaram", ligaB()); abreB(); teclas("esc"); time.sleep(0.6); confere("Esc fecha", not janela_()[0]); abreB(); clicar(1200, 900); time.sleep(0.6); confere("clique fora fecha", not janela_()[0])
     abreB(); cab = lambda: S5(CAB + "return S.todos(C, (x) => (x instanceof T.Button) && S.vista(x)).map((x) => [x.text, S.ret(x), x.checkable, x.checked])"); q = cab(); pino = [x for x in q if x[2]][-1]; log(q); clicar(*centro(pino[1])); time.sleep(0.5); clicar(1200, 900); time.sleep(0.7); confere("com o pino, o clique fora não fecha", janela_()[0]); longe4(); P4("us-pino", 0.4); a = aneis(); confere("e nenhum contorno fica no pino", a == [[], []], a); clicar(*centro([x for x in cab() if x[2]][-1][1])); time.sleep(0.4); clicar(1200, 900); time.sleep(0.6); confere("sem o pino, fecha", not janela_()[0])
     abreB(); L = []
-    for k in range(6): teclas("tab"); time.sleep(0.25); L.append((foco()[1], [len(x) for x in aneis()]))
+    for k in range(6): teclas("tab"); time.sleep(0.25); L.append((foco()[1], [len(x) for x in aneis()], foco()[0]))
     log("TAB", L); confere("o Tab passa pelo crédito e pelo cabeçalho, sempre com um contorno só", any("Open-Meteo" in x[0] for x in L) and all(sum(x[1]) == 1 for x in L), L); [teclas("tab") for _ in range(6) if "Open-Meteo" not in foco()[1]]; longe4(); P4("us-credito", 0.3); fechar4()
     texto_150(True); abreB(1.8); longe4(); foto("us-150", 0.6); recortar("us-150", (1700, 0, 2560, 1300)); w = janela_(); log(w, B("return [P.escala, P.altura, P.height]")); confere("150%: tudo à vista e nada cortado", B("return P.escala") == 1.5 and B("return P.altura <= P.height + 1") and B("return S.todos(P, (x) => S.vista(x) && x.truncated === true).map((x) => x.text)") == [], w); fechar4()
     configura("serraos_ensaio", "São José do Vale do Rio Preto, São José do Vale do Rio Preto, Rio de Janeiro, Brasil||-22.15139||-42.92444"); abreB(1.8); longe4(); foto("us-150-nome", 0.5); recortar("us-150-nome", (1700, 0, 2560, 1300)); confere("150% com o nome comprido", B("return S.todos(P, (x) => S.vista(x) && x.truncated === true).length") == 0 and "São José do Vale do Rio Preto · RJ" in textosB()); fechar4()
@@ -96,9 +96,11 @@ def contorno_():
     def ate(cond):
         """o foco entra no primeiro desse tipo, e duas teclas de verdade saem dele e voltam"""
         if S5(f"const x = S.busca(S.painel(), (x) => S.vista(x) && x.enabled && ({cond})); if (!x) return 0; x.forceActiveFocus(1); return 1") != 1: return False
-        teclas("tab"); time.sleep(0.25); teclas("shift+tab"); time.sleep(0.3); return S5(f"const x = S.popup().activeFocusItem; return x && ({cond}) ? 1 : 0") == 1
-    for n, i, cond, prep in (("chave do Bluetooth", BT, "x instanceof T.Switch", None), ("chave de Redes", NM, "x instanceof T.Switch", None), ("barra do volume", VO, "x instanceof T.Slider", None), ("abas do volume", VO, "(x instanceof T.TabBar) || (x instanceof T.TabButton)", None), ("opção de saída", VO, "x instanceof T.RadioButton", None), ("barra do brilho", BR, "x instanceof T.Slider", None), ("botão de discos", DD, "(x instanceof T.Button) && S.busca(S.painel(), (y) => y === x)", None), ("chave da energia", EN, "x instanceof T.Switch", None)):
-        ab(i); ok_ = ate(cond); a0 = aneis(); f0 = foco(); est = S5("const x = S.popup().activeFocusItem; return [x.checked, x.value, x.currentIndex]"); sacode(); a1, f1 = aneis(), foco(); e1 = S5("const x = S.popup().activeFocusItem; return [x.checked, x.value, x.currentIndex]"); teclas("tab"); time.sleep(0.25); teclas("shift+tab"); time.sleep(0.3); a2, f2 = aneis(), foco()
+        if "Slider" in cond: teclas("right"); time.sleep(0.4)          # numa lista, o Shift+Tab não volta ao mesmo item: numa barra, a tecla de verdade é a seta
+        else: teclas("tab"); time.sleep(0.25); teclas("shift+tab"); time.sleep(0.3)
+        return S5(f"const x = S.popup().activeFocusItem; return x && ({cond}) ? 1 : 0") == 1
+    for n, i, cond, prep in (("chave do Bluetooth", BT, "x instanceof T.Switch", None), ("chave de Redes", NM, "x instanceof T.Switch", None), ("barra do volume", VO, "x instanceof T.Slider", None), ("abas do volume", VO, "(x instanceof T.TabBar) || (x instanceof T.TabButton)", None), ("opção de saída", VO, "x instanceof T.RadioButton", None), ("barra do brilho", BR, "x instanceof T.Slider", None), ("botão de discos", DD, "x instanceof T.Button", None), ("chave da energia", EN, "x instanceof T.Switch", None)):
+        ab(i); ok_ = ate(cond); a0 = aneis(); f0 = foco(); est = S5("const x = S.popup().activeFocusItem; return [x.checked, x.value, x.currentIndex]"); sacode(); a1, f1 = aneis(), foco(); e1 = S5("const x = S.popup().activeFocusItem; return [x.checked, x.value, x.currentIndex]"); [(teclas(k), time.sleep(0.3)) for k in (("left",) if "Slider" in cond else ("tab", "shift+tab"))]; a2, f2 = aneis(), foco()
         if not ok_: log(n, "não existe neste cenário"); fechar4(); continue
         confere(f"{n}: contorno só com o teclado, sem mudar foco nem valor", sum(map(len, a0)) == 1 and a1 == [[], []] and f1[3] == f0[3] and est == e1 and sum(map(len, a2)) == 1, (a0, a1, f0, f1, est, e1, a2)); fechar4()
     # a barra: seta muda o valor e mostra; arrastar muda o valor e não mostra
