@@ -103,7 +103,7 @@ tempo)
     echo; echo "3. Abra o painel mais uma vez e tire um print só dele (Spectacle, região retangular). Guarde para me mandar."; pausa "Enter quando terminar… "
     frase "Algo diferente? (Enter se não)" ;;
 cidade)
-    precisa; nota "== cidade · $(date '+%H:%M:%S') · tema $(tema)"; g0=$(guardado); nota "$(python3 -I "$aqui/cidades.py" | tr '\n' '·')"
+    precisa; nota "== cidade · $(date '+%H:%M:%S') · tema $(tema)"; g0=$(guardado); python3 -I "$aqui/cidades.py" | tee -a "$R/testes.txt"
     echo; echo "1. Olhe a barra do topo, à direita."; sn "A nuvem da previsão saiu?"; sn "O sino, a nuvem do OneDrive e os outros ícones continuam lá?"
     echo; echo "2. Clique na seta da bandeja e entre em Previsão do tempo."; pausa "Enter depois de olhar… "; sn "A previsão estava na lista da seta?"; sn "Ela mostra a sua cidade?"
     echo; echo "3. Agora sem escolher nenhuma cidade nova:"; echo "   abra o Tempo no canto esquerdo e clique em Mudar local;"; echo "   digite  sao jose  e aperte Enter;"; echo "   desça algumas linhas com a seta para baixo;"; echo "   aperte Esc uma vez."; pausa "Enter quando terminar… "
