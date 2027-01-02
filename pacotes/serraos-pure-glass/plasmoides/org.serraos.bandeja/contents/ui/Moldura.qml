@@ -170,7 +170,7 @@ Item {
         if (h > aplicada) { L.maximumHeight = h; L.minimumHeight = h } else { L.minimumHeight = h; L.maximumHeight = h }
         aplicada = h
         repostas = 0
-        console.debug(registro, "serraos-bandeja: altura", qual, antesDeAparecer_ ? "(antes de aparecer)" : "", w + "×" + h, "janela", janela.width + "×" + janela.height, "limite", limite, lista ? "lista " + lista.count + " · " + Math.round(lista.contentHeight) : "", painel && painel.serraosAltura !== undefined ? "capa " + painel.capa.slice(-12) + " ações " + painel.temAcoes + " jog " + (painel.jog !== null) : "")
+        console.debug(registro, "serraos-bandeja: altura", qual, antesDeAparecer_ ? "(antes de aparecer)" : "", w + "×" + h, "janela", janela.width + "×" + janela.height, "limite", limite, lista ? "lista " + lista.count + " · " + Math.round(lista.contentHeight) : "", painel && painel.capa !== undefined ? "capa " + painel.capa.slice(-12) + " ações " + painel.temAcoes + " jog " + (painel.jog !== null) : "")
     }
     function agendar() { Qt.callLater(medir, false) }
     // ao abrir, a primeira resposta do KWin pode devolver o tamanho de antes de uma mudança feita nesse instante

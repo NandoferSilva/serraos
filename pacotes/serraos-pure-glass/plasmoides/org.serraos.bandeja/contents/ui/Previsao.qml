@@ -14,13 +14,17 @@ import "../../../org.serraos.topo.clima/contents/ui/lugares.js" as Lugares
 
 FocusScope {
     id: raiz
+    focus: true
     property Item app: null
     property var dados: null
     readonly property real escala: Math.max(1, Paisagem.tamanhoTexto / 10)
     readonly property real em: 14 * escala
     readonly property bool escuro: Kirigami.ColorUtils.brightnessForColor(Kirigami.Theme.backgroundColor) === Kirigami.ColorUtils.Dark
     readonly property Controles.CoresDaBandeja cores: Controles.CoresDaBandeja { escuro: raiz.escuro }
-    readonly property color chuva: escuro ? "#9DDAFF" : "#14638C"
+    // no tema escuro com transparência, as legendas e o azul da chuva se aproximam do texto: são letras finas, e uma janela branca pode estar atrás
+    function misturar(a, b, k) { return Qt.rgba(a.r + (b.r - a.r) * k, a.g + (b.g - a.g) * k, a.b + (b.b - a.b) * k, 1) }
+    readonly property color apoio: misturar(cores.apoioLido, cores.texto, cores.lidas.veu > 0 ? 0.4 : 0)
+    readonly property color chuva: escuro ? misturar(Qt.color("#9DDAFF"), cores.texto, cores.lidas.veu > 0 ? 0.45 : 0) : "#14638C"
     readonly property Controles.Entrada entrada: Controles.Entrada { item: raiz }
     readonly property bool aberto: app !== null && app.expanded
     readonly property real lado: 8           // mais os 8 px da janela: 16 até a borda
@@ -65,7 +69,7 @@ FocusScope {
     readonly property var meta: lido ? lido.meta : null
     readonly property var dias: lido ? lido.dias : []
     readonly property bool tem: lido !== null
-    readonly property bool semCidade: situacao === 2
+    readonly property bool semCidade: situacao === 2 || onde === ""
     readonly property string cidade: onde.indexOf("||") > 0 ? Lugares.curto(onde) : lido ? lido.nome : ""
 
     // ---------------------------------------------------------------- medidas, na formatação do Plasma: [número, unidade]
@@ -113,7 +117,7 @@ FocusScope {
     }
     readonly property bool comChuva: dias.some((d) => ha(d.chance))
     readonly property bool comGraus: dias.some((d) => ha(d.minima) || ha(d.maxima))
-    readonly property bool parcial: tem && (!temperatura || !obs || !obs.currentConditions || sensacao === "" || !vento || dias.length === 0
+    readonly property bool parcial: tem && (!temperatura || !obs.currentConditions || dias.length === 0
         || dias.some((d) => !ha(d.minima) || !ha(d.maxima) || (comChuva && !ha(d.chance))))
 
     // ---------------------------------------------------------------- teclado: o anel só para quem o usa; o que recebe o foco entra à vista
@@ -166,7 +170,7 @@ FocusScope {
         Keys.onPressed: (ev) => { if ([Qt.Key_Return, Qt.Key_Enter, Qt.Key_Space].indexOf(ev.key) >= 0) { ev.accepted = true; if (!ev.isAutoRepeat) acao.acionado() } }
         Rectangle { visible: acao.folga > 0; anchors.fill: parent; radius: 9; color: raiz.cores.fundoDoBotao; Rectangle { anchors.fill: parent; radius: 9; color: raiz.cores.sobre; visible: sob.containsMouse } }
         Letra { id: escrita; anchors.centerIn: parent; text: acao.texto; color: acao.cor; Accessible.ignored: true }
-        Rectangle { anchors.fill: parent; anchors.margins: -3; radius: acao.folga > 0 ? 12 : 6; color: "transparent"; border.width: 2; border.color: raiz.cores.destaque; visible: acao.activeFocus && raiz.entrada.teclado }
+        Controles.Anel { cores: raiz.cores; anchors.fill: parent; anchors.margins: -3; radius: acao.folga > 0 ? 12 : 6; visible: acao.activeFocus && raiz.entrada.teclado }
         MouseArea { id: sob; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: acao.acionado() }
     }
     readonly property var riscos: ({
@@ -201,7 +205,7 @@ FocusScope {
             ev.accepted = true
             raiz.rolar(contentY + p)
         }
-        PC3.ScrollBar.vertical: PC3.ScrollBar { visible: rolo.interactive }
+        PC3.ScrollBar.vertical: PC3.ScrollBar { visible: rolo.interactive; background: null }
 
         Item {
             id: conteudo
@@ -213,7 +217,7 @@ FocusScope {
             Item {
                 id: agora
                 visible: raiz.tem
-                y: 3
+                y: 0
                 width: parent.width
                 height: !raiz.tem ? 0 : Math.max(9.4 * raiz.em, leituras.y + leituras.height + 2.08 * raiz.em)
                 Tempo.Serra {
@@ -240,12 +244,15 @@ FocusScope {
                     x: 1.06 * raiz.em
                     y: lugarAgora.y + (lugarAgora.text !== "" ? lugarAgora.height + 0.15 * raiz.em : 0)
                     width: lugarAgora.x + lugarAgora.width - x
-                    height: Math.max(numero.visible ? 3.55 * raiz.em : 0, condicao.visible ? condicao.height : 0)
+                    readonly property real aoLado: numero.visible ? grau.x + grau.width + 0.9 * raiz.em : 0
+                    readonly property bool embaixo: numero.visible && palavra.width > width - aoLado       // com o texto ampliado, uma palavra não se parte
+                    height: embaixo ? 3.55 * raiz.em + (condicao.visible ? condicao.height : 0) : Math.max(numero.visible ? 3.55 * raiz.em : 0, condicao.visible ? condicao.height : 0)
+                    TextMetrics { id: palavra; font: condicao.font; text: condicao.text.split(" ").reduce((a, b) => b.length > a.length ? b : a, "") }
                     Letra {
                         id: numero
                         x: -0.12 * raiz.em
                         visible: raiz.temperatura !== null
-                        anchors.verticalCenter: parent.verticalCenter
+                        y: ((medida.embaixo ? 3.55 * raiz.em : medida.height) - height) / 2
                         corpo: 3.34; font.letterSpacing: -2 * raiz.escala; font.features: { "tnum": 1 }
                         text: raiz.temperatura ? raiz.temperatura[0] : ""
                         Accessible.name: raiz.temperatura ? "Agora: " + raiz.temperatura[0] + " " + raiz.temperatura[1] : ""
@@ -254,9 +261,9 @@ FocusScope {
                     Letra {
                         id: condicao
                         visible: text !== ""
-                        x: numero.visible ? grau.x + grau.width + 0.9 * raiz.em : 0
+                        x: medida.embaixo ? 0 : medida.aoLado
                         width: parent.width - x
-                        anchors.verticalCenter: parent.verticalCenter
+                        y: medida.embaixo ? 3.55 * raiz.em : (medida.height - height) / 2
                         corpo: 1.03; font.weight: 610
                         wrapMode: Text.Wrap
                         text: raiz.obs && raiz.obs.currentConditions ? raiz.maiuscula(raiz.obs.currentConditions) : ""
@@ -271,26 +278,29 @@ FocusScope {
                     escuro: raiz.escuro
                     icone: raiz.icone
                 }
-                Flow {                       // sensação e vento: lado a lado ou, sem largura, um sob o outro
+                Item {                       // sensação e vento: lado a lado ou, sem largura, um sob o outro
                     id: leituras
                     x: 1.06 * raiz.em
                     y: medida.y + medida.height + 0.25 * raiz.em
                     width: parent.width - 2 * x
                     readonly property real linha: 1.35 * raiz.em
-                    height: !(sente.visible || sopra.visible) ? 0 : sente.visible && sopra.visible && sente.width + sopra.width > width ? 2 * linha : linha
+                    readonly property bool emDuas: sente.visible && sopra.visible && sente.implicitWidth + dizVento.implicitWidth + 2.6 * raiz.em > 0.72 * width       // lado a lado, sem chegar ao pico da serra
+                    height: !(sente.visible || sopra.visible) ? 0 : emDuas ? 2 * linha : linha
                     Letra { id: sente; visible: raiz.sensacao !== ""; height: leituras.linha; verticalAlignment: Text.AlignVCenter; corpo: 0.91; font.weight: 520; text: "Sensação de " + raiz.sensacao }
                     Item {
                         id: sopra
                         visible: raiz.vento !== null
                         readonly property bool comSeta: raiz.rumo >= 0 && raiz.vento !== null && raiz.obs.windSpeed > 0
-                        width: dizVento.x + dizVento.implicitWidth
+                        readonly property real recuo: sente.visible && !leituras.emDuas ? 1.1 * raiz.em : 0
+                        x: leituras.emDuas || !sente.visible ? 0 : sente.width; y: leituras.emDuas ? leituras.linha : 0
+                        width: seta.x + seta.width + dizVento.implicitWidth
                         height: leituras.linha
                         Accessible.role: Accessible.StaticText
                         Accessible.name: dizVento.text + (comSeta ? ", vindo do " + raiz.nomesDaRosa[raiz.rumo] : "")
-                        Rectangle { visible: sente.visible && sente.width + sopra.width <= leituras.width; x: 0.55 * raiz.em; anchors.verticalCenter: parent.verticalCenter; width: 1; height: 0.95 * raiz.em; color: raiz.cores.texto; opacity: 0.3 }
+                        Rectangle { visible: sopra.recuo > 0; x: 0.55 * raiz.em; anchors.verticalCenter: parent.verticalCenter; width: 1; height: 0.95 * raiz.em; color: raiz.cores.texto; opacity: 0.3 }
                         // a convenção do Plasma: a seta aponta para onde o vento vai
-                        Risco { id: seta; visible: sopra.comSeta; x: sente.visible ? 1.1 * raiz.em : 0; anchors.verticalCenter: parent.verticalCenter; lado: 0.9; cheio: true; caminho: raiz.riscos.seta; rotation: raiz.rumo * 22.5 + 180 }
-                        Letra { id: dizVento; x: sopra.comSeta ? seta.x + 1.25 * raiz.em : sente.visible ? 1.1 * raiz.em : 0; height: parent.height; verticalAlignment: Text.AlignVCenter; corpo: 0.91; font.weight: 520; text: raiz.vento ? (raiz.obs.windSpeed > 0 ? "Vento " + raiz.vento.join(" ") : "Sem vento") : ""; Accessible.ignored: true }
+                        Risco { id: seta; visible: sopra.comSeta; x: sopra.recuo; anchors.verticalCenter: parent.verticalCenter; lado: 0.9; cheio: true; caminho: raiz.riscos.seta; rotation: raiz.rumo * 22.5 + 180 }
+                        Letra { id: dizVento; x: sopra.comSeta ? seta.x + 1.25 * raiz.em : sopra.recuo; height: parent.height; verticalAlignment: Text.AlignVCenter; corpo: 0.91; font.weight: 520; text: raiz.vento ? (raiz.obs.windSpeed > 0 ? "Vento " + raiz.vento.join(" ") : "Sem vento") : ""; Accessible.ignored: true }
                         HoverHandler { id: sobreVento }
                         PC3.ToolTip { text: "Vento vindo do " + raiz.nomesDaRosa[Math.max(0, raiz.rumo)]; visible: sobreVento.hovered && sopra.comSeta; delay: 500 }
                     }
@@ -331,7 +341,7 @@ FocusScope {
                             width: parent.width - x - 0.78 * raiz.em
                             spacing: 0.2 * raiz.em
                             Letra { width: parent.width; wrapMode: Text.Wrap; corpo: 0.91; font.weight: 560; text: aviso.model.description ?? "" }
-                            Letra { visible: text !== ""; width: parent.width; corpo: 0.82; color: raiz.cores.apoioLido; text: aviso.model.timestamp ? aviso.model.timestamp.toLocaleString(Qt.locale(), Locale.ShortFormat) : "" }
+                            Letra { visible: text !== ""; width: parent.width; corpo: 0.82; color: raiz.apoio; text: aviso.model.timestamp ? aviso.model.timestamp.toLocaleString(Qt.locale(), Locale.ShortFormat) : "" }
                             Acionavel { visible: !!aviso.model.info; corpo: 0.91; texto: "Mais informações"; cor: raiz.cores.acaoLida; papel: Accessible.Link; onAcionado: Qt.openUrlExternally(aviso.model.info) }
                         }
                     }
@@ -349,15 +359,16 @@ FocusScope {
                 Accessible.name: "Próximos dias"
                 readonly property real alturaDoDia: 2.77 * raiz.em
                 readonly property real folga: 0.78 * raiz.em
-                readonly property real xCeu: folga + Math.max(3.2 * raiz.em, maiorDia.width + 0.5 * raiz.em) + 0.55 * raiz.em
-                readonly property real xChuva: xCeu + 2.75 * raiz.em + 0.1 * raiz.em
-                readonly property real xMin: raiz.comChuva ? xChuva + 4.15 * raiz.em : xCeu + 2.75 * raiz.em
+                readonly property bool justa: width < 24 * raiz.em                                     // texto ampliado: as colunas se aproximam, como na prévia
+                readonly property real xCeu: folga + Math.max((justa ? 2.65 : 3.2) * raiz.em, maiorDia.width + 0.2 * raiz.em) + (justa ? 0 : 0.55) * raiz.em
+                readonly property real xChuva: xCeu + (justa ? 2.4 : 2.85) * raiz.em
+                readonly property real xMin: raiz.comChuva ? xChuva + (justa ? 3.6 : 4.15) * raiz.em : xCeu + 2.75 * raiz.em
                 readonly property real larguraDoGrau: Math.max(maiorGrau.width, 1.9 * raiz.em) + 2
                 readonly property real xBarra: xMin + larguraDoGrau + 0.5 * raiz.em
                 readonly property real xMax: width - folga - larguraDoGrau
                 readonly property real larguraDaBarra: xMax - 0.5 * raiz.em - xBarra
                 // a barra só ajuda: sem lugar para ela, ou com a semana toda na mesma temperatura, ficam os números
-                readonly property bool comBarra: larguraDaBarra >= 3 * raiz.em && raiz.teto > raiz.piso
+                readonly property bool comBarra: larguraDaBarra >= 2.5 * raiz.em && raiz.teto > raiz.piso
                 TextMetrics { id: maiorDia; font.pixelSize: Math.round(raiz.em); font.weight: 700; text: "Hoje" }
                 TextMetrics { id: maiorGrau; font.pixelSize: Math.round(raiz.em); font.weight: 620; font.features: { "tnum": 1 }; text: raiz.dias.reduce((a, d) => [a, raiz.curto(d.maxima), raiz.curto(d.minima)].sort((x, y) => y.length - x.length)[0], "20°") }
 
@@ -366,7 +377,7 @@ FocusScope {
                     y: 4
                     width: parent.width
                     height: 1.95 * raiz.em
-                    component Titulo: Letra { corpo: 0.82; anchors.verticalCenter: parent.verticalCenter; color: raiz.cores.apoioLido; Accessible.ignored: true }
+                    component Titulo: Letra { corpo: 0.82; anchors.verticalCenter: parent.verticalCenter; color: raiz.apoio; Accessible.ignored: true }
                     Titulo { x: semana.folga; text: "Dia" }
                     Titulo { visible: raiz.comChuva; x: semana.xChuva; text: "Chuva" }
                     Titulo { visible: raiz.comGraus; x: semana.xMin; text: "Mín." }
@@ -404,9 +415,9 @@ FocusScope {
                             x: semana.xChuva
                             height: parent.height
                             Risco { visible: raiz.ha(dia.modelData.chance); y: (parent.height - height) / 2; x: -0.1 * raiz.em; lado: 0.95; cor: raiz.chuva; caminho: raiz.riscos.umidade }
-                            Letra { x: raiz.em; anchors.verticalCenter: parent.verticalCenter; corpo: 0.95; font.weight: 550; color: raiz.ha(dia.modelData.chance) ? raiz.chuva : raiz.cores.apoioLido; text: raiz.ha(dia.modelData.chance) ? Math.round(dia.modelData.chance) + "%" : "—"; Accessible.ignored: true }
+                            Letra { x: raiz.em; anchors.verticalCenter: parent.verticalCenter; corpo: 0.95; font.weight: 550; color: raiz.ha(dia.modelData.chance) ? raiz.chuva : raiz.apoio; text: raiz.ha(dia.modelData.chance) ? Math.round(dia.modelData.chance) + "%" : "—"; Accessible.ignored: true }
                         }
-                        Letra { visible: raiz.comGraus; x: semana.xMin; anchors.verticalCenter: parent.verticalCenter; color: raiz.cores.apoioLido; font.features: { "tnum": 1 }; text: raiz.curto(dia.modelData.minima); Accessible.ignored: true }
+                        Letra { visible: raiz.comGraus; x: semana.xMin; anchors.verticalCenter: parent.verticalCenter; color: raiz.apoio; font.features: { "tnum": 1 }; text: raiz.curto(dia.modelData.minima); Accessible.ignored: true }
                         Rectangle {
                             visible: semana.comBarra && dia.inteiro
                             x: semana.xBarra; anchors.verticalCenter: parent.verticalCenter
@@ -448,7 +459,7 @@ FocusScope {
                 width: parent.width
                 readonly property real util: width - 1.2 * raiz.em
                 readonly property real maior: { let m = 0; for (let i = 0; i < medidas.count; ++i) { const c = medidas.itemAt(i); if (c) m = Math.max(m, c.precisa) } return m }
-                readonly property int colunas: { for (let n = Math.min(3, raiz.medicoes.length); n > 1; --n) if (maior <= util / n) return n; return 1 }
+                readonly property int colunas: { for (let n = Math.min(3, raiz.medicoes.length); n > 1; --n) if (maior <= util / n) return n; else if (raiz.medicoes.length <= 3) break; return 1 }
                 readonly property bool empilhada: colunas === 1
                 readonly property real alturaDaLinha: empilhada ? 2.3 * raiz.em : 3.5 * raiz.em
                 height: visible ? Math.ceil(raiz.medicoes.length / colunas) * alturaDaLinha + 1.1 * raiz.em : 0
@@ -478,8 +489,8 @@ FocusScope {
                             height: 1.5 * raiz.em
                             x: detalhes.empilhada ? 0.3 * raiz.em : (parent.width - width) / 2
                             y: detalhes.empilhada ? (parent.height - height) / 2 : 0.15 * raiz.em
-                            Risco { anchors.verticalCenter: parent.verticalCenter; lado: 1.15; cor: raiz.cores.apoioLido; caminho: raiz.riscos[celula.modelData.icone] }
-                            Letra { id: nome; x: 1.45 * raiz.em; anchors.verticalCenter: parent.verticalCenter; corpo: 0.88; color: raiz.cores.apoioLido; text: celula.modelData.nome; Accessible.ignored: true }
+                            Risco { anchors.verticalCenter: parent.verticalCenter; lado: 1.15; cor: raiz.apoio; caminho: raiz.riscos[celula.modelData.icone] }
+                            Letra { id: nome; x: 1.45 * raiz.em; anchors.verticalCenter: parent.verticalCenter; corpo: 0.88; color: raiz.apoio; text: celula.modelData.nome; Accessible.ignored: true }
                         }
                         Item {
                             readonly property real vao: celula.modelData.unidade === "" || celula.modelData.unidade === "%" ? 0 : 0.27 * raiz.em
@@ -521,15 +532,16 @@ FocusScope {
                 height: escolher.y + (escolher.visible ? escolher.height : 0) + 1.3 * raiz.em
                 Risco { id: sinal; y: 1.3 * raiz.em; anchors.horizontalCenter: parent.horizontalCenter; lado: 2.5; caminho: raiz.semCidade ? raiz.riscos.lugar : raiz.situacao === 1 ? raiz.riscos.nuvem : raiz.riscos.cortada }
                 Letra { id: titulo; x: raiz.em; y: sinal.y + sinal.height + 0.7 * raiz.em; width: parent.width - 2 * x; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; corpo: 1.14; font.weight: 620; text: raiz.semCidade ? "Escolha uma cidade" : raiz.situacao === 1 ? "Buscando a previsão…" : "Previsão indisponível" }
-                Letra { id: explica; x: raiz.em; y: titulo.y + titulo.height + 0.3 * raiz.em; width: parent.width - 2 * x; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; corpo: 0.95; color: raiz.cores.apoioLido
+                Letra { id: explica; x: raiz.em; y: titulo.y + titulo.height + 0.3 * raiz.em; width: parent.width - 2 * x; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; corpo: 0.95; color: raiz.apoio
                     text: raiz.semCidade ? "A previsão precisa de um local." : raiz.situacao === 1 ? "Os dados chegam em instantes." : "Ainda não há dados" + (raiz.cidade !== "" ? " de " + raiz.cidade : " para esta cidade") + "." }
                 Acionavel { id: escolher; visible: raiz.semCidade; anchors.horizontalCenter: parent.horizontalCenter; y: explica.y + explica.height + (visible ? 0.9 * raiz.em : 0); folga: 0.8 * raiz.em; corpo: 0.9; texto: "Definir local…"; cor: raiz.cores.acaoNoBotao; onAcionado: raiz.app.plasmoid.internalAction("configure").trigger() }
             }
         }
     }
-    Rectangle {                              // quem rola pelo teclado vê onde está
+    Controles.Anel {                         // quem rola pelo teclado vê onde está
+        cores: raiz.cores
         anchors.fill: parent; anchors.margins: 1
-        radius: 14; color: "transparent"; border.width: 2; border.color: raiz.cores.destaque
+        radius: 14
         visible: rolo.activeFocus && rolo.interactive && raiz.entrada.teclado
     }
 }
