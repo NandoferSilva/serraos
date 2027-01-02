@@ -101,6 +101,7 @@ Item {
     onTambemChanged: { lembradas = {}; agendar() }
     property Item lista: null
     property Item pilha: null
+    property Item vazio: null           // a mensagem de lista vazia
     property var lembradas: ({})        // a última altura de cada painel, só na memória
     property int aplicada: 0
     property bool antesDeAparecer_: false
@@ -124,11 +125,13 @@ Item {
         const antes = coluna.children[0].implicitHeight + coluna.spacing + area.Layout.topMargin
         if (painel && painel.serraosAltura !== undefined) return antes + painel.serraosAltura
         procurar()
+        // um painel nativo que é só uma coluna, sem lista (Configurações da tela)
+        if (!lista && painel && tambem.indexOf(qual) >= 0 && ("spacing" in painel) && painel.implicitHeight > 0) return antes + painel.implicitHeight
         if (!lista) return 0
         if (lista.forceLayout) lista.forceLayout()
         let resto = 0
         if (painel) resto = alto(painel.header) + alto(painel.footer) + (painel.topPadding || 0) + (painel.bottomPadding || 0)
-        const vazio = painel ? descer(painel, (x) => ("helpfulAction" in x) && ("explanation" in x) && x.visible, 0) : null
+        vazio = painel ? descer(painel, (x) => ("helpfulAction" in x) && ("explanation" in x) && x.visible, 0) : null
         let dentro = lista.contentHeight + (lista.topMargin || 0) + (lista.bottomMargin || 0)
         // a edição de um texto copiado não é uma lista: embaixo do texto há os botões, e um texto curto precisa de lugar para crescer
         const edicao = pilha && pilha.currentItem && ("historyModel" in pilha.currentItem) && ("modelData" in pilha.currentItem) ? pilha.currentItem : null
@@ -200,6 +203,11 @@ Item {
         function onVisibleChanged() { moldura.agendar() }
         function onCountChanged() { moldura.agendar() }
     }
+    Connections {                       // ela nasce com o texto numa coluna estreita, e a medida daquele instante ficaria alta demais
+        target: moldura.vazio
+        ignoreUnknownSignals: true
+        function onImplicitHeightChanged() { moldura.agendar() }
+    }
     Connections {
         target: moldura.pilha
         ignoreUnknownSignals: true
@@ -209,6 +217,7 @@ Item {
         target: moldura.painel
         ignoreUnknownSignals: true
         function onSerraosAlturaChanged() { moldura.agendar() }
+        function onImplicitHeightChanged() { if (!moldura.lista) moldura.agendar() }
         function onHeaderChanged() { moldura.agendar() }
         function onEmptyListChanged() { moldura.agendar() }
     }

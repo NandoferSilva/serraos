@@ -12,11 +12,13 @@ Item {
     visible: false
     property Item painel: null
     property string qual
+    property Item applet: null
     property var registro
     readonly property bool escuro: Kirigami.ColorUtils.brightnessForColor((painel ?? roupa).Kirigami.Theme.backgroundColor) === Kirigami.ColorUtils.Dark
     readonly property CoresDaBandeja cores: CoresDaBandeja { escuro: roupa.escuro }
     readonly property real escala: Math.max(1, Kirigami.Theme.defaultFont.pointSize / 10)      // as cores são as do painel: aqui no topo valem as do texto sobre o papel de parede
     readonly property bool transferencia: qual === "org.kde.plasma.clipboard"
+    readonly property bool aparelhos: ["org.kde.plasma.devicenotifier", "org.kde.plasma.battery", "org.kde.kscreen"].indexOf(qual) >= 0
     property bool ligada: true
     property var trajes: []
     property var vigias: []
@@ -32,7 +34,7 @@ Item {
     function icone(i) { return achar(i, (x) => ("isMask" in x) && ("source" in x), 4) }
 
     readonly property var moldes: ({ barra: barra, chave: chave, escolha: escolha, abas: abas, aba: aba, botao: botao, campo: campo, realce: realce, secao: secao, divisa: divisa,
-                                     volume: volume, brilho: brilho, cartaoChave: cartaoChave, cartaoLista: cartaoLista, titulo: titulo, legenda: legenda, recado: recado, fechar: fechar, guardado: guardado, celula: celula, grade: grade })
+                                     volume: volume, brilho: brilho, cartaoChave: cartaoChave, cartaoLista: cartaoLista, titulo: titulo, legenda: legenda, recado: recado, fechar: fechar, guardado: guardado, celula: celula, grade: grade, bloco: bloco, espaco: espaco, telas: telas, carga: carga, disposicao: disposicao })
     Component { id: barra; Barra { } }
     Component { id: chave; Interruptor { } }
     Component { id: escolha; Escolha { } }
@@ -50,6 +52,11 @@ Item {
     Component { id: guardado; Guardado { } }
     Component { id: celula; Celula { } }
     Component { id: grade; Grade { } }
+    Component { id: bloco; Bloco { } }
+    Component { id: disposicao; Disposicao { } }
+    Component { id: carga; Carga { } }
+    Component { id: espaco; Espaco { } }
+    Component { id: telas; PartesTela { } }
     Component { id: volume; PartesVolume { } }
     Component { id: brilho; PartesBrilho { } }
     Component { id: cartaoChave; CartaoDaChave { } }
@@ -118,23 +125,32 @@ Item {
             return
         }
         if (("iconContainer" in i) && ("inHiddenLayout" in i)) { if (qual === "grade" && !vestido(i)) vestir("celula", i); return }      // e nunca o miniaplicativo que mora nele
+        if (qual === "org.kde.plasma.battery" && (i instanceof T.ItemDelegate) && ("highlighted" in i) && i.background && i.contentItem) {      // perfil de energia, bateria, suspensão
+            if (!vestido(i)) vestir("bloco", i)
+            visitar(i.contentItem, n + 1)
+            return
+        }
         const t = tipo(i)
+        if (t === "botao" && qual === "org.kde.kscreen" && i.modelData && ("iconName" in i.modelData) && !vestido(i)) vestir("disposicao", i, { botao: vestir("botao", i, { fundo: true }) })
         if (t !== "") {
             if (!vestido(i)) {
                 const direita = t === "chave" && chaveADireita(i)
-                vestir(t, i, t === "realce" ? { lista: i.ListView.view ?? i.GridView.view } : t === "campo" ? { sozinho: transferencia && painel.header !== null && dentro(i, painel.header) } : t === "abas" ? { embaixo: transferencia } : t === "chave" ? { aDireita: direita } : t === "secao" ? { recuada: qual !== "org.kde.plasma.volume" } : t === "botao" ? { noVidro: noVidro(i) } : {})
-                if (direita) vestir("cartaoChave", i, { enchimento: vazio(i), embaixo: qual === "org.kde.plasma.volume" ? 4 : 0, faixa: qual === "org.kde.plasma.bluetooth" ? painel.header : null })
+                vestir(t, i, t === "realce" ? { lista: i.ListView.view ?? i.GridView.view } : t === "campo" ? { sozinho: transferencia && painel.header !== null && dentro(i, painel.header) } : t === "abas" ? { embaixo: transferencia } : t === "chave" ? { aDireita: direita } : t === "secao" ? { recuada: qual !== "org.kde.plasma.volume" } : t === "botao" ? { noVidro: noVidro(i), daUnidade: qual === "org.kde.plasma.devicenotifier" && (i.parent?.parent instanceof ListView) } : {})
+                if (direita && !aparelhos) vestir("cartaoChave", i, { enchimento: vazio(i), embaixo: qual === "org.kde.plasma.volume" ? 4 : 0, faixa: qual === "org.kde.plasma.bluetooth" ? painel.header : null })
             }
             if (fechados.indexOf(t) >= 0) return
         }
         // o que é próprio de cada painel
+        if (qual === "org.kde.plasma.battery" && (i instanceof T.ProgressBar) && i.background && i.contentItem) { if (!vestido(i)) vestir("carga", i); return }
         if (qual === "cabecalho" && ("level" in i) && ("elide" in i)) { if (!vestido(i)) vestir("titulo", i) }
         else if (("upperModel" in i) && ("lowerModel" in i) && ("upperDelegate" in i)) { if (!vestido(i.contentItem.contentItem)) vestir("volume", i.contentItem.contentItem, { vista: i }) }
         else if (("isStream" in i) && ("fullNameToShowOnHover" in i)) { if (!vestido(i)) vestir("divisa", i) }
         else if (qual !== "cabecalho" && ("text" in i) && ("color" in i) && ("elide" in i) && i.opacity > 0.55 && i.opacity < 0.8) { if (!vestido(i)) vestir("legenda", i, { noVidro: noVidro(i) }) }
-        else if (("subtitle" in i) && ("defaultActionButtonAction" in i)) { if (!vestido(i)) vestir("divisa", i, { item: i }) }
+        else if (("subtitle" in i) && ("defaultActionButtonAction" in i)) { if (!vestido(i)) { vestir("divisa", i, { item: i }); if (("deviceFreeSpace" in i) && ("deviceSize" in i)) vestir("espaco", i) } }
         else if (("screenBrightnessControl" in i) && ("nightLightControl" in i)) { if (!vestido(i.contentItem)) vestir("brilho", i.contentItem) }
         else if ((i instanceof ListView) && (qual === "org.kde.plasma.bluetooth" || qual === "org.kde.plasma.networkmanagement") && i.section.property === "Section") { if (!vestido(i.contentItem)) vestir("cartaoLista", i.contentItem, { lista: i }) }
+        else if (qual === "org.kde.plasma.devicenotifier" && (i instanceof ListView) && i.section.property === "deviceType") { if (!vestido(i.contentItem)) vestir("cartaoLista", i.contentItem, { lista: i }) }
+        else if (qual === "org.kde.kscreen" && i === painel && i.children.length >= 3 && ("screenLayouts" in i.children[0])) { if (!vestido(i.children[2])) vestir("telas", i.children[2]) }
         else if (transferencia && (i instanceof ListView) && ("clipboardMenu" in i)) { if (!vestido(i.contentItem)) vestir("cartaoLista", i.contentItem, { lista: i, folgada: true }) }
         else if (qual === "grade" && i === painel) { if (!vestido(i)) vestir("grade", i) }
         // quem pode ganhar filhos depois
@@ -144,8 +160,8 @@ Item {
     }
     // o item elástico e vazio que o Plasma põe ao lado de uma chave
     function vazio(i) { for (const f of i.parent.children) if (f !== i && f.children.length === 0 && !("text" in f) && f.Layout.fillWidth) return f; return null }
-    // só as duas chaves que têm a linha inteira para si: o rádio do Bluetooth e o limite do volume
-    function chaveADireita(i) { return i.text !== "" && i.display !== T.AbstractButton.IconOnly && ((qual === "org.kde.plasma.bluetooth" && i === (painel.header ? painel.header.onSwitch : null)) || (qual === "org.kde.plasma.volume" && painel.footer !== null && dentro(i, painel.footer))) }
+    // as chaves que têm a linha inteira para si: o rádio do Bluetooth, o limite do volume, e as de energia e de telas, que já moram num cartão
+    function chaveADireita(i) { return aparelhos ? i.text !== "" : i.text !== "" && i.display !== T.AbstractButton.IconOnly && ((qual === "org.kde.plasma.bluetooth" && i === (painel.header ? painel.header.onSwitch : null)) || (qual === "org.kde.plasma.volume" && painel.footer !== null && dentro(i, painel.footer))) }
     // sem cartão por baixo: a barra de cima do painel e a mensagem de lista vazia
     function noVidro(i) { if (qual === "cabecalho" || (painel.header && dentro(i, painel.header))) return true; for (let p = i.parent; p && p !== painel; p = p.parent) if (("helpfulAction" in p) && ("explanation" in p)) return true; return false }
     function dentro(i, de) { for (let p = i; p; p = p.parent) if (p === de) return true; return false }
