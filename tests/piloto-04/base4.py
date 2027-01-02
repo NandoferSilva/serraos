@@ -31,7 +31,7 @@ def S5(codigo, espera=0.2, vezes=15):
 def abrir4(i, e=1.4): r = S5(f'const a = S.achar("{i}"); if (!a) return "sem miniaplicativo"; a.expanded = true; return "ok"'); time.sleep(e); return r
 def fechar4(): S5('S.bandeja.systemTrayState.expanded = false; return "ok"'); time.sleep(0.6)
 def P4(n, e=0.4, cx=PAINEL): foto(n, e); recortar(n, cx)
-def longe4(): mover(1200, 1000); time.sleep(0.3)
+def longe4(): mover(1240, 1030); time.sleep(0.08); mover(1200, 1000); time.sleep(0.3)      # dois pontos: repetir a mesma posição não gera movimento, e o realce de antes ficava
 def onde4(cond, base="S.popup().mainItem"):
     """o centro do primeiro item à vista que satisfaz a condição (em x)"""
     r = S5(f'const i = S.busca({base}, (x) => S.vista(x) && ({cond})); return i ? S.ret(i) : null'); return (round(r[0] + r[2] / 2), round(r[1] + r[3] / 2)) if isinstance(r, list) else None

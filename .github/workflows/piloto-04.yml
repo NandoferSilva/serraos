@@ -18,33 +18,13 @@ concurrency:
 jobs:
   montar:
     runs-on: ubuntu-latest
-    container: archlinux:base-devel
     steps:
-      - uses: actions/checkout@v4
-      - name: Montar a candidata e a sonda
-        run: |
-          pacman -Syu --noconfirm --needed git cmake extra-cmake-modules qt6-base qt6-declarative kwindowsystem kconfig qt6-shadertools python python-pillow nodejs plasma-workspace plasma-pa
-          node tests/piloto-01/tons.mjs; node tests/piloto-02/tons.mjs; node tests/piloto-04/leitura.mjs
-          T=tests/piloto-01; cmake -B /tmp/b -S $T/ferramentas/olheiro -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DKDE_INSTALL_QMLDIR=lib/qt6/qml && cmake --build /tmp/b && DESTDIR=/tmp/i cmake --install /tmp/b
-          mkdir -p /tmp/ferr/qml /saida; cp -r /tmp/i/usr/lib/qt6/qml/* /tmp/ferr/qml/; cp -r $T/ferramentas/sonda /tmp/ferr/sonda; gcc -shared -fPIC -O2 -U_FORTIFY_SOURCE -o /tmp/ferr/rfk.so $T/ferramentas/rfk.c; tar -cf /saida/ferramentas.tar -C /tmp ferr
-          python3 $T/capas.py /saida; cp $T/tocadores.py $T/bluez_falso.py $T/rfkfalso.py /saida/
-          useradd -m construtor; echo 'construtor ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/construtor; cp -r . /tmp/repo; chown -R construtor /tmp/repo; install -d -o construtor /tmp/pg
-          (cd /tmp/repo/pacotes/serraos-pure-glass && sudo -u construtor env PKGDEST=/tmp/pg CMAKE_BUILD_PARALLEL_LEVEL=4 makepkg --syncdeps --noconfirm --cleanbuild)
-          rm -f /tmp/pg/*-debug-*; cp /tmp/pg/*.zst /saida/; tar -tf /tmp/pg/*.zst | grep controles
-          # um rádio Wi-Fi simulado, para a VM ter redes de verdade: o módulo de teste do próprio kernel, compilado para o que está na VM
-          K=7.3.8-4; mkdir -p /tmp/hw && (cd /tmp/hw && curl -fsSLO https://github.com/NandoferSilva/serraos/releases/download/repo/linux-serraos-headers-$K-x86_64.pkg.tar.zst && pacman -U --noconfirm linux-serraos-headers-$K-x86_64.pkg.tar.zst 2>&1 | tail -n 2
-            for f in mac80211_hwsim_main.c mac80211_hwsim_nan.c mac80211_hwsim.h mac80211_hwsim_i.h mac80211_hwsim_nan.h; do curl -fsSLO https://raw.githubusercontent.com/gregkh/linux/v${K%-*}/drivers/net/wireless/virtual/$f; done
-            printf 'obj-m := mac80211_hwsim.o\nmac80211_hwsim-objs := mac80211_hwsim_main.o mac80211_hwsim_nan.o\n' > Makefile
-            make LLVM=1 LLVM_IAS=1 -C /usr/lib/modules/$K-serraos/build M=/tmp/hw modules 2>&1 | tail -n 15; cp mac80211_hwsim.ko /saida/) || echo "SEM O RADIO SIMULADO"
-          # e a bateria de teste do próprio kernel
-          mkdir -p /tmp/tp && (cd /tmp/tp && curl -fsSLO https://raw.githubusercontent.com/gregkh/linux/v${K%-*}/drivers/power/supply/test_power.c && echo 'obj-m := test_power.o' > Makefile
-            make LLVM=1 LLVM_IAS=1 -C /usr/lib/modules/$K-serraos/build M=/tmp/tp modules 2>&1 | tail -n 8; cp test_power.ko /saida/) || echo "SEM A BATERIA DE TESTE"
-          tar -cf /saida/sonda3.tar -C tests/piloto-03 --transform 's,^sonda,org.serraos.sonda3,' sonda
-          tar -cf /saida/sonda4.tar -C tests/dock-progresso --transform 's,^sonda,org.serraos.sonda4,' sonda; cp tests/dock-progresso/obreiro.py /saida/
-          tar -cf /saida/sonda5.tar -C tests/piloto-04 --transform 's,^sonda,org.serraos.sonda5,' sonda
-          (cd /saida && sha256sum *.zst || true); ls -lR /saida
+      # o pacote original da bateria, sem recompilar: é ele que vai ser publicado
+      - uses: actions/download-artifact@v4
+        with: { name: pacotes-piloto, path: saida, run-id: 53235001996, github-token: "${{ github.token }}" }
+      - run: cd saida && echo "7b40093fd8d2a7766b190319727477e6b87ccf29a763f75bb3b8202688861204  serraos-pure-glass-0.7.17-1-x86_64.pkg.tar.zst" | sha256sum -c && ls -l
       - uses: actions/upload-artifact@v4
-        with: { name: pacotes-piloto, path: /saida, retention-days: 7 }
+        with: { name: pacotes-piloto, path: saida, retention-days: 7 }
 
   r07-7:
     needs: montar
@@ -52,41 +32,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { modo: prova, nome: cen6, pasta: piloto-06, base: 0.7.16-1, partes: "cena" }
-          - { modo: prova, nome: bat, pasta: piloto-06, base: 0.7.16-1, partes: "bateria trocas" }
-          - { modo: prova, nome: per, pasta: piloto-06, base: 0.7.16-1, partes: "perfis" }
-          - { modo: prova, nome: dis, pasta: piloto-06, base: 0.7.16-1, partes: "discos" }
-          - { modo: prova, nome: lei6, pasta: piloto-06, base: 0.7.16-1, partes: "leitura" }
-          - { modo: prova, nome: rep6, pasta: piloto-06, base: 0.7.16-1, partes: "repouso" }
           - { modo: prova, nome: int6, pasta: piloto-06, base: 0.7.16-1, partes: "integra" }
-          - { modo: prova, nome: tela2, pasta: piloto-06, base: 0.7.16-1, partes: "tela2", video: ",max_outputs=2" }
-          - { modo: prova, nome: tlei, pasta: piloto-06, base: 0.7.16-1, partes: "tleit", video: ",max_outputs=2" }
-          - { modo: prova, nome: med, pasta: piloto-05, base: 0.7.15-1, partes: "medidas" }
-          - { modo: prova, nome: cena, pasta: piloto-05, base: 0.7.15-1, partes: "cena" }
-          - { modo: prova, nome: pausa, pasta: piloto-05, base: 0.7.15-1, partes: "pausa" }
-          - { modo: prova, nome: tra, pasta: piloto-05, base: 0.7.15-1, partes: "transf" }
-          - { modo: prova, nome: gra5, pasta: piloto-05, base: 0.7.15-1, partes: "grade" }
-          - { modo: prova, nome: lei, pasta: piloto-05, base: 0.7.15-1, partes: "leitura" }
-          - { modo: prova, nome: rep, pasta: piloto-05, base: 0.7.15-1, partes: "repouso" }
-          - { modo: prova, nome: int, pasta: piloto-05, base: 0.7.15-1, partes: "integra" }
-          - { modo: ajustes, nome: som, base: 0.7.14-1, partes: "som" }
-          - { modo: ajustes, nome: rec1, base: 0.7.14-1, partes: "recomeco" }
-          - { modo: ajustes, nome: rec2, base: 0.7.14-1, partes: "recomeco" }
-          - { modo: ajustes, nome: rec3, base: 0.7.14-1, partes: "recomeco" }
-          - { modo: ajustes, nome: rec4, base: 0.7.14-1, partes: "recomeco" }
-          - { modo: ajustes, nome: rec5, base: 0.7.14-1, partes: "recomeco" }
-          - { modo: ajustes, nome: rec6, base: 0.7.14-1, partes: "recomeco" }
-          - { modo: ajustes, nome: saidas, base: 0.7.14-1, partes: "saidas", placa: "-audiodev none,id=a0 -device intel-hda -device hda-duplex,audiodev=a0" }
-          - { modo: ajustes, nome: dicas, base: 0.7.14-1, partes: "dicas" }
-          - { modo: prova, nome: vis, base: 0.7.14-1, partes: "visual diario volta" }
           - { modo: prova, nome: vol, base: 0.7.14-1, partes: "volume mudo teclado entrada diario" }
           - { modo: prova, nome: avs, base: 0.7.14-1, partes: "aviso vivo zero diario" }
-          - { modo: prova, nome: btr, base: 0.7.14-1, partes: "bt janela diario" }
-          - { modo: prova, nome: bri, base: 0.7.14-1, partes: "brilho redes diario" }
-          - { modo: prova, nome: gra, base: 0.7.14-1, partes: "grande alcance diario" }
-          - { modo: prova, nome: pri, base: 0.7.14-1, partes: "primeira falta" }
-          - { modo: prova, nome: p2, pasta: piloto-02, base: 0.7.8-1, partes: "preferencia primeira diario" }
-          - { modo: prova, nome: p3i, pasta: piloto-03, base: 0.7.9-1, partes: "integra diario" }
+          - { modo: prova, nome: vol2, base: 0.7.14-1, partes: "volume mudo teclado entrada diario" }
+          - { modo: prova, nome: avs2, base: 0.7.14-1, partes: "aviso vivo zero diario" }
+          - { modo: prova, nome: vta, pasta: piloto-06, base: 0.7.16-1, partes: "volta" }
     runs-on: ubuntu-latest
     timeout-minutes: 150
     env:

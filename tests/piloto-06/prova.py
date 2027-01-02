@@ -121,6 +121,18 @@ def trocas_(n=60):
         m = ("voltar", "ativar")[k % 2]; a0 = AV(); ui(f"serraos-pure-glass aparelhos {m}", 60, mostra=False); time.sleep(0.9); p, t = S5(LEP), trajes_(); ok = p == (m == "voltar") and (t > 0) == (m == "ativar"); R.append(ok)
         if not ok: L = [(time.sleep(2), S5(LEP), trajes_())[1:] for _ in range(4)]; log("não chegou:", k, m, "preferência", p, "trajes", t, "| avisos antes e depois", a0, AV(), "| 2, 4, 6 e 8 s depois", L, vm("cat ~/.config/serraos-pure-glassrc; tail -n 12 /tmp/avisos.txt", mostra=False)[1])
     fechar4(); confere(f"{n} trocas de preferência, todas recebidas", all(R), R.count(False))
+def volta_():
+    """os três painéis: voltar ao Plasma e reativar, na mesma sessão, com o que se vê em cada um. Uma preferência perdida é anotada e repetida"""
+    espeta("curta"); P = (("discos", DD), ("energia", EN), ("telas", TE)); R = []
+    def estado(): r = {}; [(abrir4(t), longe4(), r.__setitem__(n, (trajes_(), janela_()[4])), fechar4()) for n, t in P]; return r
+    ini = estado(); log("no começo:", ini); pref0 = vm("cat ~/.config/serraos-pure-glassrc", mostra=False)[1]
+    for k in range(3):
+        for m in ("voltar", "ativar"):
+            for vez in (1, 2):
+                ui(f"serraos-pure-glass aparelhos {m}", 60); time.sleep(1.5); e = estado(); ok = all((v[0] > 0) == (m == "ativar") for v in e.values()); R.append((m, vez, ok)); log(k, m, "vez", vez, "esperado", "vestidos" if m == "ativar" else "nativos", "observado", e); (log("PREFERÊNCIA PERDIDA", k, m) if not ok else None)
+                if ok: break
+            if k == 0: [(abrir4(t), longe4(), P4(f"volta-{m}-{n}", 0.5), fechar4()) for n, t in P]
+    confere("os três voltam ao Plasma e são reativados, três vezes na mesma sessão", all(r[2] for r in R), R); f = estado(); confere("no fim, como no começo", f == ini, (ini, f)); confere("a preferência fica como estava", pref0 == vm("cat ~/.config/serraos-pure-glassrc", mostra=False)[1], pref0); tira("curta")
 def muitas_(): trocas_(400)
 def bateria_():
     """a bateria de teste do kernel: os painéis com bateria existem de verdade, com números inventados"""
@@ -179,7 +191,7 @@ def tleit_():
 def diario_(): log("ALTURAS", vm("journalctl --user -b --no-pager -o cat | grep -a 'serraos-bandeja: altura' | tail -n 60", mostra=False)[1]); e = erros4c(); confere("nenhum erro dos controles no diário", e == "", e); quedas("no fim")
 vm("mkdir -p ~/.config/QtProject; printf '[Rules]\nserraos.bandeja=true\n' >> ~/.config/QtProject/qtlogging.ini")
 cenario4(QUAIS[0] not in ("cena", "integra"))
-for n, f in (("cena", cena_), ("bateria", bateria_), ("perfis", perfis_), ("discos", discos_), ("leitura", leitura_), ("repouso", repouso_), ("integra", integra_), ("tela2", tela2_), ("tleit", tleit_), ("trocas", trocas_), ("muitas", muitas_)):
+for n, f in (("cena", cena_), ("bateria", bateria_), ("perfis", perfis_), ("discos", discos_), ("leitura", leitura_), ("repouso", repouso_), ("integra", integra_), ("tela2", tela2_), ("tleit", tleit_), ("trocas", trocas_), ("muitas", muitas_), ("volta", volta_)):
     if n in QUAIS: parte(n, f)
 (parte("diario", diario_) if "integra" not in QUAIS else None)
 fim()
