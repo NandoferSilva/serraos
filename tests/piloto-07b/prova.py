@@ -32,9 +32,10 @@ def cena_():
     # os números contra a fonte, no mesmo instante
     U = "https://api.open-meteo.com/v1/forecast?latitude=-23.5475&longitude=-46.63611&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_mean&current=temperature_2m,weather_code,wind_speed_10m,wind_direction_10m,relative_humidity_2m,apparent_temperature,is_day,wind_gusts_10m,surface_pressure&timezone=auto"
     v = lambda x, n: f"{int(x * 10**n + 1e-6) / 10**n:.{n}f}".replace(".", ","); ar = lambda x: int(x + .5) if x >= 0 else -int(-x + .5)
-    for vez in range(4):         # o serviço tem vários servidores, e dois deles podem estar em rodadas diferentes: compara-se com a resposta igual de antes e de depois
+    falta, q = ["sem resposta"], None
+    for vez in range(6):         # o serviço tem vários servidores, e dois deles podem estar em rodadas diferentes: compara-se com a resposta igual de antes e de depois
         b1 = vm(f"curl -s '{U}'", mostra=False)[1]; refaz(4); espera7(lambda: B("return F.forecast && F.forecast.lastObservation ? 1 : 0") == 1, 60); abreB(); t = textosB(); b2 = vm(f"curl -s '{U}'", mostra=False)[1]
-        try: f = json.loads(b1); igual_ = f["current"] == json.loads(b2)["current"]; q, di = f["current"], f["daily"]
+        try: f = json.loads(b1); igual_ = bool(b2.strip()) and f["current"] == json.loads(b2)["current"]; q, di = f["current"], f["daily"]
         except (ValueError, KeyError) as e: log("o serviço não respondeu a tempo:", e, b1[:200]); time.sleep(20); continue
         espera = [str(ar(q["temperature_2m"])), f"Sensação de {ar(q['apparent_temperature'])} °C", f"Vento {v(q['wind_speed_10m'] / 3.6, 1)} m/s", v(q["surface_pressure"], 2), str(q["relative_humidity_2m"]), v(q["wind_gusts_10m"] / 3.6, 1)]; falta = [x for x in espera if x not in t]; log("tentativa", vez, "respostas iguais:", igual_, "falta:", falta); log("FONTE", b1)
         if not falta: break
@@ -97,19 +98,20 @@ def contorno_():
     def ate(cond):
         """o foco entra no primeiro desse tipo, e duas teclas de verdade saem dele e voltam"""
         if S5(f"const x = S.busca(S.painel(), (x) => S.vista(x) && x.enabled && ({cond})); if (!x) return 0; x.forceActiveFocus(1); return 1") != 1: return False
-        if "Slider" in cond: teclas("right"); time.sleep(0.4)          # numa lista, o Shift+Tab não volta ao mesmo item: numa barra, a tecla de verdade é a seta
+        if "Radio" in cond: teclas("home"); time.sleep(0.3)
+        elif "Slider" in cond: teclas("right"); time.sleep(0.4)          # numa lista, o Shift+Tab não volta ao mesmo item: numa barra, a tecla de verdade é a seta
         else: teclas("tab"); time.sleep(0.25); teclas("shift+tab"); time.sleep(0.3)
         return S5(f"const x = S.popup().activeFocusItem; return x && ({cond}) ? 1 : 0") == 1
     vm("export XDG_RUNTIME_DIR=/run/user/$(id -u); pactl load-module module-null-sink sink_name=segunda sink_properties=device.description=Segunda-saida", mostra=False); log(espeta("pendrive")); time.sleep(3)
     for n, i, cond, prep in (("chave do Bluetooth", BT, "x instanceof T.Switch", None), ("chave de Redes", NM, "x instanceof T.Switch", None), ("barra do volume", VO, "x instanceof T.Slider", None), ("abas do volume", VO, "(x instanceof T.TabBar) || (x instanceof T.TabButton)", None), ("opção de saída", VO, "x instanceof T.RadioButton", None), ("barra do brilho", BR, "x instanceof T.Slider", None), ("botão de discos", DD, "x instanceof T.Button", None), ("chave da energia", EN, "x instanceof T.Switch", None)):
-        ab(i); ok_ = ate(cond); a0 = aneis(); f0 = foco(); est = S5("const x = S.popup().activeFocusItem; return [x.checked, x.value, x.currentIndex]"); sacode(); a1, f1 = aneis(), foco(); e1 = S5("const x = S.popup().activeFocusItem; return [x.checked, x.value, x.currentIndex]"); [(teclas(k), time.sleep(0.3)) for k in (("left",) if "Slider" in cond else ("tab", "shift+tab"))]; a2, f2 = aneis(), foco()
+        ab(i); ok_ = ate(cond); a0 = aneis(); f0 = foco(); est = S5("const x = S.popup().activeFocusItem; return [x.checked, x.value, x.currentIndex]"); sacode(); a1, f1 = aneis(), foco(); e1 = S5("const x = S.popup().activeFocusItem; return [x.checked, x.value, x.currentIndex]"); [(teclas(k), time.sleep(0.3)) for k in (("left",) if "Slider" in cond else ("home",) if "Radio" in cond else ("tab", "shift+tab"))]; a2, f2 = aneis(), foco()
         if not ok_: log(n, "não existe neste cenário"); fechar4(); continue
         confere(f"{n}: contorno só com o teclado, sem mudar foco nem valor", sum(map(len, a0)) == 1 and a1 == [[], []] and f1[3] == f0[3] and est == e1 and sum(map(len, a2)) == 1, (a0, a1, f0, f1, est, e1, a2)); fechar4()
     # a barra: seta muda o valor e mostra; arrastar muda o valor e não mostra
     ab(VO); log("barra:", ate("x instanceof T.Slider"), foco()); v0 = S5("return S.popup().activeFocusItem.value"); sacode(); teclas("right"); time.sleep(0.4); v1 = S5("return S.popup().activeFocusItem.value"); a = aneis(); confere("a seta age e mostra, mesmo depois do ponteiro", v1 and v0 and v1 > v0 and sum(map(len, a)) == 1, (v0, v1, a)); r = S5("const x = S.popup().activeFocusItem, h = x.handle; return [S.ret(h), S.ret(x)]"); h = centro(r[0]); arrastar(h[0], h[1], h[0] - 60, h[1]); time.sleep(0.5); v2 = S5("const x = S.todos(S.painel(), (x) => x instanceof T.Slider && S.vista(x))[0]; return x.value"); a = aneis(); P4("ct-arraste", 0.2); confere("arrastar age, sem contorno", v2 and v1 and v2 < v1 and a == [[], []], (v1, v2, a)); fechar4()
     # entrar pelo teclado num item da grade, e voltar
-    grade_(); teclas("tab", "right", "ret"); time.sleep(1.2); teclas("tab"); time.sleep(0.3); a = aneis(); confere("Enter num item da grade, Tab: um contorno", sum(map(len, a)) == 1, a); [(teclas("tab"), time.sleep(0.15)) for _ in range(12) if foco()[1] not in ("Back", "Voltar")]; f = foco(); teclas("ret"); time.sleep(1); confere("Voltar pelo teclado: a grade, com a marca no lugar", S5("return S.bandeja.systemTrayState.activeApplet === null") and S5(MARCA)[2] >= 0, (f, S5(MARCA))); P4("ct-voltar", 0.2); sacode(); confere("e o ponteiro apaga", S5(MARCA)[4] == 0, S5(MARCA)); fechar4()
-    abrir4(VO); [(teclas("tab"), time.sleep(0.15)) for _ in range(12) if not S5("const x = S.popup().activeFocusItem; return x.checkable === true && !(x instanceof T.Switch) ? 1 : 0")]; teclas("spc"); time.sleep(0.4); p1 = S5("return S.popup().activeFocusItem.checked"); sacode(); a = aneis(); P4("ct-pino", 0.2); confere("o pino ligado pelo teclado continua ligado, sem contorno", p1 is True and S5("return S.popup().activeFocusItem.checked") is True and a == [[], []], (p1, a)); teclas("spc"); time.sleep(0.3); fechar4()
+    grade_(); teclas("tab", "right", "ret"); time.sleep(1.2); teclas("tab"); time.sleep(0.3); a = aneis(); confere("Enter num item da grade, Tab: um contorno", sum(map(len, a)) == 1, a); [(teclas("tab"), time.sleep(0.15)) for _ in range(12) if foco()[1] not in ("Back", "Voltar")]; f = foco(); teclas("spc"); time.sleep(1); confere("Voltar pelo teclado: a grade, com a marca no lugar", S5("return S.bandeja.systemTrayState.activeApplet === null") and S5(MARCA)[2] >= 0, (f, S5(MARCA))); P4("ct-voltar", 0.2); sacode(); confere("e o ponteiro apaga", S5(MARCA)[4] == 0, S5(MARCA)); fechar4()
+    abrir4(VO); [(teclas("tab"), time.sleep(0.15)) for _ in range(12) if not S5("const x = S.popup().activeFocusItem; return x.checkable === true && String(x.icon.name).indexOf('pin') >= 0 ? 1 : 0")]; teclas("spc"); time.sleep(0.4); p1 = S5("return S.popup().activeFocusItem.checked"); sacode(); a = aneis(); P4("ct-pino", 0.2); confere("o pino ligado pelo teclado continua ligado, sem contorno", p1 is True and S5("return S.popup().activeFocusItem.checked") is True and a == [[], []], (p1, a)); teclas("spc"); time.sleep(0.3); fechar4()
 def leitura_():
     """o pior fundo: escuro sobre branco puro e claro sobre preto, e a paisagem"""
     ligaB(); FALSO["mexe"] = lambda r: r["daily"].update(weather_code=[95, 45, 45, 95, 61, 45, 3], precipitation_probability_mean=[39, 31, 24, None, 51, 41, 38]); refaz(); L = []
@@ -129,9 +131,29 @@ def repouso_():
     for volta in range(3):
         modo("previsao", "voltar"); vezes("previsão do Plasma", lambda: abreB(0.4), fechar4); modo("previsao", "ativar"); vezes("previsão do SerraOS", lambda: abreB(0.4), fechar4); vezes("volume", lambda: abrir4(VO, 0.4), fechar4)
     log("MEMÓRIA, KB a mais em 30 aberturas:", M); confere("abrir e fechar não acumula mais memória que o painel do Plasma", sum(M["previsão do SerraOS"][1:]) <= sum(M["previsão do Plasma"][1:]) + 12000, M)
+def memoria_():
+    """o que cresce em cada abertura, e em que tipo de memória"""
+    vm("pkill paplay; systemctl --user stop 'run-*.service' 2>/dev/null", mostra=False); ligaB(); M = {}
+    LE = """python3 - <<'P'
+import subprocess,re,json
+p=subprocess.run(["pgrep","-xo","plasmashell"],capture_output=True,text=True).stdout.strip(); t={}; n=""
+for l in open(f"/proc/{p}/smaps"):
+    if re.match(r"^[0-9a-f]+-[0-9a-f]+ ",l): c=l.split(None,5); n=c[5].strip() if len(c)>5 else "anonima"; n="heap" if "heap" in n else "anonima" if n in("anonima","") or n.startswith("[") else "compartilhada" if ("memfd" in n or "shm" in n or "dmabuf" in n or "dri" in n) else "arquivos"
+    elif l.startswith("Pss:"): t[n]=t.get(n,0)+int(l.split()[1])
+print(json.dumps(t))
+P"""
+    le_ = lambda: json.loads(vm(LE, mostra=False)[1].strip().splitlines()[-1])
+    def rodada(rot, abre, fecha, vezes=30): a = le_(); [(abre(), fecha()) for _ in range(vezes)]; time.sleep(35); b = le_(); M.setdefault(rot, []).append({k: b.get(k, 0) - a.get(k, 0) for k in b}); log("MEMÓRIA", rot, M[rot][-1], "total", sum(b.values()))
+    ve = lambda nome, v: B(f"S.todos(P, (x) => ('{nome}' in x) && ('escuro' in x) && !('cores' in x) && ('sourceSize' in x || x.children.length > 0)).forEach((x) => x.visible = {v}); return 1")
+    [rodada("SerraOS", lambda: abreB(0.4), fechar4) for _ in range(5)]
+    modo("previsao", "voltar"); [rodada("Plasma", lambda: abreB(0.4), fechar4) for _ in range(3)]; modo("previsao", "ativar"); time.sleep(2)
+    abreB(); ve("fio", "false"); fechar4(); [rodada("sem a serra", lambda: abreB(0.4), fechar4) for _ in range(3)]
+    abreB(); ve("icone", "false"); fechar4(); [rodada("sem serra nem símbolos", lambda: abreB(0.4), fechar4) for _ in range(3)]
+    [rodada("Tempo da esquerda", lambda: abrir7(0.4), fechar7) for _ in range(3)]; [rodada("Volume", lambda: abrir4(VO, 0.4), fechar4) for _ in range(3)]
+    modo("previsao", "voltar"); modo("previsao", "ativar"); [rodada("SerraOS, de novo", lambda: abreB(0.4), fechar4) for _ in range(3)]
 exec(F7_[F7_.index("def integra_():"):F7_.index("def diario_()")].replace("abrir7(); F7(\"volta-tempo\", 0.8); fechar7();", "abreB(); P4('volta-previsao'); confere('na publicada, a previsão é a do Plasma', nativo() > 0, nativo()); fechar4();").replace("e das preferências fica só a previsão fora da barra", "e nenhuma preferência mudou"))
 def diario_(): e = vm("journalctl --user -b --no-pager -o cat | grep -a -E 'Previs(ao|oes)|PainelPrevisao|topo.clima/contents|a previsão (não|do Plasma mudou)|sem a previsão|semana.h|Realce.qml' | grep -v -a -E 'SONDA5|loaded library|checking directory|looking at|Found metadata|keys|systemd|COMMAND|pacman' | sort | uniq -c | sort -rn | head -25", mostra=False)[1].strip(); confere("nenhum erro da previsão no diário", e == "", e); x = erros4c(); confere("nem dos controles", x == "", x); quedas("no fim")
 falso.ligar(); com = not ({"cena", "integra", "antes"} & set(QUAIS)); cenario4(com); (log(clima7()), reinicia()) if com else None
-for n, f in (("cena", cena_), ("dados", dados_), ("uso", uso_), ("contorno", contorno_), ("leitura", leitura_), ("repouso", repouso_), ("integra", integra_)):
+for n, f in (("cena", cena_), ("dados", dados_), ("uso", uso_), ("contorno", contorno_), ("leitura", leitura_), ("repouso", repouso_), ("memoria", memoria_), ("integra", integra_)):
     if n in QUAIS: parte(n, f)
 (parte("diario", diario_) if "integra" not in QUAIS else None)
