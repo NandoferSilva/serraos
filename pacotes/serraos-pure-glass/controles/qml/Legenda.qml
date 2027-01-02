@@ -5,6 +5,7 @@ import QtQuick
 Traje {
     id: raiz
     property bool noVidro: false             // fora dos cartões
-    readonly property real minima: noVidro ? cores.lidas.legendaNoVidro : cores.lidas.legenda
+    property bool cheia: false               // a recusa de uma unidade, que precisa ser lida
+    readonly property real minima: cheia ? 1 : noVidro ? cores.lidas.legendaNoVidro : cores.lidas.legenda
     Troca { de: raiz; target: raiz.minima > 0.76 ? raiz.alvo : null; property: "opacity"; value: raiz.minima }
 }
