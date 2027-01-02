@@ -46,12 +46,12 @@ void Clima::vigiarRede()
     if (QNetworkInformation::loadDefaultBackend()) {
         connect(QNetworkInformation::instance(), &QNetworkInformation::reachabilityChanged, this, [this](QNetworkInformation::Reachability r) {
             if (r == QNetworkInformation::Reachability::Online) {
-                if (!m_atualizado.isValid() || m_atualizado.secsTo(QDateTime::currentDateTime()) > 5 * 60) {
+                if (m_falhou || !m_atualizado.isValid() || m_atualizado.secsTo(QDateTime::currentDateTime()) > 5 * 60) {
                     atualizar();
                 }
-            } else {
-                conferirValidade();
             }
+            conferirValidade();
+            Q_EMIT mudou(); // com ou sem rede: o painel aberto diz qual
         });
     }
 }
@@ -82,8 +82,47 @@ void Clima::definirLugar(const QString &l)
     m_icone.clear();
     m_condicao.clear();
     m_atualizado = {};
+    m_horas.clear();
+    m_local.clear();
+    m_falhou = false;
+    // um pedido ainda no ar é da cidade anterior: a resposta dele não serve mais, e não segura o novo
+    ++m_vez;
+    m_ocupado = false;
+    m_limite.stop();
     Q_EMIT configuracaoMudou();
     atualizar();
+}
+
+bool Clima::semRede() const
+{
+    const auto *rede = m_vigiandoRede ? QNetworkInformation::instance() : nullptr;
+    return rede && rede->reachability() == QNetworkInformation::Reachability::Disconnected;
+}
+
+QVariantList Clima::proximas() const
+{
+    constexpr int quantas = 4;
+    if (m_estado != Pronto || atrasado()) {
+        return {};
+    }
+    const qint64 agora = QDateTime::currentSecsSinceEpoch();
+    QVariantList lista;
+    qint64 anterior = agora;
+    for (const QVariant &v : m_horas) {
+        const qint64 quando = v.toMap().value(u"quando"_s).toLongLong();
+        if (quando <= agora) {
+            continue; // a hora em curso é o "Agora"
+        }
+        if (quando - anterior > 3600) {
+            return {}; // falta uma no meio
+        }
+        anterior = quando;
+        lista.append(v);
+        if (lista.size() == quantas) {
+            return lista;
+        }
+    }
+    return {};
 }
 
 void Clima::definirIntervalo(int minutos)
@@ -150,8 +189,11 @@ void Clima::atualizar()
     }
     auto promessa = std::make_shared<QPromise<std::shared_ptr<Forecast>>>();
     auto vigia = new QFutureWatcher<std::shared_ptr<Forecast>>(this);
-    connect(vigia, &QFutureWatcherBase::finished, this, [this, vigia] {
+    connect(vigia, &QFutureWatcherBase::finished, this, [this, vigia, vez = ++m_vez] {
         vigia->deleteLater();
+        if (vez != m_vez) {
+            return;
+        }
         m_limite.stop();
         m_ocupado = false;
         if (vigia->future().resultCount() > 0 && vigia->result() && !vigia->result()->isError()) {
@@ -181,6 +223,7 @@ void Clima::recebido(const std::shared_ptr<Forecast> &previsao)
         return m_fahrenheit ? v * 9.0 / 5.0 + 32.0 : v;
     };
     m_temperatura = converter(obs.temperature());
+    m_horas.clear();
     m_icone = obs.conditionIcon().toString();
     m_condicao = obs.currentConditions().toString();
     m_maxima = m_minima = {};
@@ -191,11 +234,19 @@ void Clima::recebido(const std::shared_ptr<Forecast> &previsao)
         if (m_icone.isEmpty()) {
             m_icone = dias->data(hoje, FutureDays::ConditionIcon).toString();
         }
+        // só a fonte do SerraOS as traz; com outra, o painel mostra o momento atual
+        const QVariantList horas = dias->property("serraosHoras").toList();
+        for (const QVariant &v : horas) {
+            QVariantMap h = v.toMap();
+            h[u"temperatura"_s] = converter(h[u"temperatura"_s]);
+            m_horas.append(h);
+        }
     }
     const auto estacao = previsao->station().value<Station>();
     m_local = estacao.place().toString();
     m_credito = previsao->metaData().value<MetaData>().credit();
     m_atualizado = QDateTime::currentDateTime();
+    m_falhou = false;
     m_estado = m_temperatura.isValid() ? Pronto : Indisponivel;
     if (m_estado == Pronto && !m_jaAvisou) {
         m_jaAvisou = true;
@@ -207,7 +258,9 @@ void Clima::recebido(const std::shared_ptr<Forecast> &previsao)
 void Clima::falhou()
 {
     m_ocupado = false;
+    m_falhou = true;
     conferirValidade();
+    Q_EMIT mudou();
     // tenta de novo mais cedo enquanto não há dados
     if (!m_atualizado.isValid()) {
         m_relogio.start(2 * 60 * 1000);
@@ -227,22 +280,27 @@ void Clima::conferirValidade()
 void Clima::buscar(const QString &texto)
 {
     if (texto.trimmed().size() < 2 || !carregarFonte()) {
-        Q_EMIT locais({});
+        ++m_busca;
+        Q_EMIT locais({}, texto.trimmed().size() >= 2);
         return;
     }
     auto promessa = std::make_shared<QPromise<std::shared_ptr<Locations>>>();
     auto vigia = new QFutureWatcher<std::shared_ptr<Locations>>(this);
-    connect(vigia, &QFutureWatcherBase::finished, this, [this, vigia] {
+    connect(vigia, &QFutureWatcherBase::finished, this, [this, vigia, vez = ++m_busca] {
         vigia->deleteLater();
+        if (vez != m_busca) {
+            return; // já há uma busca mais nova
+        }
         QVariantList lista;
-        if (vigia->future().resultCount() > 0 && vigia->result() && !vigia->result()->isError()) {
+        const bool respondeu = vigia->future().resultCount() > 0 && vigia->result() && !vigia->result()->isError();
+        if (respondeu) {
             const auto &l = vigia->result();
             for (int i = 0; i < l->rowCount(); ++i) {
                 const QModelIndex ix = l->index(i, 0);
                 lista.append(QVariantMap{{u"lugar"_s, l->data(ix, Locations::PlaceInfo)}, {u"nome"_s, l->data(ix, Locations::DisplayName)}});
             }
         }
-        Q_EMIT locais(lista);
+        Q_EMIT locais(lista, !respondeu);
     });
     vigia->setFuture(promessa->future());
     Ion *fonte = m_fonte.get();

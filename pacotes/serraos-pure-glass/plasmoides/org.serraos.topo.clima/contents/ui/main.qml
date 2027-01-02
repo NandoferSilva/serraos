@@ -2,6 +2,8 @@
 // Símbolo de ~23 px, intervalo de 6 px e a temperatura ("22°"). Clique abre o detalhe; sem
 // local configurado, o próprio detalhe oferece a busca do local. Sem dados recentes, mostra
 // o símbolo de indisponível e "—". O nome acessível traz a condição e a unidade.
+// 0.7.18: o detalhe é o painel com a serra (Tempo.qml, Piloto 07), em janela própria; o de antes fica para quem o preferir e para quando
+// faltar uma peça. A cidade escolhida aqui vale para o sistema (CidadeDoSistema).
 import QtQuick
 import QtQuick.Layouts
 import org.kde.plasma.plasmoid
@@ -16,6 +18,8 @@ PlasmoidItem {
 
     Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
     preferredRepresentation: compactRepresentation
+    activationTogglesExpanded: !raiz.novo
+    Plasmoid.onActivated: if (raiz.novo) raiz.alternar(true)
     toolTipMainText: ""
     toolTipSubText: ""
 
@@ -31,6 +35,42 @@ PlasmoidItem {
         lugar: Paisagem.semClima ? "" : Plasmoid.configuration.lugar
         fahrenheit: Plasmoid.configuration.fahrenheit
         intervalo: Plasmoid.configuration.intervalo
+    }
+
+    // ---- o painel
+    property Item botao: null
+    readonly property bool novo: !Vidro.tempoDeAntes && carga.status === Loader.Ready
+    readonly property bool aberto: novo ? carga.item.aberta : expanded
+    function alternar(peloTeclado) { if (novo) carga.item.alternar(botao, peloTeclado); else expanded = !expanded }
+    Loader {
+        id: carga
+        active: !Vidro.tempoDeAntes
+        source: "JanelaTempo.qml"
+        onStatusChanged: if (status === Loader.Error) console.warn("serraos-topo: sem o painel novo do Tempo; fica o simples")
+        Binding { target: carga.item; property: "clima"; value: clima }
+        Binding { target: carga.item; property: "lugar"; value: Plasmoid.configuration.lugar }
+        Binding { target: carga.item; property: "unidade"; value: raiz.unidade }
+        Binding { target: carga.item; property: "escuro"; value: Kirigami.ColorUtils.brightnessForColor(Kirigami.Theme.backgroundColor) === Kirigami.ColorUtils.Dark }
+        Connections { target: carga.item; function onEscolheu(lugar, nome) { raiz.mudarCidade(lugar, nome) } }
+    }
+
+    // ---- a cidade, uma só para o sistema
+    function mudarCidade(lugar, nome) {
+        const antes = Plasmoid.configuration.lugar
+        Plasmoid.configuration.lugar = lugar
+        Plasmoid.configuration.nomeLugar = nome
+        cidade.levar(clima.provedor, lugar, nome, antes, true)
+    }
+    CidadeDoSistema {
+        id: cidade
+        plasmoide: raiz.plasmoid
+        // ao entrar e quando chega outro miniaplicativo: quem ainda não tem cidade recebe a daqui
+        function conferir() {
+            cidade.levar(clima.provedor, Plasmoid.configuration.lugar, Plasmoid.configuration.nomeLugar)
+            if (!Plasmoid.configuration.previsaoForaDaBarra && Plasmoid.configuration.lugar !== "" && cidade.tirarDaBarra()) Plasmoid.configuration.previsaoForaDaBarra = true
+        }
+        onChegouOutro: conferir()
+        Component.onCompleted: Qt.callLater(conferir)
     }
 
     readonly property string unidade: Plasmoid.configuration.fahrenheit ? "°F" : "°C"
@@ -68,11 +108,14 @@ PlasmoidItem {
         activeFocusOnTab: true
         Accessible.role: Accessible.Button
         Accessible.name: "Tempo: " + raiz.descricao
-        onClicked: raiz.expanded = !raiz.expanded
+        Accessible.onPressAction: raiz.alternar(true)
+        onClicked: raiz.alternar(false)
+        Component.onCompleted: raiz.botao = compacto
+        Component.onDestruction: if (raiz.botao === compacto) raiz.botao = null
         Keys.onPressed: (e) => {
             if (e.key === Qt.Key_Space || e.key === Qt.Key_Return || e.key === Qt.Key_Enter) {
-                raiz.expanded = !raiz.expanded
                 e.accepted = true
+                if (!e.isAutoRepeat) raiz.alternar(true)
             }
         }
 
@@ -97,7 +140,7 @@ PlasmoidItem {
             color: compacto.tinta === "branco" ? Qt.rgba(21 / 255, 30 / 255, 50 / 255, 0.21)
                  : compacto.tinta === "grafite" ? Qt.rgba(1, 1, 1, 0.25)
                  : Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.12)
-            visible: compacto.containsMouse || raiz.expanded
+            visible: compacto.containsMouse || raiz.aberto
         }
 
         Row {
@@ -223,8 +266,7 @@ PlasmoidItem {
                     width: ListView.view.width
                     text: modelData.nome
                     onClicked: {
-                        Plasmoid.configuration.lugar = modelData.lugar
-                        Plasmoid.configuration.nomeLugar = modelData.nome
+                        raiz.mudarCidade(modelData.lugar, modelData.nome)
                         detalhe.buscando = false
                     }
                 }

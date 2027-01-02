@@ -78,6 +78,11 @@ void Vidro::ler()
     }
     m_nivel = n;
     Q_EMIT mudou();
+    const bool t = KConfigGroup(m_pref, u"Controles"_s).readEntry("TempoDeAntes", false);
+    if (t != m_tempoDeAntes) {
+        m_tempoDeAntes = t;
+        Q_EMIT tempoMudou();
+    }
 }
 
 #include "vidro.moc"

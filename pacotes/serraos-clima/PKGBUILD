@@ -1,9 +1,9 @@
 # SerraOS — clima: fonte Open-Meteo para o miniapp de clima do KDE (Plasma 6.8).
 # É a fonte oficial do KDE que só chega no Plasma 6.9 (kdeplasma-addons, LGPL), trazida
-# para o 6.8 com textos em português; código em fonte/. Temperatura atual a cada 15 min.
+# para o 6.8 com textos em português; código em fonte/. Temperatura atual e próximas horas a cada 15 min.
 # Presa ao Plasma 6.8 de propósito: no 6.9 a do KDE substitui esta (ver docs/decisoes.md).
 pkgname=serraos-clima
-pkgver=0.1.1
+pkgver=0.1.2
 pkgrel=1
 pkgdesc="SerraOS: clima do Open-Meteo no miniapp de clima do Plasma"
 arch=(x86_64)

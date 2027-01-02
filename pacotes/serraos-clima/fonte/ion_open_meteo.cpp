@@ -3,8 +3,8 @@
     SPDX-License-Identifier: LGPL-2.0-or-later
 
     SerraOS: fonte Open-Meteo do KDE (kdeplasma-addons, que só chega no Plasma 6.9),
-    trazida para o Plasma 6.8. Mudanças: sem a previsão por hora (o 6.8 não tem),
-    textos em português, direção do vento corrigida (lista com 16 pontos e campo
+    trazida para o Plasma 6.8. Mudanças: a previsão por hora vai à parte (o 6.8 não tem
+    lugar para ela; ver "serraosHoras"), resposta de erro não vira 0°, textos em português, direção do vento corrigida (lista com 16 pontos e campo
     wind_direction_10m), pedido em pt para os nomes de lugares.
 */
 
@@ -38,6 +38,9 @@ static const QUrlQuery WEATHER_QUERY{
     {u"daily"_s, u"weather_code,temperature_2m_max,temperature_2m_min,wind_direction_10m_dominant,precipitation_probability_mean"_s},
     {u"current"_s,
      u"temperature_2m,weather_code,wind_speed_10m,wind_direction_10m,relative_humidity_2m,apparent_temperature,is_day,wind_speed_10m,wind_direction_10m,wind_gusts_10m,surface_pressure,relative_humidity_2m"_s},
+    // as próximas horas, na mesma consulta: 8 bastam para "Agora" e mais quatro até 2 h depois dela
+    {u"hourly"_s, u"temperature_2m,weather_code,is_day"_s},
+    {u"forecast_hours"_s, u"8"_s},
     {u"timezone"_s, u"auto"_s},
     {u"timeformat"_s, u"unixtime"_s}};
 static const QStringList ADMIN_AREA_KEYS{
@@ -329,7 +332,8 @@ void OpenMeteoIon::findPlaces(std::shared_ptr<QPromise<std::shared_ptr<Locations
         [job, promise, query]() {
             auto res = validateJob(job);
             const auto locations = std::make_shared<Locations>();
-            if (!res.has_value()) {
+            if (!res.has_value() || res.value()[u"error"_s].toBool()) {
+                locations->setError(); // não chegou resposta: é diferente de não achar a cidade
                 resolvePromise(*promise, locations);
                 return;
             }
@@ -375,7 +379,8 @@ void OpenMeteoIon::fetchForecast(std::shared_ptr<QPromise<std::shared_ptr<Foreca
         [job, promise, coords, this]() {
             const auto locale = QLocale::system();
             auto res = validateJob(job);
-            if (!res.has_value()) {
+            // sem temperatura (erro do serviço, página de um portal de Wi-Fi) não há leitura
+            if (!res.has_value() || !res.value()[u"current"_s][u"temperature_2m"_s].isDouble()) {
                 promise->finish();
                 return;
             }
@@ -414,6 +419,26 @@ void OpenMeteoIon::fetchForecast(std::shared_ptr<QPromise<std::shared_ptr<Foreca
             data->setLastObservation(lastObservation);
 
 
+            // SerraOS: o que o painel do Tempo mostra por hora. Vai numa propriedade dos próximos dias, que o
+            // miniaplicativo do KDE ignora. Uma hora sem valor encerra a lista: nada de zero no lugar dela
+            const auto horas = [this](const QJsonObject &h, const QTimeZone &fuso) {
+                QVariantList lista;
+                const QJsonArray quando = h[u"time"_s].toArray(), graus = h[u"temperature_2m"_s].toArray();
+                const QJsonArray codigo = h[u"weather_code"_s].toArray(), dia = h[u"is_day"_s].toArray();
+                for (qsizetype i = 0; i < quando.size(); ++i) {
+                    if (!graus.at(i).isDouble() || !codigo.at(i).isDouble() || !dia.at(i).isDouble()) {
+                        break;
+                    }
+                    const QDateTime t = parseTimestamp(quando[i].toInteger(), fuso);
+                    const bool deDia = dia[i].toInt() != 0;
+                    lista.append(QVariantMap{{u"quando"_s, t.toSecsSinceEpoch()},
+                                             {u"hora"_s, t.toString(t.time().minute() ? u"HH:mm"_s : u"HH'h'"_s)},
+                                             {u"temperatura"_s, graus[i].toDouble()},
+                                             {u"icone"_s, getWeatherIcon(d->weatherCodeToIconCode(codigo[i].toInt(), deDia))},
+                                             {u"condicao"_s, d->weatherCodeToStr(codigo[i].toInt(), deDia)}});
+                }
+                return lista;
+            };
             const auto futureDays = std::make_shared<FutureDays>();
 
             const QJsonObject dailyForecast = j[u"daily"_s].toObject();
@@ -432,6 +457,7 @@ void OpenMeteoIon::fetchForecast(std::shared_ptr<QPromise<std::shared_ptr<Foreca
                 futureDayForecast.setDaytime(futureForecast);
                 futureDays->addDay(futureDayForecast);
             }
+            futureDays->setProperty("serraosHoras", horas(j[u"hourly"_s].toObject(), timezone));
             data->setFutureDays(futureDays);
 
             resolvePromise(*promise, data);
