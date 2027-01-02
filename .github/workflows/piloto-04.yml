@@ -3,7 +3,7 @@ name: Piloto 04
 
 on:
   push:
-    branches: [candidata-0718]
+    branches: [ensaio-pc-0718]
     paths: [".github/workflows/piloto-04.yml", "tests/piloto-04/**", "tests/piloto-05/**", "tests/piloto-06/**", "tests/piloto-07/**", "pacotes/serraos-pure-glass/**", "pacotes/serraos-clima/**"]
   workflow_dispatch:
 
@@ -29,12 +29,6 @@ jobs:
           mkdir -p /tmp/ferr/qml /saida; cp -r /tmp/i/usr/lib/qt6/qml/* /tmp/ferr/qml/; cp -r $T/ferramentas/sonda /tmp/ferr/sonda; gcc -shared -fPIC -O2 -U_FORTIFY_SOURCE -o /tmp/ferr/rfk.so $T/ferramentas/rfk.c; tar -cf /saida/ferramentas.tar -C /tmp ferr
           python3 $T/capas.py /saida; cp $T/tocadores.py $T/bluez_falso.py $T/rfkfalso.py /saida/
           useradd -m construtor; echo 'construtor ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/construtor; cp -r . /tmp/repo; chown -R construtor /tmp/repo; install -d -o construtor /tmp/pg
-          (cd /tmp/repo/pacotes/serraos-pure-glass && sudo -u construtor env PKGDEST=/tmp/pg CMAKE_BUILD_PARALLEL_LEVEL=4 makepkg --syncdeps --noconfirm --cleanbuild)
-          (cd /tmp/repo/pacotes/serraos-clima && sudo -u construtor env PKGDEST=/tmp/pg makepkg --syncdeps --noconfirm --cleanbuild)
-          rm -f /tmp/pg/*-debug-*; cp /tmp/pg/*.zst /saida/; tar -tf /tmp/pg/serraos-pure-glass-*.zst | grep -E 'controles|clima'
-          # a mesma fonte do tempo, com os dois endereços apontando para o serviço de mentira do ensaio
-          cp -r pacotes/serraos-clima/fonte /tmp/ens && sed -i 's#https://geocoding-api.open-meteo.com#http://10.0.2.2:8100#; s#https://api.open-meteo.com#http://10.0.2.2:8100#' /tmp/ens/ion_open_meteo.cpp && sed -i 's/serraos_openmeteo/serraos_ensaio/g' /tmp/ens/CMakeLists.txt
-          cmake -B /tmp/ensb -S /tmp/ens -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DKDE_INSTALL_PLUGINDIR=lib/qt6/plugins && cmake --build /tmp/ensb && cp $(find /tmp/ensb -name serraos_ensaio.so | head -1) /saida/
           # um rádio Wi-Fi simulado, para a VM ter redes de verdade: o módulo de teste do próprio kernel, compilado para o que está na VM
           K=7.3.8-4; mkdir -p /tmp/hw && (cd /tmp/hw && curl -fsSLO https://github.com/NandoferSilva/serraos/releases/download/repo/linux-serraos-headers-$K-x86_64.pkg.tar.zst && pacman -U --noconfirm linux-serraos-headers-$K-x86_64.pkg.tar.zst 2>&1 | tail -n 2
             for f in mac80211_hwsim_main.c mac80211_hwsim_nan.c mac80211_hwsim.h mac80211_hwsim_i.h mac80211_hwsim_nan.h; do curl -fsSLO https://raw.githubusercontent.com/gregkh/linux/v${K%-*}/drivers/net/wireless/virtual/$f; done
@@ -47,8 +41,10 @@ jobs:
           tar -cf /saida/sonda4.tar -C tests/dock-progresso --transform 's,^sonda,org.serraos.sonda4,' sonda; cp tests/dock-progresso/obreiro.py /saida/
           tar -cf /saida/sonda5.tar -C tests/piloto-04 --transform 's,^sonda,org.serraos.sonda5,' sonda
           (cd /saida && sha256sum *.zst || true); ls -lR /saida
+      - uses: actions/download-artifact@v4
+        with: { name: pacotes-piloto, path: saida, run-id: 53278288272, github-token: "${{ github.token }}" }
       - uses: actions/upload-artifact@v4
-        with: { name: pacotes-piloto, path: /saida, retention-days: 7 }
+        with: { name: pacotes-piloto, path: saida, retention-days: 7 }
 
   r07-7:
     needs: montar
@@ -56,34 +52,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { modo: prova, nome: cen7, pasta: piloto-07, base: 0.7.17-1, partes: "cena" }
-          - { modo: prova, nome: dad7, pasta: piloto-07, base: 0.7.17-1, partes: "dados" }
-          - { modo: prova, nome: cid7, pasta: piloto-07, base: 0.7.17-1, partes: "cidade" }
-          - { modo: prova, nome: ane7, pasta: piloto-07, base: 0.7.17-1, partes: "anel" }
-          - { modo: prova, nome: lei7, pasta: piloto-07, base: 0.7.17-1, partes: "leitura" }
-          - { modo: prova, nome: rep7, pasta: piloto-07, base: 0.7.17-1, partes: "repouso" }
-          - { modo: prova, nome: int7, pasta: piloto-07, base: 0.7.17-1, partes: "integra" }
-          - { modo: prova, nome: bat, pasta: piloto-06, base: 0.7.16-1, partes: "bateria trocas" }
-          - { modo: prova, nome: dis, pasta: piloto-06, base: 0.7.16-1, partes: "discos" }
-          - { modo: prova, nome: lei6, pasta: piloto-06, base: 0.7.16-1, partes: "leitura" }
-          - { modo: prova, nome: int6, pasta: piloto-06, base: 0.7.16-1, partes: "integra" }
-          - { modo: prova, nome: tela2, pasta: piloto-06, base: 0.7.16-1, partes: "tela2", video: ",max_outputs=2" }
-          - { modo: prova, nome: pausa, pasta: piloto-05, base: 0.7.15-1, partes: "pausa" }
-          - { modo: prova, nome: tra, pasta: piloto-05, base: 0.7.15-1, partes: "transf" }
-          - { modo: prova, nome: gra5, pasta: piloto-05, base: 0.7.15-1, partes: "grade" }
-          - { modo: prova, nome: lei, pasta: piloto-05, base: 0.7.15-1, partes: "leitura" }
-          - { modo: prova, nome: int, pasta: piloto-05, base: 0.7.15-1, partes: "integra" }
-          - { modo: ajustes, nome: som, base: 0.7.14-1, partes: "som" }
-          - { modo: ajustes, nome: dicas, base: 0.7.14-1, partes: "dicas" }
-          - { modo: prova, nome: vis, base: 0.7.14-1, partes: "visual diario volta" }
-          - { modo: prova, nome: vol, base: 0.7.14-1, partes: "volume mudo teclado entrada diario" }
-          - { modo: prova, nome: avs, base: 0.7.14-1, partes: "aviso vivo zero diario" }
-          - { modo: prova, nome: btr, base: 0.7.14-1, partes: "bt janela diario" }
-          - { modo: prova, nome: bri, base: 0.7.14-1, partes: "brilho redes diario" }
-          - { modo: prova, nome: gra, base: 0.7.14-1, partes: "grande alcance diario" }
-          - { modo: prova, nome: pri, base: 0.7.14-1, partes: "primeira falta" }
-          - { modo: prova, nome: p2, pasta: piloto-02, base: 0.7.8-1, partes: "preferencia primeira diario" }
-          - { modo: prova, nome: p3i, pasta: piloto-03, base: 0.7.9-1, partes: "integra diario" }
+          - { modo: pc2, nome: pc7, pasta: piloto-07, base: 0.7.17-1, partes: "pc" }
     runs-on: ubuntu-latest
     timeout-minutes: 150
     env:
@@ -181,6 +150,7 @@ jobs:
           cp $(find r7 -maxdepth 1 -type f ! -name '*.zst') papeis/; cp r7/*.zst previa/ 2>/dev/null || true; cp r7/*.zst papeis/ 2>/dev/null || true
           # as baterias de publicação atualizam por um repositório local, como no PC
           mkdir -p papeis/r7 && cp r7/*.pkg.tar.zst papeis/r7/ 2>/dev/null && ls papeis/r7 > papeis/r7/lista || true
+          cp tests/piloto-07/zip/*.zip papeis/
           cp tests/piloto-05/sni_falso.py tests/piloto-06/inibe.py tests/piloto-06/ppd_falso.py papeis/
           python3 tests/piloto-03/quadros.py papeis; cp tests/piloto-03/emissor.py tests/piloto-03/pc/avisa.py papeis/; cp tests/piloto-03/*.html tests/piloto-03/*.webp papeis/ 2>/dev/null || true
           truncate -s 512M curta.img && /usr/sbin/mkfs.fat -n PENDRIVE curta.img
