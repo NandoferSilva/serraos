@@ -39,7 +39,7 @@ Consequência: a montagem pelo botão não foi medida à parte no PC. Ela está 
 - Perfil equilibrado e nenhum bloqueio de suspensão, antes e depois
 - Som e brilho iguais antes e depois: saída analógica em 20%, Dell em 0%
 - Nenhuma queda e nenhuma mensagem dos painéis no diário
-- **Uma diferença de configuração:** `pin=true`, o alfinete que mantém o painel aberto. Fernando foi avisado de como soltar
+- Única diferença de configuração: `pin=true`, o alfinete que mantém o painel aberto. Fernando o ligou de propósito e já o soltou. Depois disso, o painel voltou a fechar com um clique fora
 - Junto com o Pure Glass vieram outras 26 atualizações do Arch, entre elas firmware, microcódigo da AMD e o kernel LTS. Plasma, KWin e o kernel do SerraOS não mudaram
 
 ## Não verificado no PC
