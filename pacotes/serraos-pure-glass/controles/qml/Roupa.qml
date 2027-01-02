@@ -131,7 +131,7 @@ Item {
             return
         }
         const t = tipo(i)
-        if (t === "botao" && qual === "org.kde.kscreen" && i.modelData && ("iconName" in i.modelData) && !vestido(i)) vestir("disposicao", i, { botao: vestir("botao", i) })
+        if (t === "botao" && qual === "org.kde.kscreen" && i.modelData && ("iconName" in i.modelData) && !vestido(i)) vestir("disposicao", i, { botao: vestir("botao", i, { fundo: true }) })
         if (t !== "") {
             if (!vestido(i)) {
                 const direita = t === "chave" && chaveADireita(i)

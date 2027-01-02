@@ -52,13 +52,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { modo: prova, nome: cena, pasta: piloto-06, base: 0.7.16-1, partes: "cena" }
-          - { modo: prova, nome: bat, pasta: piloto-06, base: 0.7.16-1, partes: "bateria" }
+          - { modo: prova, nome: cen6, pasta: piloto-06, base: 0.7.16-1, partes: "cena" }
+          - { modo: prova, nome: bat, pasta: piloto-06, base: 0.7.16-1, partes: "bateria trocas" }
           - { modo: prova, nome: per, pasta: piloto-06, base: 0.7.16-1, partes: "perfis" }
           - { modo: prova, nome: dis, pasta: piloto-06, base: 0.7.16-1, partes: "discos" }
-          - { modo: prova, nome: lei, pasta: piloto-06, base: 0.7.16-1, partes: "leitura" }
-          - { modo: prova, nome: rep, pasta: piloto-06, base: 0.7.16-1, partes: "repouso" }
-          - { modo: prova, nome: int, pasta: piloto-06, base: 0.7.16-1, partes: "integra" }
+          - { modo: prova, nome: lei6, pasta: piloto-06, base: 0.7.16-1, partes: "leitura" }
+          - { modo: prova, nome: rep6, pasta: piloto-06, base: 0.7.16-1, partes: "repouso" }
+          - { modo: prova, nome: int6, pasta: piloto-06, base: 0.7.16-1, partes: "integra" }
           - { modo: prova, nome: tela2, pasta: piloto-06, base: 0.7.16-1, partes: "tela2", video: ",max_outputs=2" }
           - { modo: prova, nome: tlei, pasta: piloto-06, base: 0.7.16-1, partes: "tleit", video: ",max_outputs=2" }
           - { modo: prova, nome: med, pasta: piloto-05, base: 0.7.15-1, partes: "medidas" }

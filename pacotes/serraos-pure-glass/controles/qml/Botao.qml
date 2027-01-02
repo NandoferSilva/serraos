@@ -13,7 +13,8 @@ Traje {
     readonly property Item simbolo: alvo ? roupa.icone(alvo.contentItem) : null
     property bool noVidro: false             // fora dos cartões
     readonly property color tinta: cheio ? cores.acaoNoBotao : alvo.checked ? cores.destaqueSinal : noVidro ? cores.acaoNoVidro : cores.acaoLida
-    readonly property color base: cores.fundoDoBotao
+    property bool fundo: false               // um desenho fino por cima pede o botão mais escuro, no tema escuro
+    readonly property color base: fundo && cores.escuro ? cores.rgba(2, 12, 22, 255 * 0.24) : cores.fundoDoBotao
     property bool daUnidade: false           // "Abrir com...", numa unidade: o símbolo é o do aplicativo, em cores, e a linha começa onde começa o nome
     Troca { de: raiz; target: raiz.daUnidade ? raiz.alvo : null; property: "leftPadding"; value: 12 }
     Encobre { de: raiz; target: raiz.alvo.background }

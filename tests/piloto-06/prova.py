@@ -111,6 +111,11 @@ def integra_():
     modo("aparelhos", "voltar"); cena("nativo"); ig("antes", "nativo", OU + NO, f"aparelhos voltar, na hora: tudo como na {BASE}"); log(ui("serraos-pure-glass estado", 60)[1]); modo("aparelhos", "ativar"); cena("religado"); ig("depois", "religado", NO, "aparelhos ativar: vestidos outra vez"); confere("ligar e desligar não deixa rastro", dif(a, prefs()) == [], dif(a, prefs()))
     prova4("voltar"); cena("cru2"); prova4("ativar"); ig("cru", "cru2", tuple(x for x in OU if x != "central") + NO, "controles voltar, na hora: tudo como numa sessão que já começou assim")
     r = vm(f"sudo pacman -U --noconfirm {WEB}/serraos-pure-glass-{BASE}-x86_64.pkg.tar.zst 2>&1 | tail -n 2; pacman -Q serraos-pure-glass; pacman -Qkk serraos-pure-glass 2>&1 | tail -n 1", 120)[1]; confere(f"de volta à {BASE} pelo pacman", f"serraos-pure-glass {BASE}" in r and ("0 altered" in r or "0 arquivos alterados" in r or "0 arquivo alterado" in r), r); sessao4(); calar(); cena("volta"); confere("depois da volta: preferências iguais", dif(a, prefs()) == [], dif(a, prefs())); ig("antes", "volta", OU + NO, "depois da volta: tudo igual ao de antes")
+def trocas_():
+    """a escolha do Plasma ou do SerraOS chega sempre ao Plasma? 60 idas e voltas, com o painel aberto"""
+    abrir4(TE); R = []
+    for k in range(60): m = ("voltar", "ativar")[k % 2]; ui(f"serraos-pure-glass aparelhos {m}", 60, mostra=False); time.sleep(0.9); n = trajes_(); R.append((n > 0) == (m == "ativar")); (None if R[-1] else log("não chegou:", k, m, n, vm("cat ~/.config/serraos-pure-glassrc", mostra=False)[1]))
+    fechar4(); confere("60 trocas de preferência, todas recebidas", all(R), R.count(False))
 def bateria_():
     """a bateria de teste do kernel: os painéis com bateria existem de verdade, com números inventados"""
     log(vm(f"curl -fsS {WEB}/test_power.ko -o ~/tp.ko && sudo insmod ~/tp.ko ac_online=on battery_status=charging battery_present=true battery_capacity=68 || sudo dmesg | tail -n 4; sleep 3; upower -d | grep -E 'Device|percentage|state|native|model' | head -40")); abrir4(EN); longe4(); P4("bat-carregando", 0.8); arvore_("bateria"); fechar4()
@@ -168,7 +173,7 @@ def tleit_():
 def diario_(): log("ALTURAS", vm("journalctl --user -b --no-pager -o cat | grep -a 'serraos-bandeja: altura' | tail -n 60", mostra=False)[1]); e = erros4c(); confere("nenhum erro dos controles no diário", e == "", e); quedas("no fim")
 vm("mkdir -p ~/.config/QtProject; printf '[Rules]\nserraos.bandeja=true\n' >> ~/.config/QtProject/qtlogging.ini")
 cenario4(QUAIS[0] not in ("cena", "integra"))
-for n, f in (("cena", cena_), ("bateria", bateria_), ("perfis", perfis_), ("discos", discos_), ("leitura", leitura_), ("repouso", repouso_), ("integra", integra_), ("tela2", tela2_), ("tleit", tleit_)):
+for n, f in (("cena", cena_), ("bateria", bateria_), ("perfis", perfis_), ("discos", discos_), ("leitura", leitura_), ("repouso", repouso_), ("integra", integra_), ("tela2", tela2_), ("tleit", tleit_), ("trocas", trocas_)):
     if n in QUAIS: parte(n, f)
 (parte("diario", diario_) if "integra" not in QUAIS else None)
 fim()

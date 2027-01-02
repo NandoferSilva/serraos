@@ -60,7 +60,8 @@ Traje {
         }
     }
     Troca { de: raiz; target: raiz.mostra ? raiz.linha.Layout : null; property: "bottomMargin"; value: raiz.empilha ? 4 : 15 }
-    Troca { de: raiz; target: raiz.caixa ? [...raiz.escrito.children].find((x) => ("cheia" in x)) ?? null : null; property: "cheia"; value: true }
+    function legendar() { for (const x of escrito ? escrito.children : []) if ("cheia" in x) x.cheia = caixa }      // a legenda do texto, que é outro traje
+    onCaixaChanged: Qt.callLater(legendar)
     Rectangle {                               // o motivo da recusa, na largura toda
         visible: raiz.caixa
         x: raiz.caixa ? raiz.linha.x + raiz.coluna.x : 0

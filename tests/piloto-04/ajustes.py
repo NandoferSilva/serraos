@@ -75,7 +75,7 @@ def recomeco_():
         modo("linha", m); V = []
         for k in range(12):
             toca_("Musica da serra", "sequencia", .4); time.sleep(2.2); r = [S5(LE) for _ in range(3)]; V.append(any(x and x[0] > 0 and x[3] for x in r)); (None if V[-1] else log("sem leitura:", r))
-        n = vm("LC_ALL=C pactl -f json list source-outputs | grep -o PlasmaPA-VolumeMeter | wc -l", mostra=False)[1].strip(); log("RECOMECO", m, "com leitura:", sum(V), "de", len(V), "leituras abertas:", n); N[m] = N.get(m, []) + [(sum(V), n)]
+        n = vm("LC_ALL=C pactl -f json list source-outputs | grep -o PlasmaPA-VolumeMeter | wc -l", mostra=False)[1].strip(); log("RECOMECO", m, "· o Plasma vê a linha nativa:", S5('const o = Qt.createQmlObject("import QtQml; import org.serraos.controles; QtObject { property bool v: Preferencia.linhaDoPlasma }", S); const v = o.v; o.destroy(); return v'), "com leitura:", sum(V), "de", len(V), "leituras abertas:", n); N[m] = N.get(m, []) + [(sum(V), n)]
     confere("som que começa com o painel aberto: a linha aparece sempre, com uma leitura só", all(x == (12, "1") for x in N["ativar"]), N)
     # o som muda de saída com o painel aberto
     for m in ("voltar", "ativar"):

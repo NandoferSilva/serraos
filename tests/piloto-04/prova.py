@@ -133,7 +133,7 @@ def grande_():
     abas4("150"); texto_150(False)
 def alcance_():
     """quem mais mora na bandeja: igual antes e depois, a não ser o título e os botões do cabeçalho"""
-    ui("serraos-pure-glass listas voltar", mostra=False); time.sleep(1.5)      # os dois do Piloto 05 têm ensaio próprio
+    ui("serraos-pure-glass listas voltar; serraos-pure-glass aparelhos voltar", mostra=False); time.sleep(1.5)      # os dois do Piloto 05 e os três do 06 têm ensaio próprio
     outros = [x for x in S5('const l = []; for (const i of ["org.kde.plasma.notifications", "org.kde.plasma.clipboard", "org.kde.plasma.mediacontroller", "org.kde.plasma.devicenotifier", "org.kde.plasma.battery", "org.kde.plasma.vault", "org.kde.kscreen"]) if (S.achar(i)) l.push(i); return l') or []]; log(outros)
     def fotos(rot):
         A = {}
