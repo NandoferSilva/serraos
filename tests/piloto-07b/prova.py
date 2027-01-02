@@ -2,7 +2,7 @@
 """Piloto 07B, rodada 1: a previsão da bandeja numa vista só, e o contorno dos controles que some com o ponteiro. Só na VM.
 PARTES: cena (dados de verdade), dados (serviço de mentira), uso (teclado, pino, janela baixa, 150%), contorno, leitura, repouso, integra."""
 import os, sys, datetime
-AQB = os.path.dirname(os.path.abspath(__file__)); D7 = os.path.join(AQB, "..", "piloto-07", "prova.py"); F7_ = open(D7).read(); exec(compile(F7_[:F7_.index("\ndef cena_():")], D7, "exec"))
+AQB = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(AQB, "..", "piloto-07")); D7 = os.path.join(AQB, "..", "piloto-07", "prova.py"); F7_ = open(D7).read(); exec(compile(F7_[:F7_.index("\ndef cena_():")], D7, "exec"))
 QUAIS = (os.environ.get("PARTES") or "cena").split(); BASE = "0.7.18-1"; CLIMA = "0.1.3-1"; VELHO = "0.1.2-1"
 PX = "const W = S.painel(), P = W ? S.busca(W, (x) => 'medicoes' in x) : null, A = S.achar('" + WE + "'), F = A ? [...A.resources].find((x) => x && ('forecast' in x)) : null;\n"
 def B(c): return S5(PX + c)
