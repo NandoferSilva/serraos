@@ -17,6 +17,6 @@ Traje {
         border.width: 1.5
         border.color: raiz.alvo.checked ? raiz.cores.destaque : raiz.cores.apoio
         Rectangle { anchors.centerIn: parent; width: 9; height: 9; radius: 4.5; color: raiz.cores.destaque; visible: raiz.alvo.checked }
-        Anel { cores: raiz.cores; anchors.fill: parent; anchors.margins: -4; radius: 12.5; visible: raiz.alvo.visualFocus }
+        Anel { cores: raiz.cores; anchors.fill: parent; anchors.margins: -4; radius: 12.5; visible: raiz.comAnel }
     }
 }

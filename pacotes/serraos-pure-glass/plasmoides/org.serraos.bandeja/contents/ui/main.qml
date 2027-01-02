@@ -46,6 +46,13 @@ PlasmoidItem {
         bandeja: raiz.bandeja
         registro: diario
     }
+    // a previsão do tempo, no mesmo caminho. Num arquivo à parte: se faltar uma peça, fica a do Plasma
+    Loader {
+        id: previsoes
+        source: Qt.resolvedUrl("Previsoes.qml")
+        onStatusChanged: if (status === Loader.Error) console.warn(diario, "serraos-bandeja: sem a previsão do SerraOS; fica a do Plasma")
+        onLoaded: { item.registro = diario; item.bandeja = Qt.binding(() => raiz.bandeja) }
+    }
     // e os indicadores no meio da tela (volume, brilho, microfone)
     Loader {
         source: Qt.resolvedUrl("Indicadores.qml")

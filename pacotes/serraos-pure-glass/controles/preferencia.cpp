@@ -8,9 +8,9 @@ Preferencia::Preferencia(QObject *pai)
 {
     const auto ler = [this] {
         const auto g = m_pref->group(QStringLiteral("Controles"));
-        const bool a = g.readEntry("DoPlasma", false), b = g.readEntry("LinhaDoPlasma", false), c = g.readEntry("DicasDoPlasma", false), d = g.readEntry("ListasDoPlasma", false), e = g.readEntry("AparelhosDoPlasma", false);
-        const bool mudou = a != m_doPlasma || b != m_linha || c != m_dicas || d != m_listas || e != m_aparelhos;
-        m_doPlasma = a; m_linha = b; m_dicas = c; m_listas = d; m_aparelhos = e;
+        const bool a = g.readEntry("DoPlasma", false), b = g.readEntry("LinhaDoPlasma", false), c = g.readEntry("DicasDoPlasma", false), d = g.readEntry("ListasDoPlasma", false), e = g.readEntry("AparelhosDoPlasma", false), f = g.readEntry("PrevisaoDoPlasma", false);
+        const bool mudou = a != m_doPlasma || b != m_linha || c != m_dicas || d != m_listas || e != m_aparelhos || f != m_previsao;
+        m_doPlasma = a; m_linha = b; m_dicas = c; m_listas = d; m_aparelhos = e; m_previsao = f;
         return mudou;
     };
     ler();

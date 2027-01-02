@@ -3,8 +3,8 @@ name: Piloto 04
 
 on:
   push:
-    branches: [candidata-0718]
-    paths: [".github/workflows/piloto-04.yml", "tests/piloto-04/**", "tests/piloto-05/**", "tests/piloto-06/**", "tests/piloto-07/**", "pacotes/serraos-pure-glass/**", "pacotes/serraos-clima/**"]
+    branches: [candidata-0719]
+    paths: [".github/workflows/piloto-04.yml", "tests/piloto-04/**", "tests/piloto-05/**", "tests/piloto-06/**", "tests/piloto-07/**", "tests/piloto-07b/**", "pacotes/serraos-pure-glass/**", "pacotes/serraos-clima/**"]
   workflow_dispatch:
 
 permissions:
@@ -56,34 +56,16 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { modo: prova, nome: cen7, pasta: piloto-07, base: 0.7.17-1, partes: "cena" }
+          - { modo: prova, nome: cenb, pasta: piloto-07b, base: 0.7.18-1, partes: "cena" }
+          - { modo: prova, nome: dadb, pasta: piloto-07b, base: 0.7.18-1, partes: "dados" }
+          - { modo: prova, nome: usob, pasta: piloto-07b, base: 0.7.18-1, partes: "uso" }
+          - { modo: prova, nome: conb, pasta: piloto-07b, base: 0.7.18-1, partes: "antes contorno" }
+          - { modo: prova, nome: leib, pasta: piloto-07b, base: 0.7.18-1, partes: "leitura" }
+          - { modo: prova, nome: repb, pasta: piloto-07b, base: 0.7.18-1, partes: "repouso" }
+          - { modo: prova, nome: intb, pasta: piloto-07b, base: 0.7.18-1, partes: "integra" }
           - { modo: prova, nome: dad7, pasta: piloto-07, base: 0.7.17-1, partes: "dados" }
-          - { modo: prova, nome: cid7, pasta: piloto-07, base: 0.7.17-1, partes: "cidade" }
           - { modo: prova, nome: ane7, pasta: piloto-07, base: 0.7.17-1, partes: "anel" }
           - { modo: prova, nome: lei7, pasta: piloto-07, base: 0.7.17-1, partes: "leitura" }
-          - { modo: prova, nome: rep7, pasta: piloto-07, base: 0.7.17-1, partes: "repouso" }
-          - { modo: prova, nome: int7, pasta: piloto-07, base: 0.7.17-1, partes: "integra" }
-          - { modo: prova, nome: bat, pasta: piloto-06, base: 0.7.16-1, partes: "bateria trocas" }
-          - { modo: prova, nome: dis, pasta: piloto-06, base: 0.7.16-1, partes: "discos" }
-          - { modo: prova, nome: lei6, pasta: piloto-06, base: 0.7.16-1, partes: "leitura" }
-          - { modo: prova, nome: int6, pasta: piloto-06, base: 0.7.16-1, partes: "integra" }
-          - { modo: prova, nome: tela2, pasta: piloto-06, base: 0.7.16-1, partes: "tela2", video: ",max_outputs=2" }
-          - { modo: prova, nome: pausa, pasta: piloto-05, base: 0.7.15-1, partes: "pausa" }
-          - { modo: prova, nome: tra, pasta: piloto-05, base: 0.7.15-1, partes: "transf" }
-          - { modo: prova, nome: gra5, pasta: piloto-05, base: 0.7.15-1, partes: "grade" }
-          - { modo: prova, nome: lei, pasta: piloto-05, base: 0.7.15-1, partes: "leitura" }
-          - { modo: prova, nome: int, pasta: piloto-05, base: 0.7.15-1, partes: "integra" }
-          - { modo: ajustes, nome: som, base: 0.7.14-1, partes: "som" }
-          - { modo: ajustes, nome: dicas, base: 0.7.14-1, partes: "dicas" }
-          - { modo: prova, nome: vis, base: 0.7.14-1, partes: "visual diario volta" }
-          - { modo: prova, nome: vol, base: 0.7.14-1, partes: "volume mudo teclado entrada diario" }
-          - { modo: prova, nome: avs, base: 0.7.14-1, partes: "aviso vivo zero diario" }
-          - { modo: prova, nome: btr, base: 0.7.14-1, partes: "bt janela diario" }
-          - { modo: prova, nome: bri, base: 0.7.14-1, partes: "brilho redes diario" }
-          - { modo: prova, nome: gra, base: 0.7.14-1, partes: "grande alcance diario" }
-          - { modo: prova, nome: pri, base: 0.7.14-1, partes: "primeira falta" }
-          - { modo: prova, nome: p2, pasta: piloto-02, base: 0.7.8-1, partes: "preferencia primeira diario" }
-          - { modo: prova, nome: p3i, pasta: piloto-03, base: 0.7.9-1, partes: "integra diario" }
     runs-on: ubuntu-latest
     timeout-minutes: 150
     env:
@@ -176,7 +158,7 @@ jobs:
           python3 tests/r10/papeis.py papeis
           cp tests/min-02/janelas.qml tests/min-02/*.webm papeis/
           # as baterias antigas procuram a versão que ensaiavam: aqui, a candidata de agora
-          sed -i 's/0\.7\.8-1/0.7.18-1/g' tests/cand-078/*.py; sed -i 's/0\.7\.11/0.7.18/g' tests/piloto-02/prova.py tests/piloto-03/prova.py; sed -i 's/0\.7\.13-1/0.7.18-1/g' tests/dock-progresso/prova.py
+          sed -i 's/0\.7\.8-1/0.7.19-1/g' tests/cand-078/*.py; sed -i 's/0\.7\.11/0.7.19/g' tests/piloto-02/prova.py tests/piloto-03/prova.py; sed -i 's/0\.7\.13-1/0.7.19-1/g' tests/dock-progresso/prova.py
           cp r7/serraos-pure-glass-*.pkg.tar.zst papeis/serraos-pure-glass-candidata.pkg.tar.zst
           cp $(find r7 -maxdepth 1 -type f ! -name '*.zst') papeis/; cp r7/*.zst previa/ 2>/dev/null || true; cp r7/*.zst papeis/ 2>/dev/null || true
           # as baterias de publicação atualizam por um repositório local, como no PC

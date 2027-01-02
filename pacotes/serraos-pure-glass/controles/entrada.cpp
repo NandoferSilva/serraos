@@ -2,6 +2,11 @@
 #include <QKeyEvent>
 #include <QMouseEvent>
 
+namespace
+{
+constexpr auto marca = "serraosTeclado";
+}
+
 Entrada::Entrada(QObject *pai)
     : QObject(pai)
 {
@@ -23,11 +28,13 @@ void Entrada::vigiar(QQuickWindow *j)
     if (m_janela) m_janela->removeEventFilter(this);
     m_janela = j;
     if (j) j->installEventFilter(this);
-    definir(false);
+    // um painel que nasce numa janela já em uso pelo teclado começa sabendo disso (Enter num item da grade, Voltar)
+    definir(j && j->property(marca).toBool());
 }
 
 void Entrada::definir(bool t)
 {
+    if (m_janela) m_janela->setProperty(marca, t);
     if (t == m_teclado) return;
     m_teclado = t;
     Q_EMIT tecladoMudou();

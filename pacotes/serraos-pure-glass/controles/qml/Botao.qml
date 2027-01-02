@@ -32,5 +32,5 @@ Traje {
             visible: (raiz.cheio || raiz.alvo.checked) && raiz.alvo.enabled && raiz.alvo.hovered && !raiz.alvo.down
         }
     }
-    Anel { cores: raiz.cores; anchors.fill: parent; radius: Math.min(9, height / 2); visible: raiz.alvo.visualFocus }
+    Anel { cores: raiz.cores; anchors.fill: parent; radius: Math.min(9, height / 2); visible: raiz.comAnel }
 }

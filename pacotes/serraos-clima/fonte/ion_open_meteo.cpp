@@ -4,7 +4,7 @@
 
     SerraOS: fonte Open-Meteo do KDE (kdeplasma-addons, que só chega no Plasma 6.9),
     trazida para o Plasma 6.8. Mudanças: a previsão por hora vai à parte (o 6.8 não tem
-    lugar para ela; ver "serraosHoras"), resposta de erro não vira 0°, textos em português, direção do vento corrigida (lista com 16 pontos e campo
+    lugar para ela; ver "serraosHoras"), resposta de erro e campo vazio não viram 0, textos em português, direção do vento corrigida (lista com 16 pontos e campo
     wind_direction_10m), pedido em pt para os nomes de lugares.
 */
 
@@ -242,7 +242,7 @@ struct OpenMeteoIon::Private {
               {30, u"nublado"_s},
               {4, u"névoa seca"_s},
               {40, u"névoa seca"_s},
-              {45, u"névoa seca"_s},
+              {45, u"nevoeiro"_s},
               {48, u"neblina com geada"_s},
               {49, u"neblina com geada"_s},
               {5, u"garoa"_s},
@@ -391,7 +391,6 @@ void OpenMeteoIon::fetchForecast(std::shared_ptr<QPromise<std::shared_ptr<Foreca
             const QJsonObject current = j[u"current"_s].toObject();
             const auto timezone = QTimeZone(j[u"timezone"_s].toString().toLocal8Bit());
             auto time = parseTimestamp(current[u"time"_s].toInteger(), timezone);
-            const int curWeatherCode = current[u"weather_code"_s].toInt();
             const int currentIsDay = !!current[u"is_day"_s].toInt();
             Station station;
             station.setPlace(titleNameFromFormattedPlaceName(coords[0]));
@@ -406,16 +405,24 @@ void OpenMeteoIon::fetchForecast(std::shared_ptr<QPromise<std::shared_ptr<Foreca
             metaData.setCreditURL(CREDIT_URL);
             data->setMetadata(metaData);
             LastObservation lastObservation;
-            lastObservation.setCurrentConditions(d->weatherCodeToStr(curWeatherCode, currentIsDay));
-            lastObservation.setConditionIcon(getWeatherIcon(d->weatherCodeToIconCode(curWeatherCode, currentIsDay)));
             lastObservation.setTemperature(current[u"temperature_2m"_s].toDouble());
             lastObservation.setObservationTimestamp(time);
-            lastObservation.setWindchill(current[u"apparent_temperature"_s].toDouble());
-            lastObservation.setWindSpeed(current[u"wind_speed_10m"_s].toDouble());
-            lastObservation.setWindGust(current[u"wind_gusts_10m"_s].toDouble());
-            lastObservation.setWindDirection(windDirectionToStr(current[u"wind_direction_10m"_s].toDouble()));
-            lastObservation.setPressure(current[u"surface_pressure"_s].toDouble());
-            lastObservation.setHumidity(current[u"relative_humidity_2m"_s].toDouble());
+            // SerraOS: um campo que a resposta não trouxe fica sem valor, e não com zero
+            const auto seHouver = [](const QJsonValue &v, const auto &usar) {
+                if (v.isDouble()) {
+                    usar(v.toDouble());
+                }
+            };
+            seHouver(current[u"weather_code"_s], [&](double v) {
+                lastObservation.setCurrentConditions(d->weatherCodeToStr(int(v), currentIsDay));
+                lastObservation.setConditionIcon(getWeatherIcon(d->weatherCodeToIconCode(int(v), currentIsDay)));
+            });
+            seHouver(current[u"apparent_temperature"_s], [&](double v) { lastObservation.setWindchill(v); });
+            seHouver(current[u"wind_speed_10m"_s], [&](double v) { lastObservation.setWindSpeed(v); });
+            seHouver(current[u"wind_gusts_10m"_s], [&](double v) { lastObservation.setWindGust(v); });
+            seHouver(current[u"wind_direction_10m"_s], [&](double v) { lastObservation.setWindDirection(windDirectionToStr(v)); });
+            seHouver(current[u"surface_pressure"_s], [&](double v) { lastObservation.setPressure(v); });
+            seHouver(current[u"relative_humidity_2m"_s], [&](double v) { lastObservation.setHumidity(v); });
             data->setLastObservation(lastObservation);
 
 
@@ -448,12 +455,13 @@ void OpenMeteoIon::fetchForecast(std::shared_ptr<QPromise<std::shared_ptr<Foreca
                 FutureDayForecast futureDayForecast(forecastDate);
                 FutureForecast futureForecast;
                 const bool isDay = true;
-                const int weatherCode = dailyForecast[u"weather_code"_s].toArray()[day].toInt();
-                futureForecast.setConditionIcon(getWeatherIcon(d->weatherCodeToIconCode(weatherCode, isDay)));
-                futureForecast.setCondition(d->weatherCodeToStr(weatherCode, isDay));
-                futureForecast.setHighTemp(dailyForecast[u"temperature_2m_max"_s].toArray()[day].toDouble());
-                futureForecast.setLowTemp(dailyForecast[u"temperature_2m_min"_s].toArray()[day].toDouble());
-                futureForecast.setConditionProbability(dailyForecast[u"precipitation_probability_mean"_s].toArray()[day].toDouble());
+                seHouver(dailyForecast[u"weather_code"_s].toArray().at(day), [&](double v) {
+                    futureForecast.setConditionIcon(getWeatherIcon(d->weatherCodeToIconCode(int(v), isDay)));
+                    futureForecast.setCondition(d->weatherCodeToStr(int(v), isDay));
+                });
+                seHouver(dailyForecast[u"temperature_2m_max"_s].toArray().at(day), [&](double v) { futureForecast.setHighTemp(v); });
+                seHouver(dailyForecast[u"temperature_2m_min"_s].toArray().at(day), [&](double v) { futureForecast.setLowTemp(v); });
+                seHouver(dailyForecast[u"precipitation_probability_mean"_s].toArray().at(day), [&](double v) { futureForecast.setConditionProbability(v); });
                 futureDayForecast.setDaytime(futureForecast);
                 futureDays->addDay(futureDayForecast);
             }

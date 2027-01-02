@@ -3,7 +3,7 @@
 # para o 6.8 com textos em português; código em fonte/. Temperatura atual e próximas horas a cada 15 min.
 # Presa ao Plasma 6.8 de propósito: no 6.9 a do KDE substitui esta (ver docs/decisoes.md).
 pkgname=serraos-clima
-pkgver=0.1.2
+pkgver=0.1.3
 pkgrel=1
 pkgdesc="SerraOS: clima do Open-Meteo no miniapp de clima do Plasma"
 arch=(x86_64)

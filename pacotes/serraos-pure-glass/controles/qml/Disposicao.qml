@@ -15,7 +15,7 @@ Traje {
                                     "4 osd-sbs-left": ["À esquerda", "e", "p"], "5 osd-sbs-sright": ["À direita", "p", "d"] })
     readonly property var este: alvo && alvo.modelData ? quais[alvo.modelData.action + " " + alvo.modelData.iconName] ?? null : null
     readonly property color tinta: cores.texto                // sob o ponteiro, a cor de destaque não chegava a 4,5:1: quem avisa é o contorno
-    Rectangle { anchors.fill: parent; radius: 9; color: "transparent"; border.width: 1; border.color: raiz.cores.destaque; visible: raiz.este !== null && raiz.alvo.enabled && raiz.alvo.hovered && !raiz.alvo.visualFocus }
+    Rectangle { anchors.fill: parent; radius: 9; color: "transparent"; border.width: 1; border.color: raiz.cores.destaque; visible: raiz.este !== null && raiz.alvo.enabled && raiz.alvo.hovered && !raiz.comAnel }
     readonly property var miolo: ({ x: "<path d='m9 5 7 7m0-7-7 7'/>", p: "<path d='m4 13 6-8 5 6 3-3 4 5'/>", d: "<path d='M7 8.5h11m-4-4 4 4-4 4'/>", e: "<path d='M18 8.5H7m4-4-4 4 4 4'/>" })
     function tela(x, q) { return "<g transform='translate(" + x + ",7)' opacity='" + (q === "x" ? ".65" : "1") + "'><rect width='25' height='17' rx='2.4' fill='" + hex(tinta) + "' fill-opacity='" + (q === "x" ? "0" : ".10") + "'/><path d='M12.5 17v4M6 21h13'/>" + miolo[q] + "</g>" }
     Encobre { de: raiz; target: raiz.este ? raiz.alvo.contentItem : null }

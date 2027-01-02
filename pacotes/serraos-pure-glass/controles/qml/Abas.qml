@@ -29,6 +29,6 @@ Traje {
         color: raiz.cores.escuro ? Qt.rgba(1, 1, 1, 0.10) : Qt.rgba(1, 1, 1, 0.62)
         border.width: 1
         border.color: raiz.cores.cartaoBorda
-        Anel { cores: raiz.cores; anchors.fill: parent; radius: 8; visible: raiz.alvo.visualFocus || (raiz.alvo.currentItem !== null && raiz.alvo.currentItem.activeFocus && (raiz.alvo.currentItem.visualFocus || raiz.alvo.currentItem.focusReason === Qt.OtherFocusReason)) }
+        Anel { cores: raiz.cores; anchors.fill: parent; radius: 8; visible: raiz.comAnel || (raiz.roupa.entrada.teclado && raiz.alvo.currentItem !== null && raiz.alvo.currentItem.activeFocus && (raiz.alvo.currentItem.visualFocus || raiz.alvo.currentItem.focusReason === Qt.OtherFocusReason)) }
     }
 }

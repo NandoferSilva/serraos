@@ -82,6 +82,6 @@ Traje {
         color: "#F7FBFF"
         border.width: 1
         border.color: Qt.rgba(24 / 255, 55 / 255, 80 / 255, raiz.alvo.enabled && (raiz.alvo.hovered || raiz.alvo.pressed) ? 0.45 : 0.16)
-        Anel { cores: raiz.cores; anchors.fill: parent; anchors.margins: -4; radius: 12; visible: raiz.alvo.visualFocus }
+        Anel { cores: raiz.cores; anchors.fill: parent; anchors.margins: -4; radius: 12; visible: raiz.comAnel }
     }
 }

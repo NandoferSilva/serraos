@@ -32,6 +32,6 @@ Traje {
             width: 15; height: 15; radius: 7.5
             color: raiz.alvo.checked ? raiz.cores.solido : raiz.cores.simbolo
         }
-        Anel { cores: raiz.cores; anchors.fill: parent; anchors.margins: -4; radius: 14.5; visible: raiz.alvo.visualFocus }
+        Anel { cores: raiz.cores; anchors.fill: parent; anchors.margins: -4; radius: 14.5; visible: raiz.comAnel }
     }
 }

@@ -20,5 +20,5 @@ Traje {
         source: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='" + raiz.hex(raiz.cores.avisoTexto)
             + "' stroke-width='2.4' stroke-linecap='round'><path d='M5 5l14 14m0-14L5 19'/></svg>"
     }
-    Anel { cores: raiz.cores; anchors.fill: parent; radius: 9; visible: raiz.alvo.visualFocus }
+    Anel { cores: raiz.cores; anchors.fill: parent; radius: 9; visible: raiz.comAnel }
 }

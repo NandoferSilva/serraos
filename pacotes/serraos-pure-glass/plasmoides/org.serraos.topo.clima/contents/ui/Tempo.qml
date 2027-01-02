@@ -26,6 +26,7 @@ Item {
     readonly property Controles.CoresDaBandeja cores: Controles.CoresDaBandeja { escuro: raiz.escuro }
     // direto no vidro, sem cartão por baixo, a letra miúda e os botões precisam de um pouco mais para manter 4,5:1 com uma janela preta ou branca atrás
     readonly property color miuda: Qt.rgba(cores.texto.r, cores.texto.g, cores.texto.b, cores.lidas.legendaNoVidro)
+    readonly property color miudaDaBusca: Qt.rgba(miuda.r, miuda.g, miuda.b, Math.min(1, miuda.a + 0.06))      // a segunda linha dos resultados, menor
     readonly property color acaoNoVidro: escuro ? cores.acaoNoBotao : Qt.darker(cores.acaoNoVidro, 1.25)
 
     // ---------------------------------------------------------------- o que há para mostrar
@@ -391,7 +392,7 @@ Item {
                     width: parent.width - x - (achado.atual ? 36 : 11) * raiz.escala
                     spacing: raiz.escala
                     Letra { width: parent.width; corpo: 14; text: Lugares.curto(achado.modelData.nome); Accessible.ignored: true }
-                    Letra { visible: text !== ""; width: parent.width; corpo: 12; color: sob.containsMouse || achado.atual ? raiz.cores.texto : raiz.miuda; text: Lugares.onde(achado.modelData.nome); Accessible.ignored: true }
+                    Letra { visible: text !== ""; width: parent.width; corpo: 12; color: sob.containsMouse || achado.atual ? raiz.cores.texto : raiz.miudaDaBusca; text: Lugares.onde(achado.modelData.nome); Accessible.ignored: true }
                 }
                 Risco { visible: achado.atual; anchors.right: parent.right; anchors.rightMargin: 11 * raiz.escala; anchors.verticalCenter: parent.verticalCenter; lado: 16; caminho: "M5 12l4 4L19 6" }
                 MouseArea { id: sob; anchors.fill: parent; hoverEnabled: true; onPressed: raiz.peloTeclado = false; onClicked: raiz.escolher(achado.index) }

@@ -4,7 +4,7 @@ PARTES: cena (dados de verdade), dados (serviço de mentira), cidade, anel, leit
 import os, sys
 AQ7 = os.path.dirname(os.path.abspath(__file__)); D6 = os.path.join(AQ7, "..", "piloto-06", "prova.py"); F6 = open(D6).read(); exec(compile(F6[:F6.index("\ndef cena(rot, arv=True)")], D6, "exec")); exec(compile(F6[F6.index("def nossos6("):F6.index("def letra(")], D6, "exec"))
 sys.path.insert(0, AQ7); import falso; from falso import FALSO, SP
-QUAIS = (os.environ.get("PARTES") or "cena").split(); BASE = "0.7.17-1"; CLIMA = "0.1.2-1"; WE = "org.kde.plasma.weather"; CANTO = (0, 0, 620, 760)
+QUAIS = (os.environ.get("PARTES") or "cena").split(); BASE = "0.7.17-1"; CLIMA = "0.1.3-1"; WE = "org.kde.plasma.weather"; CANTO = (0, 0, 620, 760)
 def fixar():
     """a hora é fixa nas fotos; a temperatura do topo, aqui, é a dos dados"""
     ui("kwriteconfig6 --file serraos-topo-livrerc --group Teste --key Hora --notify -- 20:14; kwriteconfig6 --file serraos-topo-livrerc --group Teste --key Temperatura --notify --delete", mostra=False); time.sleep(2)
