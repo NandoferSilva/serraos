@@ -41,7 +41,7 @@ def texto_150(liga):
 def prova4(a): r = ui("serraos-pure-glass controles " + a, 60)[1]; time.sleep(3); return r
 def diario4(f=""): return [x for x in vm("journalctl --user -b --no-pager -o cat | grep -a 'serraos-controles:'", mostra=False)[1].splitlines() if f in x]
 def erros4c(): return vm("journalctl --user -b --no-pager -o cat | grep -a -E 'org.serraos.controles|serraos/controles|PainelControles|Moldura.qml|serraos-controles: (sem|não|como)|sem os controles' | grep -v -a -E 'passada|SONDA5|loaded library|checking directory|looking at|Found metadata|keys|systemd|COMMAND|pacman' | sort | uniq -c | sort -rn | head -25", mostra=False)[1].strip()
-CAND4 = os.environ.get("CAND4", "0.7.17-1")
+CAND4 = os.environ.get("CAND4", "0.7.18-1")
 def transf4(): ui("for x in 'Primeiro texto de teste' 'Segundo texto, um pouco mais comprido, para a lista'; do busctl --user call org.kde.klipper /klipper org.kde.klipper.klipper setClipboardContents s \"$x\"; sleep 0.4; done", mostra=False)       # vazia, a área de transferência nem abre
 def candidata4(): return vm(f"cd ~ && curl -fsSO {WEB}/serraos-pure-glass-{CAND4}-x86_64.pkg.tar.zst && sudo pacman -U --noconfirm serraos-pure-glass-{CAND4}-x86_64.pkg.tar.zst 2>&1 | tail -n 3; pacman -Q serraos-pure-glass; pacman -Qq | grep prova", 120)[1]
 def sessao4(): novo_login(); audio4(); time.sleep(1); tocar4(); time.sleep(3); assentar(); transf4()

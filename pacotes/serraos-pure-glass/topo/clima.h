@@ -2,6 +2,8 @@
 // do KDE (as "ions" do Plasma 6.8, no SerraOS a serraos_openmeteo) e o mesmo local já gravado.
 // Uma consulta a cada 15 minutos, e outra quando a rede volta. Sem rede e sem dados recentes,
 // o estado vira "indisponível".
+// 0.7.18: as próximas horas, quando a fonte as traz na mesma consulta; a última leitura continua disponível para o
+// painel dizer de quando é; e a resposta pedida para uma cidade nunca é usada para outra.
 #pragma once
 
 #include <QDateTime>
@@ -35,6 +37,8 @@ class Clima : public QObject
     Q_PROPERTY(QString local READ local NOTIFY mudou)
     Q_PROPERTY(QString credito READ credito NOTIFY mudou)
     Q_PROPERTY(QDateTime atualizado READ atualizado NOTIFY mudou)
+    Q_PROPERTY(bool semRede READ semRede NOTIFY mudou)
+    Q_PROPERTY(bool atrasado READ atrasado NOTIFY mudou)      // a última tentativa falhou, ou não há rede: o que se vê é de antes
 
 public:
     enum Estado {
@@ -64,6 +68,13 @@ public:
     QString local() const { return m_local; }
     QString credito() const { return m_credito; }
     QDateTime atualizado() const { return m_atualizado; }
+    bool semRede() const;
+    bool atrasado() const { return m_falhou || semRede(); }
+
+    // as próximas quatro horas cheias, a contar de agora: [{hora, temperatura, icone, condicao}]. Vazia se faltar
+    // alguma ou se os dados não forem os de agora
+    Q_INVOKABLE QVariantList proximas() const;
+    Q_INVOKABLE void conferirValidade();
 
     Q_INVOKABLE void atualizar();
     // procura locais pela fonte configurada; responde em "locais"
@@ -72,16 +83,16 @@ public:
 Q_SIGNALS:
     void mudou();
     void configuracaoMudou();
-    void locais(const QVariantList &lista);
+    void locais(const QVariantList &lista, bool falhou);
 
 private:
     void vigiarRede();
     bool m_vigiandoRede = false;
     bool m_jaAvisou = false;
     bool carregarFonte();
+    void esquecer();
     void recebido(const std::shared_ptr<Forecast> &previsao);
     void falhou();
-    void conferirValidade();
 
     QString m_provedor = QStringLiteral("serraos_openmeteo"), m_lugar;
     int m_intervalo = 15;
@@ -90,7 +101,9 @@ private:
     QVariant m_temperatura, m_maxima, m_minima;
     QString m_icone, m_condicao, m_local, m_credito;
     QDateTime m_atualizado;
-    bool m_ocupado = false;
+    bool m_ocupado = false, m_falhou = false;
+    int m_vez = 0, m_busca = 0; // só a resposta do último pedido vale
+    QVariantList m_horas;
 
     std::shared_ptr<Ion> m_fonte;
     QString m_fonteCarregada;

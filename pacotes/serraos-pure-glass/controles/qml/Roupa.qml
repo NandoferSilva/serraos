@@ -17,6 +17,8 @@ Item {
     readonly property bool escuro: Kirigami.ColorUtils.brightnessForColor((painel ?? roupa).Kirigami.Theme.backgroundColor) === Kirigami.ColorUtils.Dark
     readonly property CoresDaBandeja cores: CoresDaBandeja { escuro: roupa.escuro }
     readonly property real escala: Math.max(1, Kirigami.Theme.defaultFont.pointSize / 10)      // as cores são as do painel: aqui no topo valem as do texto sobre o papel de parede
+    // uma por painel, e desde que ele abre: a marca da lista às vezes só nasce com a primeira seta
+    readonly property Entrada entrada: Entrada { item: roupa.painel; mostrarNoTab: roupa.qual === "grade" && roupa.painel !== null && roupa.painel.activeFocus && roupa.painel.currentIndex >= 0 }
     readonly property bool transferencia: qual === "org.kde.plasma.clipboard"
     readonly property bool aparelhos: ["org.kde.plasma.devicenotifier", "org.kde.plasma.battery", "org.kde.kscreen"].indexOf(qual) >= 0
     property bool ligada: true

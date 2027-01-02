@@ -23,6 +23,7 @@ ecm_add_qml_module(serraostopo URI "org.serraos.topo" VERSION 1.0 GENERATE_PLUGI
 target_sources(serraostopo PRIVATE
     paisagem.cpp paisagem.h
     clima.cpp clima.h
+    cidade.cpp cidade.h
     area.cpp area.h
     ajustes.cpp ajustes.h
     vidro.cpp vidro.h)
@@ -39,6 +40,6 @@ ecm_target_qml_sources(serraostopo SOURCES
     qml/simbolos.js)
 target_link_libraries(serraostopo PRIVATE
     Qt6::Quick Qt6::Qml Qt6::DBus Qt6::Network Qt6::WaylandClient PkgConfig::WAYLAND_CLIENT
-    KF6::ConfigCore KF6::CoreAddons KF6::WindowSystem KF6::KirigamiPlatform
+    KF6::ConfigCore KF6::ConfigQml KF6::CoreAddons KF6::WindowSystem KF6::KirigamiPlatform
     Plasma::Plasma Plasma::Weather::Data Plasma::Weather::Ion)
 ecm_finalize_qml_module(serraostopo DESTINATION ${KDE_INSTALL_QMLDIR})
