@@ -68,6 +68,7 @@ void Clima::definirProvedor(const QString &p)
         return;
     }
     m_provedor = p;
+    esquecer();
     Q_EMIT configuracaoMudou();
     atualizar();
 }
@@ -78,6 +79,14 @@ void Clima::definirLugar(const QString &l)
         return;
     }
     m_lugar = l;
+    esquecer();
+    Q_EMIT configuracaoMudou();
+    atualizar();
+}
+
+// outra cidade ou outra fonte: o que havia não serve mais
+void Clima::esquecer()
+{
     m_temperatura = m_maxima = m_minima = {};
     m_icone.clear();
     m_condicao.clear();
@@ -85,12 +94,10 @@ void Clima::definirLugar(const QString &l)
     m_horas.clear();
     m_local.clear();
     m_falhou = false;
-    // um pedido ainda no ar é da cidade anterior: a resposta dele não serve mais, e não segura o novo
+    // um pedido ainda no ar é do que havia antes: a resposta dele não serve mais, e não segura o novo
     ++m_vez;
     m_ocupado = false;
     m_limite.stop();
-    Q_EMIT configuracaoMudou();
-    atualizar();
 }
 
 bool Clima::semRede() const

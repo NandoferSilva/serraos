@@ -90,6 +90,7 @@ private:
     bool m_vigiandoRede = false;
     bool m_jaAvisou = false;
     bool carregarFonte();
+    void esquecer();
     void recebido(const std::shared_ptr<Forecast> &previsao);
     void falhou();
 
