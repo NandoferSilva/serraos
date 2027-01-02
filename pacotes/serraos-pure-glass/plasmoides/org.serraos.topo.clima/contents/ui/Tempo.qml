@@ -31,7 +31,7 @@ Item {
     readonly property bool pronto: estado === 2 && temLeitura
     property var horas: []
     function reler() { horas = aVista && clima ? clima.proximas() : [] }
-    Connections { target: raiz.clima; function onMudou() { raiz.reler() } }
+    Connections { target: raiz.clima ?? null; function onMudou() { raiz.reler() } }
     // com o painel aberto, a hora que passou sai da faixa. Fechado, nada roda
     Timer {
         id: virada
@@ -63,7 +63,7 @@ Item {
         clima.buscar(campo.text)
     }
     Connections {
-        target: raiz.clima
+        target: raiz.clima ?? null          // indefinido, o alvo seria este próprio item
         function onLocais(lista, falhou) {
             if (!raiz.buscando) return
             raiz.buscando = false

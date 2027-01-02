@@ -7,7 +7,7 @@ import org.serraos.painel
 
 Item {
     id: raiz
-    property var clima
+    property var clima: null
     property string lugar
     property string unidade
     property bool escuro: false

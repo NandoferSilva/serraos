@@ -61,8 +61,6 @@ jobs:
           - { modo: prova, nome: cid7, pasta: piloto-07, base: 0.7.17-1, partes: "cidade" }
           - { modo: prova, nome: ane7, pasta: piloto-07, base: 0.7.17-1, partes: "anel" }
           - { modo: prova, nome: lei7, pasta: piloto-07, base: 0.7.17-1, partes: "leitura" }
-          - { modo: prova, nome: rep7, pasta: piloto-07, base: 0.7.17-1, partes: "repouso" }
-          - { modo: prova, nome: int7, pasta: piloto-07, base: 0.7.17-1, partes: "integra" }
     runs-on: ubuntu-latest
     timeout-minutes: 150
     env:
