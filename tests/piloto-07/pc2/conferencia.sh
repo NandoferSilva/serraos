@@ -13,7 +13,7 @@ R="$HOME/SerraOS-0.7.18"; aqui="$(cd "$(dirname "$0")" && pwd)"; cfg="$HOME/.con
 arquivos="plasma-org.kde.plasma.desktop-appletsrc plasmashellrc serraos-topo-livrerc serraos-pure-glassrc plasmarc plasmaparc kdedefaults/plasmarc kdeglobals kwinrc kglobalshortcutsrc plasmanotifyrc knighttimerc"
 versao() { pacman -Q "$1" 2>/dev/null | cut -d' ' -f2; }
 ler() { kreadconfig6 --file "$1" --group "$2" --key "$3" --default "$4"; }
-sem_nomes() { sed -i -E "s#/home/$USER#~#g; s/\b$USER\b/usuario/g; s/\b$(uname -n)\b/pc/g; s/\b(lugar|nomeLugar|placeInfo|placeDisplayName|Latitude|Longitude)=.*/\1=(omitido)/" "$1"; }
+sem_nomes() { sed -i -E "s#/home/$USER#~#g; s/\b$USER\b/usuario/g; s/\b$(uname -n)\b/pc/g; s/\b(lugar|nomeLugar|placeInfo|placeDisplayName|Latitude|Longitude)=.*/\1=(omitido)/; s/clima pronto \(.*\)/clima pronto (cidade omitida)/" "$1"; }
 silencio() { busctl --user get-property org.freedesktop.Notifications /org/freedesktop/Notifications org.freedesktop.Notifications Inhibited 2>/dev/null | grep -q true && echo ligado || echo desligado; }
 pausa() { read -r -p "$1" _ || true; }
 sn() { local r; read -r -p "$1 (s/n) " r || r="?"; echo "$1 $r" >> "$R/testes.txt"; }
