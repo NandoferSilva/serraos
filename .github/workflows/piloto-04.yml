@@ -66,6 +66,28 @@ jobs:
           - { modo: prova, nome: dad7, pasta: piloto-07, base: 0.7.17-1, partes: "dados" }
           - { modo: prova, nome: ane7, pasta: piloto-07, base: 0.7.17-1, partes: "anel" }
           - { modo: prova, nome: lei7, pasta: piloto-07, base: 0.7.17-1, partes: "leitura" }
+          - { modo: prova, nome: cid7, pasta: piloto-07, base: 0.7.17-1, partes: "cidade" }
+          - { modo: prova, nome: bat, pasta: piloto-06, base: 0.7.16-1, partes: "bateria trocas" }
+          - { modo: prova, nome: dis, pasta: piloto-06, base: 0.7.16-1, partes: "discos" }
+          - { modo: prova, nome: lei6, pasta: piloto-06, base: 0.7.16-1, partes: "leitura" }
+          - { modo: prova, nome: int6, pasta: piloto-06, base: 0.7.16-1, partes: "integra" }
+          - { modo: prova, nome: tela2, pasta: piloto-06, base: 0.7.16-1, partes: "tela2", video: ",max_outputs=2" }
+          - { modo: prova, nome: pausa, pasta: piloto-05, base: 0.7.15-1, partes: "pausa" }
+          - { modo: prova, nome: tra, pasta: piloto-05, base: 0.7.15-1, partes: "transf" }
+          - { modo: prova, nome: gra5, pasta: piloto-05, base: 0.7.15-1, partes: "grade" }
+          - { modo: prova, nome: lei, pasta: piloto-05, base: 0.7.15-1, partes: "leitura" }
+          - { modo: prova, nome: int, pasta: piloto-05, base: 0.7.15-1, partes: "integra" }
+          - { modo: ajustes, nome: som, base: 0.7.14-1, partes: "som" }
+          - { modo: ajustes, nome: dicas, base: 0.7.14-1, partes: "dicas" }
+          - { modo: prova, nome: vis, base: 0.7.14-1, partes: "visual diario volta" }
+          - { modo: prova, nome: vol, base: 0.7.14-1, partes: "volume mudo teclado entrada diario" }
+          - { modo: prova, nome: avs, base: 0.7.14-1, partes: "aviso vivo zero diario" }
+          - { modo: prova, nome: btr, base: 0.7.14-1, partes: "bt janela diario" }
+          - { modo: prova, nome: bri, base: 0.7.14-1, partes: "brilho redes diario" }
+          - { modo: prova, nome: gra, base: 0.7.14-1, partes: "grande alcance diario" }
+          - { modo: prova, nome: pri, base: 0.7.14-1, partes: "primeira falta" }
+          - { modo: prova, nome: p2, pasta: piloto-02, base: 0.7.8-1, partes: "preferencia primeira diario" }
+          - { modo: prova, nome: p3i, pasta: piloto-03, base: 0.7.9-1, partes: "integra diario" }
     runs-on: ubuntu-latest
     timeout-minutes: 150
     env:

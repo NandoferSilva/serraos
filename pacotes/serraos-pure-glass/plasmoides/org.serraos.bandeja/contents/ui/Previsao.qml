@@ -21,10 +21,10 @@ FocusScope {
     readonly property real em: 14 * escala
     readonly property bool escuro: Kirigami.ColorUtils.brightnessForColor(Kirigami.Theme.backgroundColor) === Kirigami.ColorUtils.Dark
     readonly property Controles.CoresDaBandeja cores: Controles.CoresDaBandeja { escuro: raiz.escuro }
-    // no tema escuro com transparência, as legendas e o azul da chuva se aproximam do texto: são letras finas, e uma janela branca pode estar atrás
+    // letras finas sobre o vidro: quanto mais transparente, mais as legendas e o azul da chuva se aproximam do texto. Sem transparência, são os da prévia
     function misturar(a, b, k) { return Qt.rgba(a.r + (b.r - a.r) * k, a.g + (b.g - a.g) * k, a.b + (b.b - a.b) * k, 1) }
     readonly property color apoio: misturar(cores.apoioLido, cores.texto, cores.lidas.veu > 0 ? 0.4 : 0)
-    readonly property color chuva: escuro ? misturar(Qt.color("#9DDAFF"), cores.texto, cores.lidas.veu > 0 ? 0.45 : 0) : "#14638C"
+    readonly property color chuva: misturar(Qt.color(escuro ? "#9DDAFF" : "#14638C"), cores.texto, (escuro ? { high: 0.62, medium: 0.45, low: 0.25 } : { high: 0.28, medium: 0.15, low: 0.05 })[Vidro.nivel] ?? 0)
     readonly property Controles.Entrada entrada: Controles.Entrada { item: raiz }
     readonly property bool aberto: app !== null && app.expanded
     readonly property real lado: 8           // mais os 8 px da janela: 16 até a borda
@@ -69,7 +69,7 @@ FocusScope {
     readonly property var meta: lido ? lido.meta : null
     readonly property var dias: lido ? lido.dias : []
     readonly property bool tem: lido !== null
-    readonly property bool semCidade: situacao === 2 || onde === ""
+    readonly property bool semCidade: situacao === 2
     readonly property string cidade: onde.indexOf("||") > 0 ? Lugares.curto(onde) : lido ? lido.nome : ""
 
     // ---------------------------------------------------------------- medidas, na formatação do Plasma: [número, unidade]
@@ -194,7 +194,7 @@ FocusScope {
         boundsBehavior: Flickable.StopAtBounds
         clip: interactive
         focus: true
-        activeFocusOnTab: interactive || activeFocus
+        activeFocusOnTab: true              // o alfinete do Plasma manda o Tab para o primeiro item do painel: ele precisa existir sempre
         Accessible.role: Accessible.Pane
         Accessible.name: "Previsão do tempo" + (raiz.cidade !== "" ? ", " + raiz.cidade : "")
         Keys.onPressed: (ev) => {
@@ -410,6 +410,7 @@ FocusScope {
                             Accessible.ignored: true
                         }
                         Tempo.Ceu { visible: icone !== ""; x: semana.xCeu; anchors.verticalCenter: parent.verticalCenter; tamanho: 2.1 * raiz.em; escuro: raiz.escuro; icone: dia.modelData.icone ?? (dia.modelData.noite ? dia.modelData.noite.icone ?? "" : "") }
+                        Letra { visible: !dia.modelData.icone && !(dia.modelData.noite && dia.modelData.noite.icone); x: semana.xCeu + (2.1 * raiz.em - width) / 2; anchors.verticalCenter: parent.verticalCenter; color: raiz.apoio; text: "—"; Accessible.ignored: true }
                         Item {
                             visible: raiz.comChuva
                             x: semana.xChuva
@@ -538,10 +539,10 @@ FocusScope {
             }
         }
     }
-    Controles.Anel {                         // quem rola pelo teclado vê onde está
+    Controles.Anel {                         // o conteúdo todo é uma parada do teclado: dali as setas rolam, quando falta altura
         cores: raiz.cores
         anchors.fill: parent; anchors.margins: 1
         radius: 14
-        visible: rolo.activeFocus && rolo.interactive && raiz.entrada.teclado
+        visible: rolo.activeFocus && raiz.entrada.teclado
     }
 }
