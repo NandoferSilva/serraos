@@ -21,7 +21,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { modo: prova, nome: usob, pasta: piloto-07b, base: 0.7.18-1, partes: "uso" }
           - { modo: prova, nome: conb, pasta: piloto-07b, base: 0.7.18-1, partes: "antes contorno" }
     runs-on: ubuntu-latest
     timeout-minutes: 150

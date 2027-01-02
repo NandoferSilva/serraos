@@ -3,6 +3,7 @@
 PARTES: cena (dados de verdade), dados (serviço de mentira), uso (teclado, pino, janela baixa, 150%), contorno, leitura, repouso, integra."""
 import os, sys, datetime
 AQB = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(AQB, "..", "piloto-07")); D7 = os.path.join(AQB, "..", "piloto-07", "prova.py"); F7_ = open(D7).read(); exec(compile(F7_[:F7_.index("\ndef cena_():")], D7, "exec"))
+exec(compile(F7_[F7_.index("\nMARCA = "):F7_.index("\ndef anel_():")], D7, "exec"))
 QUAIS = (os.environ.get("PARTES") or "cena").split(); BASE = "0.7.18-1"; CLIMA = "0.1.3-1"; VELHO = "0.1.2-1"
 PX = "const W = S.painel(), P = W ? S.busca(W, (x) => 'medicoes' in x) : null, A = S.achar('" + WE + "'), F = A ? [...A.resources].find((x) => x && ('forecast' in x)) : null;\n"
 def B(c): return S5(PX + c)
@@ -99,6 +100,7 @@ def contorno_():
         if "Slider" in cond: teclas("right"); time.sleep(0.4)          # numa lista, o Shift+Tab não volta ao mesmo item: numa barra, a tecla de verdade é a seta
         else: teclas("tab"); time.sleep(0.25); teclas("shift+tab"); time.sleep(0.3)
         return S5(f"const x = S.popup().activeFocusItem; return x && ({cond}) ? 1 : 0") == 1
+    vm("export XDG_RUNTIME_DIR=/run/user/$(id -u); pactl load-module module-null-sink sink_name=segunda sink_properties=device.description=Segunda-saida", mostra=False); log(espeta("pendrive")); time.sleep(3)
     for n, i, cond, prep in (("chave do Bluetooth", BT, "x instanceof T.Switch", None), ("chave de Redes", NM, "x instanceof T.Switch", None), ("barra do volume", VO, "x instanceof T.Slider", None), ("abas do volume", VO, "(x instanceof T.TabBar) || (x instanceof T.TabButton)", None), ("opção de saída", VO, "x instanceof T.RadioButton", None), ("barra do brilho", BR, "x instanceof T.Slider", None), ("botão de discos", DD, "x instanceof T.Button", None), ("chave da energia", EN, "x instanceof T.Switch", None)):
         ab(i); ok_ = ate(cond); a0 = aneis(); f0 = foco(); est = S5("const x = S.popup().activeFocusItem; return [x.checked, x.value, x.currentIndex]"); sacode(); a1, f1 = aneis(), foco(); e1 = S5("const x = S.popup().activeFocusItem; return [x.checked, x.value, x.currentIndex]"); [(teclas(k), time.sleep(0.3)) for k in (("left",) if "Slider" in cond else ("tab", "shift+tab"))]; a2, f2 = aneis(), foco()
         if not ok_: log(n, "não existe neste cenário"); fechar4(); continue
