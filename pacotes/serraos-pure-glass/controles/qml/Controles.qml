@@ -15,11 +15,11 @@ Item {
     // Área de transferência e a grade Notificações e status: saem à parte, sem mexer nos quatro painéis. O histórico que abre pelo atalho é outra janela,
     // fora da bandeja: não passa por aqui e continua do Plasma
     readonly property bool listas: !Preferencia.listasDoPlasma
-    onListasChanged: if (ligado) { if (listas) conferir(); else for (const q of ["org.kde.plasma.clipboard", "grade"]) tirar(q) }
+    onListasChanged: if (ligado) { if (listas) Qt.callLater(conferir); else for (const q of ["org.kde.plasma.clipboard", "grade"]) tirar(q) }
     // Discos e dispositivos, Gerenciamento de energia e Configurações da tela: também saem à parte
     readonly property var hardware: ["org.kde.plasma.devicenotifier", "org.kde.plasma.battery", "org.kde.kscreen"]
     readonly property bool aparelhos: !Preferencia.aparelhosDoPlasma
-    onAparelhosChanged: if (ligado) { if (aparelhos) conferir(); else for (const q of hardware) tirar(q) }
+    onAparelhosChanged: if (ligado) { if (aparelhos) Qt.callLater(conferir); else for (const q of hardware) tirar(q) }
     property bool ligado: true
     readonly property var estado: bandeja && ("systemTrayState" in bandeja) ? bandeja.systemTrayState : null
     readonly property Item ativo: estado ? estado.activeApplet : null

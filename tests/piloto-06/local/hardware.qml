@@ -9,6 +9,7 @@ Rectangle {
     id: cena
     width: 900; height: 900; color: ESC ? "#2b3a48" : "#dfe7ee"
     property int telas: 1
+    property color corDoTexto: ESC ? "white" : "black"
     property real pt: 10
     property var roupa: null
     property var roupa2: null
@@ -53,7 +54,7 @@ Rectangle {
                 Icone { }
                 ColumnLayout { Layout.fillWidth: true; Layout.alignment: Qt.AlignVCenter; spacing: 0
                     Label { text: u.title; Layout.fillWidth: true; elide: Text.ElideRight; maximumLineCount: 1; font.pointSize: cena.pt; color: ESC ? "white" : "black" }
-                    Label { text: u.subtitle; visible: text !== ""; Layout.fillWidth: true; wrapMode: Text.Wrap; font.pointSize: cena.pt * .85; color: ESC ? "white" : "black" }
+                    Label { objectName: "escrito"; text: u.subtitle; opacity: color === cena.corDoTexto ? 0.75 : 1; elide: Text.ElideRight; visible: text !== ""; Layout.fillWidth: true; wrapMode: Text.Wrap; font.pointSize: cena.pt * .85; color: cena.corDoTexto }
                 }
                 Icone { visible: u.deviceIsBusy; property int marca: 0 }
                 Ferramenta { id: b; visible: !u.deviceIsBusy && u.acao !== ""; text: u.acao }
@@ -76,5 +77,7 @@ Rectangle {
     function foto(i, p) { if (!i.visible) return ""; let s = p + i.x.toFixed(1) + "," + i.y.toFixed(1) + "," + i.width.toFixed(1) + "," + i.height.toFixed(1) + " " + i.visible + i.opacity + (i.text ?? "") + "\n"; for (const f of i.children) if (f.objectName !== "serraos-traje") s += foto(f, p + " "); return s }
     property var nomes: ({ curta: curta, curtam: curtam, longa: longa, longam: longam, recusa: recusa, recusac: recusac })
     function medidas() { const o = {}; for (const n in nomes) { const u = nomes[n], b = u.botao, t = u.children[0].children[0].children[1].children[0], q = b.mapToItem(u, 0, 0); o[n] = [u.height, q.x, q.y, t.width, t.lineCount, t.truncated] } return o }
+    function legenda(u) { return u.children[0].children[0].children[1].children[1].opacity }
+    function recusar(u) { u.deviceIsBusy = true; u.subtitle = "Removendo…"; u.deviceIsBusy = false; u.hasMessage = true; u.isOperationFinished = true; u.subtitle = recusa.subtitle }
     function botoes() { return [...fila.children].filter((x) => x instanceof Button) }
 }
