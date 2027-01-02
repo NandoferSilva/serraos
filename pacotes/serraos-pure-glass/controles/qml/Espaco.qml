@@ -7,6 +7,7 @@ import QtQuick.Templates as T
 Traje {
     id: raiz
     anchors.fill: parent
+    z: -1                                     // a caixa da recusa fica atrás do texto
     readonly property Item icone: roupa.achar(alvo, (x) => ("isMask" in x) && ("source" in x), 4)
     readonly property Item linha: icone ? icone.parent : null
     readonly property Item titulo: linha ? roupa.texto(linha) : null
@@ -66,7 +67,6 @@ Traje {
         visible: raiz.caixa
         x: raiz.caixa ? raiz.linha.x + raiz.coluna.x : 0
         y: raiz.caixa ? raiz.linha.y + raiz.coluna.y + raiz.escrito.y - 6 : 0
-        z: -1
         width: raiz.caixa ? raiz.linha.width - raiz.coluna.x - 2 : 0
         height: raiz.caixa ? raiz.escrito.height + 12 : 0
         radius: 8
