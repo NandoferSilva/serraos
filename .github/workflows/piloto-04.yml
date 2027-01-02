@@ -53,12 +53,40 @@ jobs:
       matrix:
         include:
           - { modo: prova, nome: cen6, pasta: piloto-06, base: 0.7.16-1, partes: "cena" }
+          - { modo: prova, nome: bat, pasta: piloto-06, base: 0.7.16-1, partes: "bateria trocas" }
+          - { modo: prova, nome: per, pasta: piloto-06, base: 0.7.16-1, partes: "perfis" }
+          - { modo: prova, nome: dis, pasta: piloto-06, base: 0.7.16-1, partes: "discos" }
+          - { modo: prova, nome: lei6, pasta: piloto-06, base: 0.7.16-1, partes: "leitura" }
+          - { modo: prova, nome: rep6, pasta: piloto-06, base: 0.7.16-1, partes: "repouso" }
           - { modo: prova, nome: int6, pasta: piloto-06, base: 0.7.16-1, partes: "integra" }
+          - { modo: prova, nome: tela2, pasta: piloto-06, base: 0.7.16-1, partes: "tela2", video: ",max_outputs=2" }
+          - { modo: prova, nome: tlei, pasta: piloto-06, base: 0.7.16-1, partes: "tleit", video: ",max_outputs=2" }
+          - { modo: prova, nome: med, pasta: piloto-05, base: 0.7.15-1, partes: "medidas" }
+          - { modo: prova, nome: cena, pasta: piloto-05, base: 0.7.15-1, partes: "cena" }
+          - { modo: prova, nome: pausa, pasta: piloto-05, base: 0.7.15-1, partes: "pausa" }
+          - { modo: prova, nome: tra, pasta: piloto-05, base: 0.7.15-1, partes: "transf" }
+          - { modo: prova, nome: gra5, pasta: piloto-05, base: 0.7.15-1, partes: "grade" }
+          - { modo: prova, nome: lei, pasta: piloto-05, base: 0.7.15-1, partes: "leitura" }
+          - { modo: prova, nome: rep, pasta: piloto-05, base: 0.7.15-1, partes: "repouso" }
+          - { modo: prova, nome: int, pasta: piloto-05, base: 0.7.15-1, partes: "integra" }
+          - { modo: ajustes, nome: som, base: 0.7.14-1, partes: "som" }
+          - { modo: ajustes, nome: rec1, base: 0.7.14-1, partes: "recomeco" }
+          - { modo: ajustes, nome: rec2, base: 0.7.14-1, partes: "recomeco" }
+          - { modo: ajustes, nome: rec3, base: 0.7.14-1, partes: "recomeco" }
+          - { modo: ajustes, nome: rec4, base: 0.7.14-1, partes: "recomeco" }
+          - { modo: ajustes, nome: rec5, base: 0.7.14-1, partes: "recomeco" }
+          - { modo: ajustes, nome: rec6, base: 0.7.14-1, partes: "recomeco" }
+          - { modo: ajustes, nome: saidas, base: 0.7.14-1, partes: "saidas", placa: "-audiodev none,id=a0 -device intel-hda -device hda-duplex,audiodev=a0" }
+          - { modo: ajustes, nome: dicas, base: 0.7.14-1, partes: "dicas" }
+          - { modo: prova, nome: vis, base: 0.7.14-1, partes: "visual diario volta" }
           - { modo: prova, nome: vol, base: 0.7.14-1, partes: "volume mudo teclado entrada diario" }
           - { modo: prova, nome: avs, base: 0.7.14-1, partes: "aviso vivo zero diario" }
-          - { modo: prova, nome: mui1, pasta: piloto-06, base: 0.7.16-1, partes: "muitas" }
-          - { modo: prova, nome: mui2, pasta: piloto-06, base: 0.7.16-1, partes: "muitas" }
-          - { modo: prova, nome: mui3, pasta: piloto-06, base: 0.7.16-1, partes: "muitas" }
+          - { modo: prova, nome: btr, base: 0.7.14-1, partes: "bt janela diario" }
+          - { modo: prova, nome: bri, base: 0.7.14-1, partes: "brilho redes diario" }
+          - { modo: prova, nome: gra, base: 0.7.14-1, partes: "grande alcance diario" }
+          - { modo: prova, nome: pri, base: 0.7.14-1, partes: "primeira falta" }
+          - { modo: prova, nome: p2, pasta: piloto-02, base: 0.7.8-1, partes: "preferencia primeira diario" }
+          - { modo: prova, nome: p3i, pasta: piloto-03, base: 0.7.9-1, partes: "integra diario" }
     runs-on: ubuntu-latest
     timeout-minutes: 150
     env:
