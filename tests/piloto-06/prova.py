@@ -55,15 +55,25 @@ def cena_():
     for n, t in (("energia", EN), ("telas", TE)): abrir4(t); longe4(); P4(f"claro-{n}", 0.7); fechar4()
     texto_150(True)
     for n, t in (("discos-vazio", DD), ("energia", EN), ("telas", TE)): abrir4(t); longe4(); P4(f"150-{n}", 0.7); log("150", n, janela_()); fechar4()
+def nossos6(nome):
+    """os textos e os desenhos que são nossos, contra o fundo em volta: contraste4 só vê os do Plasma"""
+    r = S5("""const l = []; for (const t of S.todos(S.painel(), (x) => x.objectName === "serraos-traje" && S.vista(x))) for (const x of S.todos(t, (x) => S.vista(x) && (("sourceSize" in x) || (("lineCount" in x) && x.text)))) l.push([("text" in x) ? x.text.slice(0, 22) : "desenho", S.ret(x)]); return l""") or []; im = Image.open(PRE4 + nome + "-inteira.png").convert("RGB"); R = []
+    for t, (x, y, w, h) in r: px = list(im.crop((round(x), round(y), round(x + w), round(y + h))).getdata()); f = meio(px); R.append(("desenho" if t == "desenho" else "texto", round(razao(extremo(px, f), f), 2), t))
+    return R
+def leit6(T, n, *q): longe4(); foto(n + "-inteira", 0.6); T += [(v, x, c, *q) for c, v, x in contraste4(n) + nossos6(n)]; Image.open(PRE4 + n + "-inteira.png").crop(PAINEL).save(PRE4 + n + ".png")
+def juiz6(T, rot):
+    for k in sorted(T)[:20]: log("  ", k)
+    ruim = [k for k in sorted(T) if k[0] < (4.48 if k[2] in ("texto", "desenho") else 2.98)]; confere(f"{rot}, {len(T)} leituras: textos e símbolos 4,5 ou mais, barras e chaves 3 ou mais", len(T) > 20 and not ruim, ruim)
+def lugar(t): return no_disco(t, "const e = S.todos(i, (x) => x.objectName === 'serraos-traje' && ('empilha' in x))[0]; return [S.ret(i), S.ret(e.acao), e.empilha, e.titulo.lineCount, e.titulo.truncated, e.escrito.visible ? [e.escrito.lineCount, S.ret(e.escrito)] : null, S.ret(e.seta)]")
 def no_disco(t, cod): return S5(f'const i = {ITEM}.find((x) => x.title.indexOf("{t}") >= 0); if (!i) return "sem a unidade"; {cod}')
 def discos_():
     """o que muda de estado: montar, abrir, falhar ao remover, remover, desplugar. Tudo pelo painel, e conferido no sistema"""
-    espeta("curta"); espeta("longa"); abrir4(DD); u = unidades(); confere("duas unidades, sem espaço antes de montar", len(u) == 2 and all(x[3] == 0 for x in u), u)
-    p = no_disco("Fotografias", "return S.ret(S.todos(i, (x) => x instanceof T.ToolButton && S.vista(x))[0])"); clicar(*centro(p)); time.sleep(0.25); P4("dc-montando", 0.05); time.sleep(5); w = vm("findmnt -rno TARGET,FSTYPE | grep /run/media; pgrep -a dolphin; ps -eo args | grep -i [d]olphin | head -3", mostra=False)[1]; log("clique em Montar e abrir:", w); confere("Montar e abrir monta de verdade e abre o gerenciador no lugar certo", "Fotografias" in w and "dolphin" in w, w); foto("dc-dolphin"); vm("pkill dolphin", mostra=False); time.sleep(1); fechar4(); abrir4(DD); longe4(); P4("dc-montada", 0.6); u = unidades(); log(u)
+    espeta("curta"); espeta("longa"); abrir4(DD); u = unidades(); confere("duas unidades, sem espaço antes de montar", len(u) == 2 and all(x[3] == 0 for x in u), u); longe4(); P4("dc-duas", 0.5); a, b = lugar("PENDRIVE"), lugar("Fotografias"); confere("nome curto: ação ao lado; comprido: inteiro, com a ação embaixo", not a[2] and a[1][1] - a[0][1] < 10 and b[2] and not b[4] and b[1][1] > b[0][1] + 30 and b[1][1] + b[1][3] <= b[0][1] + b[0][3], (a, b))
+    p = no_disco("Fotografias", "return S.ret(S.todos(i, (x) => x instanceof T.ToolButton && S.vista(x))[0])"); mover(*centro(p)); time.sleep(0.4); q0 = lugar("Fotografias"); qmp({"execute": "input-send-event", "arguments": {"events": [{"type": "btn", "data": {"down": True, "button": "left"}}]}}); time.sleep(0.5); q1 = lugar("Fotografias"); qmp({"execute": "input-send-event", "arguments": {"events": [{"type": "btn", "data": {"down": False, "button": "left"}}]}}); confere("com o botão apertado, nada se move", q0 == q1, (q0, q1)); time.sleep(0.15); P4("dc-montando", 0.05); time.sleep(5); w = vm("findmnt -rno TARGET,FSTYPE | grep /run/media; pgrep -a dolphin; ps -eo args | grep -i [d]olphin | head -3", mostra=False)[1]; log("clique em Montar e abrir:", w); confere("Montar e abrir monta de verdade e abre o gerenciador no lugar certo", "Fotografias" in w and "dolphin" in w, w); foto("dc-dolphin"); vm("pkill dolphin", mostra=False); time.sleep(1); fechar4(); abrir4(DD); longe4(); P4("dc-montada", 0.6); u = unidades(); log(u)
     e = S5("const r = S.todos(S.painel(), (x) => x.objectName === 'serraos-espaco' && S.vista(x))[0]; return r ? [r.width, r.children[0].width] : null"); m = [x for x in u if "Fotografias" in x[0]][0]; df = vm("df -B1 --output=size,avail /run/media/teste/Foto* | tail -n 1", mostra=False)[1].split(); esp = 1 - m[2] / m[3]; confere("a barra segue os números que o Plasma escreve, e eles batem com o sistema", e and abs(e[1] / e[0] - esp) < 0.01 and abs(int(df[0]) - m[3]) < 3e7, (e, round(esp, 3), m[1], df))
     no_disco("Fotografias", "i.expand(); return 1"); time.sleep(1.2); longe4(); P4("dc-aberta", 0.5); no_disco("Fotografias", "i.collapse(); return 1"); time.sleep(0.8)
     vm("systemd-run --user --collect -q --unit=segura tail -f /run/media/teste/Foto*/fotografias-de-teste.bin; export XDG_RUNTIME_DIR=/run/user/$(id -u); systemd-run --user --collect -q --unit=segura bash -c 'exec tail -f /run/media/teste/Foto*/*.bin > /dev/null'", mostra=False); time.sleep(1); REM = "i.defaultActionButtonAction.trigger(); return i.defaultActionButtonAction.text"
-    log(no_disco("Fotografias", REM)); time.sleep(5); longe4(); P4("dc-recusa", 0.4); u = unidades(); mt = vm("findmnt -rno TARGET | grep -c /run/media", mostra=False)[1].strip(); confere("remoção recusada: a mensagem é a do Plasma, a unidade continua montada e nada se anuncia como pronto", mt == "1" and len(u) == 2 and "segurança" not in str([x[1] for x in u]), (mt, u))
+    log(no_disco("Fotografias", REM)); time.sleep(5); longe4(); P4("dc-recusa", 0.4); a, b = lugar("PENDRIVE"), lugar("Fotografias"); confere("recusa: a mensagem ocupa a largura, e a ação fica embaixo dela", b[2] and b[5][1][2] > 320 and b[5][0] <= 2 and b[1][1] >= b[5][1][1] + b[5][1][3] and not a[2], (a, b)); u = unidades(); mt = vm("findmnt -rno TARGET | grep -c /run/media", mostra=False)[1].strip(); confere("remoção recusada: a mensagem é a do Plasma, a unidade continua montada e nada se anuncia como pronto", mt == "1" and len(u) == 2 and "segurança" not in str([x[1] for x in u]), (mt, u))
     vm("export XDG_RUNTIME_DIR=/run/user/$(id -u); systemctl --user stop segura", mostra=False); time.sleep(1); log(no_disco("Fotografias", REM)); time.sleep(0.5); P4("dc-removendo", 0.1); time.sleep(4); longe4(); P4("dc-removida", 0.4); u = unidades(); mt = vm("findmnt -rno TARGET | grep -c /run/media", mostra=False)[1].strip(); confere("removida com o sistema já desmontado; a outra unidade não mudou", mt == "0" and [x[1] for x in u if x[0] == "PENDRIVE"] == [""], (mt, u))
     tira("longa"); u = unidades(); longe4(); P4("dc-resta", 0.4); confere("desplugada a comprida, sobra só a outra", [x[0] for x in u] == ["PENDRIVE"], u)
     fechar4(); abrir4(DD); mover(1200, 1000); teclas("down"); time.sleep(0.4); P4("dc-teclado"); log("foco:", S5("const f = S.popup().activeFocusItem; return f ? [String(f).slice(0, 40), f.title || f.text || ''] : null")); teclas("ret"); time.sleep(5); mt = vm("findmnt -rno TARGET | grep /run/media", mostra=False)[1].strip(); confere("pelo teclado: seta e Enter montam a unidade", "PENDRIVE" in mt, mt); vm("pkill dolphin", mostra=False); fechar4()
@@ -71,14 +81,14 @@ def discos_():
 def leitura_():
     """o pior fundo: escuro sobre branco puro e claro sobre preto"""
     T = []; espeta("curta"); espeta("longa"); abrir4(DD); no_disco("PENDRIVE", "i.defaultActionButtonAction.trigger(); return 1"); time.sleep(5); vm("pkill dolphin", mostra=False); fechar4(); inibe(True)
+    vm("export XDG_RUNTIME_DIR=/run/user/$(id -u); systemd-run --user --collect -q --unit=segura bash -c 'exec tail -f /dev/null 3< <(:) < /run/media/teste/PENDRIVE'", mostra=False)
     for cor, pp in (("escuro", "branco"), ("claro", "preto")):
         tema(cor); papel(f"/home/teste/papeis/{pp}.png"); time.sleep(2)
-        for nv in ("high", "medium", "off"):
+        for nv in ("high", "medium", "low", "off"):
             nivel(nv)
-            for q_, t in (("discos", DD), ("energia", EN), ("telas", TE)):
-                abrir4(t); (no_disco("PENDRIVE", "i.expand(); return 1") if t == DD else None); time.sleep(1); longe4(); n = f"lt-{cor}-{nv}-{q_}"; foto(n + "-inteira", 0.6); T += [(v, x, q, q_, cor, nv) for q, v, x in contraste4(n)]; Image.open(PRE4 + n + "-inteira.png").crop(PAINEL).save(PRE4 + n + ".png"); fechar4()
-    for k in sorted(T)[:24]: log("  ", k)
-    confere(f"{len(T)} leituras: textos 4,5 ou mais, barras e chaves 3 ou mais", not [k for k in T if k[0] < (4.48 if k[2] == "texto" else 2.98)], [k for k in sorted(T) if k[0] < (4.48 if k[2] == "texto" else 2.98)]); nivel("medium"); tema("escuro"); papel(MANTIQUEIRA); inibe(False); tira("curta"); tira("longa")
+            for q_, t in (("discos", DD), ("energia", EN), ("telas", TE)): abrir4(t); (no_disco("PENDRIVE", "i.expand(); return 1") if t == DD else None); time.sleep(1); leit6(T, f"lt-{cor}-{nv}-{q_}", q_, cor, nv); fechar4()
+        nivel("medium"); abrir4(DD); no_disco("PENDRIVE", "i.defaultActionButtonAction.trigger(); return 1"); time.sleep(5); leit6(T, f"lt-{cor}-recusa", "recusa", cor, "medium"); log("recusa:", unidades()); fechar4()
+    juiz6(T, "três painéis"); nivel("medium"); tema("escuro"); papel(MANTIQUEIRA); inibe(False); vm("export XDG_RUNTIME_DIR=/run/user/$(id -u); systemctl --user stop segura", mostra=False); tira("curta"); tira("longa")
 def repouso_():
     vm("pkill paplay; systemctl --user stop 'run-*.service' 2>/dev/null", mostra=False); espeta("curta"); med = "p=$(pgrep -xo plasmashell); a=$(awk '{print $14+$15}' /proc/$p/stat); sleep 10; echo $(( $(awk '{print $14+$15}' /proc/$p/stat) - a ))"; R = {}
     for ordem in (("voltar", "ativar"), ("ativar", "voltar"), ("voltar", "ativar")):
@@ -112,20 +122,50 @@ def perfis_():
     abrir4(EN); longe4(); P4("perfil-equilibrado", 0.8); arvore_("perfis"); a = L(); log(a); (clicar(round(a[2][0] + a[2][2] - 8), round(a[2][1] + a[2][3] / 2)) if a else None); time.sleep(1.5); longe4(); P4("perfil-desempenho"); b = L(); confere("clicar no fim da barra pede desempenho", b and b[1] == "performance" and ped()[-1:] == ["PEDIDO ActiveProfile performance"], (a, b, ped()))
     teclas("left"); time.sleep(1.5); P4("perfil-teclado"); c = L(); confere("a seta volta ao equilibrado", c and c[1] == "balanced", (c, ped())); SEG = lambda: (vm("sudo systemctl kill -s USR1 ppdfalso", mostra=False), time.sleep(2))
     HI = lambda: S5('return S.todos(S.painel(), (x) => ("iconSource" in x) && S.vista(x) && x.text).map((x) => x.text)'); SEG(); longe4(); P4("perfil-aplicativo"); d, h = L(), HI(); confere("o desempenho pedido por um aplicativo aparece com o nome dele, diferente da escolha manual", d and d[1] == "performance" and "Jogo de teste" in str(h), (d, h)); SEG(); d, h = L(), HI(); confere("solto o pedido, o perfil volta e a explicação sai", d and d[1] == "balanced" and not h, (d, h)); fechar4()
+EST = lambda: ui("kscreen-doctor -o | sed 's/\\x1b\\[[0-9;]*m//g' | grep -E 'Output|enabled|disabled|Geometry|priority|eplica'", 30)[1]
+def saidas6(e=None):
+    """nome → (ligada, prioridade, origem do espelho, x, largura)"""
+    R = {}
+    for b in re.split(r"(?m)^(?=Output:)", e or EST()):
+        m = re.search(r"Output: (\d+) (\S+)", b)
+        if m: g = re.search(r"Geometry: (-?\d+),-?\d+ (\d+)x", b); R[m[2]] = dict(id=int(m[1]), ligada="\tenabled" in b, prio=int((re.search(r"priority (\d+)", b) or [0, 0])[1]), espelho=int((re.search(r"replication source: ?(\d+)", b) or [0, 0])[1]), x=int(g[1]) if g else None, l=int(g[2]) if g else None)
+    return R
+def larg6(s=None): s = s or saidas6(); return max([v["x"] + v["l"] for v in s.values() if v["ligada"] and not v["espelho"]] or [2560])
+def em6(x, y): mover(round(x * 2560 / larg6()), y)          # o ponteiro da VM cobre as telas todas juntas
+def toque6(x, y): clicar(round(x * 2560 / larg6()), y)
+def segunda(liga): vm(f"echo {'on' if liga else 'detect'} | sudo tee /sys/class/drm/card*-Virtual-2/status; sudo udevadm trigger -c change -s drm", mostra=False); time.sleep(6)
+BOT = 'S.todos(S.painel(), (x) => x instanceof T.Button && x.modelData && S.vista(x))'
+def botoes6(): return S5(f'return {BOT}.map((x) => {{ const d = S.todos(x, (y) => y.objectName === "serraos-traje" && ("este" in y))[0]; return [x.modelData.action, x.text, d && d.este ? d.este[0] : null, x.enabled, S.ret(x), d ? S.todos(d, (y) => ("lineCount" in y) && y.truncated).length : 0, x.Accessible.name] }})') or []
+def foco6(): return S5('const f = S.popup().activeFocusItem; return f ? [f.text || String(f).slice(0, 30), f.visualFocus === true] : null')
+LEG = {1: "Só externa", 2: "Só integrada", 3: "Espelhar", 4: "À esquerda", 5: "À direita"}
 def tela2_():
-    """uma segunda saída da placa virtual: o painel oferece as disposições do Plasma. Só troca e volta, na VM"""
-    log(vm("ls /sys/class/drm; echo on | sudo tee /sys/class/drm/card*-Virtual-2/status; sudo udevadm trigger -c change -s drm; sleep 6; cat /sys/class/drm/card*-Virtual-2/modes | head -3; lspci | grep -i -E 'vga|display'")); EST = lambda: ui("kscreen-doctor -o | sed 's/\\x1b\\[[0-9;]*m//g' | grep -E 'Output|enabled|disabled|Geometry|priority|eplica'", 30)[1]
-    log(EST()); abrir4(TE); longe4(); P4("tela2", 0.8); arvore_("tela2"); B = lambda: S5('return S.todos(S.painel(), (x) => x instanceof T.Button && S.vista(x)).map((x) => [x.text || x.Accessible.name, x.enabled, S.ret(x)])'); bs = B(); log(bs)
-    if not (bs and bs[0][1]): log("a segunda saída não apareceu"); return
-    REPL = lambda e: [x != "0" for x in re.findall(r"replication source: ?(\d+)", e)]; LARG = lambda e: max(int(x) + int(w) for (x, w), r in zip(re.findall(r"Geometry: (\d+),\d+ (\d+)x\d+", e), REPL(e)) if not r); E_ = {}      # espelhada, a segunda ocupa o lugar da primeira
-    for k in (2, 4):                          # o ponteiro da VM cobre as duas telas juntas: espelhar, estender à direita
-        x, y = centro(bs[k][2]); x = round(x * 2560 / LARG(EST())); mover(x, y); time.sleep(0.9); P4(f"tela2-sobre-{k}"); clicar(x, y); time.sleep(5); E_[k] = EST(); log("depois de", bs[k][0], E_[k]); P4(f"tela2-depois-{k}"); log("painel aberto:", janela_()); fechar4(); abrir4(TE)
-    confere("espelhar e estender, pelo painel, chegam ao sistema", any(REPL(E_[2])) and not any(REPL(E_[4])) and LARG(E_[4]) == 3584, (E_[2], E_[4]))
-    fechar4(); log(vm("echo detect | sudo tee /sys/class/drm/card*-Virtual-2/status; sudo udevadm trigger -c change -s drm; sleep 5", mostra=False)); log(EST()); abrir4(TE); longe4(); P4("tela2-sem"); log(B()); fechar4()
+    """uma saída → duas → uma, com o painel aberto o tempo todo; os cinco comandos conferidos no sistema, um por um"""
+    log(vm("ls /sys/class/drm; lspci | grep -i -E 'vga|display'")[1]); abrir4(TE); longe4(); P4("t2-uma", 0.6); arvore_("uma tela"); h1 = janela_(); q = S5('const t = S.todos(S.painel(), (x) => x.objectName === "serraos-traje" && ("unica" in x))[0]; return [t.unica, t.contagem, t.fila.visible]'); confere("uma tela: a orientação, com a conta do KScreen", q == [True, 1, False], q)
+    segunda(True); h2 = janela_(); q = S5("return S.bandeja.systemTrayState.activeApplet ? S.bandeja.systemTrayState.activeApplet.plasmoid.pluginName : null"); bs = botoes6(); longe4(); P4("t2-duas", 0.6); arvore_("duas telas"); confere("ligada a segunda, os cinco comandos aparecem sem fechar o painel", h2[0] and q == TE and len(bs) == 5 and all(b[3] for b in bs), (h1, h2, bs)); confere("ordem, nome e legenda seguem o comando real", [(b[0], b[2]) for b in bs] == list(LEG.items()) and all(b[1] and b[1] == b[6] for b in bs), bs)
+    s0 = saidas6(); ref = min(s0, key=lambda k: s0[k]["id"]); log("a 'integrada' do KScreen aqui, por ser a de menor registro:", ref, "| a número 1 das Configurações, por ser a principal:", min(s0, key=lambda k: s0[k]["prio"] or 99), s0)
+    for k, b in enumerate(bs): em6(*centro(b[4])); time.sleep(1.0); P4(f"t2-sobre-{k + 1}")
+    R = {}
+    def manda(a, tecla=False):
+        b = next(x for x in botoes6() if x[0] == a); (S5(f'{BOT}.find((x) => x.modelData.action === {a}).forceActiveFocus(Qt.TabFocusReason); return 1'), time.sleep(0.3), P4(f"t2-tecla-{a}"), teclas("spc")) if tecla else toque6(*centro(b[4])); time.sleep(5); R[a] = saidas6(); log("depois de", LEG[a], R[a]); return R[a]
+    def reabre(): fechar4(); abrir4(TE); time.sleep(0.5)
+    manda(3); reabre(); manda(4); reabre(); manda(5, True); reabre(); V = "Virtual-1", "Virtual-2"
+    confere("espelhar", any(v["espelho"] for v in R[3].values()), R[3]); e, d = R[4], R[5]; confere("esquerda e direita põem a outra tela em lados opostos", not any(v["espelho"] for v in list(e.values()) + list(d.values())) and (e[V[0]]["x"] < e[V[1]]["x"]) != (d[V[0]]["x"] < d[V[1]]["x"]), (e, d))
+    R[0] = saidas6(); manda(1); so1 = [k for k, v in R[1].items() if v["ligada"]]; ui("kscreen-doctor output.Virtual-1.enable output.Virtual-2.enable output.Virtual-1.position.0,0 output.Virtual-2.position.2560,0 output.Virtual-1.priority.1 output.Virtual-2.priority.2", 30); time.sleep(6)
+    reabre(); bs = botoes6(); manda(2); so2 = [k for k, v in R[2].items() if v["ligada"]]; confere("só externa e só integrada deixam ligadas telas diferentes, uma de cada vez", len(so1) == len(so2) == 1 and so1 != so2, (so1, so2, R[1], R[2])); log("QUEM FICA: só externa →", so1, "| só integrada →", so2, "| principal antes:", [k for k, v in R[0].items() if v["prio"] == 1])
+    ui("kscreen-doctor output.Virtual-1.enable output.Virtual-2.enable output.Virtual-1.position.0,0 output.Virtual-2.position.2560,0 output.Virtual-1.priority.1 output.Virtual-2.priority.2", 30); time.sleep(6)
+    reabre(); S5(f'{BOT}[3].forceActiveFocus(Qt.TabFocusReason); return 1'); time.sleep(0.4); f0 = foco6(); segunda(False); f1 = foco6(); h3 = janela_(); longe4(); P4("t2-volta", 0.5); confere("retirada a segunda com o teclado num comando: o painel segue aberto, o foco vai para a chave e a altura volta", h3[0] and h3[4] == h1[4] and f0[0] != f1[0] and "apresenta" in f1[0] and f1[1], (f0, f1, h1, h3)); teclas("spc"); time.sleep(1.2); P4("t2-apresenta"); q = S5('return S.todos(S.painel(), (x) => x instanceof T.Switch)[0].checked'); teclas("spc"); time.sleep(0.8); confere("e o Espaço liga o modo de apresentação", q is True, q); fechar4(); log(saidas6())
+def tleit_():
+    """leitura e texto grande com as duas telas"""
+    segunda(True); T = []
+    for cor, pp in (("escuro", "branco"), ("claro", "preto")):
+        tema(cor); papel(f"/home/teste/papeis/{pp}.png"); time.sleep(2)
+        for nv in ("high", "medium", "low", "off"): nivel(nv); abrir4(TE); leit6(T, f"tl-{cor}-{nv}", "duas telas", cor, nv); (em6(*centro(botoes6()[2][4])), time.sleep(0.8), foto(f"tl-{cor}-{nv}-sobre-inteira", 0.3)); T += [(v, x, c, "sob o ponteiro", cor, nv) for c, v, x in nossos6(f"tl-{cor}-{nv}-sobre")]; recortar(f"tl-{cor}-{nv}-sobre-inteira", PAINEL); fechar4()
+        nivel("medium"); papel(MANTIQUEIRA); abrir4(TE); longe4(); P4(f"tl-{cor}-serra", 0.5); fechar4()
+    juiz6(T, "duas telas"); texto_150(True); abrir4(TE); longe4(); P4("tl-150", 0.6); bs = botoes6(); w = janela_(); confere("150%: as cinco legendas inteiras, da mesma altura, e tudo dentro da janela", len(bs) == 5 and not any(b[5] for b in bs) and len({b[4][3] for b in bs}) == 1 and w[4] < 700, (bs, w)); segunda(False); longe4(); P4("tl-150-uma", 0.5); fechar4(); tema("escuro")
 def diario_(): log("ALTURAS", vm("journalctl --user -b --no-pager -o cat | grep -a 'serraos-bandeja: altura' | tail -n 60", mostra=False)[1]); e = erros4c(); confere("nenhum erro dos controles no diário", e == "", e); quedas("no fim")
 vm("mkdir -p ~/.config/QtProject; printf '[Rules]\nserraos.bandeja=true\n' >> ~/.config/QtProject/qtlogging.ini")
 cenario4(QUAIS[0] not in ("cena", "integra"))
-for n, f in (("cena", cena_), ("bateria", bateria_), ("perfis", perfis_), ("discos", discos_), ("leitura", leitura_), ("repouso", repouso_), ("integra", integra_), ("tela2", tela2_)):
+for n, f in (("cena", cena_), ("bateria", bateria_), ("perfis", perfis_), ("discos", discos_), ("leitura", leitura_), ("repouso", repouso_), ("integra", integra_), ("tela2", tela2_), ("tleit", tleit_)):
     if n in QUAIS: parte(n, f)
 (parte("diario", diario_) if "integra" not in QUAIS else None)
 fim()

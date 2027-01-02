@@ -12,6 +12,7 @@ Item {
     visible: false
     property Item painel: null
     property string qual
+    property Item applet: null
     property var registro
     readonly property bool escuro: Kirigami.ColorUtils.brightnessForColor((painel ?? roupa).Kirigami.Theme.backgroundColor) === Kirigami.ColorUtils.Dark
     readonly property CoresDaBandeja cores: CoresDaBandeja { escuro: roupa.escuro }
@@ -33,7 +34,7 @@ Item {
     function icone(i) { return achar(i, (x) => ("isMask" in x) && ("source" in x), 4) }
 
     readonly property var moldes: ({ barra: barra, chave: chave, escolha: escolha, abas: abas, aba: aba, botao: botao, campo: campo, realce: realce, secao: secao, divisa: divisa,
-                                     volume: volume, brilho: brilho, cartaoChave: cartaoChave, cartaoLista: cartaoLista, titulo: titulo, legenda: legenda, recado: recado, fechar: fechar, guardado: guardado, celula: celula, grade: grade, bloco: bloco, espaco: espaco, telas: telas, carga: carga })
+                                     volume: volume, brilho: brilho, cartaoChave: cartaoChave, cartaoLista: cartaoLista, titulo: titulo, legenda: legenda, recado: recado, fechar: fechar, guardado: guardado, celula: celula, grade: grade, bloco: bloco, espaco: espaco, telas: telas, carga: carga, disposicao: disposicao })
     Component { id: barra; Barra { } }
     Component { id: chave; Interruptor { } }
     Component { id: escolha; Escolha { } }
@@ -52,6 +53,7 @@ Item {
     Component { id: celula; Celula { } }
     Component { id: grade; Grade { } }
     Component { id: bloco; Bloco { } }
+    Component { id: disposicao; Disposicao { } }
     Component { id: carga; Carga { } }
     Component { id: espaco; Espaco { } }
     Component { id: telas; PartesTela { } }
@@ -129,6 +131,7 @@ Item {
             return
         }
         const t = tipo(i)
+        if (t === "botao" && qual === "org.kde.kscreen" && i.modelData && ("iconName" in i.modelData) && !vestido(i)) vestir("disposicao", i, { botao: vestir("botao", i) })
         if (t !== "") {
             if (!vestido(i)) {
                 const direita = t === "chave" && chaveADireita(i)

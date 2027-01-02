@@ -8,7 +8,7 @@ class ThemeA(QObject):
     @Property(QColor, constant=True)
     def backgroundColor(s): return QColor("#26333f" if os.environ.get("ESCURO") else "#eff0f1")
     @Property(QFont, constant=True)
-    def defaultFont(s): f = QFont("Inter"); f.setPointSize(10); return f
+    def defaultFont(s): f = QFont("Inter"); f.setPointSize(int(os.environ.get("PT", 10))); return f
 @QmlElement
 @QmlAttached(ThemeA)
 class Theme(QObject):

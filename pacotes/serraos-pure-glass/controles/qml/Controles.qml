@@ -31,7 +31,7 @@ Item {
         const r = roupas[qual]
         if (r && r.painel === painel) return
         if (r) { r.despir(); r.destroy() }
-        roupas[qual] = roupaComp.createObject(raiz, { qual: qual, painel: painel, registro: diario })
+        roupas[qual] = roupaComp.createObject(raiz, { qual: qual, painel: painel, applet: ativo && painel === raiz.painel ? ativo : null, registro: diario })
     }
     function tirar(qual) { const r = roupas[qual]; if (r) { r.despir(); r.destroy(); delete roupas[qual] } }
     function conferir() {
