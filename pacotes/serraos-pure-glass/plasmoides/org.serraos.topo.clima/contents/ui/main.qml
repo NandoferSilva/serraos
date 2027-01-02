@@ -40,7 +40,7 @@ PlasmoidItem {
     // ---- o painel
     property Item botao: null
     readonly property bool novo: !Vidro.tempoDeAntes && carga.status === Loader.Ready
-    readonly property bool aberto: novo ? carga.item.aberta : expanded
+    readonly property bool aberto: novo ? (carga.item?.aberta ?? false) : expanded
     function alternar(peloTeclado) { if (novo) carga.item.alternar(botao, peloTeclado); else expanded = !expanded }
     Loader {
         id: carga

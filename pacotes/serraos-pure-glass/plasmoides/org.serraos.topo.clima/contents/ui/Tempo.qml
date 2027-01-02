@@ -24,6 +24,9 @@ Item {
     signal escolheu(string lugar, string nome)
 
     readonly property Controles.CoresDaBandeja cores: Controles.CoresDaBandeja { escuro: raiz.escuro }
+    // direto no vidro, sem cartão por baixo, a letra miúda e os botões precisam de um pouco mais para manter 4,5:1 com uma janela preta ou branca atrás
+    readonly property color miuda: Qt.rgba(cores.texto.r, cores.texto.g, cores.texto.b, cores.lidas.legendaNoVidro)
+    readonly property color acaoNoVidro: escuro ? cores.acaoNoBotao : Qt.darker(cores.acaoNoVidro, 1.25)
 
     // ---------------------------------------------------------------- o que há para mostrar
     readonly property int estado: clima ? clima.estado : 0       // 0 sem cidade, 1 carregando, 2 pronto, 3 indisponível
@@ -233,13 +236,14 @@ Item {
                         height: coluna.height + 12 * raiz.escala
                         Accessible.role: Accessible.ListItem
                         Accessible.name: modelData.hora + ": " + raiz.grau(modelData.temperatura) + ", " + modelData.condicao
+                        Rectangle { visible: celula.index === 0 && raiz.cores.lidas.veu > 0; anchors.fill: parent; radius: 10 * raiz.escala; color: raiz.cores.veu }
                         Rectangle { visible: celula.index === 0; anchors.fill: parent; radius: 10 * raiz.escala; color: raiz.cores.sobre }
                         Column {
                             id: coluna
                             y: 6 * raiz.escala
                             width: parent.width
                             spacing: 6 * raiz.escala
-                            Letra { width: parent.width; horizontalAlignment: Text.AlignHCenter; corpo: 12; font.weight: 520; text: celula.modelData.hora; color: celula.index === 0 ? raiz.cores.texto : raiz.cores.apoioLido; Accessible.ignored: true }
+                            Letra { width: parent.width; horizontalAlignment: Text.AlignHCenter; corpo: 12; font.weight: 520; text: celula.modelData.hora; color: celula.index === 0 || raiz.cores.lidas.veu > 0 ? raiz.cores.texto : raiz.cores.apoioLido; Accessible.ignored: true }
                             Ceu { anchors.horizontalCenter: parent.horizontalCenter; tamanho: 29 * raiz.escala; escuro: raiz.escuro; icone: celula.modelData.icone }
                             Letra { width: parent.width; horizontalAlignment: Text.AlignHCenter; corpo: 14; font.weight: 620; text: raiz.grau(celula.modelData.temperatura); Accessible.ignored: true }
                         }
@@ -271,7 +275,7 @@ Item {
                 y: 12 * raiz.escala + (parent.height - 14 * raiz.escala - implicitHeight) / 2
                 width: mudar.x - x - 8 * raiz.escala
                 corpo: 12
-                color: raiz.cores.apoioLido
+                color: raiz.miuda
                 text: raiz.pronto ? "Atualizado " + raiz.quando(raiz.clima.atualizado) + (raiz.clima.credito ? "\n" + raiz.clima.credito : "") : ""
             }
             Acao {
@@ -341,12 +345,12 @@ Item {
                     Accessible.name: "Cidade"
                     onAccepted: raiz.buscar()
                     Keys.onDownPressed: if (raiz.achados.length) { raiz.peloTeclado = true; lista.forceActiveFocus() }
-                    Letra { anchors.fill: parent; verticalAlignment: Text.AlignVCenter; visible: campo.text === ""; corpo: 14; color: raiz.cores.apoioLido; text: "Cidade"; Accessible.ignored: true }
+                    Letra { anchors.fill: parent; verticalAlignment: Text.AlignVCenter; visible: campo.text === ""; corpo: 14; color: raiz.miuda; text: "Cidade"; Accessible.ignored: true }
                 }
             }
             Acao { id: botaoBuscar; anchors.right: parent.right; height: parent.height; painel: raiz; texto: "Buscar"; enabled: !raiz.buscando; onAcionado: raiz.buscar() }
         }
-        Letra { visible: raiz.escolhendo && raiz.recado !== ""; x: 5 * raiz.escala; width: parent.width - 2 * x; topPadding: 12 * raiz.escala; bottomPadding: 4 * raiz.escala; color: raiz.cores.apoioLido; text: raiz.recado }
+        Letra { visible: raiz.escolhendo && raiz.recado !== ""; x: 5 * raiz.escala; width: parent.width - 2 * x; topPadding: 12 * raiz.escala; bottomPadding: 4 * raiz.escala; color: raiz.miuda; text: raiz.recado }
         Item { visible: lista.visible; width: 1; height: 8 * raiz.escala }
         ListView {
             id: lista
@@ -374,6 +378,7 @@ Item {
                 Accessible.role: Accessible.ListItem
                 Accessible.name: modelData.nome + (atual ? ", cidade atual" : "")
                 Accessible.onPressAction: raiz.escolher(index)
+                Rectangle { visible: (sob.containsMouse || achado.atual) && raiz.cores.lidas.veu > 0; anchors.fill: parent; anchors.margins: 1; radius: 9 * raiz.escala; color: raiz.cores.veu }
                 Rectangle {
                     anchors.fill: parent; anchors.margins: 1; radius: 9 * raiz.escala
                     color: sob.containsMouse || achado.atual ? raiz.cores.sobre : "transparent"
@@ -386,7 +391,7 @@ Item {
                     width: parent.width - x - (achado.atual ? 36 : 11) * raiz.escala
                     spacing: raiz.escala
                     Letra { width: parent.width; corpo: 14; text: Lugares.curto(achado.modelData.nome); Accessible.ignored: true }
-                    Letra { visible: text !== ""; width: parent.width; corpo: 12; color: raiz.cores.apoioLido; text: Lugares.onde(achado.modelData.nome); Accessible.ignored: true }
+                    Letra { visible: text !== ""; width: parent.width; corpo: 12; color: sob.containsMouse || achado.atual ? raiz.cores.texto : raiz.miuda; text: Lugares.onde(achado.modelData.nome); Accessible.ignored: true }
                 }
                 Risco { visible: achado.atual; anchors.right: parent.right; anchors.rightMargin: 11 * raiz.escala; anchors.verticalCenter: parent.verticalCenter; lado: 16; caminho: "M5 12l4 4L19 6" }
                 MouseArea { id: sob; anchors.fill: parent; hoverEnabled: true; onPressed: raiz.peloTeclado = false; onClicked: raiz.escolher(achado.index) }

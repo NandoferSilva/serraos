@@ -25,6 +25,5 @@ Traje {
     readonly property bool grade: lista !== null && ("cellWidth" in lista)
     readonly property bool sobre: mouse.hovered && mouse.point.position.y >= alvo.y && mouse.point.position.y < alvo.y + alvo.height
                                   && (!grade || (mouse.point.position.x >= alvo.x && mouse.point.position.x < alvo.x + alvo.width))
-    Entrada { id: entrada; item: raiz.lista; mostrarNoTab: raiz.grade && raiz.lista.activeFocus && raiz.lista.currentIndex >= 0 }
-    readonly property bool teclado: lista === null || (lista.activeFocus && entrada.teclado)
+    readonly property bool teclado: lista === null || (lista.activeFocus && roupa.entrada.teclado)
 }

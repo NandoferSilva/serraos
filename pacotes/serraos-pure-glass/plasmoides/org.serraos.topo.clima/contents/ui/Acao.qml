@@ -28,7 +28,7 @@ Item {
         id: letra
         anchors.centerIn: parent
         text: raiz.texto
-        color: raiz.painel.cores.acaoNoBotao
+        color: raiz.painel.acaoNoVidro
         font.pixelSize: Math.round(12.5 * raiz.e)
         font.weight: 630
         Accessible.ignored: true
