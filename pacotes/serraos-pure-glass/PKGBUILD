@@ -6,7 +6,7 @@
 #   painel/      comum aos painéis do topo: a janela, o material e as cores (org.serraos.painel)
 #   calendario/  o calendário que abre na hora (org.serraos.calendario), só em QML
 #   miniaturas/  as miniaturas das janelas na Dock (org.serraos.miniaturas), da prova serraos-prova-miniaturas 0.3.0
-#   bandeja/     o vidro e a altura dos painéis da bandeja, e um estilo do Plasma por nível de transparência (org.serraos.bandeja), do Piloto 01
+#   bandeja/     o vidro e a altura dos painéis da bandeja, e um estilo do Plasma por nível de transparência (org.serraos.bandeja), do Piloto 01; e os dias da previsão do tempo, do Piloto 07B
 #   indicadores/ os indicadores de volume, brilho e microfone na janela nativa do Plasma (org.serraos.indicadores), do Piloto 02
 #   avisos/      os avisos flutuantes e o histórico, nas janelas e nos modelos do Plasma (org.serraos.avisos), do Piloto 03
 #   mare/        o progresso das tarefas no ícone da Dock (org.serraos.mare), da prova serraos-prova-mare 0.1.3

@@ -3,6 +3,7 @@
 // preferência. O que a fonte não trouxe fica de fora ou vira um traço, nunca zero. A serra e os símbolos são os do Tempo do canto esquerdo.
 import QtQuick
 import QtQuick.Shapes
+import QtQuick.Templates as T
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.components as PC3
 import plasma.applet.org.kde.plasma.weather
@@ -24,7 +25,7 @@ FocusScope {
     // letras finas sobre o vidro: quanto mais transparente, mais as legendas e o azul da chuva se aproximam do texto. Sem transparência, são os da prévia
     function misturar(a, b, k) { return Qt.rgba(a.r + (b.r - a.r) * k, a.g + (b.g - a.g) * k, a.b + (b.b - a.b) * k, 1) }
     readonly property color apoio: misturar(cores.apoioLido, cores.texto, cores.lidas.veu > 0 ? 0.4 : 0)
-    readonly property color chuva: misturar(Qt.color(escuro ? "#9DDAFF" : "#14638C"), cores.texto, (escuro ? { high: 0.62, medium: 0.45, low: 0.25 } : { high: 0.28, medium: 0.15, low: 0.05 })[Vidro.nivel] ?? 0)
+    readonly property color chuva: misturar(Qt.color(escuro ? "#9DDAFF" : "#14638C"), cores.texto, (escuro ? { high: 0.62, medium: 0.5, low: 0.25 } : { high: 0.28, medium: 0.15, low: 0.05 })[Vidro.nivel] ?? 0)
     readonly property Controles.Entrada entrada: Controles.Entrada { item: raiz }
     readonly property bool aberto: app !== null && app.expanded
     readonly property real lado: 8           // mais os 8 px da janela: 16 até a borda
@@ -205,7 +206,11 @@ FocusScope {
             ev.accepted = true
             raiz.rolar(contentY + p)
         }
-        PC3.ScrollBar.vertical: PC3.ScrollBar { visible: rolo.interactive; background: null }
+        T.ScrollBar.vertical: T.ScrollBar {          // a do Plasma traz um risco vertical, que cortava a coluna das máximas. Esta cabe na margem
+            visible: rolo.interactive
+            width: 6; padding: 1
+            contentItem: Rectangle { implicitWidth: 4; radius: 2; color: raiz.cores.texto; opacity: parent.pressed ? 0.6 : parent.hovered ? 0.5 : 0.35 }
+        }
 
         Item {
             id: conteudo
